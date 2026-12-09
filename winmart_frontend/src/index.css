@@ -1,0 +1,17 @@
+﻿* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+body { background: #f5f6f8; color: #222; }
+.navbar { background: #D32F2F; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+.navbar-brand { font-size: 18px; font-weight: 700; }
+.nav-links { display: flex; gap: 10px; }
+.nav-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.nav-btn.active, .nav-btn:hover { background: #fff; color: #D32F2F; }
+.logout-btn { background: #8e0000; border: none; color: #fff; padding: 8px 12px; border-radius: 6px; cursor: pointer; margin-left: 12px; }
+.container { max-width: 1320px; margin: 20px auto; padding: 0 16px; }
+.card { background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); border: 1px solid #e5e7eb; }
+.btn-red { background: #D32F2F; color: #fff; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.btn-outline { background: #fff; color: #D32F2F; border: 1px solid #D32F2F; padding: 8px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+input, select { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: left; font-size: 14px; }
+.row-warning { background-color: #fff3cd !important; }
+.badge-warning { background-color: #d97706; color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }

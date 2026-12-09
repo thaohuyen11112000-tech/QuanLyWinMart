@@ -1,4 +1,10 @@
+﻿.env
+.env.*
+!.env.example
 __pycache__/
-*.pyc
-.env
-node_modules/
+*.py[cod]
+.venv/
+venv/
+winmart_frontend/node_modules/
+winmart_frontend/dist/
+winmart_frontend/.vite/
