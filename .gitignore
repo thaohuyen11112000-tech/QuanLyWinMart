@@ -8,3 +8,6 @@ venv/
 winmart_frontend/node_modules/
 winmart_frontend/dist/
 winmart_frontend/.vite/
+*.pyc
+.env
+node_modules/
