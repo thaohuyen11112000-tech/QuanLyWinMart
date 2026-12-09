@@ -1,0 +1,16 @@
+{
+  "name": "WinMart POS & Management",
+  "short_name": "WinMart POS",
+  "description": "Hệ thống quản lý bán hàng và kho cửa hàng tiện lợi WinMart",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#D32F2F",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
