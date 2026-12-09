@@ -1,5 +1,4 @@
-﻿```jsx
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getWarehouseProductsApi, importWarehouseApi, disposeWarehouseApi } from '../api';
 
 export default function WarehousePage() {
@@ -166,4 +165,3 @@ export default function WarehousePage() {
     </div>
   );
 }
-```[cite: 35, 36, 37, 47, 52]

@@ -243,4 +243,3 @@ export default function PosPage({ user }) {
     </div>
   );
 }
-```[cite: 17, 29, 30, 31, 32, 33]

@@ -1,5 +1,4 @@
-﻿```jsx
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { getReportSummaryApi } from '../api';
 
 export default function ReportPage() {
@@ -66,4 +65,3 @@ export default function ReportPage() {
     </div>
   );
 }
-```[cite: 34, 47, 53]
