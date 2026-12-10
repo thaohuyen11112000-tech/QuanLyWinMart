@@ -16,6 +16,7 @@ const pick = (obj, ...keys) => {
 export default function PosPage({ user }) {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [cart, setCart] = useState([]);
   const [sdt, setSdt] = useState('');
   const [customer, setCustomer] = useState(null);
@@ -51,15 +52,23 @@ export default function PosPage({ user }) {
     SoLuongTonKho: Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
   });
 
-  const filtered = products.map(normalizeSp).filter(
-    (sp) =>
-      sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
-      sp.MaSP.toLowerCase().includes(search.toLowerCase()) ||
-      sp.TenLoai.toLowerCase().includes(search.toLowerCase())
+  const normalizedProducts = products.map(normalizeSp);
+  const categories = Array.from(
+    new Set(normalizedProducts.map((sp) => sp.TenLoai).filter(Boolean))
   );
 
+  const filtered = normalizedProducts.filter((sp) => {
+    const matchCat =
+      selectedCategory === 'ALL' || sp.TenLoai === selectedCategory;
+    const matchText =
+      sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.MaSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.TenLoai.toLowerCase().includes(search.toLowerCase());
+    return matchCat && matchText;
+  });
+
   const getStockById = (maSP) => {
-    const found = products.map(normalizeSp).find((p) => p.MaSP === maSP);
+    const found = normalizedProducts.find((p) => p.MaSP === maSP);
     return found ? found.SoLuongTonKho : 999999;
   };
 
@@ -185,13 +194,35 @@ export default function PosPage({ user }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '60% 38.5%', gap: '1.5%' }}>
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <h3 style={{ color: '#D32F2F' }}>DANH MỤC HÀNG HÓA</h3>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên, mã hoặc loại SP..."
             />
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <button
+              type="button"
+              className={selectedCategory === 'ALL' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 12px', fontSize: '13px' }}
+              onClick={() => setSelectedCategory('ALL')}
+            >
+              Tất cả ({normalizedProducts.length})
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className={selectedCategory === cat ? 'btn-red' : 'btn-outline'}
+                style={{ padding: '6px 12px', fontSize: '13px' }}
+                onClick={() => setSelectedCategory(cat)}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
 
           <div
