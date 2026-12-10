@@ -34,7 +34,16 @@ export const checkoutApi = (payload) =>
 export const closeShiftApi = (payload) =>
   request('/api/pos/close-shift', { method: 'POST', body: JSON.stringify(payload) });
 
+export const getCategoriesApi = () => request('/api/warehouse/categories');
 export const getWarehouseProductsApi = () => request('/api/warehouse/products');
+export const createProductApi = (payload) =>
+  request('/api/warehouse/products', { method: 'POST', body: JSON.stringify(payload) });
+export const updateProductApi = (maSP, payload) =>
+  request(`/api/warehouse/products/${encodeURIComponent(maSP)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
 export const getSuppliersApi = () => request('/api/warehouse/suppliers');
 export const importWarehouseApi = (payload) =>
   request('/api/warehouse/import', { method: 'POST', body: JSON.stringify(payload) });
