@@ -6,6 +6,13 @@ import {
   checkoutApi,
 } from '../api';
 
+const pick = (obj, ...keys) => {
+  for (const k of keys) {
+    if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return undefined;
+};
+
 export default function PosPage({ user }) {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
@@ -34,30 +41,37 @@ export default function PosPage({ user }) {
     loadRecentInvoices();
   }, []);
 
-  const filtered = products.filter(
+  const normalizeSp = (sp) => ({
+    MaSP: String(pick(sp, 'MaSP', 'masp') ?? ''),
+    TenSP: String(pick(sp, 'TenSP', 'tensp') ?? ''),
+    DonVi: String(pick(sp, 'DonVi', 'donvi') ?? ''),
+    GiaBan: Number(pick(sp, 'GiaBan', 'giaban') ?? 0),
+    GiaKM: Number(pick(sp, 'GiaKM', 'giakm') ?? 0),
+    SoLuongTonKho: Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
+  });
+
+  const filtered = products.map(normalizeSp).filter(
     (sp) =>
-      (sp.TenSP || '').toLowerCase().includes(search.toLowerCase()) ||
-      (sp.MaSP || '').toLowerCase().includes(search.toLowerCase())
+      sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.MaSP.toLowerCase().includes(search.toLowerCase())
   );
 
   const getStockById = (maSP) => {
-    const sp = products.find((p) => p.MaSP === maSP);
-    return Number(sp?.SoLuongTonKho ?? sp?.soluongtonkho ?? 999999);
+    const found = products.map(normalizeSp).find((p) => p.MaSP === maSP);
+    return found ? found.SoLuongTonKho : 999999;
   };
 
   const addToCart = (sp) => {
-    const maxStock = Number(sp.SoLuongTonKho ?? sp.soluongtonkho ?? 0);
-    if (maxStock <= 0) {
+    if (sp.SoLuongTonKho <= 0) {
       alert(`Sản phẩm ${sp.TenSP} đã hết tồn kho!`);
       return;
     }
-
     const gia = sp.GiaKM && sp.GiaKM > 0 ? sp.GiaKM : sp.GiaBan;
     setCart((prev) => {
       const ex = prev.find((i) => i.MaSP === sp.MaSP);
       if (ex) {
-        if (ex.SoLuong >= maxStock) {
-          alert(`Chỉ còn tối đa ${maxStock} ${sp.DonVi || 'sản phẩm'} trong kho!`);
+        if (ex.SoLuong >= sp.SoLuongTonKho) {
+          alert(`Chỉ còn tối đa ${sp.SoLuongTonKho} ${sp.DonVi || 'sản phẩm'} trong kho!`);
           return prev;
         }
         return prev.map((i) =>
@@ -113,7 +127,7 @@ export default function PosPage({ user }) {
 
   const handleCheckout = async () => {
     if (submitting) return;
-    const maNV = user?.MaNV || user?.manv || user?.ma_nv || '';
+    const maNV = pick(user, 'MaNV', 'manv', 'ma_nv') || '';
     if (!maNV) {
       alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
       return;
@@ -128,7 +142,7 @@ export default function PosPage({ user }) {
     try {
       const res = await checkoutApi({
         MaNV: maNV,
-        MaKH: customer?.MaKH || customer?.makh || null,
+        MaKH: pick(customer, 'MaKH', 'makh') || null,
         HinhThucThanhToan: paymentMethod,
         TongTien: tongTT,
         SoTienGiamGia: giamGia,
@@ -140,11 +154,11 @@ export default function PosPage({ user }) {
       });
 
       setInvoice({
-        MaHD: res.MaHD || res.mahd || 'HD-MỚI',
+        MaHD: pick(res, 'MaHD', 'mahd') || 'HD-MỚI',
         NgayTao: new Date().toLocaleString('vi-VN'),
-        NhanVien: user?.HoTen || user?.hoten || maNV,
+        NhanVien: pick(user, 'HoTen', 'hoten') || maNV,
         KhachHang: snapshotCustomer
-          ? `${snapshotCustomer.TenKH || snapshotCustomer.tenkh} (${snapshotCustomer.MaKH || snapshotCustomer.makh})`
+          ? `${pick(snapshotCustomer, 'TenKH', 'tenkh') || ''} (${pick(snapshotCustomer, 'MaKH', 'makh') || ''})`
           : 'Khách lẻ',
         HinhThucThanhToan: snapshotPayment,
         TongGoc: tongGoc,
@@ -201,7 +215,7 @@ export default function PosPage({ user }) {
                   {sp.MaSP} · {sp.DonVi}
                 </div>
                 <div style={{ fontWeight: 600, margin: '4px 0' }}>{sp.TenSP}</div>
-                {sp.GiaKM && sp.GiaKM > 0 && sp.GiaKM < sp.GiaBan ? (
+                {sp.GiaKM > 0 && sp.GiaKM < sp.GiaBan ? (
                   <div>
                     <span
                       style={{
@@ -211,16 +225,12 @@ export default function PosPage({ user }) {
                         marginRight: '6px',
                       }}
                     >
-                      {Number(sp.GiaBan).toLocaleString()}đ
+                      {sp.GiaBan.toLocaleString()}đ
                     </span>
-                    <b style={{ color: '#D32F2F' }}>
-                      {Number(sp.GiaKM).toLocaleString()}đ
-                    </b>
+                    <b style={{ color: '#D32F2F' }}>{sp.GiaKM.toLocaleString()}đ</b>
                   </div>
                 ) : (
-                  <b style={{ color: '#D32F2F' }}>
-                    {Number(sp.GiaBan).toLocaleString()}đ
-                  </b>
+                  <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b>
                 )}
                 <div style={{ fontSize: '12px', marginTop: '4px' }}>
                   Tồn: <b>{sp.SoLuongTonKho}</b>
@@ -246,8 +256,8 @@ export default function PosPage({ user }) {
 
           {customer && (
             <div style={{ fontSize: '13px', color: '#15803d', marginBottom: '10px' }}>
-              Hội viên: <b>{customer.TenKH || customer.tenkh}</b> — Điểm:{' '}
-              <b>{customer.DiemTichLuy ?? customer.diemtichluy ?? 0}</b>
+              Hội viên: <b>{pick(customer, 'TenKH', 'tenkh')}</b> — Điểm:{' '}
+              <b>{pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0}</b>
             </div>
           )}
 
@@ -328,12 +338,12 @@ export default function PosPage({ user }) {
             </thead>
             <tbody>
               {recentInvoices.slice(0, 8).map((hd, idx) => (
-                <tr key={hd.MaHD || hd.mahd || idx}>
-                  <td><b>{hd.MaHD || hd.mahd}</b></td>
-                  <td>{hd.TenNhanVien || hd.tennhanvien || hd.MaNV || hd.manv || '-'}</td>
-                  <td>{hd.MaKH || hd.makh || 'Khách lẻ'}</td>
-                  <td>{hd.HinhThucThanhToan || hd.hinhthucthanhtoan || '-'}</td>
-                  <td><b>{Number(hd.TongTien ?? hd.tongtien ?? 0).toLocaleString()}đ</b></td>
+                <tr key={pick(hd, 'MaHD', 'mahd') || idx}>
+                  <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
+                  <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                  <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                  <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                  <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
                 </tr>
               ))}
             </tbody>

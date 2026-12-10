@@ -14,6 +14,13 @@ const FALLBACK_SUPPLIERS = [
   { MaNCC: 'NCC05', TenNCC: 'Unilever OMO / C.P' },
 ];
 
+const pick = (obj, ...keys) => {
+  for (const k of keys) {
+    if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return undefined;
+};
+
 export default function WarehousePage({ user }) {
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState(FALLBACK_SUPPLIERS);
@@ -30,12 +37,23 @@ export default function WarehousePage({ user }) {
   const [onlyNearExpiry, setOnlyNearExpiry] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const normalizeItem = (sp) => ({
+    MaSP: String(pick(sp, 'MaSP', 'masp') ?? ''),
+    TenSP: String(pick(sp, 'TenSP', 'tensp') ?? ''),
+    HSD: pick(sp, 'HSD', 'hsd') ?? null,
+    SoNgayConLai: pick(sp, 'SoNgayConLai', 'songayconlai') ?? null,
+    SoLuongTonKho: Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
+    CanDate: Boolean(pick(sp, 'CanDate', 'candate') ?? false),
+  });
+
   const loadData = () =>
     getWarehouseProductsApi()
       .then((d) => {
-        const list = Array.isArray(d) ? d : [];
+        const list = (Array.isArray(d) ? d : []).map(normalizeItem);
         setProducts(list);
-        if (list[0] && !maSP) setMaSP(list[0].MaSP);
+        if (list[0]) {
+          setMaSP((prev) => prev || list[0].MaSP);
+        }
       })
       .catch(console.error);
 
@@ -45,7 +63,8 @@ export default function WarehousePage({ user }) {
       .then((d) => {
         if (Array.isArray(d) && d.length > 0) {
           setSuppliers(d);
-          setMaNCC((prev) => prev || d[0].MaNCC || d[0].mancc || 'NCC01');
+          const firstCode = pick(d[0], 'MaNCC', 'mancc');
+          if (firstCode) setMaNCC((prev) => prev || firstCode);
         }
       })
       .catch(() => {});
@@ -53,16 +72,23 @@ export default function WarehousePage({ user }) {
 
   const isNearExpiry = (sp) => {
     if (sp?.CanDate) return true;
-    const daysLeft = sp?.SoNgayConLai ?? sp?.songayconlai;
-    if (daysLeft !== undefined && daysLeft !== null) return Number(daysLeft) <= 3;
+    if (sp?.SoNgayConLai !== undefined && sp?.SoNgayConLai !== null) {
+      return Number(sp.SoNgayConLai) <= 3;
+    }
     return sp?.HSD && Math.ceil((new Date(sp.HSD) - new Date()) / 86400000) <= 3;
   };
 
-  const selectedProduct = products.find((p) => p.MaSP === maSP);
+  const activeMaSP = maSP || (products[0]?.MaSP ?? '');
+  const selectedProduct = products.find((p) => p.MaSP === activeMaSP);
 
   const submitForm = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    if (!activeMaSP) {
+      alert('Chưa có sản phẩm nào để lập phiếu!');
+      return;
+    }
+
     const sl = Number(soLuong);
     setSubmitting(true);
     try {
@@ -70,38 +96,38 @@ export default function WarehousePage({ user }) {
         const gia = Number(donGia);
         const res = await importWarehouseApi({
           MaNCC: maNCC,
-          MaSP: maSP,
+          MaSP: activeMaSP,
           SoLuongNhap: sl,
           DonGiaNhap: gia,
           TrangThaiKiemTra: trangThaiKiemTra,
         });
         setLastReceipt({
           loai: 'PHIẾU NHẬP HÀNG',
-          maPhieu: res.MaPhieu || res.maphieu || 'PN-MỚI',
+          maPhieu: pick(res, 'MaPhieu', 'maphieu') || 'PN-MỚI',
           thoiGian: new Date().toLocaleString('vi-VN'),
-          nhanVien: user?.HoTen || user?.hoten || user?.MaNV || '-',
+          nhanVien: pick(user, 'HoTen', 'hoten', 'MaNV', 'manv') || '-',
           maNCC,
           trangThai: trangThaiKiemTra,
-          sanPham: selectedProduct ? `${selectedProduct.MaSP} - ${selectedProduct.TenSP}` : maSP,
+          sanPham: selectedProduct ? `${selectedProduct.MaSP} - ${selectedProduct.TenSP}` : activeMaSP,
           soLuong: sl,
           donGia: gia,
           thanhTien: sl * gia,
         });
       } else {
         const res = await disposeWarehouseApi({
-          MaSP: maSP,
+          MaSP: activeMaSP,
           SoLuongHuy: sl,
           LyDoHuy: lyDo.trim(),
           HinhThucXuLy: hinhThucXuLy,
         });
         setLastReceipt({
           loai: 'PHIẾU HỦY HÀNG',
-          maPhieu: res.MaPhieuHuy || res.maphieuhuy || 'PH-MỚI',
+          maPhieu: pick(res, 'MaPhieuHuy', 'maphieuhuy') || 'PH-MỚI',
           thoiGian: new Date().toLocaleString('vi-VN'),
-          nhanVien: user?.HoTen || user?.hoten || user?.MaNV || '-',
+          nhanVien: pick(user, 'HoTen', 'hoten', 'MaNV', 'manv') || '-',
           lyDo: lyDo.trim(),
           hinhThuc: hinhThucXuLy,
-          sanPham: selectedProduct ? `${selectedProduct.MaSP} - ${selectedProduct.TenSP}` : maSP,
+          sanPham: selectedProduct ? `${selectedProduct.MaSP} - ${selectedProduct.TenSP}` : activeMaSP,
           soLuong: sl,
         });
       }
@@ -115,8 +141,8 @@ export default function WarehousePage({ user }) {
 
   const visibleProducts = products.filter((sp) => {
     const matchText =
-      (sp.TenSP || '').toLowerCase().includes(search.toLowerCase()) ||
-      (sp.MaSP || '').toLowerCase().includes(search.toLowerCase());
+      sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.MaSP.toLowerCase().includes(search.toLowerCase());
     if (!matchText) return false;
     if (onlyNearExpiry) return isNearExpiry(sp);
     return true;
@@ -150,8 +176,8 @@ export default function WarehousePage({ user }) {
             <>
               <select value={maNCC} onChange={(e) => setMaNCC(e.target.value)}>
                 {suppliers.map((ncc, idx) => {
-                  const code = ncc.MaNCC || ncc.mancc;
-                  const name = ncc.TenNCC || ncc.tenncc || '';
+                  const code = pick(ncc, 'MaNCC', 'mancc');
+                  const name = pick(ncc, 'TenNCC', 'tenncc') || '';
                   return (
                     <option key={code || idx} value={code}>
                       {code} {name ? `- ${name}` : ''}
@@ -170,7 +196,7 @@ export default function WarehousePage({ user }) {
             </>
           )}
 
-          <select value={maSP} onChange={(e) => setMaSP(e.target.value)}>
+          <select value={activeMaSP} onChange={(e) => setMaSP(e.target.value)}>
             {products.map((p) => (
               <option key={p.MaSP} value={p.MaSP}>
                 {p.MaSP} - {p.TenSP}
