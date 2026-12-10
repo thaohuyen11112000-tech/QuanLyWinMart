@@ -40,6 +40,7 @@ export default function WarehousePage({ user }) {
   const normalizeItem = (sp) => ({
     MaSP: String(pick(sp, 'MaSP', 'masp') ?? ''),
     TenSP: String(pick(sp, 'TenSP', 'tensp') ?? ''),
+    TenLoai: String(pick(sp, 'TenLoai', 'tenloai') ?? ''),
     HSD: pick(sp, 'HSD', 'hsd') ?? null,
     SoNgayConLai: pick(sp, 'SoNgayConLai', 'songayconlai') ?? null,
     SoLuongTonKho: Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
@@ -142,7 +143,8 @@ export default function WarehousePage({ user }) {
   const visibleProducts = products.filter((sp) => {
     const matchText =
       sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
-      sp.MaSP.toLowerCase().includes(search.toLowerCase());
+      sp.MaSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.TenLoai.toLowerCase().includes(search.toLowerCase());
     if (!matchText) return false;
     if (onlyNearExpiry) return isNearExpiry(sp);
     return true;
@@ -321,7 +323,7 @@ export default function WarehousePage({ user }) {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm mã hoặc tên SP..."
+              placeholder="Tìm mã, tên hoặc loại SP..."
             />
           </div>
         </div>
@@ -331,6 +333,7 @@ export default function WarehousePage({ user }) {
             <tr>
               <th>Mã SP</th>
               <th>Tên SP</th>
+              <th>Loại SP</th>
               <th>HSD</th>
               <th>Tồn kho</th>
               <th>Trạng thái</th>
@@ -343,6 +346,7 @@ export default function WarehousePage({ user }) {
                 <tr key={sp.MaSP} className={warn ? 'row-warning' : ''}>
                   <td>{sp.MaSP}</td>
                   <td><b>{sp.TenSP}</b></td>
+                  <td>{sp.TenLoai || '-'}</td>
                   <td>{sp.HSD ? String(sp.HSD).slice(0, 10) : '-'}</td>
                   <td><b>{sp.SoLuongTonKho}</b></td>
                   <td>

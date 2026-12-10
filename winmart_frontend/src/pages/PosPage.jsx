@@ -44,6 +44,7 @@ export default function PosPage({ user }) {
   const normalizeSp = (sp) => ({
     MaSP: String(pick(sp, 'MaSP', 'masp') ?? ''),
     TenSP: String(pick(sp, 'TenSP', 'tensp') ?? ''),
+    TenLoai: String(pick(sp, 'TenLoai', 'tenloai') ?? ''),
     DonVi: String(pick(sp, 'DonVi', 'donvi') ?? ''),
     GiaBan: Number(pick(sp, 'GiaBan', 'giaban') ?? 0),
     GiaKM: Number(pick(sp, 'GiaKM', 'giakm') ?? 0),
@@ -53,7 +54,8 @@ export default function PosPage({ user }) {
   const filtered = products.map(normalizeSp).filter(
     (sp) =>
       sp.TenSP.toLowerCase().includes(search.toLowerCase()) ||
-      sp.MaSP.toLowerCase().includes(search.toLowerCase())
+      sp.MaSP.toLowerCase().includes(search.toLowerCase()) ||
+      sp.TenLoai.toLowerCase().includes(search.toLowerCase())
   );
 
   const getStockById = (maSP) => {
@@ -188,7 +190,7 @@ export default function PosPage({ user }) {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm tên hoặc mã SP..."
+              placeholder="Tìm tên, mã hoặc loại SP..."
             />
           </div>
 
@@ -215,6 +217,11 @@ export default function PosPage({ user }) {
                   {sp.MaSP} · {sp.DonVi}
                 </div>
                 <div style={{ fontWeight: 600, margin: '4px 0' }}>{sp.TenSP}</div>
+                {sp.TenLoai && (
+                  <div style={{ fontSize: '12px', color: '#555', marginBottom: '4px' }}>
+                    Loại: <b>{sp.TenLoai}</b>
+                  </div>
+                )}
                 {sp.GiaKM > 0 && sp.GiaKM < sp.GiaBan ? (
                   <div>
                     <span
