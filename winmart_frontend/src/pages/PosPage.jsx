@@ -6,6 +6,21 @@ import {
   checkoutApi,
 } from '../api';
 
+const DEFAULT_CATEGORIES = [
+  'Thịt sạch MeatDeli',
+  'Rau củ quả tươi WinEco',
+  'Thực phẩm đông lạnh',
+  'Sữa tươi & Sữa chua',
+  'Mì ăn liền & Đồ khô',
+  'Gia vị & Nước chấm',
+  'Nước giải khát & Trà',
+  'Bánh kẹo & Đồ ăn vặt',
+  'Hóa mỹ phẩm & Chăm sóc cá nhân',
+  'Giặt tẩy & Vệ sinh nhà cửa',
+  'Trái cây nhập khẩu & Nội địa',
+  'Đồ uống có cồn & Bia',
+];
+
 const pick = (obj, ...keys) => {
   for (const k of keys) {
     if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
@@ -53,9 +68,8 @@ export default function PosPage({ user }) {
   });
 
   const normalizedProducts = products.map(normalizeSp);
-  const categories = Array.from(
-    new Set(normalizedProducts.map((sp) => sp.TenLoai).filter(Boolean))
-  );
+  const apiCategories = normalizedProducts.map((sp) => sp.TenLoai).filter(Boolean);
+  const categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...apiCategories]));
 
   const filtered = normalizedProducts.filter((sp) => {
     const matchCat =
