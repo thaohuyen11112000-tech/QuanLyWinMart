@@ -10,30 +10,39 @@ export default function ReportPage() {
 
   if (!r) return <div className="card">Đang tải báo cáo...</div>;
 
-  const shifts = r.DanhSachCa ?? [];
+  const shifts =
+    r.DanhSachCa ??
+    r.danhsachca ??
+    r.DoanhThuTheoCa ??
+    r.doanh_thu_theo_ca ??
+    [];
+
+  const tongDoanhThu = Number(
+    r.TongDoanhThu ?? r.tongdoanhthu ?? r.tong_doanh_thu ?? 0
+  );
+  const tongHoaDon = Number(
+    r.TongSoHoaDon ?? r.tongsohoadon ?? r.TongHoaDon ?? r.tong_hoa_don ?? 0
+  );
+  const soCanDate = Number(
+    r.SoHangCanDate ?? r.sohangcandate ?? r.SoMatHangCanDate ?? r.so_mat_hang_can_date ?? 0
+  );
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px' }}>
         <div className="card">
           <div>TỔNG DOANH THU</div>
-          <b style={{ fontSize: 24, color: '#D32F2F' }}>
-            {Number(r.TongDoanhThu ?? 0).toLocaleString()}đ
+          <b style={{ fontSize: '24px', color: '#D32F2F' }}>
+            {tongDoanhThu.toLocaleString()}đ
           </b>
         </div>
-
         <div className="card">
           <div>TỔNG HÓA ĐƠN</div>
-          <b style={{ fontSize: 24, color: '#16a34a' }}>
-            {r.TongSoHoaDon ?? 0}
-          </b>
+          <b style={{ fontSize: '24px', color: '#16a34a' }}>{tongHoaDon}</b>
         </div>
-
         <div className="card">
           <div>MẶT HÀNG CẬN DATE</div>
-          <b style={{ fontSize: 24, color: '#d97706' }}>
-            {r.SoHangCanDate ?? 0}
-          </b>
+          <b style={{ fontSize: '24px', color: '#d97706' }}>{soCanDate}</b>
         </div>
       </div>
 
@@ -49,16 +58,39 @@ export default function ReportPage() {
             </tr>
           </thead>
           <tbody>
-            {shifts.map((c, i) => (
-              <tr key={i}>
-                <td>{c.TenCa || c.MaCa}</td>
-                <td>{c.TenNhanVien || c.MaNV}</td>
-                <td>{Number(c.TienKetDauCa ?? 500000).toLocaleString()}đ</td>
-                <td>
-                  <b>{Number(c.DoanhThuTienMatThucTe ?? 0).toLocaleString()}đ</b>
-                </td>
-              </tr>
-            ))}
+            {shifts.map((c, i) => {
+              const tenCa = c.TenCa ?? c.tenca ?? c.MaCa ?? c.maca ?? '-';
+              const nhanVien =
+                c.TenNhanVien ??
+                c.tennhanvien ??
+                c.HoTen ??
+                c.hoten ??
+                c.MaNV ??
+                c.manv ??
+                '-';
+              const tienKet = Number(
+                c.TienKetDauCa ?? c.tienketdauca ?? 500000
+              );
+              const doanhThuCa = Number(
+                c.DoanhThuTienMatThucTe ??
+                  c.doanhthutienmatthucte ??
+                  c.DoanhThuThucTe ??
+                  c.doanhthuthucte ??
+                  c.TongTienCa ??
+                  0
+              );
+
+              return (
+                <tr key={c.MaCa ?? c.maca ?? i}>
+                  <td>{tenCa}</td>
+                  <td>{nhanVien}</td>
+                  <td>{tienKet.toLocaleString()}đ</td>
+                  <td>
+                    <b>{doanhThuCa.toLocaleString()}đ</b>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
