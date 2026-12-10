@@ -39,6 +39,14 @@ class LoginRequest(BaseModel):
     TenTK: str
 
 
+class RegisterCustomerRequest(BaseModel):
+    MaKH: Optional[str] = None
+    SDT: Optional[str] = None
+    TenKH: str
+    DiemTichLuy: int = 0
+    MaNV: Optional[str] = None
+
+
 class CartItem(BaseModel):
     MaSP: str
     SoLuong: int
@@ -52,6 +60,13 @@ class CheckoutRequest(BaseModel):
     TongTien: float
     SoTienGiamGia: float = 0
     items: List[CartItem]
+
+
+class CloseShiftRequest(BaseModel):
+    MaNV: str
+    TenCa: str
+    TienKetDauCa: float = 500000
+    DoanhThuTienMatThucTe: float
 
 
 class ImportRequest(BaseModel):
@@ -138,6 +153,38 @@ def get_customer(sdt: str, db: Session = Depends(get_db)):
     return dict(row._mapping)
 
 
+@app.post("/api/pos/customers")
+def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db)):
+    ma_kh = (req.MaKH or req.SDT or "").strip()
+    ten_kh = req.TenKH.strip()
+    if not ma_kh or not ten_kh:
+        raise HTTPException(status_code=400, detail="Thiếu SĐT (MaKH) hoặc họ tên khách hàng!")
+
+    existed = db.execute(
+        text("SELECT MaKH, TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
+        {"ma_kh": ma_kh},
+    ).first()
+    if existed:
+        raise HTTPException(status_code=400, detail="Số điện thoại này đã đăng ký hội viên WinClub!")
+
+    ma_nv = req.MaNV.strip() if req.MaNV and req.MaNV.strip() != "" else None
+    diem = max(0, int(req.DiemTichLuy or 0))
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy, MaNV)
+                VALUES (:ma_kh, :ten_kh, :diem, :ma_nv)
+            """),
+            {"ma_kh": ma_kh, "ten_kh": ten_kh, "diem": diem, "ma_nv": ma_nv},
+        )
+        db.commit()
+        return {"MaKH": ma_kh, "TenKH": ten_kh, "DiemTichLuy": diem, "MaNV": ma_nv}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi đăng ký hội viên: {str(e)}")
+
+
 @app.get("/api/pos/invoices")
 def get_recent_invoices(db: Session = Depends(get_db)):
     rows = db.execute(
@@ -155,6 +202,30 @@ def get_recent_invoices(db: Session = Depends(get_db)):
             ORDER BY hd.MaHD DESC
             LIMIT 15
         """)
+    ).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.get("/api/pos/invoices/search")
+def search_invoices(q: str = "", db: Session = Depends(get_db)):
+    keyword = f"%{q.strip()}%"
+    rows = db.execute(
+        text("""
+            SELECT
+                hd.MaHD,
+                hd.HinhThucThanhToan,
+                hd.TongTien,
+                hd.SoTienGiamGia,
+                hd.MaKH,
+                hd.MaNV,
+                nv.HoTen AS TenNhanVien
+            FROM HOADON hd
+            LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
+            WHERE hd.MaHD ILIKE :kw OR COALESCE(hd.MaKH, '') ILIKE :kw
+            ORDER BY hd.MaHD DESC
+            LIMIT 30
+        """),
+        {"kw": keyword},
     ).fetchall()
     return [dict(r._mapping) for r in rows]
 
@@ -237,6 +308,30 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý hóa đơn: {str(e)}")
+
+
+@app.post("/api/pos/close-shift")
+def close_shift(req: CloseShiftRequest, db: Session = Depends(get_db)):
+    ma_ca = f"CA{random.randint(100000, 999999)}"
+    try:
+        db.execute(
+            text("""
+                INSERT INTO CALAMVIEC (MaCa, TenCa, TienKetDauCa, DoanhThuTienMatThucTe, MaNV)
+                VALUES (:ma_ca, :ten_ca, :tien_ket, :doanh_thu, :ma_nv)
+            """),
+            {
+                "ma_ca": ma_ca,
+                "ten_ca": req.TenCa.strip(),
+                "tien_ket": max(0.0, float(req.TienKetDauCa)),
+                "doanh_thu": max(0.0, float(req.DoanhThuTienMatThucTe)),
+                "ma_nv": req.MaNV.strip(),
+            },
+        )
+        db.commit()
+        return {"message": "Chốt ca thành công!", "MaCa": ma_ca}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi chốt ca: {str(e)}")
 
 
 @app.get("/api/warehouse/products")
@@ -348,52 +443,3 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
                 WHERE MaSP = :ma_sp
             """),
             {"sl": req.SoLuongHuy, "ma_sp": req.MaSP},
-        )
-        db.commit()
-        return {"message": "Lập phiếu xuất hủy thành công!", "MaPhieuHuy": ma_phieu_huy}
-    except HTTPException:
-        db.rollback()
-        raise
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@app.get("/api/reports/summary")
-def get_summary(db: Session = Depends(get_db)):
-    stats_row = db.execute(
-        text("""
-            SELECT
-                COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
-                COUNT(MaHD) AS TongSoHoaDon
-            FROM HOADON
-        """)
-    ).mappings().first()
-    stats = dict(stats_row) if stats_row else {}
-
-    can_date_row = db.execute(
-        text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
-    ).mappings().first()
-    can_date = dict(can_date_row) if can_date_row else {}
-
-    ca_lam_viec = db.execute(
-        text("""
-            SELECT
-                ca.MaCa,
-                ca.TenCa,
-                ca.MaNV,
-                nv.HoTen AS TenNhanVien,
-                ca.TienKetDauCa,
-                ca.DoanhThuTienMatThucTe
-            FROM CALAMVIEC ca
-            JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
-            ORDER BY ca.MaCa
-        """)
-    ).fetchall()
-
-    return {
-        "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
-        "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
-        "SoHangCanDate": int(_get_val(can_date, "SoHangCanDate", default=0) or 0),
-        "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
-    }
