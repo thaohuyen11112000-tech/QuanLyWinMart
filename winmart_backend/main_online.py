@@ -1,0 +1,361 @@
+import os
+import random
+from typing import List, Optional
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker, Session
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+app = FastAPI(title="WinMart POS & Management Online API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+class LoginRequest(BaseModel):
+    TenTK: str
+
+
+class CartItem(BaseModel):
+    MaSP: str
+    SoLuong: int
+    DonGia: float
+
+
+class CheckoutRequest(BaseModel):
+    MaNV: str
+    MaKH: Optional[str] = None
+    HinhThucThanhToan: str
+    TongTien: float
+    SoTienGiamGia: float = 0
+    items: List[CartItem]
+
+
+class ImportRequest(BaseModel):
+    MaNCC: str
+    MaSP: str
+    SoLuongNhap: int
+    DonGiaNhap: float
+    TrangThaiKiemTra: str = "Đã đạt"
+
+
+class DisposeRequest(BaseModel):
+    MaSP: str
+    SoLuongHuy: int
+    LyDoHuy: str
+    HinhThucXuLy: str = "Tiêu hủy tại chỗ"
+
+
+@app.get("/")
+def health():
+    return {"status": "ok", "service": "WinMart API"}
+
+
+@app.post("/api/login")
+def login(req: LoginRequest, db: Session = Depends(get_db)):
+    query = text("""
+        SELECT tk.TenTK, nv.MaNV, nv.HoTen, nv.ChucVu
+        FROM TAIKHOAN tk
+        JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
+        WHERE tk.TenTK = :ten_tk
+    """)
+    row = db.execute(query, {"ten_tk": req.TenTK.strip()}).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Tài khoản không tồn tại trong hệ thống!")
+    return dict(row._mapping)
+
+
+@app.get("/api/pos/products")
+def get_pos_products(db: Session = Depends(get_db)):
+    query = text("""
+        SELECT
+            sp.MaSP,
+            sp.TenSP,
+            sp.GiaBan,
+            sp.DonVi,
+            sp.SoLuongTonKho,
+            sp.HSD,
+            lsp.TenLoai,
+            lsp.NhomBaoQuan,
+            MIN(ad.GiaKM) AS GiaKM
+        FROM SANPHAM sp
+        JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
+        LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
+        LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM
+            AND CURRENT_DATE BETWEEN km.NgayBD AND km.NgayKT
+        GROUP BY
+            sp.MaSP, sp.TenSP, sp.GiaBan, sp.DonVi,
+            sp.SoLuongTonKho, sp.HSD, lsp.TenLoai, lsp.NhomBaoQuan
+        ORDER BY sp.MaSP
+    """)
+    rows = db.execute(query).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.get("/api/pos/customers/{sdt}")
+def get_customer(sdt: str, db: Session = Depends(get_db)):
+    query = text("""
+        SELECT MaKH, TenKH, DiemTichLuy
+        FROM KHACHHANG
+        WHERE MaKH = :sdt
+    """)
+    row = db.execute(query, {"sdt": sdt.strip()}).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Không tìm thấy hội viên WinClub!")
+    return dict(row._mapping)
+
+
+@app.post("/api/pos/checkout")
+def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Giỏ hàng đang trống!")
+
+    ma_hd = f"HD{random.randint(100000, 999999)}"
+    ma_kh = req.MaKH.strip() if req.MaKH and req.MaKH.strip() != "" else None
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO HOADON (MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV)
+                VALUES (:ma_hd, :httt, :tong_tien, :giam_gia, :ma_kh, :ma_nv)
+            """),
+            {
+                "ma_hd": ma_hd,
+                "httt": req.HinhThucThanhToan,
+                "tong_tien": req.TongTien,
+                "giam_gia": req.SoTienGiamGia,
+                "ma_kh": ma_kh,
+                "ma_nv": req.MaNV,
+            },
+        )
+
+        for item in req.items:
+            sp = db.execute(
+                text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": item.MaSP},
+            ).first()
+            if not sp or sp.SoLuongTonKho < item.SoLuong:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
+                )
+
+            db.execute(
+                text("""
+                    INSERT INTO GOM (MaHD, MaSP, SoLuong, DonGia)
+                    VALUES (:ma_hd, :ma_sp, :so_luong, :don_gia)
+                """),
+                {
+                    "ma_hd": ma_hd,
+                    "ma_sp": item.MaSP,
+                    "so_luong": item.SoLuong,
+                    "don_gia": item.DonGia,
+                },
+            )
+
+            db.execute(
+                text("""
+                    UPDATE SANPHAM
+                    SET SoLuongTonKho = SoLuongTonKho - :so_luong
+                    WHERE MaSP = :ma_sp
+                """),
+                {"so_luong": item.SoLuong, "ma_sp": item.MaSP},
+            )
+
+        if ma_kh:
+            diem_cong = int(req.TongTien // 10000)
+            db.execute(
+                text("""
+                    UPDATE KHACHHANG
+                    SET DiemTichLuy = DiemTichLuy + :diem
+                    WHERE MaKH = :ma_kh
+                """),
+                {"diem": diem_cong, "ma_kh": ma_kh},
+            )
+
+        db.commit()
+        return {"message": "Thanh toán thành công!", "MaHD": ma_hd}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Lỗi xử lý hóa đơn: {str(e)}")
+
+
+@app.get("/api/warehouse/products")
+def get_warehouse_products(db: Session = Depends(get_db)):
+    query = text("""
+        SELECT
+            sp.MaSP,
+            sp.TenSP,
+            sp.HSD,
+            (sp.HSD - CURRENT_DATE) AS SoNgayConLai,
+            sp.GiaNhap,
+            sp.GiaBan,
+            sp.DonVi,
+            sp.SoLuongTonKho,
+            lsp.TenLoai,
+            lsp.NhomBaoQuan,
+            ncc.TenNCC
+        FROM SANPHAM sp
+        JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
+        JOIN NHACUNGCAP ncc ON sp.MaNCC = ncc.MaNCC
+        ORDER BY sp.HSD ASC
+    """)
+    rows = db.execute(query).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.get("/api/warehouse/suppliers")
+def get_suppliers(db: Session = Depends(get_db)):
+    rows = db.execute(text("SELECT MaNCC, TenNCC FROM NHACUNGCAP")).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.post("/api/warehouse/import")
+def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
+    ma_phieu = f"PN{random.randint(100000, 999999)}"
+    try:
+        db.execute(
+            text("""
+                INSERT INTO PHIEUNHAPHANG (MaPhieu, TrangThaiKiemTra, MaNCC)
+                VALUES (:ma_phieu, :trang_thai, :ma_ncc)
+            """),
+            {
+                "ma_phieu": ma_phieu,
+                "trang_thai": req.TrangThaiKiemTra,
+                "ma_ncc": req.MaNCC,
+            },
+        )
+        db.execute(
+            text("""
+                INSERT INTO NHAP (MaPhieu, MaSP, SoLuongNhap, DonGiaNhap)
+                VALUES (:ma_phieu, :ma_sp, :sl, :gia)
+            """),
+            {
+                "ma_phieu": ma_phieu,
+                "ma_sp": req.MaSP,
+                "sl": req.SoLuongNhap,
+                "gia": req.DonGiaNhap,
+            },
+        )
+        db.execute(
+            text("""
+                UPDATE SANPHAM
+                SET SoLuongTonKho = SoLuongTonKho + :sl
+                WHERE MaSP = :ma_sp
+            """),
+            {"sl": req.SoLuongNhap, "ma_sp": req.MaSP},
+        )
+        db.commit()
+        return {"message": "Lập phiếu nhập kho thành công!", "MaPhieu": ma_phieu}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/warehouse/dispose")
+def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
+    ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
+    try:
+        sp = db.execute(
+            text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+            {"ma_sp": req.MaSP},
+        ).first()
+        if not sp or sp.SoLuongTonKho < req.SoLuongHuy:
+            raise HTTPException(status_code=400, detail="Lỗi: Tồn kho không đủ để xuất hủy!")
+
+        db.execute(
+            text("""
+                INSERT INTO PHIEUHUYHANG (MaPhieuHuy, LyDoHuy, HinhThucXuLy)
+                VALUES (:ma_phieu, :ly_do, :hinh_thuc)
+            """),
+            {
+                "ma_phieu": ma_phieu_huy,
+                "ly_do": req.LyDoHuy,
+                "hinh_thuc": req.HinhThucXuLy,
+            },
+        )
+        db.execute(
+            text("""
+                INSERT INTO HUY (MaPhieuHuy, MaSP, SoLuongHuy)
+                VALUES (:ma_phieu, :ma_sp, :sl)
+            """),
+            {"ma_phieu": ma_phieu_huy, "ma_sp": req.MaSP, "sl": req.SoLuongHuy},
+        )
+        db.execute(
+            text("""
+                UPDATE SANPHAM
+                SET SoLuongTonKho = SoLuongTonKho - :sl
+                WHERE MaSP = :ma_sp
+            """),
+            {"sl": req.SoLuongHuy, "ma_sp": req.MaSP},
+        )
+        db.commit()
+        return {"message": "Lập phiếu xuất hủy thành công!", "MaPhieuHuy": ma_phieu_huy}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/reports/summary")
+def get_summary(db: Session = Depends(get_db)):
+    stats = db.execute(
+        text("""
+            SELECT
+                COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
+                COUNT(MaHD) AS TongSoHoaDon
+            FROM HOADON
+        """)
+    ).first()
+
+    can_date = db.execute(
+        text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
+    ).first()
+
+    ca_lam_viec = db.execute(
+        text("""
+            SELECT
+                ca.MaCa,
+                ca.TenCa,
+                ca.MaNV,
+                nv.HoTen AS TenNhanVien,
+                ca.TienKetDauCa,
+                ca.DoanhThuTienMatThucTe
+            FROM CALAMVIEC ca
+            JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
+            ORDER BY ca.MaCa
+        """)
+    ).fetchall()
+
+    return {
+        "TongDoanhThu": float(stats.TongDoanhThu),
+        "TongSoHoaDon": stats.TongSoHoaDon,
+        "SoHangCanDate": can_date.SoHangCanDate,
+        "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
+    }
