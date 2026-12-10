@@ -8,6 +8,7 @@ export default function PosPage({ user }) {
   const [sdt, setSdt] = useState('');
   const [customer, setCustomer] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
+  const [invoice, setInvoice] = useState(null);
 
   const loadProducts = () => {
     getPosProductsApi()
@@ -79,20 +80,39 @@ export default function PosPage({ user }) {
       return;
     }
 
+    const giamGia = Math.max(0, tongGoc - tongTT);
+    const snapshotItems = cart.map((i) => ({ ...i }));
+    const snapshotCustomer = customer;
+    const snapshotPayment = paymentMethod;
+
     try {
       const res = await checkoutApi({
         MaNV: maNV,
         MaKH: customer?.MaKH || customer?.makh || null,
         HinhThucThanhToan: paymentMethod,
         TongTien: tongTT,
-        SoTienGiamGia: Math.max(0, tongGoc - tongTT),
-        items: cart.map((i) => ({
+        SoTienGiamGia: giamGia,
+        items: snapshotItems.map((i) => ({
           MaSP: i.MaSP,
           SoLuong: i.SoLuong,
           DonGia: i.DonGia,
         })),
       });
-      alert(res.message || 'Thanh toán thành công!');
+
+      setInvoice({
+        MaHD: res.MaHD || res.mahd || 'HD-MỚI',
+        NgayTao: new Date().toLocaleString('vi-VN'),
+        NhanVien: user?.HoTen || user?.hoten || maNV,
+        KhachHang: snapshotCustomer
+          ? `${snapshotCustomer.TenKH || snapshotCustomer.tenkh} (${snapshotCustomer.MaKH || snapshotCustomer.makh})`
+          : 'Khách lẻ',
+        HinhThucThanhToan: snapshotPayment,
+        TongGoc: tongGoc,
+        GiamGia: giamGia,
+        TongTien: tongTT,
+        items: snapshotItems,
+      });
+
       setCart([]);
       setSdt('');
       setCustomer(null);
@@ -247,6 +267,92 @@ export default function PosPage({ user }) {
           </button>
         </div>
       </div>
+
+      {invoice && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+        >
+          <div
+            className="card"
+            style={{ width: '440px', maxWidth: '100%', borderTop: '6px solid #D32F2F' }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+              <h3 style={{ color: '#D32F2F', marginBottom: '4px' }}>HÓA ĐƠN BÁN HÀNG WINMART</h3>
+              <div style={{ fontSize: '13px', color: '#555' }}>
+                Mã HĐ: <b>{invoice.MaHD}</b> · {invoice.NgayTao}
+              </div>
+            </div>
+
+            <div style={{ fontSize: '13px', marginBottom: '10px', lineHeight: 1.6 }}>
+              <div>Thu ngân: <b>{invoice.NhanVien}</b></div>
+              <div>Khách hàng: <b>{invoice.KhachHang}</b></div>
+              <div>Thanh toán: <b>{invoice.HinhThucThanhToan}</b></div>
+            </div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên món</th>
+                  <th>SL</th>
+                  <th>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoice.items.map((item) => (
+                  <tr key={item.MaSP}>
+                    <td>{item.TenSP}</td>
+                    <td>{item.SoLuong}</td>
+                    <td>{(item.DonGia * item.SoLuong).toLocaleString()}đ</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div style={{ marginTop: '12px', borderTop: '1px dashed #ccc', paddingTop: '10px', fontSize: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span>Tạm tính (giá gốc):</span>
+                <span>{Number(invoice.TongGoc).toLocaleString()}đ</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#15803d' }}>
+                <span>Tiết kiệm / Giảm giá:</span>
+                <span>-{Number(invoice.GiamGia).toLocaleString()}đ</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 700, color: '#D32F2F' }}>
+                <span>Tổng thanh toán:</span>
+                <span>{Number(invoice.TongTien).toLocaleString()}đ</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => window.print()}
+              >
+                In hóa đơn
+              </button>
+              <button
+                type="button"
+                className="btn-red"
+                style={{ flex: 1 }}
+                onClick={() => setInvoice(null)}
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
