@@ -1,37 +1,102 @@
 ﻿import { useState } from 'react';
-import WarehousePage from './pages/WarehousePage';
-import ManagerPage from './pages/ManagerPage';
-// Giữ nguyên các import POS / Báo cáo hiện có của bạn...
+import Login from './pages/Login.jsx';
+import PosPage from './pages/PosPage.jsx';
+import WarehousePage from './pages/WarehousePage.jsx';
+import ReportPage from './pages/ReportPage.jsx';
+import ManagerPage from './pages/ManagerPage.jsx';
+
+export function normalizeUser(raw) {
+  const u = raw?.user ?? raw?.data ?? raw ?? {};
+  return {
+    ...u,
+    MaNV: u.MaNV ?? u.manv ?? u.ma_nv ?? '',
+    HoTen: u.HoTen ?? u.hoten ?? u.ho_ten ?? '',
+    ChucVu: u.ChucVu ?? u.chucvu ?? u.chuc_vu ?? '',
+    TenTK: u.TenTK ?? u.tentk ?? u.ten_tk ?? '',
+  };
+}
 
 export default function App() {
-  // Đổi giá trị mặc định tùy theo trang đầu tiên bạn muốn mở: 'POS' | 'WAREHOUSE' | 'MANAGER'
-  const [activeTab, setActiveTab] = useState('MANAGER');
+  const [user, setUser] = useState(() => {
+    const s = localStorage.getItem('winmart_user');
+    if (!s) return null;
+    try {
+      return normalizeUser(JSON.parse(s));
+    } catch {
+      return null;
+    }
+  });
+  const [tab, setTab] = useState('pos');
+
+  const handleLoginSuccess = (rawUser) => {
+    const cleanUser = normalizeUser(rawUser);
+    localStorage.setItem('winmart_user', JSON.stringify(cleanUser));
+    setUser(cleanUser);
+  };
+
+  if (!user) return <Login onLoginSuccess={handleLoginSuccess} />;
+  const isManager = (user.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
   return (
-    <div style={{ padding: '16px', maxWidth: '1280px', margin: '0 auto' }}>
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-        <button
-          type="button"
-          className={activeTab === 'WAREHOUSE' ? 'btn-red' : 'btn-outline'}
-          onClick={() => setActiveTab('WAREHOUSE')}
-        >
-          Kho & Sản phẩm
-        </button>
-
-        <button
-          type="button"
-          className={activeTab === 'MANAGER' ? 'btn-red' : 'btn-outline'}
-          onClick={() => setActiveTab('MANAGER')}
-        >
-          Cửa hàng trưởng (Nhân sự / KM / Thống kê)
-        </button>
-
-        {/* Giữ nguyên các nút tab khác của bạn (POS, Báo cáo...) */}
-      </div>
-
-      {activeTab === 'WAREHOUSE' && <WarehousePage />}
-      {activeTab === 'MANAGER' && <ManagerPage />}
-      {/* Giữ nguyên phần render các tab khác của bạn */}
+    <div>
+      <header className="navbar">
+        <div className="navbar-brand">WINMART POS & MANAGEMENT</div>
+        <div className="nav-links">
+          <button
+            type="button"
+            className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
+            onClick={() => setTab('pos')}
+          >
+            1. Bán hàng POS
+          </button>
+          <button
+            type="button"
+            className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
+            onClick={() => setTab('warehouse')}
+          >
+            2. Quản lý Kho & Cận date
+          </button>
+          {isManager && (
+            <>
+              <button
+                type="button"
+                className={`nav-btn ${tab === 'report' ? 'active' : ''}`}
+                onClick={() => setTab('report')}
+              >
+                3. Thống kê Doanh thu
+              </button>
+              <button
+                type="button"
+                className={`nav-btn ${tab === 'manager' ? 'active' : ''}`}
+                onClick={() => setTab('manager')}
+              >
+                4. Nhân sự / Khuyến mãi / Top SP
+              </button>
+            </>
+          )}
+        </div>
+        <div>
+          <span>
+            <b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})
+          </span>
+          <button
+            type="button"
+            className="logout-btn"
+            onClick={() => {
+              localStorage.removeItem('winmart_user');
+              setUser(null);
+            }}
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </header>
+      <main className="container">
+        {tab === 'pos' && <PosPage user={user} />}
+        {tab === 'warehouse' && <WarehousePage user={user} />}
+        {tab === 'report' && isManager && <ReportPage />}
+        {tab === 'manager' && isManager && <ManagerPage user={user} />}
+      </main>
     </div>
   );
 }
