@@ -107,6 +107,40 @@ class DisposeRequest(BaseModel):
     HinhThucXuLy: str = "Tiêu hủy tại chỗ"
 
 
+class StaffCreateRequest(BaseModel):
+    MaNV: str
+    HoTen: str
+    NgaySinh: str
+    SoCCCD: str
+    SDT: str
+    DiaChi: Optional[str] = None
+    ChucVu: str
+    SoTKNH: Optional[str] = None
+    NgayBatDau: str
+    TenTK: Optional[str] = None
+    HopDongLaoDong: Optional[str] = None
+
+
+class ShiftAssignRequest(BaseModel):
+    MaCa: Optional[str] = None
+    TenCa: str
+    MaNV: str
+    TienKetDauCa: float = 500000
+    DoanhThuTienMatThucTe: float = 0
+
+
+class PromotionCreateRequest(BaseModel):
+    MaKM: str
+    TenCTKM: str
+    LoaiKM: str
+    MucGiam: float
+    NgayBD: str
+    NgayKT: str
+    ChiHoiVien: int = 0
+    MaSP: Optional[str] = None
+    GiaKM: Optional[float] = None
+
+
 def _get_val(mapping: dict, *keys, default=None):
     for k in keys:
         if k in mapping and mapping[k] is not None:
@@ -429,6 +463,8 @@ def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=f"Lỗi thêm sản phẩm: {str(e)}")
+
+
 @app.put("/api/warehouse/products/{ma_sp}")
 def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(get_db)):
     if req.GiaBan < req.GiaNhap:
@@ -571,12 +607,180 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@app.get("/api/manager/staff")
+def get_staff(db: Session = Depends(get_db)):
+    rows = db.execute(
+        text("""
+            SELECT
+                nv.MaNV,
+                nv.HoTen,
+                nv.NgaySinh,
+                nv.SDT,
+                nv.DiaChi,
+                nv.ChucVu,
+                nv.NgayBatDau,
+                tk.MaTK,
+                tk.TenTK,
+                tk.HopDongLaoDong
+            FROM NHANVIEN nv
+            LEFT JOIN TAIKHOAN tk ON nv.MaNV = tk.MaNV
+            ORDER BY nv.MaNV
+        """)
+    ).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.post("/api/manager/staff")
+def create_staff(req: StaffCreateRequest, db: Session = Depends(get_db)):
+    ma_nv = req.MaNV.strip()
+    ho_ten = req.HoTen.strip()
+    if not ma_nv or not ho_ten:
+        raise HTTPException(status_code=400, detail="Thiếu mã hoặc họ tên nhân viên!")
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO NHANVIEN (
+                    MaNV, HoTen, NgaySinh, SoCCCD, SDT, DiaChi, ChucVu, SoTKNH, NgayBatDau
+                )
+                VALUES (
+                    :ma_nv, :ho_ten, :ngay_sinh, :cccd, :sdt, :dia_chi, :chuc_vu, :stk, :ngay_bd
+                )
+            """),
+            {
+                "ma_nv": ma_nv,
+                "ho_ten": ho_ten,
+                "ngay_sinh": req.NgaySinh,
+                "cccd": req.SoCCCD.strip(),
+                "sdt": req.SDT.strip(),
+                "dia_chi": req.DiaChi.strip() if req.DiaChi else None,
+                "chuc_vu": req.ChucVu.strip(),
+                "stk": req.SoTKNH.strip() if req.SoTKNH else None,
+                "ngay_bd": req.NgayBatDau,
+            },
+        )
+        if req.TenTK and req.TenTK.strip():
+            ma_tk = f"TK{random.randint(100000, 999999)}"
+            db.execute(
+                text("""
+                    INSERT INTO TAIKHOAN (MaTK, TenTK, HopDongLaoDong, MaNV)
+                    VALUES (:ma_tk, :ten_tk, :hdld, :ma_nv)
+                """),
+                {
+                    "ma_tk": ma_tk,
+                    "ten_tk": req.TenTK.strip(),
+                    "hdld": (req.HopDongLaoDong or "HDTV-2026-NEW").strip(),
+                    "ma_nv": ma_nv,
+                },
+            )
+        db.commit()
+        return {"message": "Thêm nhân viên thành công!", "MaNV": ma_nv}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi thêm nhân viên: {str(e)}")
+
+
+@app.post("/api/manager/shifts")
+def assign_shift(req: ShiftAssignRequest, db: Session = Depends(get_db)):
+    ma_ca = (req.MaCa or "").strip() or f"CA{random.randint(100000, 999999)}"
+    try:
+        db.execute(
+            text("""
+                INSERT INTO CALAMVIEC (MaCa, TenCa, TienKetDauCa, DoanhThuTienMatThucTe, MaNV)
+                VALUES (:ma_ca, :ten_ca, :tien_ket, :doanh_thu, :ma_nv)
+            """),
+            {
+                "ma_ca": ma_ca,
+                "ten_ca": req.TenCa.strip(),
+                "tien_ket": max(0.0, float(req.TienKetDauCa)),
+                "doanh_thu": max(0.0, float(req.DoanhThuTienMatThucTe)),
+                "ma_nv": req.MaNV.strip(),
+            },
+        )
+        db.commit()
+        return {"message": "Phân công ca làm việc thành công!", "MaCa": ma_ca}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi phân ca: {str(e)}")
+
+
+@app.get("/api/manager/promotions")
+def get_promotions(db: Session = Depends(get_db)):
+    rows = db.execute(
+        text("""
+            SELECT
+                km.MaKM,
+                km.TenCTKM,
+                km.LoaiKM,
+                km.MucGiam,
+                km.NgayBD,
+                km.NgayKT,
+                km.ChiHoiVien,
+                ad.MaSP,
+                sp.TenSP,
+                ad.GiaKM
+            FROM CTKHUYENMAI km
+            LEFT JOIN APDUNG ad ON km.MaKM = ad.MaKM
+            LEFT JOIN SANPHAM sp ON ad.MaSP = sp.MaSP
+            ORDER BY km.MaKM DESC
+        """)
+    ).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
+@app.post("/api/manager/promotions")
+def create_promotion(req: PromotionCreateRequest, db: Session = Depends(get_db)):
+    ma_km = req.MaKM.strip()
+    ten_ctkm = req.TenCTKM.strip()
+    if not ma_km or not ten_ctkm:
+        raise HTTPException(status_code=400, detail="Thiếu mã hoặc tên chương trình khuyến mãi!")
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO CTKHUYENMAI (
+                    MaKM, TenCTKM, LoaiKM, MucGiam, NgayBD, NgayKT, ChiHoiVien
+                )
+                VALUES (
+                    :ma_km, :ten_ctkm, :loai_km, :muc_giam, :ngay_bd, :ngay_kt, :chi_hoi_vien
+                )
+            """),
+            {
+                "ma_km": ma_km,
+                "ten_ctkm": ten_ctkm,
+                "loai_km": req.LoaiKM.strip(),
+                "muc_giam": float(req.MucGiam),
+                "ngay_bd": req.NgayBD,
+                "ngay_kt": req.NgayKT,
+                "chi_hoi_vien": 1 if int(req.ChiHoiVien) else 0,
+            },
+        )
+        if req.MaSP and req.MaSP.strip() and req.GiaKM is not None:
+            db.execute(
+                text("""
+                    INSERT INTO APDUNG (MaSP, MaKM, GiaKM)
+                    VALUES (:ma_sp, :ma_km, :gia_km)
+                """),
+                {
+                    "ma_sp": req.MaSP.strip(),
+                    "ma_km": ma_km,
+                    "gia_km": float(req.GiaKM),
+                },
+            )
+        db.commit()
+        return {"message": "Tạo chương trình khuyến mãi thành công!", "MaKM": ma_km}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi tạo khuyến mãi: {str(e)}")
+
+
 @app.get("/api/reports/summary")
 def get_summary(db: Session = Depends(get_db)):
     stats_row = db.execute(
         text("""
             SELECT
                 COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
+                COALESCE(SUM(SoTienGiamGia), 0) AS TongGiamGia,
                 COUNT(MaHD) AS TongSoHoaDon
             FROM HOADON
         """)
@@ -603,9 +807,40 @@ def get_summary(db: Session = Depends(get_db)):
         """)
     ).fetchall()
 
+    top_products = db.execute(
+        text("""
+            SELECT
+                g.MaSP,
+                sp.TenSP,
+                COALESCE(SUM(g.SoLuong), 0) AS TongSoLuongBan,
+                COALESCE(SUM(g.SoLuong * g.DonGia), 0) AS DoanhThuSP
+            FROM GOM g
+            JOIN SANPHAM sp ON g.MaSP = sp.MaSP
+            GROUP BY g.MaSP, sp.TenSP
+            ORDER BY TongSoLuongBan DESC, DoanhThuSP DESC
+            LIMIT 5
+        """)
+    ).fetchall()
+
+    revenue_by_date = db.execute(
+        text("""
+            SELECT
+                CAST(NgayTao AS DATE) AS Ngay,
+                COUNT(MaHD) AS SoHoaDon,
+                COALESCE(SUM(TongTien), 0) AS DoanhThuNgay
+            FROM HOADON
+            GROUP BY CAST(NgayTao AS DATE)
+            ORDER BY Ngay DESC
+            LIMIT 10
+        """)
+    ).fetchall()
+
     return {
         "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
+        "TongGiamGia": float(_get_val(stats, "TongGiamGia", default=0) or 0),
         "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
         "SoHangCanDate": int(_get_val(can_date, "SoHangCanDate", default=0) or 0),
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
+        "SanPhamBanChay": [dict(row._mapping) for row in top_products],
+        "DoanhThuTheoNgay": [dict(row._mapping) for row in revenue_by_date],
     }

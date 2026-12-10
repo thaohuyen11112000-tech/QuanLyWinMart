@@ -50,4 +50,14 @@ export const importWarehouseApi = (payload) =>
 export const disposeWarehouseApi = (payload) =>
   request('/api/warehouse/dispose', { method: 'POST', body: JSON.stringify(payload) });
 
+export const getStaffApi = () => request('/api/manager/staff');
+export const createStaffApi = (payload) =>
+  request('/api/manager/staff', { method: 'POST', body: JSON.stringify(payload) });
+export const assignShiftApi = (payload) =>
+  request('/api/manager/shifts', { method: 'POST', body: JSON.stringify(payload) });
+
+export const getPromotionsApi = () => request('/api/manager/promotions');
+export const createPromotionApi = (payload) =>
+  request('/api/manager/promotions', { method: 'POST', body: JSON.stringify(payload) });
+
 export const getReportSummaryApi = () => request('/api/reports/summary');
