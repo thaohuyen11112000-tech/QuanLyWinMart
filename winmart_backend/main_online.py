@@ -443,3 +443,52 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
                 WHERE MaSP = :ma_sp
             """),
             {"sl": req.SoLuongHuy, "ma_sp": req.MaSP},
+        )
+        db.commit()
+        return {"message": "Lập phiếu xuất hủy thành công!", "MaPhieuHuy": ma_phieu_huy}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/reports/summary")
+def get_summary(db: Session = Depends(get_db)):
+    stats_row = db.execute(
+        text("""
+            SELECT
+                COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
+                COUNT(MaHD) AS TongSoHoaDon
+            FROM HOADON
+        """)
+    ).mappings().first()
+    stats = dict(stats_row) if stats_row else {}
+
+    can_date_row = db.execute(
+        text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
+    ).mappings().first()
+    can_date = dict(can_date_row) if can_date_row else {}
+
+    ca_lam_viec = db.execute(
+        text("""
+            SELECT
+                ca.MaCa,
+                ca.TenCa,
+                ca.MaNV,
+                nv.HoTen AS TenNhanVien,
+                ca.TienKetDauCa,
+                ca.DoanhThuTienMatThucTe
+            FROM CALAMVIEC ca
+            JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
+            ORDER BY ca.MaCa
+        """)
+    ).fetchall()
+
+    return {
+        "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
+        "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
+        "SoHangCanDate": int(_get_val(can_date, "SoHangCanDate", default=0) or 0),
+        "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
+    }
