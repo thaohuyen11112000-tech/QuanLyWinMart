@@ -153,12 +153,17 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         )
 
         for item in req.items:
-           sp_row = db.execute(
-    text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
-    {"ma_sp": item.MaSP},
-).mappings().first()
-ton_kho = sp_row["soluongtonkho"] if sp_row and "soluongtonkho" in sp_row else (sp_row["SoLuongTonKho"] if sp_row else 0)
-if not sp_row or ton_kho < item.SoLuong:
+            sp_row = db.execute(
+                text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": item.MaSP},
+            ).mappings().first()
+
+            ton_kho = (
+                sp_row["soluongtonkho"]
+                if sp_row and "soluongtonkho" in sp_row
+                else (sp_row["SoLuongTonKho"] if sp_row else 0)
+            )
+            if not sp_row or ton_kho < item.SoLuong:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
@@ -283,11 +288,16 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
 def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
     ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
     try:
-        sp = db.execute(
+        sp_row = db.execute(
             text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
             {"ma_sp": req.MaSP},
-        ).first()
-        if not sp or sp.SoLuongTonKho < req.SoLuongHuy:
+        ).mappings().first()
+        ton_kho = (
+            sp_row["soluongtonkho"]
+            if sp_row and "soluongtonkho" in sp_row
+            else (sp_row["SoLuongTonKho"] if sp_row else 0)
+        )
+        if not sp_row or ton_kho < req.SoLuongHuy:
             raise HTTPException(status_code=400, detail="Lỗi: Tồn kho không đủ để xuất hủy!")
 
         db.execute(
@@ -335,11 +345,11 @@ def get_summary(db: Session = Depends(get_db)):
                 COUNT(MaHD) AS TongSoHoaDon
             FROM HOADON
         """)
-    ).first()
+    ).mappings().first() or {}
 
     can_date = db.execute(
         text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
-    ).first()
+    ).mappings().first() or {}
 
     ca_lam_viec = db.execute(
         text("""
@@ -356,9 +366,13 @@ def get_summary(db: Session = Depends(get_db)):
         """)
     ).fetchall()
 
+    tong_doanh_thu = stats.get("tongdoanhthu", stats.get("TongDoanhThu", 0))
+    tong_so_hoa_don = stats.get("tongsohoadon", stats.get("TongSoHoaDon", 0))
+    so_hang_can_date = can_date.get("sohangcandate", can_date.get("SoHangCanDate", 0))
+
     return {
-        "TongDoanhThu": float(stats.TongDoanhThu),
-        "TongSoHoaDon": stats.TongSoHoaDon,
-        "SoHangCanDate": can_date.SoHangCanDate,
+        "TongDoanhThu": float(tong_doanh_thu or 0),
+        "TongSoHoaDon": int(tong_so_hoa_don or 0),
+        "SoHangCanDate": int(so_hang_can_date or 0),
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
     }
