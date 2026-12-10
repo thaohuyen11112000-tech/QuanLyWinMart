@@ -153,11 +153,12 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         )
 
         for item in req.items:
-            sp = db.execute(
-                text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
-                {"ma_sp": item.MaSP},
-            ).first()
-            if not sp or sp.SoLuongTonKho < item.SoLuong:
+           sp_row = db.execute(
+    text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+    {"ma_sp": item.MaSP},
+).mappings().first()
+ton_kho = sp_row["soluongtonkho"] if sp_row and "soluongtonkho" in sp_row else (sp_row["SoLuongTonKho"] if sp_row else 0)
+if not sp_row or ton_kho < item.SoLuong:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
