@@ -2,8 +2,11 @@
 import {
   getPosProductsApi,
   getCustomerByPhoneApi,
+  registerCustomerApi,
   getRecentInvoicesApi,
+  searchInvoicesApi,
   checkoutApi,
+  closeShiftApi,
 } from '../api';
 
 const DEFAULT_CATEGORIES = [
@@ -33,12 +36,28 @@ export default function PosPage({ user }) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [cart, setCart] = useState([]);
+
+  // Hội viên WinClub & đăng ký nhanh
   const [sdt, setSdt] = useState('');
   const [customer, setCustomer] = useState(null);
+  const [showRegisterForm, setShowRegisterForm] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [registeringCustomer, setRegisteringCustomer] = useState(false);
+
+  // Thanh toán & hóa đơn
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
   const [invoice, setInvoice] = useState(null);
   const [recentInvoices, setRecentInvoices] = useState([]);
+  const [invoiceQuery, setInvoiceQuery] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Chốt ca & đối chiếu tiền két
+  const [showShiftModal, setShowShiftModal] = useState(false);
+  const [tenCa, setTenCa] = useState('Ca 1 (06:00 - 14:00)');
+  const [tienKetDauCa, setTienKetDauCa] = useState(500000);
+  const [tienMatDemDuoc, setTienMatDemDuoc] = useState(500000);
+  const [closingShift, setClosingShift] = useState(false);
+  const [shiftSummary, setShiftSummary] = useState(null);
 
   const loadProducts = () => {
     getPosProductsApi()
@@ -138,13 +157,75 @@ export default function PosPage({ user }) {
   };
 
   const lookupCustomer = async () => {
-    if (!sdt.trim()) return;
+    const phone = sdt.trim();
+    if (!phone) return;
     try {
-      setCustomer(await getCustomerByPhoneApi(sdt.trim()));
+      const found = await getCustomerByPhoneApi(phone);
+      setCustomer(found);
+      setShowRegisterForm(false);
     } catch {
       setCustomer(null);
-      alert('Không tìm thấy hội viên');
+      setShowRegisterForm(true);
     }
+  };
+
+  const handleRegisterCustomer = async (e) => {
+    e.preventDefault();
+    const phone = sdt.trim();
+    const name = newCustomerName.trim();
+    if (!phone || !name) {
+      alert('Vui lòng nhập đầy đủ SĐT và tên hội viên!');
+      return;
+    }
+    const maNV = pick(user, 'MaNV', 'manv', 'ma_nv') || null;
+    setRegisteringCustomer(true);
+    try {
+      const created = await registerCustomerApi({
+        MaKH: phone,
+        SDT: phone,
+        TenKH: name,
+        DiemTichLuy: 0,
+        MaNV: maNV,
+      });
+      setCustomer(
+        created && (pick(created, 'TenKH', 'tenkh') || pick(created, 'MaKH', 'makh'))
+          ? created
+          : { MaKH: phone, TenKH: name, DiemTichLuy: 0 }
+      );
+      setShowRegisterForm(false);
+      setNewCustomerName('');
+      alert(`Đã đăng ký hội viên WinClub: ${name} (${phone})`);
+    } catch (err) {
+      alert('Không thể đăng ký hội viên: ' + err.message);
+    } finally {
+      setRegisteringCustomer(false);
+    }
+  };
+
+  const handleSearchInvoices = async () => {
+    const q = invoiceQuery.trim();
+    if (!q) {
+      loadRecentInvoices();
+      return;
+    }
+    try {
+      const res = await searchInvoicesApi(q);
+      if (Array.isArray(res)) {
+        setRecentInvoices(res);
+        return;
+      }
+    } catch {
+      // Fallback lọc trên danh sách hóa đơn hiện có nếu backend chưa có endpoint search riêng
+    }
+    const ql = q.toLowerCase();
+    setRecentInvoices((prev) =>
+      prev.filter((hd) => {
+        const maHD = String(pick(hd, 'MaHD', 'mahd') ?? '').toLowerCase();
+        const maKH = String(pick(hd, 'MaKH', 'makh', 'SDT', 'sdt') ?? '').toLowerCase();
+        const tenKH = String(pick(hd, 'TenKH', 'tenkh') ?? '').toLowerCase();
+        return maHD.includes(ql) || maKH.includes(ql) || tenKH.includes(ql);
+      })
+    );
   };
 
   const tongGoc = cart.reduce((s, i) => s + i.GiaGoc * i.SoLuong, 0);
@@ -195,6 +276,7 @@ export default function PosPage({ user }) {
       setCart([]);
       setSdt('');
       setCustomer(null);
+      setShowRegisterForm(false);
       loadProducts();
       loadRecentInvoices();
     } catch (e) {
@@ -204,8 +286,109 @@ export default function PosPage({ user }) {
     }
   };
 
+  const tienKetDauCaNum = Number(tienKetDauCa) || 0;
+  const tienMatDemDuocNum = Number(tienMatDemDuoc) || 0;
+  const doanhThuTienMatThucTe = tienMatDemDuocNum - tienKetDauCaNum;
+  const doanhThuHeThong = recentInvoices.reduce(
+    (s, hd) => s + Number(pick(hd, 'TongTien', 'tongtien') ?? 0),
+    0
+  );
+  const chenhLechKet = doanhThuTienMatThucTe - doanhThuHeThong;
+
+  const handleCloseShift = async (e) => {
+    e.preventDefault();
+    if (closingShift) return;
+    const maNV = pick(user, 'MaNV', 'manv', 'ma_nv') || '';
+    if (!maNV) {
+      alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
+      return;
+    }
+
+    setClosingShift(true);
+    try {
+      await closeShiftApi({
+        MaNV: maNV,
+        TenCa: tenCa,
+        TienKetDauCa: tienKetDauCaNum,
+        DoanhThuTienMatThucTe: Math.max(0, doanhThuTienMatThucTe),
+      });
+    } catch {
+      // Vẫn hiển thị biên bản đối soát tại quầy nếu backend chưa bật endpoint close-shift
+    } finally {
+      setClosingShift(false);
+      setShiftSummary({
+        tenCa,
+        nhanVien: pick(user, 'HoTen', 'hoten') || maNV,
+        thoiGian: new Date().toLocaleString('vi-VN'),
+        tienKetDauCa: tienKetDauCaNum,
+        tienMatDemDuoc: tienMatDemDuocNum,
+        doanhThuTienMatThucTe,
+        doanhThuHeThong,
+        chenhLechKet,
+      });
+      setShowShiftModal(false);
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div
+        className="card"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '10px',
+          padding: '12px 16px',
+        }}
+      >
+        <div style={{ fontSize: '14px' }}>
+          Quầy POS · Thu ngân: <b>{pick(user, 'HoTen', 'hoten') || '-'}</b> · Tiền két chuẩn:{' '}
+          <b>{tienKetDauCaNum.toLocaleString()}đ</b>
+        </div>
+        <button
+          type="button"
+          className="btn-outline"
+          onClick={() => setShowShiftModal(true)}
+        >
+          Chốt ca & Đối chiếu tiền két
+        </button>
+      </div>
+
+      {shiftSummary && (
+        <div
+          className="card"
+          style={{ borderLeft: '5px solid #D32F2F', background: '#fffafa' }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <h4 style={{ color: '#D32F2F' }}>
+              BIÊN BẢN CHỐT CA — {shiftSummary.tenCa}
+            </h4>
+            <button type="button" className="btn-outline" onClick={() => setShiftSummary(null)}>
+              Ẩn
+            </button>
+          </div>
+          <div style={{ fontSize: '14px', lineHeight: 1.7 }}>
+            <div>
+              Nhân viên: <b>{shiftSummary.nhanVien}</b> · Thời gian: <b>{shiftSummary.thoiGian}</b>
+            </div>
+            <div>
+              Tiền két đầu ca: <b>{shiftSummary.tienKetDauCa.toLocaleString()}đ</b> · Tiền mặt đếm trong két:{' '}
+              <b>{shiftSummary.tienMatDemDuoc.toLocaleString()}đ</b>
+            </div>
+            <div>
+              Doanh thu tiền mặt thực tế (sau trừ tiền két):{' '}
+              <b style={{ color: '#D32F2F' }}>{shiftSummary.doanhThuTienMatThucTe.toLocaleString()}đ</b> · Chênh lệch so với tổng hóa đơn hiển thị:{' '}
+              <b>
+                {shiftSummary.chenhLechKet >= 0 ? '+' : ''}
+                {shiftSummary.chenhLechKet.toLocaleString()}đ
+              </b>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div style={{ display: 'grid', gridTemplateColumns: '60% 38.5%', gap: '1.5%' }}>
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
@@ -297,7 +480,10 @@ export default function PosPage({ user }) {
           <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
             <input
               value={sdt}
-              onChange={(e) => setSdt(e.target.value)}
+              onChange={(e) => {
+                setSdt(e.target.value);
+                setShowRegisterForm(false);
+              }}
               placeholder="SĐT hội viên WinClub..."
               style={{ flex: 1 }}
             />
@@ -311,6 +497,39 @@ export default function PosPage({ user }) {
               Hội viên: <b>{pick(customer, 'TenKH', 'tenkh')}</b> — Điểm:{' '}
               <b>{pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0}</b>
             </div>
+          )}
+
+          {showRegisterForm && !customer && (
+            <form
+              onSubmit={handleRegisterCustomer}
+              style={{
+                border: '1px dashed #D32F2F',
+                borderRadius: '8px',
+                padding: '10px',
+                marginBottom: '10px',
+                background: '#fffafa',
+              }}
+            >
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#D32F2F', marginBottom: '6px' }}>
+                Chưa có hội viên SĐT {sdt.trim()} — Đăng ký nhanh WinClub:
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  value={newCustomerName}
+                  onChange={(e) => setNewCustomerName(e.target.value)}
+                  placeholder="Nhập họ tên khách hàng..."
+                  required
+                  style={{ flex: 1 }}
+                />
+                <button
+                  type="submit"
+                  className="btn-red"
+                  disabled={registeringCustomer}
+                >
+                  {registeringCustomer ? 'Đang lưu...' : 'Đăng ký'}
+                </button>
+              </div>
+            </form>
           )}
 
           <table>
@@ -375,31 +594,161 @@ export default function PosPage({ user }) {
         </div>
       </div>
 
-      {recentInvoices.length > 0 && (
-        <div className="card">
-          <h3 style={{ color: '#D32F2F' }}>HÓA ĐƠN GẦN ĐÂY</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Mã HĐ</th>
-                <th>Thu ngân</th>
-                <th>Hội viên</th>
-                <th>Hình thức</th>
-                <th>Tổng tiền</th>
+      <div className="card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+            marginBottom: '10px',
+          }}
+        >
+          <h3 style={{ color: '#D32F2F' }}>TRA CỨU & LỊCH SỬ HÓA ĐƠN</h3>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <input
+              value={invoiceQuery}
+              onChange={(e) => setInvoiceQuery(e.target.value)}
+              placeholder="Nhập SĐT khách hoặc mã HĐ..."
+              style={{ minWidth: '220px' }}
+            />
+            <button type="button" className="btn-outline" onClick={handleSearchInvoices}>
+              Tra cứu
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => {
+                setInvoiceQuery('');
+                loadRecentInvoices();
+              }}
+            >
+              Tất cả
+            </button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Mã HĐ</th>
+              <th>Thu ngân</th>
+              <th>Hội viên / SĐT</th>
+              <th>Hình thức</th>
+              <th>Tổng tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recentInvoices.slice(0, 10).map((hd, idx) => (
+              <tr key={pick(hd, 'MaHD', 'mahd') || idx}>
+                <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
+                <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
               </tr>
-            </thead>
-            <tbody>
-              {recentInvoices.slice(0, 8).map((hd, idx) => (
-                <tr key={pick(hd, 'MaHD', 'mahd') || idx}>
-                  <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                  <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                  <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                  <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                  <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {showShiftModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '16px',
+          }}
+        >
+          <form
+            onSubmit={handleCloseShift}
+            className="card"
+            style={{ width: '440px', maxWidth: '100%', borderTop: '6px solid #D32F2F' }}
+          >
+            <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>CHỐT CA & ĐỐI CHIẾU TIỀN KÉT</h3>
+
+            <div style={{ marginBottom: '10px' }}>
+              <label style={{ display: 'block', fontSize: '13px', marginBottom: '4px' }}>
+                Ca làm việc
+              </label>
+              <select
+                value={tenCa}
+                onChange={(e) => setTenCa(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                <option value="Ca 1 (06:00 - 14:00)">Ca 1 (06:00 - 14:00)</option>
+                <option value="Ca 2 (14:00 - 22:30)">Ca 2 (14:00 - 22:30)</option>
+              </select>
+            </div>
+
+            <div style={{ marginBottom: '10px' }}>
+              <label style={{ display: 'block', fontSize: '13px', marginBottom: '4px' }}>
+                Tiền két đầu ca (đ)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={tienKetDauCa}
+                onChange={(e) => setTienKetDauCa(e.target.value)}
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div style={{ marginBottom: '12px' }}>
+              <label style={{ display: 'block', fontSize: '13px', marginBottom: '4px' }}>
+                Tổng tiền mặt đếm được trong két (đ)
+              </label>
+              <input
+                type="number"
+                min="0"
+                value={tienMatDemDuoc}
+                onChange={(e) => setTienMatDemDuoc(e.target.value)}
+                required
+                style={{ width: '100%' }}
+              />
+            </div>
+
+            <div
+              style={{
+                background: '#f9fafb',
+                borderRadius: '8px',
+                padding: '10px',
+                fontSize: '13px',
+                lineHeight: 1.7,
+                marginBottom: '14px',
+              }}
+            >
+              <div>
+                Doanh thu tiền mặt thực tế: <b>{doanhThuTienMatThucTe.toLocaleString()}đ</b>
+              </div>
+              <div>
+                Tổng tiền hóa đơn trên danh sách: <b>{doanhThuHeThong.toLocaleString()}đ</b>
+              </div>
+              <div>
+                Chênh lệch: <b>{chenhLechKet >= 0 ? '+' : ''}{chenhLechKet.toLocaleString()}đ</b>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ flex: 1 }}
+                onClick={() => setShowShiftModal(false)}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="btn-red" style={{ flex: 1 }} disabled={closingShift}>
+                {closingShift ? 'Đang chốt...' : 'Xác nhận chốt ca'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

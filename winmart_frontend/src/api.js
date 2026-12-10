@@ -18,12 +18,21 @@ async function request(endpoint, options = {}) {
 
 export const loginApi = (TenTK) =>
   request('/api/login', { method: 'POST', body: JSON.stringify({ TenTK }) });
+
 export const getPosProductsApi = () => request('/api/pos/products');
 export const getCustomerByPhoneApi = (sdt) =>
   request(`/api/pos/customers/${encodeURIComponent(sdt)}`);
+export const registerCustomerApi = (payload) =>
+  request('/api/pos/customers', { method: 'POST', body: JSON.stringify(payload) });
+
 export const getRecentInvoicesApi = () => request('/api/pos/invoices');
+export const searchInvoicesApi = (query) =>
+  request(`/api/pos/invoices/search?q=${encodeURIComponent(query)}`);
 export const checkoutApi = (payload) =>
   request('/api/pos/checkout', { method: 'POST', body: JSON.stringify(payload) });
+
+export const closeShiftApi = (payload) =>
+  request('/api/pos/close-shift', { method: 'POST', body: JSON.stringify(payload) });
 
 export const getWarehouseProductsApi = () => request('/api/warehouse/products');
 export const getSuppliersApi = () => request('/api/warehouse/suppliers');
