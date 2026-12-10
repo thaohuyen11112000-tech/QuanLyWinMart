@@ -1,8 +1,22 @@
 ﻿import { useEffect, useState } from 'react';
-import { getWarehouseProductsApi, importWarehouseApi, disposeWarehouseApi } from '../api';
+import {
+  getWarehouseProductsApi,
+  getSuppliersApi,
+  importWarehouseApi,
+  disposeWarehouseApi,
+} from '../api';
+
+const FALLBACK_SUPPLIERS = [
+  { MaNCC: 'NCC01', TenNCC: 'MeatDeli / WinEco' },
+  { MaNCC: 'NCC02', TenNCC: 'Vinamilk / Fami' },
+  { MaNCC: 'NCC03', TenNCC: 'Nam Ngu / Hao Hao' },
+  { MaNCC: 'NCC04', TenNCC: 'PepsiCo / Orion' },
+  { MaNCC: 'NCC05', TenNCC: 'Unilever OMO / C.P' },
+];
 
 export default function WarehousePage({ user }) {
   const [products, setProducts] = useState([]);
+  const [suppliers, setSuppliers] = useState(FALLBACK_SUPPLIERS);
   const [tab, setTab] = useState('import');
   const [maNCC, setMaNCC] = useState('NCC01');
   const [maSP, setMaSP] = useState('');
@@ -12,6 +26,9 @@ export default function WarehousePage({ user }) {
   const [lyDo, setLyDo] = useState('Hết hạn / cận date');
   const [hinhThucXuLy, setHinhThucXuLy] = useState('Tiêu hủy tại chỗ');
   const [lastReceipt, setLastReceipt] = useState(null);
+  const [search, setSearch] = useState('');
+  const [onlyNearExpiry, setOnlyNearExpiry] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const loadData = () =>
     getWarehouseProductsApi()
@@ -24,21 +41,35 @@ export default function WarehousePage({ user }) {
 
   useEffect(() => {
     loadData();
+    getSuppliersApi()
+      .then((d) => {
+        if (Array.isArray(d) && d.length > 0) {
+          setSuppliers(d);
+          setMaNCC((prev) => prev || d[0].MaNCC || d[0].mancc || 'NCC01');
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const isNearExpiry = (hsd) =>
-    hsd && Math.ceil((new Date(hsd) - new Date()) / 86400000) <= 3;
+  const isNearExpiry = (sp) => {
+    if (sp?.CanDate) return true;
+    const daysLeft = sp?.SoNgayConLai ?? sp?.songayconlai;
+    if (daysLeft !== undefined && daysLeft !== null) return Number(daysLeft) <= 3;
+    return sp?.HSD && Math.ceil((new Date(sp.HSD) - new Date()) / 86400000) <= 3;
+  };
 
   const selectedProduct = products.find((p) => p.MaSP === maSP);
 
   const submitForm = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const sl = Number(soLuong);
+    setSubmitting(true);
     try {
       if (tab === 'import') {
         const gia = Number(donGia);
         const res = await importWarehouseApi({
-          MaNCC: maNCC.trim(),
+          MaNCC: maNCC,
           MaSP: maSP,
           SoLuongNhap: sl,
           DonGiaNhap: gia,
@@ -49,7 +80,7 @@ export default function WarehousePage({ user }) {
           maPhieu: res.MaPhieu || res.maphieu || 'PN-MỚI',
           thoiGian: new Date().toLocaleString('vi-VN'),
           nhanVien: user?.HoTen || user?.hoten || user?.MaNV || '-',
-          maNCC: maNCC.trim(),
+          maNCC,
           trangThai: trangThaiKiemTra,
           sanPham: selectedProduct ? `${selectedProduct.MaSP} - ${selectedProduct.TenSP}` : maSP,
           soLuong: sl,
@@ -77,8 +108,19 @@ export default function WarehousePage({ user }) {
       loadData();
     } catch (err) {
       alert('Lỗi: ' + err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  const visibleProducts = products.filter((sp) => {
+    const matchText =
+      (sp.TenSP || '').toLowerCase().includes(search.toLowerCase()) ||
+      (sp.MaSP || '').toLowerCase().includes(search.toLowerCase());
+    if (!matchText) return false;
+    if (onlyNearExpiry) return isNearExpiry(sp);
+    return true;
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -100,17 +142,27 @@ export default function WarehousePage({ user }) {
           </button>
         </div>
 
-        <form onSubmit={submitForm} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <form
+          onSubmit={submitForm}
+          style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}
+        >
           {tab === 'import' && (
             <>
-              <input
-                value={maNCC}
-                onChange={(e) => setMaNCC(e.target.value)}
-                placeholder="Mã NCC (vd: NCC01)"
-                required
-                style={{ width: '130px' }}
-              />
-              <select value={trangThaiKiemTra} onChange={(e) => setTrangThaiKiemTra(e.target.value)}>
+              <select value={maNCC} onChange={(e) => setMaNCC(e.target.value)}>
+                {suppliers.map((ncc, idx) => {
+                  const code = ncc.MaNCC || ncc.mancc;
+                  const name = ncc.TenNCC || ncc.tenncc || '';
+                  return (
+                    <option key={code || idx} value={code}>
+                      {code} {name ? `- ${name}` : ''}
+                    </option>
+                  );
+                })}
+              </select>
+              <select
+                value={trangThaiKiemTra}
+                onChange={(e) => setTrangThaiKiemTra(e.target.value)}
+              >
                 <option value="Đã đạt">Đã đạt</option>
                 <option value="Ghi nợ">Ghi nợ</option>
                 <option value="Lỗi đổi trả">Lỗi đổi trả</option>
@@ -154,39 +206,66 @@ export default function WarehousePage({ user }) {
                 required
                 style={{ minWidth: '200px' }}
               />
-              <select value={hinhThucXuLy} onChange={(e) => setHinhThucXuLy(e.target.value)}>
+              <select
+                value={hinhThucXuLy}
+                onChange={(e) => setHinhThucXuLy(e.target.value)}
+              >
                 <option value="Tiêu hủy tại chỗ">Tiêu hủy tại chỗ</option>
                 <option value="Trả về nhà cung cấp">Trả về nhà cung cấp</option>
               </select>
             </>
           )}
 
-          <button type="submit" className="btn-red">
-            Xác nhận
+          <button type="submit" className="btn-red" disabled={submitting}>
+            {submitting ? 'Đang lưu...' : 'Xác nhận'}
           </button>
         </form>
       </div>
 
       {lastReceipt && (
-        <div className="card" style={{ borderLeft: '5px solid #15803d', background: '#f0fdf4' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+        <div
+          className="card"
+          style={{ borderLeft: '5px solid #15803d', background: '#f0fdf4' }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '8px',
+            }}
+          >
             <h4 style={{ color: '#15803d' }}>
               ĐÃ LƯU {lastReceipt.loai} — MÃ PHIẾU: <u>{lastReceipt.maPhieu}</u>
             </h4>
-            <button type="button" className="btn-outline" onClick={() => setLastReceipt(null)}>
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => setLastReceipt(null)}
+            >
               Ẩn
             </button>
           </div>
           <div style={{ fontSize: '14px', lineHeight: 1.7 }}>
-            <div>Thời gian: <b>{lastReceipt.thoiGian}</b> · Người thao tác: <b>{lastReceipt.nhanVien}</b></div>
-            <div>Sản phẩm: <b>{lastReceipt.sanPham}</b> · Số lượng: <b>{lastReceipt.soLuong}</b></div>
+            <div>
+              Thời gian: <b>{lastReceipt.thoiGian}</b> · Người thao tác:{' '}
+              <b>{lastReceipt.nhanVien}</b>
+            </div>
+            <div>
+              Sản phẩm: <b>{lastReceipt.sanPham}</b> · Số lượng:{' '}
+              <b>{lastReceipt.soLuong}</b>
+            </div>
             {lastReceipt.loai === 'PHIẾU NHẬP HÀNG' ? (
               <div>
-                Nhà cung cấp: <b>{lastReceipt.maNCC}</b> · Kiểm tra: <b>{lastReceipt.trangThai}</b> · Đơn giá: <b>{Number(lastReceipt.donGia).toLocaleString()}đ</b> · Thành tiền: <b>{Number(lastReceipt.thanhTien).toLocaleString()}đ</b>
+                Nhà cung cấp: <b>{lastReceipt.maNCC}</b> · Kiểm tra:{' '}
+                <b>{lastReceipt.trangThai}</b> · Đơn giá:{' '}
+                <b>{Number(lastReceipt.donGia).toLocaleString()}đ</b> · Thành tiền:{' '}
+                <b>{Number(lastReceipt.thanhTien).toLocaleString()}đ</b>
               </div>
             ) : (
               <div>
-                Lý do: <b>{lastReceipt.lyDo}</b> · Hình thức xử lý: <b>{lastReceipt.hinhThuc}</b>
+                Lý do: <b>{lastReceipt.lyDo}</b> · Hình thức xử lý:{' '}
+                <b>{lastReceipt.hinhThuc}</b>
               </div>
             )}
           </div>
@@ -194,7 +273,33 @@ export default function WarehousePage({ user }) {
       )}
 
       <div className="card">
-        <h3 style={{ color: '#D32F2F' }}>TỒN KHO & CẢNH BÁO CẬN DATE</h3>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            flexWrap: 'wrap',
+            marginBottom: '8px',
+          }}
+        >
+          <h3 style={{ color: '#D32F2F' }}>TỒN KHO & CẢNH BÁO CẬN DATE</h3>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button
+              type="button"
+              className={onlyNearExpiry ? 'btn-red' : 'btn-outline'}
+              onClick={() => setOnlyNearExpiry((prev) => !prev)}
+            >
+              {onlyNearExpiry ? 'Đang lọc cận date' : 'Lọc hàng cận date'}
+            </button>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm mã hoặc tên SP..."
+            />
+          </div>
+        </div>
+
         <table>
           <thead>
             <tr>
@@ -206,8 +311,8 @@ export default function WarehousePage({ user }) {
             </tr>
           </thead>
           <tbody>
-            {products.map((sp) => {
-              const warn = sp.CanDate || isNearExpiry(sp.HSD);
+            {visibleProducts.map((sp) => {
+              const warn = isNearExpiry(sp);
               return (
                 <tr key={sp.MaSP} className={warn ? 'row-warning' : ''}>
                   <td>{sp.MaSP}</td>

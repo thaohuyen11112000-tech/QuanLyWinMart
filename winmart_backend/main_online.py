@@ -69,6 +69,16 @@ class DisposeRequest(BaseModel):
     HinhThucXuLy: str = "Tiêu hủy tại chỗ"
 
 
+def _get_val(mapping: dict, *keys, default=None):
+    for k in keys:
+        if k in mapping and mapping[k] is not None:
+            return mapping[k]
+        kl = k.lower()
+        if kl in mapping and mapping[kl] is not None:
+            return mapping[kl]
+    return default
+
+
 @app.get("/")
 def health():
     return {"status": "ok", "service": "WinMart API"}
@@ -128,6 +138,27 @@ def get_customer(sdt: str, db: Session = Depends(get_db)):
     return dict(row._mapping)
 
 
+@app.get("/api/pos/invoices")
+def get_recent_invoices(db: Session = Depends(get_db)):
+    rows = db.execute(
+        text("""
+            SELECT
+                hd.MaHD,
+                hd.HinhThucThanhToan,
+                hd.TongTien,
+                hd.SoTienGiamGia,
+                hd.MaKH,
+                hd.MaNV,
+                nv.HoTen AS TenNhanVien
+            FROM HOADON hd
+            LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
+            ORDER BY hd.MaHD DESC
+            LIMIT 15
+        """)
+    ).fetchall()
+    return [dict(r._mapping) for r in rows]
+
+
 @app.post("/api/pos/checkout")
 def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     if not req.items:
@@ -158,11 +189,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 {"ma_sp": item.MaSP},
             ).mappings().first()
 
-            ton_kho = (
-                sp_row["soluongtonkho"]
-                if sp_row and "soluongtonkho" in sp_row
-                else (sp_row["SoLuongTonKho"] if sp_row else 0)
-            )
+            ton_kho = _get_val(dict(sp_row), "SoLuongTonKho", default=0) if sp_row else 0
             if not sp_row or ton_kho < item.SoLuong:
                 raise HTTPException(
                     status_code=400,
@@ -238,7 +265,7 @@ def get_warehouse_products(db: Session = Depends(get_db)):
 
 @app.get("/api/warehouse/suppliers")
 def get_suppliers(db: Session = Depends(get_db)):
-    rows = db.execute(text("SELECT MaNCC, TenNCC FROM NHACUNGCAP")).fetchall()
+    rows = db.execute(text("SELECT MaNCC, TenNCC FROM NHACUNGCAP ORDER BY MaNCC")).fetchall()
     return [dict(r._mapping) for r in rows]
 
 
@@ -292,11 +319,7 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
             text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
             {"ma_sp": req.MaSP},
         ).mappings().first()
-        ton_kho = (
-            sp_row["soluongtonkho"]
-            if sp_row and "soluongtonkho" in sp_row
-            else (sp_row["SoLuongTonKho"] if sp_row else 0)
-        )
+        ton_kho = _get_val(dict(sp_row), "SoLuongTonKho", default=0) if sp_row else 0
         if not sp_row or ton_kho < req.SoLuongHuy:
             raise HTTPException(status_code=400, detail="Lỗi: Tồn kho không đủ để xuất hủy!")
 
@@ -338,18 +361,20 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
 
 @app.get("/api/reports/summary")
 def get_summary(db: Session = Depends(get_db)):
-    stats = db.execute(
+    stats_row = db.execute(
         text("""
             SELECT
                 COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
                 COUNT(MaHD) AS TongSoHoaDon
             FROM HOADON
         """)
-    ).mappings().first() or {}
+    ).mappings().first()
+    stats = dict(stats_row) if stats_row else {}
 
-    can_date = db.execute(
+    can_date_row = db.execute(
         text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
-    ).mappings().first() or {}
+    ).mappings().first()
+    can_date = dict(can_date_row) if can_date_row else {}
 
     ca_lam_viec = db.execute(
         text("""
@@ -366,13 +391,9 @@ def get_summary(db: Session = Depends(get_db)):
         """)
     ).fetchall()
 
-    tong_doanh_thu = stats.get("tongdoanhthu", stats.get("TongDoanhThu", 0))
-    tong_so_hoa_don = stats.get("tongsohoadon", stats.get("TongSoHoaDon", 0))
-    so_hang_can_date = can_date.get("sohangcandate", can_date.get("SoHangCanDate", 0))
-
     return {
-        "TongDoanhThu": float(tong_doanh_thu or 0),
-        "TongSoHoaDon": int(tong_so_hoa_don or 0),
-        "SoHangCanDate": int(so_hang_can_date or 0),
+        "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
+        "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
+        "SoHangCanDate": int(_get_val(can_date, "SoHangCanDate", default=0) or 0),
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
     }

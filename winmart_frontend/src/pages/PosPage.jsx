@@ -1,5 +1,10 @@
 ﻿import { useEffect, useState } from 'react';
-import { getPosProductsApi, getCustomerByPhoneApi, checkoutApi } from '../api';
+import {
+  getPosProductsApi,
+  getCustomerByPhoneApi,
+  getRecentInvoicesApi,
+  checkoutApi,
+} from '../api';
 
 export default function PosPage({ user }) {
   const [products, setProducts] = useState([]);
@@ -9,6 +14,8 @@ export default function PosPage({ user }) {
   const [customer, setCustomer] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
   const [invoice, setInvoice] = useState(null);
+  const [recentInvoices, setRecentInvoices] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const loadProducts = () => {
     getPosProductsApi()
@@ -16,8 +23,15 @@ export default function PosPage({ user }) {
       .catch(console.error);
   };
 
+  const loadRecentInvoices = () => {
+    getRecentInvoicesApi()
+      .then((d) => setRecentInvoices(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  };
+
   useEffect(() => {
     loadProducts();
+    loadRecentInvoices();
   }, []);
 
   const filtered = products.filter(
@@ -26,11 +40,26 @@ export default function PosPage({ user }) {
       (sp.MaSP || '').toLowerCase().includes(search.toLowerCase())
   );
 
+  const getStockById = (maSP) => {
+    const sp = products.find((p) => p.MaSP === maSP);
+    return Number(sp?.SoLuongTonKho ?? sp?.soluongtonkho ?? 999999);
+  };
+
   const addToCart = (sp) => {
+    const maxStock = Number(sp.SoLuongTonKho ?? sp.soluongtonkho ?? 0);
+    if (maxStock <= 0) {
+      alert(`Sản phẩm ${sp.TenSP} đã hết tồn kho!`);
+      return;
+    }
+
     const gia = sp.GiaKM && sp.GiaKM > 0 ? sp.GiaKM : sp.GiaBan;
     setCart((prev) => {
       const ex = prev.find((i) => i.MaSP === sp.MaSP);
       if (ex) {
+        if (ex.SoLuong >= maxStock) {
+          alert(`Chỉ còn tối đa ${maxStock} ${sp.DonVi || 'sản phẩm'} trong kho!`);
+          return prev;
+        }
         return prev.map((i) =>
           i.MaSP === sp.MaSP ? { ...i, SoLuong: i.SoLuong + 1 } : i
         );
@@ -49,9 +78,18 @@ export default function PosPage({ user }) {
   };
 
   const updateQty = (maSP, delta) => {
+    const maxStock = getStockById(maSP);
     setCart((prev) =>
       prev
-        .map((i) => (i.MaSP === maSP ? { ...i, SoLuong: i.SoLuong + delta } : i))
+        .map((i) => {
+          if (i.MaSP !== maSP) return i;
+          const nextQty = i.SoLuong + delta;
+          if (delta > 0 && nextQty > maxStock) {
+            alert(`Tồn kho chỉ còn ${maxStock}!`);
+            return i;
+          }
+          return { ...i, SoLuong: nextQty };
+        })
         .filter((i) => i.SoLuong > 0)
     );
   };
@@ -74,6 +112,7 @@ export default function PosPage({ user }) {
   const tongTT = cart.reduce((s, i) => s + i.DonGia * i.SoLuong, 0);
 
   const handleCheckout = async () => {
+    if (submitting) return;
     const maNV = user?.MaNV || user?.manv || user?.ma_nv || '';
     if (!maNV) {
       alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
@@ -85,6 +124,7 @@ export default function PosPage({ user }) {
     const snapshotCustomer = customer;
     const snapshotPayment = paymentMethod;
 
+    setSubmitting(true);
     try {
       const res = await checkoutApi({
         MaNV: maNV,
@@ -117,156 +157,189 @@ export default function PosPage({ user }) {
       setSdt('');
       setCustomer(null);
       loadProducts();
+      loadRecentInvoices();
     } catch (e) {
       alert('Lỗi thanh toán: ' + e.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '60% 38.5%', gap: '1.5%' }}>
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-          <h3 style={{ color: '#D32F2F' }}>DANH MỤC HÀNG HÓA</h3>
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm tên hoặc mã SP..."
-          />
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '60% 38.5%', gap: '1.5%' }}>
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+            <h3 style={{ color: '#D32F2F' }}>DANH MỤC HÀNG HÓA</h3>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm tên hoặc mã SP..."
+            />
+          </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
-            gap: '10px',
-          }}
-        >
-          {filtered.map((sp) => (
-            <div
-              key={sp.MaSP}
-              onClick={() => addToCart(sp)}
-              style={{
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-                padding: '10px',
-                cursor: 'pointer',
-                background: '#fff',
-              }}
-            >
-              <div style={{ fontSize: '12px', color: '#777' }}>
-                {sp.MaSP} · {sp.DonVi}
-              </div>
-              <div style={{ fontWeight: 600, margin: '4px 0' }}>{sp.TenSP}</div>
-              {sp.GiaKM && sp.GiaKM > 0 && sp.GiaKM < sp.GiaBan ? (
-                <div>
-                  <span
-                    style={{
-                      textDecoration: 'line-through',
-                      color: '#999',
-                      fontSize: '12px',
-                      marginRight: '6px',
-                    }}
-                  >
-                    {Number(sp.GiaBan).toLocaleString()}đ
-                  </span>
-                  <b style={{ color: '#D32F2F' }}>
-                    {Number(sp.GiaKM).toLocaleString()}đ
-                  </b>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))',
+              gap: '10px',
+            }}
+          >
+            {filtered.map((sp) => (
+              <div
+                key={sp.MaSP}
+                onClick={() => addToCart(sp)}
+                style={{
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '8px',
+                  padding: '10px',
+                  cursor: 'pointer',
+                  background: '#fff',
+                }}
+              >
+                <div style={{ fontSize: '12px', color: '#777' }}>
+                  {sp.MaSP} · {sp.DonVi}
                 </div>
-              ) : (
-                <b style={{ color: '#D32F2F' }}>
-                  {Number(sp.GiaBan).toLocaleString()}đ
-                </b>
-              )}
-              <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                Tồn: <b>{sp.SoLuongTonKho}</b>
+                <div style={{ fontWeight: 600, margin: '4px 0' }}>{sp.TenSP}</div>
+                {sp.GiaKM && sp.GiaKM > 0 && sp.GiaKM < sp.GiaBan ? (
+                  <div>
+                    <span
+                      style={{
+                        textDecoration: 'line-through',
+                        color: '#999',
+                        fontSize: '12px',
+                        marginRight: '6px',
+                      }}
+                    >
+                      {Number(sp.GiaBan).toLocaleString()}đ
+                    </span>
+                    <b style={{ color: '#D32F2F' }}>
+                      {Number(sp.GiaKM).toLocaleString()}đ
+                    </b>
+                  </div>
+                ) : (
+                  <b style={{ color: '#D32F2F' }}>
+                    {Number(sp.GiaBan).toLocaleString()}đ
+                  </b>
+                )}
+                <div style={{ fontSize: '12px', marginTop: '4px' }}>
+                  Tồn: <b>{sp.SoLuongTonKho}</b>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <h3 style={{ color: '#D32F2F', marginBottom: '10px' }}>HÓA ĐƠN THANH TOÁN</h3>
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
-          <input
-            value={sdt}
-            onChange={(e) => setSdt(e.target.value)}
-            placeholder="SĐT hội viên WinClub..."
-            style={{ flex: 1 }}
-          />
-          <button type="button" className="btn-outline" onClick={lookupCustomer}>
-            Kiểm tra
-          </button>
-        </div>
-
-        {customer && (
-          <div style={{ fontSize: '13px', color: '#15803d', marginBottom: '10px' }}>
-            Hội viên: <b>{customer.TenKH || customer.tenkh}</b> — Điểm:{' '}
-            <b>{customer.DiemTichLuy ?? customer.diemtichluy ?? 0}</b>
-          </div>
-        )}
-
-        <table>
-          <thead>
-            <tr>
-              <th>Món</th>
-              <th>SL</th>
-              <th>Tiền</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {cart.map((i) => (
-              <tr key={i.MaSP}>
-                <td>{i.TenSP}</td>
-                <td>
-                  <button type="button" onClick={() => updateQty(i.MaSP, -1)}>
-                    -
-                  </button>
-                  <b style={{ margin: '0 6px' }}>{i.SoLuong}</b>
-                  <button type="button" onClick={() => updateQty(i.MaSP, 1)}>
-                    +
-                  </button>
-                </td>
-                <td>{(i.DonGia * i.SoLuong).toLocaleString()}đ</td>
-                <td>
-                  <button type="button" onClick={() => removeItem(i.MaSP)}>
-                    X
-                  </button>
-                </td>
-              </tr>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </div>
 
-        <div style={{ marginTop: '14px', borderTop: '1px solid #eee', paddingTop: '10px' }}>
-          <select
-            value={paymentMethod}
-            onChange={(e) => setPaymentMethod(e.target.value)}
-            style={{ width: '100%', marginBottom: '10px' }}
-          >
-            <option value="Tiền mặt">Tiền mặt</option>
-            <option value="Mã QR">Mã QR</option>
-            <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
-            <option value="Ví điện tử">Ví điện tử</option>
-          </select>
-
-          <div style={{ fontSize: '18px', fontWeight: 700, color: '#D32F2F', marginBottom: '10px' }}>
-            Tổng tiền: {tongTT.toLocaleString()}đ
+        <div className="card">
+          <h3 style={{ color: '#D32F2F', marginBottom: '10px' }}>HÓA ĐƠN THANH TOÁN</h3>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+            <input
+              value={sdt}
+              onChange={(e) => setSdt(e.target.value)}
+              placeholder="SĐT hội viên WinClub..."
+              style={{ flex: 1 }}
+            />
+            <button type="button" className="btn-outline" onClick={lookupCustomer}>
+              Kiểm tra
+            </button>
           </div>
 
-          <button
-            type="button"
-            className="btn-red"
-            style={{ width: '100%', padding: '12px' }}
-            disabled={cart.length === 0}
-            onClick={handleCheckout}
-          >
-            THANH TOÁN & XUẤT HÓA ĐƠN
-          </button>
+          {customer && (
+            <div style={{ fontSize: '13px', color: '#15803d', marginBottom: '10px' }}>
+              Hội viên: <b>{customer.TenKH || customer.tenkh}</b> — Điểm:{' '}
+              <b>{customer.DiemTichLuy ?? customer.diemtichluy ?? 0}</b>
+            </div>
+          )}
+
+          <table>
+            <thead>
+              <tr>
+                <th>Món</th>
+                <th>SL</th>
+                <th>Tiền</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart.map((i) => (
+                <tr key={i.MaSP}>
+                  <td>{i.TenSP}</td>
+                  <td>
+                    <button type="button" onClick={() => updateQty(i.MaSP, -1)}>
+                      -
+                    </button>
+                    <b style={{ margin: '0 6px' }}>{i.SoLuong}</b>
+                    <button type="button" onClick={() => updateQty(i.MaSP, 1)}>
+                      +
+                    </button>
+                  </td>
+                  <td>{(i.DonGia * i.SoLuong).toLocaleString()}đ</td>
+                  <td>
+                    <button type="button" onClick={() => removeItem(i.MaSP)}>
+                      X
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div style={{ marginTop: '14px', borderTop: '1px solid #eee', paddingTop: '10px' }}>
+            <select
+              value={paymentMethod}
+              onChange={(e) => setPaymentMethod(e.target.value)}
+              style={{ width: '100%', marginBottom: '10px' }}
+            >
+              <option value="Tiền mặt">Tiền mặt</option>
+              <option value="Mã QR">Mã QR</option>
+              <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
+              <option value="Ví điện tử">Ví điện tử</option>
+            </select>
+
+            <div style={{ fontSize: '18px', fontWeight: 700, color: '#D32F2F', marginBottom: '10px' }}>
+              Tổng tiền: {tongTT.toLocaleString()}đ
+            </div>
+
+            <button
+              type="button"
+              className="btn-red"
+              style={{ width: '100%', padding: '12px' }}
+              disabled={cart.length === 0 || submitting}
+              onClick={handleCheckout}
+            >
+              {submitting ? 'ĐANG XỬ LÝ...' : 'THANH TOÁN & XUẤT HÓA ĐƠN'}
+            </button>
+          </div>
         </div>
       </div>
+
+      {recentInvoices.length > 0 && (
+        <div className="card">
+          <h3 style={{ color: '#D32F2F' }}>HÓA ĐƠN GẦN ĐÂY</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Mã HĐ</th>
+                <th>Thu ngân</th>
+                <th>Hội viên</th>
+                <th>Hình thức</th>
+                <th>Tổng tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recentInvoices.slice(0, 8).map((hd, idx) => (
+                <tr key={hd.MaHD || hd.mahd || idx}>
+                  <td><b>{hd.MaHD || hd.mahd}</b></td>
+                  <td>{hd.TenNhanVien || hd.tennhanvien || hd.MaNV || hd.manv || '-'}</td>
+                  <td>{hd.MaKH || hd.makh || 'Khách lẻ'}</td>
+                  <td>{hd.HinhThucThanhToan || hd.hinhthucthanhtoan || '-'}</td>
+                  <td><b>{Number(hd.TongTien ?? hd.tongtien ?? 0).toLocaleString()}đ</b></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {invoice && (
         <div

@@ -41,20 +41,34 @@ export default function App() {
       <header className="navbar">
         <div className="navbar-brand">WINMART POS & MANAGEMENT</div>
         <div className="nav-links">
-          <button type="button" className={`nav-btn ${tab === 'pos' ? 'active' : ''}`} onClick={() => setTab('pos')}>
+          <button
+            type="button"
+            className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
+            onClick={() => setTab('pos')}
+          >
             1. Bán hàng POS
           </button>
-          <button type="button" className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`} onClick={() => setTab('warehouse')}>
+          <button
+            type="button"
+            className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
+            onClick={() => setTab('warehouse')}
+          >
             2. Quản lý Kho & Cận date
           </button>
           {isManager && (
-            <button type="button" className={`nav-btn ${tab === 'report' ? 'active' : ''}`} onClick={() => setTab('report')}>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'report' ? 'active' : ''}`}
+              onClick={() => setTab('report')}
+            >
               3. Thống kê Doanh thu
             </button>
           )}
         </div>
         <div>
-          <span><b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})</span>
+          <span>
+            <b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})
+          </span>
           <button
             type="button"
             className="logout-btn"

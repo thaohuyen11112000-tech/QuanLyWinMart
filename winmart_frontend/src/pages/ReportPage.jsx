@@ -47,7 +47,12 @@ export default function ReportPage() {
       </div>
 
       <div className="card">
-        <h3 style={{ color: '#D32F2F' }}>DOANH THU THEO CA</h3>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px' }}>
+          <h3 style={{ color: '#D32F2F' }}>DOANH THU THEO CA</h3>
+          <span style={{ fontSize: '12px', color: '#666' }}>
+            Dữ liệu chốt ca từ bảng CALAMVIEC
+          </span>
+        </div>
         <table>
           <thead>
             <tr>
@@ -68,9 +73,7 @@ export default function ReportPage() {
                 c.MaNV ??
                 c.manv ??
                 '-';
-              const tienKet = Number(
-                c.TienKetDauCa ?? c.tienketdauca ?? 500000
-              );
+              const tienKet = Number(c.TienKetDauCa ?? c.tienketdauca ?? 500000);
               const doanhThuCa = Number(
                 c.DoanhThuTienMatThucTe ??
                   c.doanhthutienmatthucte ??
