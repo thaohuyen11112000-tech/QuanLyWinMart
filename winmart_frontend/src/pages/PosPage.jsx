@@ -73,10 +73,16 @@ export default function PosPage({ user }) {
   const tongTT = cart.reduce((s, i) => s + i.DonGia * i.SoLuong, 0);
 
   const handleCheckout = async () => {
+    const maNV = user?.MaNV || user?.manv || user?.ma_nv || '';
+    if (!maNV) {
+      alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
+      return;
+    }
+
     try {
       const res = await checkoutApi({
-        MaNV: user.MaNV,
-        MaKH: customer?.MaKH || null,
+        MaNV: maNV,
+        MaKH: customer?.MaKH || customer?.makh || null,
         HinhThucThanhToan: paymentMethod,
         TongTien: tongTT,
         SoTienGiamGia: Math.max(0, tongGoc - tongTT),
@@ -176,7 +182,8 @@ export default function PosPage({ user }) {
 
         {customer && (
           <div style={{ fontSize: '13px', color: '#15803d', marginBottom: '10px' }}>
-            Hội viên: <b>{customer.TenKH}</b> — Điểm: <b>{customer.DiemTichLuy}</b>
+            Hội viên: <b>{customer.TenKH || customer.tenkh}</b> — Điểm:{' '}
+            <b>{customer.DiemTichLuy ?? customer.diemtichluy ?? 0}</b>
           </div>
         )}
 

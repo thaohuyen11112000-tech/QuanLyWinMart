@@ -54,7 +54,13 @@ async function request(endpoint, options = {}, isProductList = false) {
     ...options,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || `Lỗi HTTP ${res.status}`);
+  if (!res.ok) {
+  const errMsg =
+    typeof data?.detail === 'string'
+      ? data.detail
+      : JSON.stringify(data?.detail || data || { status: res.status });
+  throw new Error(errMsg);
+}
   if (isProductList && Array.isArray(data)) {
     return data.map(normalizeProduct);
   }

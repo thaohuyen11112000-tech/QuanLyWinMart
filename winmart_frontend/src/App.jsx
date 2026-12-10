@@ -4,14 +4,36 @@ import PosPage from './pages/PosPage.jsx';
 import WarehousePage from './pages/WarehousePage.jsx';
 import ReportPage from './pages/ReportPage.jsx';
 
+export function normalizeUser(raw) {
+  const u = raw?.user ?? raw?.data ?? raw ?? {};
+  return {
+    ...u,
+    MaNV: u.MaNV ?? u.manv ?? u.ma_nv ?? '',
+    HoTen: u.HoTen ?? u.hoten ?? u.ho_ten ?? '',
+    ChucVu: u.ChucVu ?? u.chucvu ?? u.chuc_vu ?? '',
+    TenTK: u.TenTK ?? u.tentk ?? u.ten_tk ?? '',
+  };
+}
+
 export default function App() {
   const [user, setUser] = useState(() => {
     const s = localStorage.getItem('winmart_user');
-    return s ? JSON.parse(s) : null;
+    if (!s) return null;
+    try {
+      return normalizeUser(JSON.parse(s));
+    } catch {
+      return null;
+    }
   });
   const [tab, setTab] = useState('pos');
 
-  if (!user) return <Login onLoginSuccess={setUser} />;
+  const handleLoginSuccess = (rawUser) => {
+    const cleanUser = normalizeUser(rawUser);
+    localStorage.setItem('winmart_user', JSON.stringify(cleanUser));
+    setUser(cleanUser);
+  };
+
+  if (!user) return <Login onLoginSuccess={handleLoginSuccess} />;
   const isManager = (user.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
   return (
@@ -32,7 +54,7 @@ export default function App() {
           )}
         </div>
         <div>
-          <span><b>{user.HoTen}</b> ({user.ChucVu})</span>
+          <span><b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})</span>
           <button
             type="button"
             className="logout-btn"
