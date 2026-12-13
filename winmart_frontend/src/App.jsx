@@ -1,6 +1,11 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import { getPosProductsApi, getPromotionsApi } from './api';
-import { MEGA_MENU_GROUPS, matchesAccentInsensitive, normalizeVietnamese } from './utils/winmartHelpers.js';
+import {
+  MEGA_MENU_GROUPS,
+  findPosPathForCategory,
+  matchesAccentInsensitive,
+  normalizeVietnamese,
+} from './utils/winmartHelpers.js';
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
 import WarehousePage from './pages/WarehousePage.jsx';
@@ -47,11 +52,11 @@ export default function App() {
     () => localStorage.getItem('winmart_store') || STORE_COUNTERS[0]
   );
 
-  // Tìm kiếm & điều hướng từ Header / Mega Menu
+  // Tìm kiếm & điều hướng 3 tầng từ Header / Mega Menu
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
-  const [posQuickFilter, setPosQuickFilter] = useState('ALL'); // ALL | PROMO | MEMBER
-  const [posCategoryFilter, setPosCategoryFilter] = useState('ALL');
+  const [posLevel1Id, setPosLevel1Id] = useState('');
+  const [posLevel2Id, setPosLevel2Id] = useState('');
   const [showMegaMenu, setShowMegaMenu] = useState(false);
 
   // Dữ liệu hỗ trợ ô tìm kiếm nhanh trên header
@@ -121,8 +126,8 @@ export default function App() {
     localStorage.setItem('winmart_user', JSON.stringify(cleanUser));
     setTab('pos');
     setGlobalSearch('');
-    setPosQuickFilter('ALL');
-    setPosCategoryFilter('ALL');
+    setPosLevel1Id('');
+    setPosLevel2Id('');
     setUser(cleanUser);
   };
 
@@ -130,6 +135,8 @@ export default function App() {
     localStorage.removeItem('winmart_user');
     setTab('pos');
     setGlobalSearch('');
+    setPosLevel1Id('');
+    setPosLevel2Id('');
     setShowMegaMenu(false);
     setUser(null);
   };
@@ -137,22 +144,15 @@ export default function App() {
   const handleSelectMegaItem = (item) => {
     setShowMegaMenu(false);
     setTab('pos');
-    if (item.mode === 'PROMO') {
-      setPosQuickFilter('PROMO');
-      setPosCategoryFilter('ALL');
-    } else if (item.mode === 'MEMBER') {
-      setPosQuickFilter('MEMBER');
-      setPosCategoryFilter('ALL');
-    } else {
-      setPosQuickFilter('ALL');
-      setPosCategoryFilter(item.category || 'ALL');
-    }
+    setGlobalSearch('');
+    setPosLevel1Id(item.level1Id || '');
+    setPosLevel2Id(item.level2Id || '');
   };
 
   const handleGoHomePos = () => {
     setTab('pos');
-    setPosQuickFilter('ALL');
-    setPosCategoryFilter('ALL');
+    setPosLevel1Id('');
+    setPosLevel2Id('');
     setGlobalSearch('');
   };
 
@@ -249,6 +249,7 @@ export default function App() {
                           const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
                           const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
                           const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
+                          const pathInfo = findPosPathForCategory(tenLoai);
                           return (
                             <button
                               key={maSP}
@@ -256,15 +257,17 @@ export default function App() {
                               className="wm-search-item"
                               onClick={() => {
                                 setGlobalSearch(maSP);
-                                setPosQuickFilter('ALL');
-                                setPosCategoryFilter('ALL');
+                                setPosLevel1Id(pathInfo.level1.id !== 'OTHER' ? pathInfo.level1.id : '');
+                                setPosLevel2Id(pathInfo.level1.id !== 'OTHER' ? pathInfo.level2.id : '');
                                 setTab('pos');
                                 setSearchFocused(false);
                               }}
                             >
                               <span>
                                 <b>{maSP}</b> · {tenSP}{' '}
-                                <span style={{ color: '#6b7280', fontSize: '12px' }}>({tenLoai})</span>
+                                <span style={{ color: '#6b7280', fontSize: '11.5px' }}>
+                                  ({pathInfo.level1.title} › {pathInfo.level2.title})
+                                </span>
                               </span>
                               <b style={{ color: '#d32f2f', whiteSpace: 'nowrap' }}>
                                 {giaBan.toLocaleString()}đ
@@ -293,8 +296,8 @@ export default function App() {
                                 if (isManager) {
                                   setTab('promo_report');
                                 } else {
-                                  setPosQuickFilter('PROMO');
-                                  setPosCategoryFilter('ALL');
+                                  setPosLevel1Id('PROMO_GROUP');
+                                  setPosLevel2Id('PROMO_ACTIVE');
                                   setTab('pos');
                                 }
                               }}
@@ -430,10 +433,10 @@ export default function App() {
             setCart={setCart}
             search={globalSearch}
             setSearch={setGlobalSearch}
-            quickFilter={posQuickFilter}
-            setQuickFilter={setPosQuickFilter}
-            selectedCategory={posCategoryFilter}
-            setSelectedCategory={setPosCategoryFilter}
+            level1Id={posLevel1Id}
+            setLevel1Id={setPosLevel1Id}
+            level2Id={posLevel2Id}
+            setLevel2Id={setPosLevel2Id}
           />
         )}
         {tab === 'warehouse' && <WarehousePage user={user} />}

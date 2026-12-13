@@ -83,5 +83,17 @@ export const assignShiftApi = (payload) =>
 export const getPromotionsApi = () => request('/api/manager/promotions');
 export const createPromotionApi = (payload) =>
   request('/api/manager/promotions', { method: 'POST', body: JSON.stringify(payload) });
+export const attachPromotionProductApi = (maKM, payload) =>
+  request(`/api/manager/promotions/${encodeURIComponent(maKM)}/products`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 
 export const getReportSummaryApi = () => request('/api/reports/summary');
+export const getReportDrilldownApi = ({ ngay, maNV } = {}) => {
+  const qs = new URLSearchParams();
+  if (ngay) qs.set('ngay', ngay);
+  if (maNV) qs.set('ma_nv', maNV);
+  const query = qs.toString();
+  return request(`/api/reports/drilldown${query ? `?${query}` : ''}`);
+};

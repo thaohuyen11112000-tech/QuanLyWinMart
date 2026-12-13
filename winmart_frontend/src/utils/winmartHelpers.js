@@ -1,50 +1,75 @@
-export const MEGA_MENU_GROUPS = [
+export const POS_TREE = [
   {
-    title: 'Ưu đãi & Hội viên',
-    items: [
-      { label: 'Khuyến mãi / Giá tốt', mode: 'PROMO' },
-      { label: 'Ưu đãi Hội viên WiN', mode: 'MEMBER' },
+    id: 'PROMO_GROUP',
+    title: 'Ưu đãi & Chương trình WiN',
+    subtitle: 'Khuyến mãi giá sốc, đặc quyền hội viên & hàng xả kho cận date',
+    icon: '🏷️',
+    accent: '#D32F2F',
+    children: [
+      { id: 'PROMO_ACTIVE', title: 'Giá Siêu Rẻ (Đang KM)', mode: 'PROMO' },
+      { id: 'PROMO_MEMBER', title: 'Đặc quyền Hội viên WiN', mode: 'MEMBER' },
+      { id: 'PROMO_NEARDATE', title: 'Hàng xả kho cận date', mode: 'NEAR_DATE' },
     ],
   },
   {
+    id: 'FRESH_FROZEN',
     title: 'Thực phẩm tươi sống & Đông lạnh',
-    items: [
-      { label: 'Thịt sạch MeatDeli', mode: 'CAT', category: 'Thịt sạch MeatDeli' },
-      { label: 'Rau củ quả tươi WinEco', mode: 'CAT', category: 'Rau củ quả tươi WinEco' },
-      { label: 'Thực phẩm đông lạnh', mode: 'CAT', category: 'Thực phẩm đông lạnh' },
-      { label: 'Trái cây nhập khẩu & Nội địa', mode: 'CAT', category: 'Trái cây nhập khẩu & Nội địa' },
+    subtitle: 'Thịt sạch MeatDeli, rau WinEco, trái cây & đồ đông lạnh',
+    icon: '🥩',
+    accent: '#15803d',
+    children: [
+      { id: 'Thịt sạch MeatDeli', title: 'Thịt sạch MeatDeli', mode: 'CAT', category: 'Thịt sạch MeatDeli' },
+      { id: 'Rau củ quả tươi WinEco', title: 'Rau củ quả tươi WinEco', mode: 'CAT', category: 'Rau củ quả tươi WinEco' },
+      { id: 'Trái cây nhập khẩu & Nội địa', title: 'Trái cây', mode: 'CAT', category: 'Trái cây nhập khẩu & Nội địa' },
+      { id: 'Thực phẩm đông lạnh', title: 'Thực phẩm đông lạnh', mode: 'CAT', category: 'Thực phẩm đông lạnh' },
     ],
   },
   {
+    id: 'DAIRY_DRINK_SNACK',
     title: 'Sữa, Đồ uống & Bánh kẹo',
-    items: [
-      { label: 'Sữa tươi & Sữa chua', mode: 'CAT', category: 'Sữa tươi & Sữa chua' },
-      { label: 'Nước giải khát & Trà', mode: 'CAT', category: 'Nước giải khát & Trà' },
-      { label: 'Bánh kẹo & Đồ ăn vặt', mode: 'CAT', category: 'Bánh kẹo & Đồ ăn vặt' },
-      { label: 'Đồ uống có cồn & Bia', mode: 'CAT', category: 'Đồ uống có cồn & Bia' },
+    subtitle: 'Sữa tươi, sữa chua, nước giải khát, bia & bánh kẹo',
+    icon: '🥛',
+    accent: '#0369a1',
+    children: [
+      { id: 'Sữa tươi & Sữa chua', title: 'Sữa tươi & Sữa chua', mode: 'CAT', category: 'Sữa tươi & Sữa chua' },
+      { id: 'Nước giải khát & Trà', title: 'Nước giải khát & Trà', mode: 'CAT', category: 'Nước giải khát & Trà' },
+      { id: 'Đồ uống có cồn & Bia', title: 'Đồ uống có cồn & Bia', mode: 'CAT', category: 'Đồ uống có cồn & Bia' },
+      { id: 'Bánh kẹo & Đồ ăn vặt', title: 'Bánh kẹo & Đồ ăn vặt', mode: 'CAT', category: 'Bánh kẹo & Đồ ăn vặt' },
     ],
   },
   {
+    id: 'DRY_GROCERY_HOME',
     title: 'Đồ khô, Gia vị & Nhu yếu phẩm',
-    items: [
-      { label: 'Mì ăn liền & Đồ khô', mode: 'CAT', category: 'Mì ăn liền & Đồ khô' },
-      { label: 'Gia vị & Nước chấm', mode: 'CAT', category: 'Gia vị & Nước chấm' },
-    ],
-  },
-  {
-    title: 'Chăm sóc cá nhân & Gia dụng',
-    items: [
-      { label: 'Hóa mỹ phẩm & Chăm sóc cá nhân', mode: 'CAT', category: 'Hóa mỹ phẩm & Chăm sóc cá nhân' },
-      { label: 'Giặt tẩy & Vệ sinh nhà cửa', mode: 'CAT', category: 'Giặt tẩy & Vệ sinh nhà cửa' },
+    subtitle: 'Mì ăn liền, gia vị, hóa mỹ phẩm & giặt tẩy gia đình',
+    icon: '🍜',
+    accent: '#7e22ce',
+    children: [
+      { id: 'Mì ăn liền & Đồ khô', title: 'Mì ăn liền & Đồ khô', mode: 'CAT', category: 'Mì ăn liền & Đồ khô' },
+      { id: 'Gia vị & Nước chấm', title: 'Gia vị & Nước chấm', mode: 'CAT', category: 'Gia vị & Nước chấm' },
+      { id: 'Hóa mỹ phẩm & Chăm sóc cá nhân', title: 'Hóa mỹ phẩm', mode: 'CAT', category: 'Hóa mỹ phẩm & Chăm sóc cá nhân' },
+      { id: 'Giặt tẩy & Vệ sinh nhà cửa', title: 'Giặt tẩy & Vệ sinh', mode: 'CAT', category: 'Giặt tẩy & Vệ sinh nhà cửa' },
     ],
   },
 ];
 
-export const CATEGORY_GROUPS = MEGA_MENU_GROUPS.filter((g) => g.items.every((i) => i.mode === 'CAT'));
+export const MEGA_MENU_GROUPS = POS_TREE.map((g) => ({
+  id: g.id,
+  title: g.title,
+  items: g.children.map((c) => ({
+    id: c.id,
+    label: c.title,
+    mode: c.mode,
+    category: c.category,
+    level1Id: g.id,
+    level2Id: c.id,
+  })),
+}));
 
-/**
- * Chuẩn hóa chuỗi tiếng Việt (bỏ dấu, đ -> d, lowercase) để tìm kiếm không dấu chính xác.
- */
+export const CATEGORY_GROUPS = POS_TREE.filter((g) => g.id !== 'PROMO_GROUP').map((g) => ({
+  title: g.title,
+  items: g.children,
+}));
+
 export function normalizeVietnamese(text) {
   return String(text || '')
     .normalize('NFD')
@@ -59,6 +84,90 @@ export function matchesAccentInsensitive(haystack, query) {
   const q = normalizeVietnamese(query);
   if (!q) return true;
   return normalizeVietnamese(haystack).includes(q);
+}
+
+export function formatDateVN(raw) {
+  if (!raw) return '-';
+  const s = String(raw).slice(0, 10);
+  const parts = s.split('-');
+  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return s;
+}
+
+export function findPosPathForCategory(tenLoai) {
+  for (const g of POS_TREE) {
+    const child = g.children.find((c) => c.category === tenLoai || c.id === tenLoai);
+    if (child) return { level1: g, level2: child };
+  }
+  return {
+    level1: { id: 'OTHER', title: 'Ngành hàng khác' },
+    level2: { id: tenLoai || 'Khác', title: tenLoai || 'Khác' },
+  };
+}
+
+export const STORAGE_GROUPS = [
+  {
+    id: 'COOL',
+    title: 'Hàng Mát (Bảo quản lạnh 0–4°C)',
+    shortTitle: 'Hàng Mát',
+    icon: '🧊',
+    accent: '#0369a1',
+    match: (nhom) => normalizeVietnamese(nhom).includes('mat'),
+  },
+  {
+    id: 'FROZEN',
+    title: 'Hàng Đông Lạnh (Bảo quản âm sâu)',
+    shortTitle: 'Hàng Đông Lạnh',
+    icon: '❄️',
+    accent: '#1d4ed8',
+    match: (nhom) => normalizeVietnamese(nhom).includes('dong'),
+  },
+  {
+    id: 'DRY',
+    title: 'Hàng Nhiệt Độ Thường (Kệ khô)',
+    shortTitle: 'Hàng Nhiệt Độ Thường',
+    icon: '📦',
+    accent: '#b45309',
+    match: (nhom) => {
+      const n = normalizeVietnamese(nhom);
+      return !n.includes('mat') && !n.includes('dong');
+    },
+  },
+];
+
+export function classifyStorageGroup(nhomBaoQuan) {
+  return STORAGE_GROUPS.find((g) => g.match(nhomBaoQuan)) || STORAGE_GROUPS[2];
+}
+
+export const STAFF_DEPARTMENTS = [
+  {
+    id: 'MANAGEMENT',
+    title: 'Ban Quản Lý Cửa Hàng',
+    subtitle: 'Cửa hàng trưởng / Quản lý điều hành',
+    icon: '👔',
+    accent: '#D32F2F',
+  },
+  {
+    id: 'CASHIER_CS',
+    title: 'Khối Thu Ngân & Dịch Vụ Khách Hàng',
+    subtitle: 'Thu ngân, nhân viên bán hàng & chăm sóc WinClub',
+    icon: '🧾',
+    accent: '#0369a1',
+  },
+  {
+    id: 'WAREHOUSE_LOGISTICS',
+    title: 'Khối Kho Vận & Tiếp Nhận Hàng',
+    subtitle: 'Nhân viên kho, kiểm nhận & xử lý cận date',
+    icon: '📦',
+    accent: '#15803d',
+  },
+];
+
+export function classifyStaffDepartment(chucVu) {
+  const n = normalizeVietnamese(chucVu);
+  if (n.includes('truong') || n.includes('quan ly')) return STAFF_DEPARTMENTS[0];
+  if (n.includes('kho') || n.includes('tiep nhan')) return STAFF_DEPARTMENTS[2];
+  return STAFF_DEPARTMENTS[1];
 }
 
 const CATEGORY_VISUALS = {

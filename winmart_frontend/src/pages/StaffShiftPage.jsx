@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   getStaffApi,
   createStaffApi,
   assignShiftApi,
   getReportSummaryApi,
 } from '../api';
+import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
+import {
+  STAFF_DEPARTMENTS,
+  classifyStaffDepartment,
+  formatDateVN,
+  matchesAccentInsensitive,
+  normalizeVietnamese,
+} from '../utils/winmartHelpers.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -13,36 +21,44 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
-const formatDateVN = (raw) => {
-  if (!raw) return '-';
-  const s = String(raw).slice(0, 10);
-  const parts = s.split('-');
-  if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  return s;
-};
+const LEVEL2_GROUPS = [
+  { id: 'ALL', title: 'Tất cả nhân sự thuộc khối' },
+  { id: 'HAS_ACCOUNT', title: 'Đang hoạt động (Đã cấp tài khoản)' },
+  { id: 'NO_ACCOUNT', title: 'Chưa cấp tài khoản' },
+  { id: 'SHIFT_1', title: 'Phân theo Ca 1 (06:00–14:00)' },
+  { id: 'SHIFT_2', title: 'Phân theo Ca 2 (14:00–22:30)' },
+];
 
 export default function StaffShiftPage() {
   const [staffList, setStaffList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
-  const [staffSearch, setStaffSearch] = useState('');
   const [loadError, setLoadError] = useState('');
 
-  // Thêm nhân viên
+  // Điều hướng 3 tầng
+  const [selectedDeptId, setSelectedDeptId] = useState(''); // Cấp 1
+  const [selectedSubGroupId, setSelectedSubGroupId] = useState(''); // Cấp 2
+  const [staffSearch, setStaffSearch] = useState('');
+
+  // Hồ sơ chi tiết nhân viên Cấp 3 (3 tab nhỏ bên trong)
+  const [activeStaff, setActiveStaff] = useState(null);
+  const [profileTab, setProfileTab] = useState('INFO'); // INFO | ACCOUNT | SHIFTS
+
+  // Modal thêm nhân viên mới
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [maNV, setMaNV] = useState('');
   const [hoTen, setHoTen] = useState('');
   const [ngaySinh, setNgaySinh] = useState('2004-01-01');
   const [soCCCD, setSoCCCD] = useState('');
   const [sdt, setSdt] = useState('');
   const [diaChi, setDiaChi] = useState('TP. Huế');
-  const [chucVu, setChucVu] = useState('Nhân viên part-time');
+  const [chucVu, setChucVu] = useState('Nhân viên full-time');
   const [soTKNH, setSoTKNH] = useState('');
   const [ngayBatDau, setNgayBatDau] = useState('2026-12-01');
   const [tenTK, setTenTK] = useState('');
   const [hopDong, setHopDong] = useState('HDTV-2026-020');
   const [savingStaff, setSavingStaff] = useState(false);
 
-  // Phân công ca
-  const [shiftNV, setShiftNV] = useState('');
+  // Form phân ca trực tiếp trong hồ sơ nhân viên Cấp 3
   const [shiftTenCa, setShiftTenCa] = useState('Ca 1 (06:00 - 14:00) - 14/12/2026');
   const [shiftTienKet, setShiftTienKet] = useState('500000');
   const [shiftDoanhThu, setShiftDoanhThu] = useState('0');
@@ -55,20 +71,97 @@ export default function StaffShiftPage() {
         getStaffApi(),
         getReportSummaryApi().catch(() => null),
       ]);
-      const stList = Array.isArray(st) ? st : [];
-      setStaffList(stList);
+      setStaffList(Array.isArray(st) ? st : []);
       setShiftList(Array.isArray(rp?.DanhSachCa) ? rp.DanhSachCa : []);
-      if (!shiftNV && stList.length > 0) {
-        setShiftNV(String(pick(stList[0], 'MaNV', 'manv') ?? ''));
-      }
     } catch (err) {
-      setLoadError(err.message || 'Không thể tải danh sách nhân sự và ca làm việc.');
+      setLoadError(err.message || 'Không thể tải danh sách nhân sự và phân ca.');
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  const shiftsByMaNV = useMemo(() => {
+    const map = {};
+    shiftList.forEach((ca) => {
+      const code = String(pick(ca, 'MaNV', 'manv') ?? '');
+      if (!code) return;
+      if (!map[code]) map[code] = [];
+      map[code].push(ca);
+    });
+    return map;
+  }, [shiftList]);
+
+  const normalizedStaff = useMemo(() => {
+    return staffList.map((nv) => {
+      const code = String(pick(nv, 'MaNV', 'manv') ?? '');
+      const role = String(pick(nv, 'ChucVu', 'chucvu') ?? '');
+      const dept = classifyStaffDepartment(role);
+      const account = String(pick(nv, 'TenTK', 'tentk') ?? '');
+      const staffShifts = shiftsByMaNV[code] || [];
+      return {
+        MaNV: code,
+        HoTen: String(pick(nv, 'HoTen', 'hoten') ?? ''),
+        NgaySinh: String(pick(nv, 'NgaySinh', 'ngaysinh') ?? ''),
+        SDT: String(pick(nv, 'SDT', 'sdt') ?? ''),
+        DiaChi: String(pick(nv, 'DiaChi', 'diachi') ?? ''),
+        ChucVu: role,
+        NgayBatDau: String(pick(nv, 'NgayBatDau', 'ngaybatdau') ?? ''),
+        MaTK: String(pick(nv, 'MaTK', 'matk') ?? ''),
+        TenTK: account,
+        HopDongLaoDong: String(pick(nv, 'HopDongLaoDong', 'hopdonglaodong') ?? ''),
+        DeptId: dept.id,
+        DeptTitle: dept.title,
+        Shifts: staffShifts,
+      };
+    });
+  }, [staffList, shiftsByMaNV]);
+
+  const matchesSubGroup = (nv, groupId) => {
+    if (!groupId || groupId === 'ALL') return true;
+    if (groupId === 'HAS_ACCOUNT') return Boolean(nv.TenTK);
+    if (groupId === 'NO_ACCOUNT') return !nv.TenTK;
+    if (groupId === 'SHIFT_1') {
+      return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 1'));
+    }
+    if (groupId === 'SHIFT_2') {
+      return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 2'));
+    }
+    return true;
+  };
+
+  // Dữ liệu Cấp 1 (Khối chức vụ / Bộ phận)
+  const level1Depts = useMemo(() => {
+    return STAFF_DEPARTMENTS.map((d) => {
+      const members = normalizedStaff.filter((nv) => nv.DeptId === d.id);
+      const withAccount = members.filter((nv) => Boolean(nv.TenTK)).length;
+      const totalShifts = members.reduce((s, nv) => s + nv.Shifts.length, 0);
+      return { ...d, members, withAccount, totalShifts };
+    });
+  }, [normalizedStaff]);
+
+  const activeDept = level1Depts.find((d) => d.id === selectedDeptId) || null;
+  const activeSubGroup = LEVEL2_GROUPS.find((g) => g.id === selectedSubGroupId) || null;
+  const isSearchMode = Boolean(staffSearch.trim());
+
+  // Danh sách nhân viên sau khi chọn Cấp 2 hoặc Tìm kiếm
+  const displayedStaff = useMemo(() => {
+    if (!activeSubGroup && !isSearchMode) return [];
+    return normalizedStaff
+      .filter((nv) => {
+        if (activeDept && nv.DeptId !== activeDept.id) return false;
+        if (activeSubGroup && !matchesSubGroup(nv, activeSubGroup.id)) return false;
+        if (isSearchMode) {
+          return matchesAccentInsensitive(
+            `${nv.MaNV} ${nv.HoTen} ${nv.ChucVu} ${nv.SDT} ${nv.TenTK} ${nv.DeptTitle}`,
+            staffSearch
+          );
+        }
+        return true;
+      })
+      .sort((a, b) => a.MaNV.localeCompare(b.MaNV, 'vi', { numeric: true }));
+  }, [normalizedStaff, activeDept, activeSubGroup, isSearchMode, staffSearch]);
 
   const handleAddStaff = async (e) => {
     e.preventDefault();
@@ -99,6 +192,7 @@ export default function StaffShiftPage() {
       setSdt('');
       setSoTKNH('');
       setTenTK('');
+      setShowCreateModal(false);
       await loadAll();
     } catch (err) {
       alert('Lỗi thêm nhân viên: ' + err.message);
@@ -107,22 +201,22 @@ export default function StaffShiftPage() {
     }
   };
 
-  const handleAssignShift = async (e) => {
+  const handleAssignShiftForActiveStaff = async (e) => {
     e.preventDefault();
-    if (assigningShift) return;
-    if (!shiftNV || !shiftTenCa.trim()) {
-      alert('Vui lòng chọn nhân viên và nhập tên ca làm việc!');
+    if (!activeStaff || assigningShift) return;
+    if (!shiftTenCa.trim()) {
+      alert('Vui lòng nhập tên ca làm việc!');
       return;
     }
     setAssigningShift(true);
     try {
       const res = await assignShiftApi({
-        MaNV: shiftNV,
+        MaNV: activeStaff.MaNV,
         TenCa: shiftTenCa.trim(),
         TienKetDauCa: Math.max(0, Number(shiftTienKet) || 0),
         DoanhThuTienMatThucTe: Math.max(0, Number(shiftDoanhThu) || 0),
       });
-      alert(res.message || 'Phân ca thành công!');
+      alert(res.message || `Đã phân ca cho ${activeStaff.HoTen}!`);
       setShiftDoanhThu('0');
       await loadAll();
     } catch (err) {
@@ -132,32 +226,57 @@ export default function StaffShiftPage() {
     }
   };
 
-  const filteredStaff = [...staffList]
-    .filter((nv) => {
-      const q = staffSearch.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        String(pick(nv, 'MaNV', 'manv') ?? '').toLowerCase().includes(q) ||
-        String(pick(nv, 'HoTen', 'hoten') ?? '').toLowerCase().includes(q) ||
-        String(pick(nv, 'SDT', 'sdt') ?? '').toLowerCase().includes(q) ||
-        String(pick(nv, 'ChucVu', 'chucvu') ?? '').toLowerCase().includes(q) ||
-        String(pick(nv, 'TenTK', 'tentk') ?? '').toLowerCase().includes(q)
-      );
-    })
-    .sort((a, b) =>
-      String(pick(a, 'MaNV', 'manv') ?? '').localeCompare(String(pick(b, 'MaNV', 'manv') ?? ''), 'vi', {
-        numeric: true,
-      })
-    );
+  // Đồng bộ activeStaff khi danh sách ca cập nhật
+  const syncedActiveStaff = activeStaff
+    ? normalizedStaff.find((x) => x.MaNV === activeStaff.MaNV) || activeStaff
+    : null;
+
+  const breadcrumbItems = [
+    {
+      label: 'Tất cả khối bộ phận',
+      onClick: () => {
+        setSelectedDeptId('');
+        setSelectedSubGroupId('');
+        setStaffSearch('');
+      },
+    },
+  ];
+  if (activeDept) {
+    breadcrumbItems.push({
+      label: activeDept.title,
+      onClick: () => setSelectedSubGroupId(''),
+    });
+  }
+  if (activeSubGroup) {
+    breadcrumbItems.push({ label: activeSubGroup.title });
+  } else if (isSearchMode) {
+    breadcrumbItems.push({ label: `Tìm kiếm: "${staffSearch}"` });
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <style>{`
-        .staff-top-grid {
+        .staff-tier-grid {
           display: grid;
-          grid-template-columns: 1.4fr 1fr;
-          gap: 16px;
-          align-items: start;
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+          gap: 12px;
+        }
+        .staff-tier-card {
+          background: #fff;
+          border: 1px solid #e5e7eb;
+          border-radius: 10px;
+          padding: 16px;
+          text-align: left;
+          cursor: pointer;
+          transition: border-color 0.15s, box-shadow 0.15s;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        .staff-tier-card:hover {
+          border-color: #D32F2F;
+          box-shadow: 0 4px 12px rgba(211, 47, 47, 0.1);
         }
         .staff-form-2col {
           display: grid;
@@ -165,7 +284,6 @@ export default function StaffShiftPage() {
           gap: 10px;
         }
         @media (max-width: 768px) {
-          .staff-top-grid,
           .staff-form-2col {
             grid-template-columns: 1fr;
           }
@@ -181,282 +299,410 @@ export default function StaffShiftPage() {
         </div>
       )}
 
-      <div className="staff-top-grid">
-        <form onSubmit={handleAddStaff} className="card">
-          <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>THÊM NHÂN VIÊN &amp; TÀI KHOẢN</h3>
-          <div className="staff-form-2col">
-            <div>
-              <label htmlFor="st-manv">Mã NV</label>
-              <input
-                id="st-manv"
-                value={maNV}
-                onChange={(e) => setMaNV(e.target.value)}
-                placeholder="VD: NV13"
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-hoten">Họ và tên</label>
-              <input
-                id="st-hoten"
-                value={hoTen}
-                onChange={(e) => setHoTen(e.target.value)}
-                placeholder="Họ và tên"
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-ngaysinh">Ngày sinh</label>
-              <input
-                id="st-ngaysinh"
-                type="date"
-                value={ngaySinh}
-                onChange={(e) => setNgaySinh(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-cccd">Số CCCD</label>
-              <input
-                id="st-cccd"
-                value={soCCCD}
-                onChange={(e) => setSoCCCD(e.target.value)}
-                placeholder="Số CCCD (12 số)"
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-sdt">Số điện thoại</label>
-              <input
-                id="st-sdt"
-                value={sdt}
-                onChange={(e) => setSdt(e.target.value)}
-                placeholder="Số điện thoại"
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-diachi">Địa chỉ</label>
-              <input
-                id="st-diachi"
-                value={diaChi}
-                onChange={(e) => setDiaChi(e.target.value)}
-                placeholder="Địa chỉ"
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-chucvu">Chức vụ</label>
-              <select
-                id="st-chucvu"
-                value={chucVu}
-                onChange={(e) => setChucVu(e.target.value)}
-                style={{ width: '100%' }}
-              >
-                <option value="Nhân viên part-time">Nhân viên part-time</option>
-                <option value="Nhân viên full-time">Nhân viên full-time</option>
-                <option value="Cửa hàng trưởng">Cửa hàng trưởng</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="st-tknh">Số TK ngân hàng</label>
-              <input
-                id="st-tknh"
-                value={soTKNH}
-                onChange={(e) => setSoTKNH(e.target.value)}
-                placeholder="Số TK ngân hàng (tùy chọn)"
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-ngaybd">Ngày bắt đầu</label>
-              <input
-                id="st-ngaybd"
-                type="date"
-                value={ngayBatDau}
-                onChange={(e) => setNgayBatDau(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="st-tentk">Tên tài khoản (tùy chọn)</label>
-              <input
-                id="st-tentk"
-                value={tenTK}
-                onChange={(e) => setTenTK(e.target.value)}
-                placeholder="VD: an.nv_pt"
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div style={{ gridColumn: '1 / -1' }}>
-              <label htmlFor="st-hopdong">Mã hợp đồng lao động</label>
-              <input
-                id="st-hopdong"
-                value={hopDong}
-                onChange={(e) => setHopDong(e.target.value)}
-                placeholder="Mã hợp đồng lao động"
-                style={{ width: '100%' }}
-              />
-            </div>
-          </div>
-          <button type="submit" className="btn-red" style={{ marginTop: '12px' }} disabled={savingStaff}>
-            {savingStaff ? 'Đang lưu...' : 'Lưu nhân viên'}
-          </button>
-        </form>
-
-        <form onSubmit={handleAssignShift} className="card">
-          <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>PHÂN CÔNG CA LÀM VIỆC</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div>
-              <label htmlFor="sh-nv">Nhân viên</label>
-              <select
-                id="sh-nv"
-                value={shiftNV}
-                onChange={(e) => setShiftNV(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              >
-                {staffList.map((nv) => {
-                  const code = String(pick(nv, 'MaNV', 'manv') ?? '');
-                  const name = String(pick(nv, 'HoTen', 'hoten') ?? '');
-                  return (
-                    <option key={code} value={code}>
-                      {code} - {name}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="sh-tenca">Tên ca làm việc</label>
-              <input
-                id="sh-tenca"
-                value={shiftTenCa}
-                onChange={(e) => setShiftTenCa(e.target.value)}
-                placeholder="VD: Ca 1 (06:00 - 14:00) - 14/12/2026"
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="sh-tienket">Tiền két đầu ca (đ)</label>
-              <input
-                id="sh-tienket"
-                type="number"
-                min="0"
-                value={shiftTienKet}
-                onChange={(e) => setShiftTienKet(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div>
-              <label htmlFor="sh-doanhthu">Doanh thu tiền mặt thực tế (nếu có)</label>
-              <input
-                id="sh-doanhthu"
-                type="number"
-                min="0"
-                value={shiftDoanhThu}
-                onChange={(e) => setShiftDoanhThu(e.target.value)}
-                style={{ width: '100%' }}
-              />
-            </div>
-            <button type="submit" className="btn-red" style={{ marginTop: '4px' }} disabled={assigningShift}>
-              {assigningShift ? 'Đang phân ca...' : 'Phân công ca'}
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+          <h3 style={{ color: '#D32F2F' }}>QUẢN LÝ NHÂN SỰ &amp; PHÂN CA (3 TẦNG)</h3>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              value={staffSearch}
+              onChange={(e) => setStaffSearch(e.target.value)}
+              placeholder="Tìm mã NV, tên, SĐT, tài khoản..."
+              style={{ minWidth: '210px' }}
+            />
+            <button type="button" className="btn-red" onClick={() => setShowCreateModal(true)}>
+              + Thêm nhân viên mới
             </button>
           </div>
-        </form>
+        </div>
+
+        <BreadcrumbBar
+          items={breadcrumbItems}
+          onBack={() => {
+            if (isSearchMode) {
+              setStaffSearch('');
+            } else if (selectedSubGroupId) {
+              setSelectedSubGroupId('');
+            } else if (selectedDeptId) {
+              setSelectedDeptId('');
+            }
+          }}
+        />
+
+        {!activeDept && !isSearchMode ? (
+          /* CẤP 1: 3 KHỐI CHỨC VỤ / BỘ PHẬN */
+          <div>
+            <TierHeader
+              level="CẤP 1"
+              title="Cơ cấu tổ chức cửa hàng"
+              description="Chọn khối bộ phận để xem trạng thái tài khoản & ca làm việc"
+            />
+            <div className="staff-tier-grid">
+              {level1Depts.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="staff-tier-card"
+                  style={{ borderTop: `4px solid ${d.accent}` }}
+                  onClick={() => {
+                    setSelectedDeptId(d.id);
+                    setSelectedSubGroupId('');
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '24px' }}>{d.icon}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: d.accent }}>Mở bộ phận →</span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '15.5px', color: '#111827', marginBottom: '4px' }}>
+                      {d.title}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#6b7280' }}>{d.subtitle}</div>
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px', lineHeight: 1.7 }}>
+                    <div>Tổng nhân sự: <b>{d.members.length}</b> người</div>
+                    <div>Đã cấp tài khoản: <b style={{ color: '#15803d' }}>{d.withAccount}</b> / {d.members.length}</div>
+                    <div>Số ca đang phụ trách: <b>{d.totalShifts}</b> ca</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : activeDept && !activeSubGroup && !isSearchMode ? (
+          /* CẤP 2: TRẠNG THÁI TÀI KHOẢN & CA LÀM VIỆC THUỘC BỘ PHẬN */
+          <div>
+            <TierHeader
+              level="CẤP 2"
+              title={`Phân nhóm thuộc "${activeDept.title}"`}
+              description="Chọn nhóm trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên"
+            />
+            <div className="staff-tier-grid">
+              {LEVEL2_GROUPS.map((grp) => {
+                const count = activeDept.members.filter((nv) => matchesSubGroup(nv, grp.id)).length;
+                return (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    className="staff-tier-card"
+                    onClick={() => setSelectedSubGroupId(grp.id)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <b style={{ fontSize: '14.5px', color: '#111827' }}>{grp.title}</b>
+                      <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 700 }}>Xem →</span>
+                    </div>
+                    <div style={{ fontSize: '13px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
+                      Số nhân viên: <b>{count}</b>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          /* DANH SÁCH NHÂN VIÊN THUỘC MỤC VỪA CẤP 2 -> BẤM MỞ HỒ SƠ CẤP 3 */
+          <div>
+            <TierHeader
+              level="CẤP 3"
+              title={activeSubGroup ? `${activeDept.title} · ${activeSubGroup.title}` : 'Kết quả tìm kiếm nhân sự'}
+              description={`${displayedStaff.length} nhân viên · Bấm vào dòng để mở Hồ sơ chi tiết (3 tab)`}
+            />
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã NV</th>
+                    <th>Họ tên</th>
+                    {isSearchMode && <th>Bộ phận (Cấp 1)</th>}
+                    <th>Chức vụ</th>
+                    <th>Tài khoản</th>
+                    <th>Số ca phụ trách</th>
+                    <th>Hồ sơ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedStaff.length === 0 ? (
+                    <tr>
+                      <td colSpan={isSearchMode ? 7 : 6} style={{ textAlign: 'center', color: '#6b7280' }}>
+                        Không có nhân viên nào trong nhóm này.
+                      </td>
+                    </tr>
+                  ) : (
+                    displayedStaff.map((nv) => (
+                      <tr
+                        key={nv.MaNV}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          setActiveStaff(nv);
+                          setProfileTab('INFO');
+                        }}
+                      >
+                        <td><b>{nv.MaNV}</b></td>
+                        <td><b>{nv.HoTen}</b></td>
+                        {isSearchMode && <td style={{ fontSize: '12px', color: '#4b5563' }}>{nv.DeptTitle}</td>}
+                        <td>{nv.ChucVu}</td>
+                        <td>
+                          {nv.TenTK ? (
+                            <span className="badge-ok">{nv.TenTK}</span>
+                          ) : (
+                            <span className="badge-warning">Chưa cấp TK</span>
+                          )}
+                        </td>
+                        <td><b>{nv.Shifts.length}</b> ca</td>
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            style={{ padding: '4px 10px', fontSize: '12px' }}
+                            onClick={() => {
+                              setActiveStaff(nv);
+                              setProfileTab('INFO');
+                            }}
+                          >
+                            Mở hồ sơ
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <h3 style={{ color: '#D32F2F' }}>DANH SÁCH NHÂN SỰ ({filteredStaff.length})</h3>
-          <input
-            value={staffSearch}
-            onChange={(e) => setStaffSearch(e.target.value)}
-            placeholder="Tìm mã NV, họ tên, SĐT, chức vụ..."
-            style={{ minWidth: 0, flex: '0 1 280px' }}
-          />
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã NV</th>
-                <th>Họ tên</th>
-                <th>Chức vụ</th>
-                <th>SĐT</th>
-                <th>Ngày bắt đầu</th>
-                <th>Tên tài khoản</th>
-                <th>Hợp đồng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredStaff.length === 0 ? (
-                <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>
-                    Chưa có nhân viên nào phù hợp.
-                  </td>
-                </tr>
-              ) : (
-                filteredStaff.map((nv) => (
-                  <tr key={pick(nv, 'MaNV', 'manv')}>
-                    <td><b>{pick(nv, 'MaNV', 'manv')}</b></td>
-                    <td><b>{pick(nv, 'HoTen', 'hoten')}</b></td>
-                    <td>{pick(nv, 'ChucVu', 'chucvu')}</td>
-                    <td>{pick(nv, 'SDT', 'sdt')}</td>
-                    <td>{formatDateVN(pick(nv, 'NgayBatDau', 'ngaybatdau'))}</td>
-                    <td>{pick(nv, 'TenTK', 'tentk') || '-'}</td>
-                    <td>{pick(nv, 'HopDongLaoDong', 'hopdonglaodong') || '-'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {/* CẤP 3 MODAL: HỒ SƠ CHI TIẾT TỪNG NHÂN VIÊN (3 TAB NHỎ BÊN TRONG) */}
+      {syncedActiveStaff && (
+        <DetailModal
+          title={`${syncedActiveStaff.MaNV} — ${syncedActiveStaff.HoTen}`}
+          subtitle={`Cấp 3 · ${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`}
+          width="660px"
+          onClose={() => setActiveStaff(null)}
+        >
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <button
+              type="button"
+              className={profileTab === 'INFO' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 12px', fontSize: '13px' }}
+              onClick={() => setProfileTab('INFO')}
+            >
+              1. Thông tin cá nhân &amp; Hợp đồng
+            </button>
+            <button
+              type="button"
+              className={profileTab === 'ACCOUNT' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 12px', fontSize: '13px' }}
+              onClick={() => setProfileTab('ACCOUNT')}
+            >
+              2. Tài khoản &amp; Phân quyền
+            </button>
+            <button
+              type="button"
+              className={profileTab === 'SHIFTS' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 12px', fontSize: '13px' }}
+              onClick={() => setProfileTab('SHIFTS')}
+            >
+              3. Lịch sử phân ca ({syncedActiveStaff.Shifts.length})
+            </button>
+          </div>
 
-      <div className="card">
-        <h3 style={{ color: '#D32F2F', marginBottom: '10px' }}>DANH SÁCH CA LÀM VIỆC ({shiftList.length})</h3>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã ca</th>
-                <th>Tên ca</th>
-                <th>Nhân viên</th>
-                <th>Tiền két đầu ca</th>
-                <th>Doanh thu thực tế</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shiftList.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', color: '#6b7280' }}>
-                    Chưa có ca làm việc nào được ghi nhận.
-                  </td>
-                </tr>
-              ) : (
-                shiftList.map((ca) => (
-                  <tr key={pick(ca, 'MaCa', 'maca')}>
-                    <td><b>{pick(ca, 'MaCa', 'maca')}</b></td>
-                    <td>{pick(ca, 'TenCa', 'tenca')}</td>
-                    <td>{pick(ca, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv')}</td>
-                    <td>{Number(pick(ca, 'TienKetDauCa', 'tienketdauca') ?? 0).toLocaleString()}đ</td>
-                    <td><b>{Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0).toLocaleString()}đ</b></td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          {profileTab === 'INFO' && (
+            <div
+              style={{
+                background: '#f9fafb',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                padding: '14px',
+                fontSize: '14px',
+                lineHeight: 1.8,
+              }}
+            >
+              <div>Mã nhân viên: <b>{syncedActiveStaff.MaNV}</b></div>
+              <div>Họ và tên: <b>{syncedActiveStaff.HoTen}</b></div>
+              <div>Ngày sinh: <b>{formatDateVN(syncedActiveStaff.NgaySinh)}</b></div>
+              <div>Số điện thoại: <b>{syncedActiveStaff.SDT || '-'}</b></div>
+              <div>Địa chỉ: <b>{syncedActiveStaff.DiaChi || '-'}</b></div>
+              <div>Chức vụ: <b>{syncedActiveStaff.ChucVu}</b></div>
+              <div>Ngày bắt đầu làm việc: <b>{formatDateVN(syncedActiveStaff.NgayBatDau)}</b></div>
+              <div>Hợp đồng lao động: <b>{syncedActiveStaff.HopDongLaoDong || '-'}</b></div>
+            </div>
+          )}
+
+          {profileTab === 'ACCOUNT' && (
+            <div
+              style={{
+                background: '#f9fafb',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                padding: '14px',
+                fontSize: '14px',
+                lineHeight: 1.8,
+              }}
+            >
+              <div>Mã tài khoản (MaTK): <b>{syncedActiveStaff.MaTK || 'Chưa cấp'}</b></div>
+              <div>Tên đăng nhập (TenTK): <b>{syncedActiveStaff.TenTK || 'Chưa có tài khoản'}</b></div>
+              <div>
+                Vai trò truy cập hệ thống:{' '}
+                <b>
+                  {normalizeVietnamese(syncedActiveStaff.ChucVu).includes('cua hang truong')
+                    ? 'Cửa hàng trưởng (Toàn quyền: POS, Kho, Nhân sự, Khuyến mãi & Báo cáo)'
+                    : 'Nhân viên (Bán hàng POS & Xem tồn kho / Hạn sử dụng)'}
+                </b>
+              </div>
+            </div>
+          )}
+
+          {profileTab === 'SHIFTS' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã ca</th>
+                      <th>Tên ca</th>
+                      <th>Tiền két đầu ca</th>
+                      <th>Doanh thu thực tế</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {syncedActiveStaff.Shifts.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>
+                          Nhân viên này chưa được phân ca nào.
+                        </td>
+                      </tr>
+                    ) : (
+                      syncedActiveStaff.Shifts.map((ca) => (
+                        <tr key={pick(ca, 'MaCa', 'maca')}>
+                          <td><b>{pick(ca, 'MaCa', 'maca')}</b></td>
+                          <td>{pick(ca, 'TenCa', 'tenca')}</td>
+                          <td>{Number(pick(ca, 'TienKetDauCa', 'tienketdauca') ?? 0).toLocaleString()}đ</td>
+                          <td><b>{Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0).toLocaleString()}đ</b></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <form
+                onSubmit={handleAssignShiftForActiveStaff}
+                style={{
+                  borderTop: '1px solid #e5e7eb',
+                  paddingTop: '12px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <h4 style={{ color: '#D32F2F' }}>Phân ca mới trực tiếp cho {syncedActiveStaff.HoTen}</h4>
+                <div>
+                  <label htmlFor="st-direct-tenca">Tên ca làm việc</label>
+                  <input
+                    id="st-direct-tenca"
+                    value={shiftTenCa}
+                    onChange={(e) => setShiftTenCa(e.target.value)}
+                    required
+                    style={{ width: '100%' }}
+                  />
+                </div>
+                <div className="staff-form-2col">
+                  <div>
+                    <label htmlFor="st-direct-ket">Tiền két đầu ca (đ)</label>
+                    <input
+                      id="st-direct-ket"
+                      type="number"
+                      min="0"
+                      value={shiftTienKet}
+                      onChange={(e) => setShiftTienKet(e.target.value)}
+                      required
+                      style={{ width: '100%' }}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="st-direct-dt">Doanh thu thực tế (nếu có)</label>
+                    <input
+                      id="st-direct-dt"
+                      type="number"
+                      min="0"
+                      value={shiftDoanhThu}
+                      onChange={(e) => setShiftDoanhThu(e.target.value)}
+                      style={{ width: '100%' }}
+                    />
+                  </div>
+                </div>
+                <button type="submit" className="btn-red" disabled={assigningShift}>
+                  {assigningShift ? 'Đang lưu phân ca...' : 'Xác nhận phân ca mới'}
+                </button>
+              </form>
+            </div>
+          )}
+        </DetailModal>
+      )}
+
+      {/* MODAL THÊM NHÂN VIÊN MỚI */}
+      {showCreateModal && (
+        <DetailModal title="THÊM NHÂN VIÊN & TÀI KHOẢN MỚI" width="620px" onClose={() => setShowCreateModal(false)}>
+          <form onSubmit={handleAddStaff}>
+            <div className="staff-form-2col">
+              <div>
+                <label htmlFor="st-manv">Mã NV</label>
+                <input id="st-manv" value={maNV} onChange={(e) => setMaNV(e.target.value)} placeholder="VD: NV13" required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-hoten">Họ và tên</label>
+                <input id="st-hoten" value={hoTen} onChange={(e) => setHoTen(e.target.value)} placeholder="Họ và tên" required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-ngaysinh">Ngày sinh</label>
+                <input id="st-ngaysinh" type="date" value={ngaySinh} onChange={(e) => setNgaySinh(e.target.value)} required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-cccd">Số CCCD</label>
+                <input id="st-cccd" value={soCCCD} onChange={(e) => setSoCCCD(e.target.value)} placeholder="Số CCCD (12 số)" required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-sdt">Số điện thoại</label>
+                <input id="st-sdt" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="Số điện thoại" required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-diachi">Địa chỉ</label>
+                <input id="st-diachi" value={diaChi} onChange={(e) => setDiaChi(e.target.value)} placeholder="Địa chỉ" style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-chucvu">Chức vụ / Khối bộ phận</label>
+                <select id="st-chucvu" value={chucVu} onChange={(e) => setChucVu(e.target.value)} style={{ width: '100%' }}>
+                  <option value="Nhân viên full-time">Thu ngân (Nhân viên full-time)</option>
+                  <option value="Nhân viên part-time">Thu ngân (Nhân viên part-time)</option>
+                  <option value="Nhân viên kho">Nhân viên kho &amp; tiếp nhận hàng</option>
+                  <option value="Cửa hàng trưởng">Cửa hàng trưởng</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="st-tknh">Số TK ngân hàng</label>
+                <input id="st-tknh" value={soTKNH} onChange={(e) => setSoTKNH(e.target.value)} placeholder="Tùy chọn" style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-ngaybd">Ngày bắt đầu</label>
+                <input id="st-ngaybd" type="date" value={ngayBatDau} onChange={(e) => setNgayBatDau(e.target.value)} required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="st-tentk">Tên tài khoản (tùy chọn)</label>
+                <input id="st-tentk" value={tenTK} onChange={(e) => setTenTK(e.target.value)} placeholder="VD: an.nv_pt" style={{ width: '100%' }} />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="st-hopdong">Mã hợp đồng lao động</label>
+                <input id="st-hopdong" value={hopDong} onChange={(e) => setHopDong(e.target.value)} style={{ width: '100%' }} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowCreateModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={savingStaff}>
+                {savingStaff ? 'Đang lưu...' : 'Lưu nhân viên'}
+              </button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
     </div>
   );
 }

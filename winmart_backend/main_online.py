@@ -1001,6 +1001,7 @@ def get_promotions(db: Session = Depends(get_db)):
                 km.ChiHoiVien,
                 ad.MaSP,
                 sp.TenSP,
+                sp.GiaBan,
                 ad.GiaKM
             FROM CTKHUYENMAI km
             LEFT JOIN APDUNG ad ON km.MaKM = ad.MaKM
@@ -1009,6 +1010,47 @@ def get_promotions(db: Session = Depends(get_db)):
         """)
     ).fetchall()
     return [dict(r._mapping) for r in rows]
+
+
+class PromotionProductAttachRequest(BaseModel):
+    MaSP: str
+    GiaKM: float
+
+
+@app.post("/api/manager/promotions/{ma_km}/products")
+def attach_promotion_product(ma_km: str, req: PromotionProductAttachRequest, db: Session = Depends(get_db)):
+    target_km = ma_km.strip()
+    target_sp = req.MaSP.strip()
+    if not target_km or not target_sp:
+        raise HTTPException(status_code=400, detail="Thiếu mã khuyến mãi hoặc mã sản phẩm!")
+    if req.GiaKM < 0:
+        raise HTTPException(status_code=400, detail="Giá khuyến mãi không được âm!")
+
+    km_row = db.execute(text("SELECT 1 FROM CTKHUYENMAI WHERE MaKM = :ma_km"), {"ma_km": target_km}).first()
+    if not km_row:
+        raise HTTPException(status_code=404, detail="Không tìm thấy chương trình khuyến mãi!")
+
+    sp_row = db.execute(text("SELECT GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"), {"ma_sp": target_sp}).mappings().first()
+    if not sp_row:
+        raise HTTPException(status_code=404, detail="Sản phẩm không tồn tại!")
+
+    gia_ban = float(_get_val(dict(sp_row), "GiaBan", default=0) or 0)
+    if req.GiaKM >= gia_ban:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Giá khuyến mãi ({req.GiaKM:,.0f}đ) phải nhỏ hơn giá bán gốc ({gia_ban:,.0f}đ)!",
+        )
+
+    try:
+        db.execute(
+            text("INSERT INTO APDUNG (MaSP, MaKM, GiaKM) VALUES (:ma_sp, :ma_km, :gia_km)"),
+            {"ma_sp": target_sp, "ma_km": target_km, "gia_km": float(req.GiaKM)},
+        )
+        db.commit()
+        return {"message": f"Đã gán sản phẩm {target_sp} vào chương trình {target_km}!"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể gán sản phẩm vào CTKM!"))
 
 
 @app.post("/api/manager/promotions")
@@ -1157,3 +1199,41 @@ def get_summary(db: Session = Depends(get_db)):
         "SanPhamBanChay": [dict(row._mapping) for row in top_products],
         "DoanhThuTheoNgay": [dict(row._mapping) for row in revenue_by_date],
     }
+
+
+@app.get("/api/reports/drilldown")
+def get_report_drilldown(
+    ngay: Optional[str] = None,
+    ma_nv: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    conditions = []
+    params = {}
+    if ngay and ngay.strip():
+        conditions.append("CAST(hd.NgayTao AS DATE) = :ngay")
+        params["ngay"] = ngay.strip()[:10]
+    if ma_nv and ma_nv.strip():
+        conditions.append("hd.MaNV = :ma_nv")
+        params["ma_nv"] = ma_nv.strip()
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    invoices = db.execute(
+        text(f"""
+            SELECT
+                hd.MaHD,
+                hd.NgayTao,
+                hd.HinhThucThanhToan,
+                hd.TongTien,
+                hd.SoTienGiamGia,
+                hd.MaKH,
+                hd.MaNV,
+                nv.HoTen AS TenNhanVien
+            FROM HOADON hd
+            LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
+            {where_clause}
+            ORDER BY hd.NgayTao DESC, hd.MaHD DESC
+            LIMIT 50
+        """),
+        params,
+    ).fetchall()
+    return [dict(r._mapping) for r in invoices]

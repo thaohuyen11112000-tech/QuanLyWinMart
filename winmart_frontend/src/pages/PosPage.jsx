@@ -10,8 +10,11 @@ import {
   closeShiftApi,
   getReportSummaryApi,
 } from '../api';
+import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
 import {
-  CATEGORY_GROUPS,
+  POS_TREE,
+  findPosPathForCategory,
+  formatDateVN,
   getCategoryVisual,
   matchesAccentInsensitive,
 } from '../utils/winmartHelpers.js';
@@ -61,10 +64,10 @@ export default function PosPage({
   setCart: setControlledCart,
   search: controlledSearch,
   setSearch: setControlledSearch,
-  quickFilter: controlledQuickFilter,
-  setQuickFilter: setControlledQuickFilter,
-  selectedCategory: controlledCategory,
-  setSelectedCategory: setControlledCategory,
+  level1Id: controlledLevel1,
+  setLevel1Id: setControlledLevel1,
+  level2Id: controlledLevel2,
+  setLevel2Id: setControlledLevel2,
 }) {
   const [products, setProducts] = useState([]);
   const [bestSellerMap, setBestSellerMap] = useState({});
@@ -72,18 +75,19 @@ export default function PosPage({
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   const [localSearch, setLocalSearch] = useState('');
-  const [localQuickFilter, setLocalQuickFilter] = useState('ALL');
-  const [localCategory, setLocalCategory] = useState('ALL');
+  const [localLevel1, setLocalLevel1] = useState('');
+  const [localLevel2, setLocalLevel2] = useState('');
   const [localCart, setLocalCart] = useState([]);
   const [hideUnavailable, setHideUnavailable] = useState(false);
-  const [sortBy, setSortBy] = useState('SMART'); // SMART | BEST_SELLER | DISCOUNT_DESC | PRICE_ASC | PRICE_DESC | FEFO
+  const [sortBy, setSortBy] = useState('FEFO'); // FEFO | BEST_SELLER | DISCOUNT_DESC | PRICE_ASC | PRICE_DESC
+  const [detailProduct, setDetailProduct] = useState(null);
 
   const search = controlledSearch !== undefined ? controlledSearch : localSearch;
   const setSearch = setControlledSearch || setLocalSearch;
-  const quickFilter = controlledQuickFilter !== undefined ? controlledQuickFilter : localQuickFilter;
-  const setQuickFilter = setControlledQuickFilter || setLocalQuickFilter;
-  const selectedCategory = controlledCategory !== undefined ? controlledCategory : localCategory;
-  const setSelectedCategory = setControlledCategory || setLocalCategory;
+  const level1Id = controlledLevel1 !== undefined ? controlledLevel1 : localLevel1;
+  const setLevel1Id = setControlledLevel1 || setLocalLevel1;
+  const level2Id = controlledLevel2 !== undefined ? controlledLevel2 : localLevel2;
+  const setLevel2Id = setControlledLevel2 || setLocalLevel2;
   const cart = controlledCart !== undefined ? controlledCart : localCart;
   const setCart = setControlledCart || setLocalCart;
 
@@ -103,6 +107,9 @@ export default function PosPage({
   const [allInvoices, setAllInvoices] = useState([]);
   const [recentInvoices, setRecentInvoices] = useState([]);
   const [invoiceQuery, setInvoiceQuery] = useState('');
+  const [invoiceGroupMode, setInvoiceGroupMode] = useState('PAYMENT'); // PAYMENT | CUSTOMER
+  const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
+  const [detailInvoice, setDetailInvoice] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Chốt ca & đối chiếu tiền két
@@ -216,17 +223,6 @@ export default function PosPage({
     });
   }, [customer, normalizedProducts]);
 
-  const countByCategory = useMemo(() => {
-    const map = {};
-    normalizedProducts.forEach((sp) => {
-      if (sp.TenLoai) map[sp.TenLoai] = (map[sp.TenLoai] || 0) + 1;
-    });
-    return map;
-  }, [normalizedProducts]);
-
-  const promoCount = normalizedProducts.filter((sp) => sp.GiaKMCongKhai > 0).length;
-  const memberPromoCount = normalizedProducts.filter((sp) => sp.GiaKMHoiVien > 0).length;
-
   const cartQtyMap = useMemo(() => {
     const map = {};
     cart.forEach((i) => {
@@ -234,6 +230,39 @@ export default function PosPage({
     });
     return map;
   }, [cart]);
+
+  // Hàm kiểm tra sản phẩm có thuộc một mục Cấp 2 không
+  const matchLevel2Item = (sp, child) => {
+    if (!child) return true;
+    if (child.mode === 'PROMO') return sp.GiaKMCongKhai > 0;
+    if (child.mode === 'MEMBER') return sp.GiaKMHoiVien > 0;
+    if (child.mode === 'NEAR_DATE') return sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0;
+    return sp.TenLoai === child.category || sp.TenLoai === child.id;
+  };
+
+  // Bổ sung nhánh "Ngành hàng khác" nếu có loại SP ngoài 4 nhóm chuẩn
+  const fullPosTree = useMemo(() => {
+    const knownCatSet = new Set();
+    POS_TREE.forEach((g) => g.children.forEach((c) => c.category && knownCatSet.add(c.category)));
+    const extraCats = Array.from(
+      new Set(normalizedProducts.map((sp) => sp.TenLoai).filter((c) => c && !knownCatSet.has(c)))
+    );
+    if (extraCats.length === 0) return POS_TREE;
+    return [
+      ...POS_TREE,
+      {
+        id: 'OTHER',
+        title: 'Ngành hàng khác',
+        subtitle: 'Các nhóm hàng mở rộng mới thêm vào kho',
+        icon: '🛒',
+        accent: '#4b5563',
+        children: extraCats.map((cat) => ({ id: cat, title: cat, mode: 'CAT', category: cat })),
+      },
+    ];
+  }, [normalizedProducts]);
+
+  const activeLevel1 = fullPosTree.find((g) => g.id === level1Id) || null;
+  const activeLevel2 = activeLevel1?.children.find((c) => c.id === level2Id) || null;
 
   const sortList = (list, mode) => {
     const hasMember = Boolean(customer);
@@ -256,81 +285,34 @@ export default function PosPage({
         const pA = getEffectivePrice(a, hasMember);
         const pB = getEffectivePrice(b, hasMember);
         if (pB !== pA) return pB - pA;
-      } else if (mode === 'FEFO') {
-        if (a.SoNgayConLai !== b.SoNgayConLai) return a.SoNgayConLai - b.SoNgayConLai;
       } else {
-        // SMART fallback khi lọc riêng: ưu tiên bán chạy -> giảm giá -> cận date
-        if (b.SoldQty !== a.SoldQty) return b.SoldQty - a.SoldQty;
-        const dA = getDiscountPercent(a, hasMember);
-        const dB = getDiscountPercent(b, hasMember);
-        if (dB !== dA) return dB - dA;
         if (a.SoNgayConLai !== b.SoNgayConLai) return a.SoNgayConLai - b.SoNgayConLai;
       }
       return a.MaSP.localeCompare(b.MaSP, 'vi', { numeric: true });
     });
   };
 
-  const filtered = useMemo(() => {
+  // Danh sách sản phẩm Cấp 3 (khi đã chọn Cấp 2 HOẶC đang dùng tìm kiếm nhanh)
+  const isSearchMode = Boolean(search.trim());
+  const level3Products = useMemo(() => {
+    if (!activeLevel2 && !isSearchMode) return [];
     const base = normalizedProducts.filter((sp) => {
       if (hideUnavailable && (sp.SoNgayConLai < 0 || sp.SoLuongTonKho <= 0)) {
         return false;
       }
-      if (quickFilter === 'PROMO' && sp.GiaKMCongKhai <= 0) {
+      if (activeLevel2 && !matchLevel2Item(sp, activeLevel2)) {
         return false;
       }
-      if (quickFilter === 'MEMBER' && sp.GiaKMHoiVien <= 0) {
-        return false;
+      if (isSearchMode) {
+        return matchesAccentInsensitive(
+          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan}`,
+          search
+        );
       }
-      const matchCat = selectedCategory === 'ALL' || sp.TenLoai === selectedCategory;
-      const matchText = matchesAccentInsensitive(
-        `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan}`,
-        search
-      );
-      return matchCat && matchText;
+      return true;
     });
     return sortList(base, sortBy);
-  }, [normalizedProducts, hideUnavailable, quickFilter, selectedCategory, search, sortBy, customer]);
-
-  // Chế độ xem thông minh kiểu winmart.vn khi xem Tất cả (không search/filter riêng)
-  const useSmartSections =
-    sortBy === 'SMART' &&
-    selectedCategory === 'ALL' &&
-    quickFilter === 'ALL' &&
-    !search.trim();
-
-  const smartSections = useMemo(() => {
-    if (!useSmartSections) return null;
-    const pool = filtered.filter((sp) => sp.SoNgayConLai >= 0 && sp.SoLuongTonKho > 0);
-    const hasMember = Boolean(customer);
-
-    const promoItems = sortList(
-      pool.filter((sp) => getEffectivePrice(sp, hasMember) < sp.GiaBan || sp.GiaKMHoiVien > 0),
-      'DISCOUNT_DESC'
-    );
-
-    const bestSellerItems = pool
-      .filter((sp) => sp.SoldQty > 0)
-      .sort((a, b) => b.SoldQty - a.SoldQty);
-
-    const nearDateItems = pool
-      .filter((sp) => sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3)
-      .sort((a, b) => a.SoNgayConLai - b.SoNgayConLai);
-
-    const knownCategories = new Set();
-    const industrySections = CATEGORY_GROUPS.map((group) => {
-      const catNames = group.items.map((i) => i.category);
-      catNames.forEach((c) => knownCategories.add(c));
-      const items = filtered.filter((sp) => catNames.includes(sp.TenLoai));
-      return { title: group.title, items };
-    }).filter((sec) => sec.items.length > 0);
-
-    const otherItems = filtered.filter((sp) => !knownCategories.has(sp.TenLoai));
-    if (otherItems.length > 0) {
-      industrySections.push({ title: 'Ngành hàng khác', items: otherItems });
-    }
-
-    return { promoItems, bestSellerItems, nearDateItems, industrySections };
-  }, [useSmartSections, filtered, customer]);
+  }, [normalizedProducts, activeLevel2, isSearchMode, hideUnavailable, search, sortBy, customer]);
 
   const getStockById = (maSP) => {
     const found = normalizedProducts.find((p) => p.MaSP === maSP);
@@ -535,6 +517,7 @@ export default function PosPage({
         MaKH: pick(snapshotCustomer, 'MaKH', 'makh') || null,
         HinhThucThanhToan: snapshotPayment,
         TongTien: tongTT,
+        SoTienGiamGia: tongGiamGia,
       };
       setAllInvoices((prev) => sortInvoicesNewestFirst([optimisticInvoice, ...prev]));
       setRecentInvoices((prev) => sortInvoicesNewestFirst([optimisticInvoice, ...prev]));
@@ -554,6 +537,45 @@ export default function PosPage({
     }
   };
 
+  // Phân cấp Hóa đơn (3 tầng)
+  const getInvoiceGroupKey = (hd) => {
+    if (invoiceGroupMode === 'CUSTOMER') {
+      return pick(hd, 'MaKH', 'makh') ? 'Hội viên WinClub' : 'Khách lẻ';
+    }
+    return String(pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || 'Khác');
+  };
+
+  const invoiceLevel1Groups = useMemo(() => {
+    const baseKeys =
+      invoiceGroupMode === 'CUSTOMER'
+        ? ['Hội viên WinClub', 'Khách lẻ']
+        : ['Tiền mặt', 'Mã QR', 'Thẻ ngân hàng', 'Ví điện tử'];
+
+    const map = {};
+    baseKeys.forEach((k) => {
+      map[k] = { key: k, count: 0, total: 0 };
+    });
+
+    allInvoices.forEach((hd) => {
+      const k = getInvoiceGroupKey(hd);
+      if (!map[k]) map[k] = { key: k, count: 0, total: 0 };
+      map[k].count += 1;
+      map[k].total += Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
+    });
+
+    return Object.values(map);
+  }, [allInvoices, invoiceGroupMode]);
+
+  const displayedInvoicesLevel2 = useMemo(() => {
+    const source = invoiceQuery.trim() ? recentInvoices : allInvoices;
+    if (!selectedInvoiceGroup && !invoiceQuery.trim()) return [];
+    return source.filter((hd) => {
+      if (selectedInvoiceGroup && getInvoiceGroupKey(hd) !== selectedInvoiceGroup) return false;
+      return true;
+    });
+  }, [recentInvoices, allInvoices, invoiceQuery, selectedInvoiceGroup, invoiceGroupMode]);
+
+  // Chốt ca & đối chiếu tiền két
   const tienKetDauCaNum = Math.max(0, Number(tienKetDauCa) || 0);
   const tienMatDemDuocNum = Math.max(0, Number(tienMatDemDuoc) || 0);
   const doanhThuTienMatThucTe = tienMatDemDuocNum - tienKetDauCaNum;
@@ -610,7 +632,7 @@ export default function PosPage({
         ChenhLech: chenhLechKet,
       });
     } catch {
-      // Vẫn lập biên bản tại quầy nếu backend chưa lưu được
+      // Vẫn lập biên bản tại quầy
     } finally {
       setClosingShift(false);
       setShiftSummary({
@@ -637,13 +659,13 @@ export default function PosPage({
       !customer && sp.GiaKMHoiVien > 0 && sp.GiaKMHoiVien < activePrice;
     const visual = getCategoryVisual(sp.TenLoai, sp.NhomBaoQuan);
     const qtyInCart = cartQtyMap[sp.MaSP] || 0;
+    const pathInfo = findPosPathForCategory(sp.TenLoai);
 
     return (
       <div
         key={sp.MaSP}
         onClick={() => addToCart(sp)}
         style={{
-          position: 'relative',
           border: qtyInCart > 0 ? '1.5px solid #D32F2F' : isExpired ? '1px solid #fca5a5' : '1px solid #e5e7eb',
           borderRadius: '10px',
           padding: '10px',
@@ -691,11 +713,17 @@ export default function PosPage({
             )}
           </div>
 
+          {isSearchMode && !activeLevel2 && (
+            <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px' }}>
+              {pathInfo.level1.title} › <b>{pathInfo.level2.title}</b>
+            </div>
+          )}
+
           <div style={{ fontSize: '11.5px', color: '#6b7280' }}>
             {sp.MaSP} · {sp.DonVi}
             {sp.SoldQty > 0 && (
               <span style={{ marginLeft: '6px', color: '#d97706', fontWeight: 600 }}>
-                ★ Đã bán {sp.SoldQty}
+                ★ Bán {sp.SoldQty}
               </span>
             )}
           </div>
@@ -741,39 +769,38 @@ export default function PosPage({
             </div>
           )}
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: '6px',
-              gap: '6px',
-            }}
-          >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '4px' }}>
             <span style={{ fontSize: '12px', color: isOut ? '#b91c1c' : '#4b5563' }}>
               Tồn: <b>{sp.SoLuongTonKho}</b>
             </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetailProduct(sp);
+              }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#0369a1',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                textDecoration: 'underline',
+              }}
+            >
+              Chi tiết
+            </button>
+          </div>
 
+          <div style={{ marginTop: '6px' }} onClick={(e) => e.stopPropagation()}>
             {qtyInCart > 0 ? (
-              <div
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  className="pos-qty-btn"
-                  onClick={() => updateQty(sp.MaSP, -1)}
-                >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                <button type="button" className="pos-qty-btn" onClick={() => updateQty(sp.MaSP, -1)}>
                   -
                 </button>
-                <b style={{ fontSize: '13px', minWidth: '18px', textAlign: 'center', color: '#D32F2F' }}>
-                  {qtyInCart}
-                </b>
-                <button
-                  type="button"
-                  className="pos-qty-btn"
-                  onClick={() => updateQty(sp.MaSP, 1)}
-                >
+                <b style={{ fontSize: '13px', color: '#D32F2F' }}>Trong giỏ: {qtyInCart}</b>
+                <button type="button" className="pos-qty-btn" onClick={() => updateQty(sp.MaSP, 1)}>
                   +
                 </button>
               </div>
@@ -782,13 +809,10 @@ export default function PosPage({
                 type="button"
                 className="btn-outline"
                 disabled={isExpired || isOut}
-                style={{ padding: '4px 8px', fontSize: '11.5px', minHeight: 'auto' }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  addToCart(sp);
-                }}
+                style={{ width: '100%', padding: '5px 8px', fontSize: '12px', minHeight: 'auto' }}
+                onClick={() => addToCart(sp)}
               >
-                {isExpired ? 'Hết hạn' : isOut ? 'Hết hàng' : '+ Thêm'}
+                {isExpired ? 'Hết hạn' : isOut ? 'Hết hàng' : '+ Thêm vào giỏ'}
               </button>
             )}
           </div>
@@ -797,67 +821,64 @@ export default function PosPage({
     );
   };
 
+  // Breadcrumb sản phẩm 3 tầng
+  const productBreadcrumbItems = [
+    {
+      label: 'Tất cả ngành hàng',
+      onClick: () => {
+        setLevel1Id('');
+        setLevel2Id('');
+        setSearch('');
+      },
+    },
+  ];
+  if (activeLevel1) {
+    productBreadcrumbItems.push({
+      label: activeLevel1.title,
+      onClick: () => setLevel2Id(''),
+    });
+  }
+  if (activeLevel2) {
+    productBreadcrumbItems.push({ label: activeLevel2.title });
+  } else if (isSearchMode) {
+    productBreadcrumbItems.push({ label: `Tìm kiếm: "${search}"` });
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <style>{`
         .pos-main-grid {
           display: grid;
-          grid-template-columns: 1.75fr 1fr;
+          grid-template-columns: 1.65fr 1fr;
           gap: 16px;
           align-items: start;
         }
-        .pos-catalog-shell {
+        .pos-tier-grid {
           display: grid;
-          grid-template-columns: 195px 1fr;
-          gap: 14px;
-          align-items: start;
-        }
-        .pos-cat-sidebar {
-          border-right: 1px solid #f1f5f9;
-          padding-right: 10px;
-          display: flex;
-          flex-direction: column;
-          gap: 4px;
-        }
-        .pos-cat-btn {
-          width: 100%;
-          text-align: left;
-          background: transparent;
-          border: none;
-          padding: 6px 8px;
-          border-radius: 6px;
-          font-size: 12.5px;
-          color: #374151;
-          cursor: pointer;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 6px;
-        }
-        .pos-cat-btn:hover {
-          background: #fef2f2;
-          color: #D32F2F;
-        }
-        .pos-cat-btn.active {
-          background: #D32F2F;
-          color: #fff;
-          font-weight: 700;
+          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+          gap: 12px;
         }
         .pos-products-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+          grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
           gap: 10px;
         }
-        .pos-section-title {
-          font-size: 13.5px;
-          font-weight: 700;
-          color: #D32F2F;
-          margin: 14px 0 8px;
-          padding-bottom: 4px;
-          border-bottom: 1px solid #fee2e2;
+        .pos-tier-card {
+          background: #fff;
+          border: 1px solid #e5e7eb;
+          border-radius: 10px;
+          padding: 14px;
+          text-align: left;
+          cursor: pointer;
+          transition: border-color 0.15s, box-shadow 0.15s;
           display: flex;
+          flex-direction: column;
           justify-content: space-between;
-          align-items: center;
+          gap: 8px;
+        }
+        .pos-tier-card:hover {
+          border-color: #D32F2F;
+          box-shadow: 0 4px 12px rgba(211, 47, 47, 0.1);
         }
         .pos-qty-cell {
           white-space: nowrap;
@@ -871,30 +892,9 @@ export default function PosPage({
           cursor: pointer;
           font-weight: 700;
         }
-        @media (max-width: 1080px) {
+        @media (max-width: 1024px) {
           .pos-main-grid {
             grid-template-columns: 1fr;
-          }
-        }
-        @media (max-width: 768px) {
-          .pos-catalog-shell {
-            grid-template-columns: 1fr;
-          }
-          .pos-cat-sidebar {
-            border-right: none;
-            border-bottom: 1px solid #e5e7eb;
-            padding-right: 0;
-            padding-bottom: 10px;
-            flex-direction: row;
-            overflow-x: auto;
-          }
-          .pos-cat-group-heading {
-            display: none;
-          }
-          .pos-cat-btn {
-            width: auto;
-            white-space: nowrap;
-            border: 1px solid #e5e7eb;
           }
         }
       `}</style>
@@ -957,11 +957,11 @@ export default function PosPage({
       )}
 
       <div className="pos-main-grid">
+        {/* CỘT TRÁI: PHÂN CẤP DANH MỤC SẢN PHẨM 3 TẦNG */}
         <div className="card">
-          {/* Thanh tìm kiếm & sắp xếp kiểu WinMart */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <h3 style={{ color: '#D32F2F' }}>SIÊU THỊ WINMART · BÁN HÀNG</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 320px', justifyContent: 'flex-end' }}>
+            <h3 style={{ color: '#D32F2F' }}>DANH MỤC BÁN HÀNG (3 TẦNG)</h3>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
               <label htmlFor="pos-search-input" style={{ position: 'absolute', left: '-9999px' }}>
                 Tìm sản phẩm (hỗ trợ không dấu)
               </label>
@@ -969,130 +969,161 @@ export default function PosPage({
                 id="pos-search-input"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm tên (có/không dấu), mã SP, loại..."
+                placeholder="Tìm nhanh (có/không dấu), mã SP..."
                 style={{ flex: '1 1 180px', minWidth: 0 }}
               />
-              <select
-                aria-label="Sắp xếp thông minh"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                style={{ fontSize: '13px' }}
-              >
-                <option value="SMART">Sắp xếp: Thông minh WinMart</option>
-                <option value="BEST_SELLER">Bán chạy nhất</option>
-                <option value="DISCOUNT_DESC">Giảm giá sâu nhất</option>
-                <option value="PRICE_ASC">Giá thấp → cao</option>
-                <option value="PRICE_DESC">Giá cao → thấp</option>
-                <option value="FEFO">Ưu tiên cận date (FEFO)</option>
-              </select>
-              <label
-                htmlFor="pos-hide-unavail"
-                style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: 0, fontSize: '12.5px', cursor: 'pointer' }}
-              >
-                <input
-                  id="pos-hide-unavail"
-                  type="checkbox"
-                  checked={hideUnavailable}
-                  onChange={(e) => setHideUnavailable(e.target.checked)}
-                />
-                Ẩn hết hàng / hết hạn
-              </label>
+              {(activeLevel2 || isSearchMode) && (
+                <select
+                  aria-label="Sắp xếp sản phẩm"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  style={{ fontSize: '13px' }}
+                >
+                  <option value="FEFO">Ưu tiên cận date (FEFO)</option>
+                  <option value="BEST_SELLER">Bán chạy nhất</option>
+                  <option value="DISCOUNT_DESC">Giảm giá sâu nhất</option>
+                  <option value="PRICE_ASC">Giá thấp → cao</option>
+                  <option value="PRICE_DESC">Giá cao → thấp</option>
+                </select>
+              )}
             </div>
           </div>
 
-          {/* Thanh lọc nhanh */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <button
-              type="button"
-              className={quickFilter === 'ALL' && selectedCategory === 'ALL' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => {
-                setQuickFilter('ALL');
-                setSelectedCategory('ALL');
-              }}
-            >
-              Tất cả ({normalizedProducts.length})
-            </button>
-            <button
-              type="button"
-              className={quickFilter === 'PROMO' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => {
-                setQuickFilter('PROMO');
-                setSelectedCategory('ALL');
-              }}
-            >
-              Khuyến mãi / Giá tốt ({promoCount})
-            </button>
-            <button
-              type="button"
-              className={quickFilter === 'MEMBER' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => {
-                setQuickFilter('MEMBER');
-                setSelectedCategory('ALL');
-              }}
-            >
-              Ưu đãi Hội viên ({memberPromoCount})
-            </button>
-          </div>
+          <BreadcrumbBar
+            items={productBreadcrumbItems}
+            onBack={() => {
+              if (isSearchMode) {
+                setSearch('');
+              } else if (activeLevel2) {
+                setLevel2Id('');
+              } else if (activeLevel1) {
+                setLevel1Id('');
+              }
+            }}
+          />
 
-          {/* Bố cục Sidebar Danh mục bên trái + Sản phẩm bên phải kiểu winmart.vn */}
-          <div className="pos-catalog-shell">
-            <aside className="pos-cat-sidebar" aria-label="Danh mục ngành hàng">
-              <button
-                type="button"
-                className={`pos-cat-btn ${selectedCategory === 'ALL' && quickFilter === 'ALL' ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setQuickFilter('ALL');
-                }}
-              >
-                <span>Tất cả ngành hàng</span>
-                <span>({normalizedProducts.length})</span>
-              </button>
-
-              {CATEGORY_GROUPS.map((group) => (
-                <div key={group.title} style={{ marginTop: '6px' }}>
-                  <div
-                    className="pos-cat-group-heading"
-                    style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      color: '#6b7280',
-                      textTransform: 'uppercase',
-                      padding: '4px 6px 2px',
-                    }}
-                  >
-                    {group.title}
-                  </div>
-                  {group.items.map((item) => {
-                    const cnt = countByCategory[item.category] || 0;
-                    return (
-                      <button
-                        key={item.category}
-                        type="button"
-                        className={`pos-cat-btn ${selectedCategory === item.category ? 'active' : ''}`}
-                        onClick={() => {
-                          setQuickFilter('ALL');
-                          setSelectedCategory(item.category);
-                        }}
-                      >
-                        <span>{item.label}</span>
-                        <span>({cnt})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </aside>
-
+          {loadingProducts && normalizedProducts.length === 0 ? (
+            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>
+              Đang tải dữ liệu sản phẩm...
+            </div>
+          ) : !activeLevel1 && !isSearchMode ? (
+            /* CẤP 1: 4 ĐỀ MỤC LỚN */
             <div>
-              {loadingProducts && normalizedProducts.length === 0 ? (
-                <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>
-                  Đang tải danh sách sản phẩm...
-                </div>
-              ) : filtered.length === 0 ? (
+              <TierHeader
+                level="CẤP 1"
+                title="Ngành hàng chính"
+                description="Chọn đề mục lớn để xem các loại hàng trực thuộc"
+              />
+              <div className="pos-tier-grid">
+                {fullPosTree.map((group) => {
+                  const uniqueMap = new Map();
+                  group.children.forEach((child) => {
+                    normalizedProducts.forEach((sp) => {
+                      if (matchLevel2Item(sp, child)) uniqueMap.set(sp.MaSP, sp);
+                    });
+                  });
+                  const groupItems = Array.from(uniqueMap.values());
+                  const inStockCount = groupItems.filter((x) => x.SoLuongTonKho > 0 && x.SoNgayConLai >= 0).length;
+                  const nearCount = groupItems.filter((x) => x.SoNgayConLai >= 0 && x.SoNgayConLai <= 3).length;
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      className="pos-tier-card"
+                      style={{ borderTop: `4px solid ${group.accent}` }}
+                      onClick={() => {
+                        setLevel1Id(group.id);
+                        setLevel2Id('');
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span style={{ fontSize: '22px' }}>{group.icon}</span>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: group.accent }}>
+                            {group.children.length} mục con →
+                          </span>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '15px', color: '#111827', marginBottom: '4px' }}>
+                          {group.title}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#6b7280', lineHeight: 1.4 }}>{group.subtitle}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
+                        <span>Tổng: <b>{groupItems.length}</b> SP</span>
+                        <span>Sẵn bán: <b style={{ color: '#15803d' }}>{inStockCount}</b></span>
+                        {nearCount > 0 && (
+                          <span style={{ color: '#d97706' }}>Cận date: <b>{nearCount}</b></span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : activeLevel1 && !activeLevel2 && !isSearchMode ? (
+            /* CẤP 2: MỤC VỪA THUỘC CẤP 1 */
+            <div>
+              <TierHeader
+                level="CẤP 2"
+                title={`Loại hàng thuộc "${activeLevel1.title}"`}
+                description="Chọn mục vừa để truy vấn danh sách sản phẩm"
+              />
+              <div className="pos-tier-grid">
+                {activeLevel1.children.map((child) => {
+                  const items = normalizedProducts.filter((sp) => matchLevel2Item(sp, child));
+                  const avail = items.filter((sp) => sp.SoLuongTonKho > 0 && sp.SoNgayConLai >= 0);
+                  const promoCnt = items.filter((sp) => getEffectivePrice(sp, Boolean(customer)) < sp.GiaBan).length;
+                  const visual = getCategoryVisual(child.category || child.title, '');
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      className="pos-tier-card"
+                      onClick={() => setLevel2Id(child.id)}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                          <span style={{ fontSize: '20px' }}>{visual.icon}</span>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F' }}>Xem SP →</span>
+                        </div>
+                        <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{child.title}</div>
+                      </div>
+                      <div style={{ fontSize: '12px', color: '#4b5563', display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
+                        <span>Mặt hàng: <b>{items.length}</b></span>
+                        <span>Còn bán: <b style={{ color: '#15803d' }}>{avail.length}</b></span>
+                        {promoCnt > 0 && (
+                          <span style={{ color: '#D32F2F' }}>Đang KM: <b>{promoCnt}</b></span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            /* CẤP 3: DANH SÁCH SẢN PHẨM THUỘC CẤP 2 (HOẶC KẾT QUẢ TÌM KIẾM KÈM ĐƯỜNG DẪN) */
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                <TierHeader
+                  level="CẤP 3"
+                  title={activeLevel2 ? activeLevel2.title : 'Kết quả tìm kiếm nhanh'}
+                  description={`${level3Products.length} sản phẩm`}
+                />
+                <label
+                  htmlFor="pos-hide-unavail"
+                  style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: 0, fontSize: '12.5px', cursor: 'pointer' }}
+                >
+                  <input
+                    id="pos-hide-unavail"
+                    type="checkbox"
+                    checked={hideUnavailable}
+                    onChange={(e) => setHideUnavailable(e.target.checked)}
+                  />
+                  Ẩn hết hàng / hết hạn
+                </label>
+              </div>
+
+              {level3Products.length === 0 ? (
                 <div
                   style={{
                     padding: '24px 12px',
@@ -1103,69 +1134,16 @@ export default function PosPage({
                     fontSize: '14px',
                   }}
                 >
-                  Không tìm thấy sản phẩm nào phù hợp với bộ lọc hiện tại.
-                </div>
-              ) : smartSections ? (
-                <div>
-                  {smartSections.promoItems.length > 0 && (
-                    <section>
-                      <div className="pos-section-title" style={{ marginTop: 0 }}>
-                        <span>KHUYẾN MÃI GIÁ SỐC / ƯU ĐÃI WIN</span>
-                        <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                          {smartSections.promoItems.length} SP
-                        </span>
-                      </div>
-                      <div className="pos-products-grid">
-                        {smartSections.promoItems.map(renderProductCard)}
-                      </div>
-                    </section>
-                  )}
-
-                  {smartSections.bestSellerItems.length > 0 && (
-                    <section>
-                      <div className="pos-section-title">
-                        <span>SẢN PHẨM BÁN CHẠY / GỢI Ý HÔM NAY</span>
-                        <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                          Top {smartSections.bestSellerItems.length}
-                        </span>
-                      </div>
-                      <div className="pos-products-grid">
-                        {smartSections.bestSellerItems.map(renderProductCard)}
-                      </div>
-                    </section>
-                  )}
-
-                  {smartSections.nearDateItems.length > 0 && (
-                    <section>
-                      <div className="pos-section-title" style={{ color: '#b45309', borderColor: '#fde68a' }}>
-                        <span>HÀNG CẬN DATE CẦN ĐẨY NHANH (0–3 NGÀY)</span>
-                        <span style={{ fontSize: '12px', fontWeight: 600 }}>
-                          {smartSections.nearDateItems.length} SP
-                        </span>
-                      </div>
-                      <div className="pos-products-grid">
-                        {smartSections.nearDateItems.map(renderProductCard)}
-                      </div>
-                    </section>
-                  )}
-
-                  {smartSections.industrySections.map((sec) => (
-                    <section key={sec.title}>
-                      <div className="pos-section-title">
-                        <span>{sec.title.toUpperCase()}</span>
-                        <span style={{ fontSize: '12px', fontWeight: 600 }}>{sec.items.length} SP</span>
-                      </div>
-                      <div className="pos-products-grid">{sec.items.map(renderProductCard)}</div>
-                    </section>
-                  ))}
+                  Không có sản phẩm nào trong mục này.
                 </div>
               ) : (
-                <div className="pos-products-grid">{filtered.map(renderProductCard)}</div>
+                <div className="pos-products-grid">{level3Products.map(renderProductCard)}</div>
               )}
             </div>
-          </div>
+          )}
         </div>
 
+        {/* CỘT PHẢI: GIỎ HÀNG & THANH TOÁN */}
         <div className="card" id="pos-cart-panel">
           <h3 style={{ color: '#D32F2F', marginBottom: '10px' }}>GIỎ HÀNG &amp; THANH TOÁN</h3>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
@@ -1380,98 +1358,229 @@ export default function PosPage({
         </div>
       </div>
 
+      {/* KHU VỰC DƯỚI: PHÂN CẤP LỊCH SỬ HÓA ĐƠN (3 TẦNG) */}
       <div className="card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '10px',
-            flexWrap: 'wrap',
-            marginBottom: '10px',
-          }}
-        >
-          <h3 style={{ color: '#D32F2F' }}>TRA CỨU &amp; LỊCH SỬ HÓA ĐƠN</h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', flex: '1 1 300px', justifyContent: 'flex-end' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <h3 style={{ color: '#D32F2F' }}>TRA CỨU &amp; LỊCH SỬ HÓA ĐƠN (3 TẦNG)</h3>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 10px', fontSize: '12.5px' }}
+              onClick={() => {
+                setInvoiceGroupMode('PAYMENT');
+                setSelectedInvoiceGroup('');
+              }}
+            >
+              Theo Hình thức TT
+            </button>
+            <button
+              type="button"
+              className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 10px', fontSize: '12.5px' }}
+              onClick={() => {
+                setInvoiceGroupMode('CUSTOMER');
+                setSelectedInvoiceGroup('');
+              }}
+            >
+              Theo Nhóm khách hàng
+            </button>
             <input
               value={invoiceQuery}
               onChange={(e) => setInvoiceQuery(e.target.value)}
-              placeholder="Nhập SĐT khách hoặc mã HĐ..."
-              style={{ flex: '1 1 180px', minWidth: 0 }}
+              placeholder="Tìm Mã HĐ hoặc SĐT hội viên..."
+              style={{ minWidth: '180px' }}
             />
             <button type="button" className="btn-outline" onClick={handleSearchInvoices}>
               Tra cứu
             </button>
-            <button
-              type="button"
-              className="btn-outline"
-              onClick={() => {
-                setInvoiceQuery('');
-                setRecentInvoices(allInvoices);
-                loadRecentInvoices();
-              }}
-            >
-              Tất cả
-            </button>
           </div>
         </div>
 
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Mã HĐ</th>
-                <th>Thời gian</th>
-                <th>Thu ngân</th>
-                <th>Hội viên / SĐT</th>
-                <th>Hình thức</th>
-                <th>Tổng tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recentInvoices.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>
-                    Không có hóa đơn phù hợp.
-                  </td>
-                </tr>
-              ) : (
-                recentInvoices.slice(0, 15).map((hd, idx) => (
-                  <tr key={pick(hd, 'MaHD', 'mahd') || idx}>
-                    <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                    <td>{formatDateTimeVN(pick(hd, 'NgayTao', 'ngaytao'))}</td>
-                    <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                    <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                    <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                    <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
+        <BreadcrumbBar
+          items={[
+            {
+              label: 'Tất cả nhóm hóa đơn',
+              onClick: () => {
+                setSelectedInvoiceGroup('');
+                setInvoiceQuery('');
+                setRecentInvoices(allInvoices);
+              },
+            },
+            ...(selectedInvoiceGroup ? [{ label: selectedInvoiceGroup }] : []),
+            ...(invoiceQuery.trim() ? [{ label: `Tra cứu: "${invoiceQuery.trim()}"` }] : []),
+          ]}
+          onBack={() => {
+            if (invoiceQuery.trim()) {
+              setInvoiceQuery('');
+              setRecentInvoices(allInvoices);
+            } else {
+              setSelectedInvoiceGroup('');
+            }
+          }}
+        />
+
+        {!selectedInvoiceGroup && !invoiceQuery.trim() ? (
+          <div>
+            <TierHeader
+              level="CẤP 1"
+              title={invoiceGroupMode === 'PAYMENT' ? 'Nhóm theo Hình thức thanh toán' : 'Nhóm theo Đối tượng khách hàng'}
+              description="Bấm vào từng nhóm để xem danh sách hóa đơn"
+            />
+            <div className="pos-tier-grid">
+              {invoiceLevel1Groups.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  className="pos-tier-card"
+                  onClick={() => setSelectedInvoiceGroup(g.key)}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <b style={{ fontSize: '15px', color: '#111827' }}>{g.key}</b>
+                    <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 700 }}>Mở →</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
+                    <span>Số HĐ: <b>{g.count}</b></span>
+                    <span>Tổng: <b style={{ color: '#D32F2F' }}>{g.total.toLocaleString()}đ</b></span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div>
+            <TierHeader
+              level="CẤP 2"
+              title={selectedInvoiceGroup || 'Kết quả tra cứu hóa đơn'}
+              description={`Tìm thấy ${displayedInvoicesLevel2.length} hóa đơn · Bấm vào dòng để xem chi tiết Cấp 3`}
+            />
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã HĐ</th>
+                    <th>Thời gian</th>
+                    <th>Thu ngân</th>
+                    <th>Khách hàng</th>
+                    <th>Hình thức</th>
+                    <th>Tổng tiền</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {displayedInvoicesLevel2.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>
+                        Không có hóa đơn phù hợp trong nhóm này.
+                      </td>
+                    </tr>
+                  ) : (
+                    displayedInvoicesLevel2.map((hd, idx) => (
+                      <tr
+                        key={pick(hd, 'MaHD', 'mahd') || idx}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => setDetailInvoice(hd)}
+                      >
+                        <td><b style={{ color: '#D32F2F', textDecoration: 'underline' }}>{pick(hd, 'MaHD', 'mahd')}</b></td>
+                        <td>{formatDateTimeVN(pick(hd, 'NgayTao', 'ngaytao'))}</td>
+                        <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                        <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                        <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                        <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
 
-      {showShiftModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
+      {/* CẤP 3 MODAL: CHI TIẾT SẢN PHẨM POS */}
+      {detailProduct && (
+        <DetailModal
+          title={`${detailProduct.MaSP} — ${detailProduct.TenSP}`}
+          subtitle={`Cấp 3 · Chi tiết sản phẩm (${findPosPathForCategory(detailProduct.TenLoai).level1.title} › ${detailProduct.TenLoai})`}
+          width="480px"
+          onClose={() => setDetailProduct(null)}
         >
-          <form
-            onSubmit={handleCloseShift}
-            className="card"
-            style={{ width: '440px', maxWidth: '100%', boxShadow: 'inset 0 6px 0 #D32F2F, 0 8px 24px rgba(0,0,0,0.2)', paddingTop: '24px' }}
-          >
-            <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>CHỐT CA &amp; ĐỐI CHIẾU TIỀN KÉT</h3>
+          <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
+            <div>Đơn vị tính: <b>{detailProduct.DonVi}</b> · Nhóm bảo quản: <b>{detailProduct.NhomBaoQuan || '-'}</b></div>
+            <div>
+              Tồn kho hiện tại: <b>{detailProduct.SoLuongTonKho}</b> · Hạn sử dụng: <b>{formatDateVN(detailProduct.HSD)}</b>{' '}
+              ({detailProduct.SoNgayConLai} ngày)
+            </div>
+            <div>Giá niêm yết: <b>{detailProduct.GiaBan.toLocaleString()}đ</b></div>
+            {detailProduct.GiaKMCongKhai > 0 && (
+              <div>Giá khuyến mãi công khai: <b style={{ color: '#D32F2F' }}>{detailProduct.GiaKMCongKhai.toLocaleString()}đ</b></div>
+            )}
+            {detailProduct.GiaKMHoiVien > 0 && (
+              <div>Giá đặc quyền Hội viên WiN: <b style={{ color: '#15803d' }}>{detailProduct.GiaKMHoiVien.toLocaleString()}đ</b></div>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+            <button
+              type="button"
+              className="btn-red"
+              style={{ flex: 1 }}
+              disabled={detailProduct.SoNgayConLai < 0 || detailProduct.SoLuongTonKho <= 0}
+              onClick={() => {
+                addToCart(detailProduct);
+                setDetailProduct(null);
+              }}
+            >
+              + Thêm vào giỏ hàng
+            </button>
+          </div>
+        </DetailModal>
+      )}
 
+      {/* CẤP 3 MODAL: CHI TIẾT HÓA ĐƠN TỪ LỊCH SỬ */}
+      {detailInvoice && (
+        <DetailModal
+          title={`Chi tiết Hóa đơn ${pick(detailInvoice, 'MaHD', 'mahd')}`}
+          subtitle={`Cấp 3 · Nhóm: ${getInvoiceGroupKey(detailInvoice)}`}
+          width="460px"
+          onClose={() => setDetailInvoice(null)}
+        >
+          {(() => {
+            const tong = Number(pick(detailInvoice, 'TongTien', 'tongtien') ?? 0);
+            const giam = Number(pick(detailInvoice, 'SoTienGiamGia', 'sotiengiamgia') ?? 0);
+            const tamTinh = tong + giam;
+            return (
+              <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
+                <div>Thời gian lập: <b>{formatDateTimeVN(pick(detailInvoice, 'NgayTao', 'ngaytao'))}</b></div>
+                <div>Thu ngân lập: <b>{pick(detailInvoice, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</b></div>
+                <div>Khách hàng / Hội viên: <b>{pick(detailInvoice, 'MaKH', 'makh') || 'Khách lẻ'}</b></div>
+                <div>Hình thức thanh toán: <b>{pick(detailInvoice, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</b></div>
+                <div style={{ borderTop: '1px dashed #d1d5db', marginTop: '10px', paddingTop: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Tạm tính:</span>
+                    <span>{tamTinh.toLocaleString()}đ</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#15803d' }}>
+                    <span>Giảm giá:</span>
+                    <span>-{giam.toLocaleString()}đ</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '17px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>
+                    <span>Thành tiền:</span>
+                    <span>{tong.toLocaleString()}đ</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </DetailModal>
+      )}
+
+      {showShiftModal && (
+        <DetailModal
+          title="CHỐT CA & ĐỐI CHIẾU TIỀN KÉT"
+          subtitle={`${selectedStore} · ${pick(user, 'HoTen', 'hoten') || currentMaNV}`}
+          width="440px"
+          onClose={() => setShowShiftModal(false)}
+        >
+          <form onSubmit={handleCloseShift}>
             <div style={{ marginBottom: '10px' }}>
               <label htmlFor="shift-select">Ca làm việc</label>
               <select
@@ -1484,7 +1593,6 @@ export default function PosPage({
                 <option value="Ca 2 (14:00 - 22:30)">Ca 2 (14:00 - 22:30)</option>
               </select>
             </div>
-
             <div style={{ marginBottom: '10px' }}>
               <label htmlFor="shift-init-cash">Tiền két đầu ca (đ)</label>
               <input
@@ -1496,7 +1604,6 @@ export default function PosPage({
                 style={{ width: '100%' }}
               />
             </div>
-
             <div style={{ marginBottom: '12px' }}>
               <label htmlFor="shift-counted-cash">Tổng tiền mặt đếm được trong két (đ)</label>
               <input
@@ -1509,7 +1616,6 @@ export default function PosPage({
                 style={{ width: '100%' }}
               />
             </div>
-
             <div
               style={{
                 background: '#f9fafb',
@@ -1520,9 +1626,7 @@ export default function PosPage({
                 marginBottom: '14px',
               }}
             >
-              <div>
-                Doanh thu tiền mặt thực tế: <b>{doanhThuTienMatThucTe.toLocaleString()}đ</b>
-              </div>
+              <div>Doanh thu tiền mặt thực tế: <b>{doanhThuTienMatThucTe.toLocaleString()}đ</b></div>
               <div>
                 Tiền mặt trên hệ thống ({soDonTienMatHeThong} đơn của bạn hôm nay):{' '}
                 <b>{doanhThuHeThong.toLocaleString()}đ</b>
@@ -1531,14 +1635,8 @@ export default function PosPage({
                 Chênh lệch: <b>{chenhLechKet >= 0 ? '+' : ''}{chenhLechKet.toLocaleString()}đ</b>
               </div>
             </div>
-
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ flex: 1 }}
-                onClick={() => setShowShiftModal(false)}
-              >
+              <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setShowShiftModal(false)}>
                 Hủy
               </button>
               <button type="submit" className="btn-red" style={{ flex: 1 }} disabled={closingShift}>
@@ -1546,96 +1644,64 @@ export default function PosPage({
               </button>
             </div>
           </form>
-        </div>
+        </DetailModal>
       )}
 
       {invoice && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-            padding: '16px',
-          }}
+        <DetailModal
+          title="HÓA ĐƠN BÁN HÀNG WINMART"
+          subtitle={`${invoice.CuaHang} · Mã HĐ: ${invoice.MaHD} · ${invoice.NgayTao}`}
+          width="460px"
+          onClose={() => setInvoice(null)}
         >
-          <div
-            className="card"
-            style={{ width: '440px', maxWidth: '100%', boxShadow: 'inset 0 6px 0 #D32F2F, 0 8px 24px rgba(0,0,0,0.2)', paddingTop: '24px' }}
-          >
-            <div style={{ textAlign: 'center', marginBottom: '12px' }}>
-              <h3 style={{ color: '#D32F2F', marginBottom: '4px' }}>HÓA ĐƠN BÁN HÀNG WINMART</h3>
-              <div style={{ fontSize: '12.5px', color: '#6b7280', marginBottom: '2px' }}>{invoice.CuaHang}</div>
-              <div style={{ fontSize: '13px', color: '#555' }}>
-                Mã HĐ: <b>{invoice.MaHD}</b> · {invoice.NgayTao}
-              </div>
-            </div>
-
-            <div style={{ fontSize: '13px', marginBottom: '10px', lineHeight: 1.6 }}>
-              <div>Thu ngân: <b>{invoice.NhanVien}</b></div>
-              <div>Khách hàng: <b>{invoice.KhachHang}</b></div>
-              <div>Thanh toán: <b>{invoice.HinhThucThanhToan}</b></div>
-            </div>
-
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Tên món</th>
-                    <th>SL</th>
-                    <th>Thành tiền</th>
+          <div style={{ fontSize: '13px', marginBottom: '10px', lineHeight: 1.6 }}>
+            <div>Thu ngân: <b>{invoice.NhanVien}</b></div>
+            <div>Khách hàng: <b>{invoice.KhachHang}</b></div>
+            <div>Thanh toán: <b>{invoice.HinhThucThanhToan}</b></div>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên món</th>
+                  <th>SL</th>
+                  <th>Thành tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {invoice.items.map((item) => (
+                  <tr key={item.MaSP}>
+                    <td>{item.TenSP}</td>
+                    <td>{item.SoLuong}</td>
+                    <td>{(item.DonGia * item.SoLuong).toLocaleString()}đ</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {invoice.items.map((item) => (
-                    <tr key={item.MaSP}>
-                      <td>{item.TenSP}</td>
-                      <td>{item.SoLuong}</td>
-                      <td>{(item.DonGia * item.SoLuong).toLocaleString()}đ</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ marginTop: '12px', borderTop: '1px dashed #ccc', paddingTop: '10px', fontSize: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <span>Tạm tính (giá gốc):</span>
+              <span>{Number(invoice.TongGoc).toLocaleString()}đ</span>
             </div>
-
-            <div style={{ marginTop: '12px', borderTop: '1px dashed #ccc', paddingTop: '10px', fontSize: '14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                <span>Tạm tính (giá gốc):</span>
-                <span>{Number(invoice.TongGoc).toLocaleString()}đ</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#15803d' }}>
-                <span>Tiết kiệm / Giảm giá:</span>
-                <span>-{Number(invoice.GiamGia).toLocaleString()}đ</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 700, color: '#D32F2F' }}>
-                <span>Tổng thanh toán:</span>
-                <span>{Number(invoice.TongTien).toLocaleString()}đ</span>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#15803d' }}>
+              <span>Tiết kiệm / Giảm giá:</span>
+              <span>-{Number(invoice.GiamGia).toLocaleString()}đ</span>
             </div>
-
-            <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ flex: 1 }}
-                onClick={() => window.print()}
-              >
-                In hóa đơn
-              </button>
-              <button
-                type="button"
-                className="btn-red"
-                style={{ flex: 1 }}
-                onClick={() => setInvoice(null)}
-              >
-                Đóng
-              </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 700, color: '#D32F2F' }}>
+              <span>Tổng thanh toán:</span>
+              <span>{Number(invoice.TongTien).toLocaleString()}đ</span>
             </div>
           </div>
-        </div>
+          <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
+            <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => window.print()}>
+              In hóa đơn
+            </button>
+            <button type="button" className="btn-red" style={{ flex: 1 }} onClick={() => setInvoice(null)}>
+              Đóng
+            </button>
+          </div>
+        </DetailModal>
       )}
     </div>
   );
