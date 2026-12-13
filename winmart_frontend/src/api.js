@@ -1,11 +1,28 @@
 ﻿const BASE_URL = 'https://quanlywinmart.onrender.com';
 
 async function request(endpoint, options = {}) {
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    ...options,
-  });
-  const data = await res.json().catch(() => ({}));
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${endpoint}`, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options,
+    });
+  } catch {
+    throw new Error(
+      'Không thể kết nối tới máy chủ WinMart API. Vui lòng kiểm tra mạng hoặc thử lại sau vài giây.'
+    );
+  }
+
+  const rawText = await res.text();
+  let data = {};
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = { detail: rawText };
+    }
+  }
+
   if (!res.ok) {
     const errMsg =
       typeof data?.detail === 'string'
@@ -31,6 +48,8 @@ export const searchInvoicesApi = (query) =>
 export const checkoutApi = (payload) =>
   request('/api/pos/checkout', { method: 'POST', body: JSON.stringify(payload) });
 
+export const getShiftExpectedCashApi = (maNV) =>
+  request(`/api/pos/shift-expected${maNV ? `?ma_nv=${encodeURIComponent(maNV)}` : ''}`);
 export const closeShiftApi = (payload) =>
   request('/api/pos/close-shift', { method: 'POST', body: JSON.stringify(payload) });
 
@@ -43,8 +62,13 @@ export const updateProductApi = (maSP, payload) =>
     method: 'PUT',
     body: JSON.stringify(payload),
   });
+export const deleteProductApi = (maSP) =>
+  request(`/api/warehouse/products/${encodeURIComponent(maSP)}`, {
+    method: 'DELETE',
+  });
 
 export const getSuppliersApi = () => request('/api/warehouse/suppliers');
+export const getWarehouseHistoryApi = () => request('/api/warehouse/history');
 export const importWarehouseApi = (payload) =>
   request('/api/warehouse/import', { method: 'POST', body: JSON.stringify(payload) });
 export const disposeWarehouseApi = (payload) =>

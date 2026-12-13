@@ -1,5 +1,6 @@
 import os
 import random
+from datetime import date
 from typing import List, Optional
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -98,6 +99,7 @@ class ImportRequest(BaseModel):
     SoLuongNhap: int
     DonGiaNhap: float
     TrangThaiKiemTra: str = "Đã đạt"
+    HSD: Optional[str] = None
 
 
 class DisposeRequest(BaseModel):
@@ -151,6 +153,36 @@ def _get_val(mapping: dict, *keys, default=None):
     return default
 
 
+def _friendly_db_error(exc: Exception, default_msg: str) -> str:
+    """Chuyển lỗi SQL/psycopg thành thông báo tiếng Việt an toàn, không lộ tên bảng hay câu SQL."""
+    raw = str(exc).lower()
+    if "uniqueviolation" in raw or "duplicate key" in raw:
+        if "sanpham_pkey" in raw:
+            return "Mã sản phẩm đã tồn tại trong hệ thống!"
+        if "nhanvien_pkey" in raw:
+            return "Mã nhân viên đã tồn tại trong hệ thống!"
+        if "socccd" in raw:
+            return "Số CCCD đã được đăng ký cho nhân viên khác!"
+        if "sdt" in raw:
+            return "Số điện thoại đã được đăng ký!"
+        if "tentk" in raw:
+            return "Tên tài khoản đã tồn tại!"
+        if "ctkhuyenmai_pkey" in raw:
+            return "Mã chương trình khuyến mãi đã tồn tại!"
+        if "apdung_pkey" in raw:
+            return "Sản phẩm này đã được gắn vào chương trình khuyến mãi này!"
+        return "Dữ liệu bị trùng khóa, vui lòng kiểm tra lại!"
+    if "foreignkeyviolation" in raw or "violates foreign key" in raw:
+        return "Dữ liệu đang được liên kết ở chứng từ khác hoặc mã tham chiếu không tồn tại!"
+    if "checkviolation" in raw or "violates check constraint" in raw:
+        if "ck_giaban_gianhap" in raw:
+            return "Giá bán không được nhỏ hơn giá nhập!"
+        if "ck_ngaykm" in raw:
+            return "Ngày kết thúc khuyến mãi không được sớm hơn ngày bắt đầu!"
+        return "Giá trị nhập vào không hợp lệ (âm hoặc bằng 0)!"
+    return default_msg
+
+
 @app.get("/")
 def health():
     return {"status": "ok", "service": "WinMart API"}
@@ -180,9 +212,38 @@ def get_pos_products(db: Session = Depends(get_db)):
             sp.DonVi,
             sp.SoLuongTonKho,
             sp.HSD,
+            (sp.HSD - CURRENT_DATE) AS SoNgayConLai,
             lsp.TenLoai,
             lsp.NhomBaoQuan,
-            MIN(ad.GiaKM) AS GiaKM
+            MIN(
+                CASE
+                    WHEN km.MaKM IS NOT NULL
+                         AND km.ChiHoiVien = 0
+                         AND ad.GiaKM > 0
+                         AND ad.GiaKM < sp.GiaBan
+                    THEN ad.GiaKM
+                    ELSE NULL
+                END
+            ) AS GiaKM,
+            MIN(
+                CASE
+                    WHEN km.MaKM IS NOT NULL
+                         AND km.ChiHoiVien = 0
+                         AND ad.GiaKM > 0
+                         AND ad.GiaKM < sp.GiaBan
+                    THEN ad.GiaKM
+                    ELSE NULL
+                END
+            ) AS GiaKMCongKhai,
+            MIN(
+                CASE
+                    WHEN km.MaKM IS NOT NULL
+                         AND ad.GiaKM > 0
+                         AND ad.GiaKM < sp.GiaBan
+                    THEN ad.GiaKM
+                    ELSE NULL
+                END
+            ) AS GiaKMHoiVien
         FROM SANPHAM sp
         JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
         LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
@@ -191,7 +252,14 @@ def get_pos_products(db: Session = Depends(get_db)):
         GROUP BY
             sp.MaSP, sp.TenSP, sp.GiaBan, sp.DonVi,
             sp.SoLuongTonKho, sp.HSD, lsp.TenLoai, lsp.NhomBaoQuan
-        ORDER BY sp.MaSP
+        ORDER BY
+            CASE
+                WHEN (sp.HSD - CURRENT_DATE) < 0 THEN 2
+                WHEN sp.SoLuongTonKho <= 0 THEN 1
+                ELSE 0
+            END ASC,
+            sp.HSD ASC,
+            sp.MaSP ASC
     """)
     rows = db.execute(query).fetchall()
     return [dict(r._mapping) for r in rows]
@@ -239,7 +307,7 @@ def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db
         return {"MaKH": ma_kh, "TenKH": ten_kh, "DiemTichLuy": diem, "MaNV": ma_nv}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi đăng ký hội viên: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể đăng ký hội viên WinClub!"))
 
 
 @app.get("/api/pos/invoices")
@@ -248,6 +316,7 @@ def get_recent_invoices(db: Session = Depends(get_db)):
         text("""
             SELECT
                 hd.MaHD,
+                hd.NgayTao,
                 hd.HinhThucThanhToan,
                 hd.TongTien,
                 hd.SoTienGiamGia,
@@ -256,8 +325,8 @@ def get_recent_invoices(db: Session = Depends(get_db)):
                 nv.HoTen AS TenNhanVien
             FROM HOADON hd
             LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
-            ORDER BY hd.MaHD DESC
-            LIMIT 15
+            ORDER BY hd.NgayTao DESC, hd.MaHD DESC
+            LIMIT 25
         """)
     ).fetchall()
     return [dict(r._mapping) for r in rows]
@@ -270,6 +339,7 @@ def search_invoices(q: str = "", db: Session = Depends(get_db)):
         text("""
             SELECT
                 hd.MaHD,
+                hd.NgayTao,
                 hd.HinhThucThanhToan,
                 hd.TongTien,
                 hd.SoTienGiamGia,
@@ -279,7 +349,7 @@ def search_invoices(q: str = "", db: Session = Depends(get_db)):
             FROM HOADON hd
             LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
             WHERE hd.MaHD ILIKE :kw OR COALESCE(hd.MaKH, '') ILIKE :kw
-            ORDER BY hd.MaHD DESC
+            ORDER BY hd.NgayTao DESC, hd.MaHD DESC
             LIMIT 30
         """),
         {"kw": keyword},
@@ -291,11 +361,19 @@ def search_invoices(q: str = "", db: Session = Depends(get_db)):
 def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     if not req.items:
         raise HTTPException(status_code=400, detail="Giỏ hàng đang trống!")
+    if req.TongTien < 0 or req.SoTienGiamGia < 0:
+        raise HTTPException(status_code=400, detail="Số tiền thanh toán không hợp lệ!")
+    for item in req.items:
+        if item.SoLuong <= 0 or item.DonGia < 0:
+            raise HTTPException(status_code=400, detail=f"Số lượng hoặc đơn giá sản phẩm {item.MaSP} không hợp lệ!")
 
     ma_hd = f"HD{random.randint(100000, 999999)}"
     ma_kh = req.MaKH.strip() if req.MaKH and req.MaKH.strip() != "" else None
 
     try:
+        while db.execute(text("SELECT 1 FROM HOADON WHERE MaHD = :ma_hd"), {"ma_hd": ma_hd}).first():
+            ma_hd = f"HD{random.randint(100000, 999999)}"
+
         db.execute(
             text("""
                 INSERT INTO HOADON (MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV)
@@ -313,12 +391,26 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
 
         for item in req.items:
             sp_row = db.execute(
-                text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+                text("""
+                    SELECT TenSP, SoLuongTonKho, (HSD - CURRENT_DATE) AS SoNgayConLai
+                    FROM SANPHAM
+                    WHERE MaSP = :ma_sp
+                """),
                 {"ma_sp": item.MaSP},
             ).mappings().first()
 
-            ton_kho = _get_val(dict(sp_row), "SoLuongTonKho", default=0) if sp_row else 0
-            if not sp_row or ton_kho < item.SoLuong:
+            if not sp_row:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
+            sp_dict = dict(sp_row)
+            so_ngay = _get_val(sp_dict, "SoNgayConLai", default=0)
+            if so_ngay is not None and int(so_ngay) < 0:
+                ten_sp = _get_val(sp_dict, "TenSP", default=item.MaSP)
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Sản phẩm {ten_sp} ({item.MaSP}) đã hết hạn sử dụng — không thể bán!",
+                )
+            ton_kho = _get_val(sp_dict, "SoLuongTonKho", default=0)
+            if ton_kho < item.SoLuong:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
@@ -364,11 +456,40 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Lỗi xử lý hóa đơn: {str(e)}")
+        raise HTTPException(status_code=500, detail=_friendly_db_error(e, "Lỗi xử lý hóa đơn!"))
+
+
+@app.get("/api/pos/shift-expected")
+def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(get_db)):
+    params = {}
+    nv_filter = ""
+    if ma_nv and ma_nv.strip():
+        nv_filter = "AND hd.MaNV = :ma_nv"
+        params["ma_nv"] = ma_nv.strip()
+
+    row = db.execute(
+        text(f"""
+            SELECT
+                COALESCE(SUM(hd.TongTien), 0) AS TienMatHeThong,
+                COUNT(hd.MaHD) AS SoDonTienMat
+            FROM HOADON hd
+            WHERE hd.HinhThucThanhToan = 'Tiền mặt'
+              AND CAST(hd.NgayTao AS DATE) = CURRENT_DATE
+              {nv_filter}
+        """),
+        params,
+    ).mappings().first()
+    data = dict(row) if row else {}
+    return {
+        "TienMatHeThong": float(_get_val(data, "TienMatHeThong", default=0) or 0),
+        "SoDonTienMat": int(_get_val(data, "SoDonTienMat", default=0) or 0),
+    }
 
 
 @app.post("/api/pos/close-shift")
 def close_shift(req: CloseShiftRequest, db: Session = Depends(get_db)):
+    if not req.TenCa or not req.TenCa.strip():
+        raise HTTPException(status_code=400, detail="Vui lòng nhập tên ca làm việc!")
     ma_ca = f"CA{random.randint(100000, 999999)}"
     try:
         db.execute(
@@ -388,7 +509,7 @@ def close_shift(req: CloseShiftRequest, db: Session = Depends(get_db)):
         return {"message": "Chốt ca thành công!", "MaCa": ma_ca}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi chốt ca: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể chốt ca làm việc!"))
 
 
 @app.get("/api/warehouse/categories")
@@ -429,12 +550,31 @@ def get_warehouse_products(db: Session = Depends(get_db)):
 def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
     ma_sp = req.MaSP.strip()
     ten_sp = req.TenSP.strip()
+    don_vi = req.DonVi.strip()
     if not ma_sp or not ten_sp:
-        raise HTTPException(status_code=400, detail="Thiếu mã hoặc tên sản phẩm!")
+        raise HTTPException(status_code=400, detail="Vui lòng nhập đầy đủ mã và tên sản phẩm!")
+    if not don_vi:
+        raise HTTPException(status_code=400, detail="Vui lòng nhập đơn vị tính!")
+    if req.GiaBan <= 0:
+        raise HTTPException(status_code=400, detail="Giá bán phải lớn hơn 0đ!")
     if req.GiaBan < req.GiaNhap:
         raise HTTPException(status_code=400, detail="Giá bán không được nhỏ hơn giá nhập!")
-    if req.SoLuongTonKho < 0 or req.GiaNhap < 0 or req.GiaBan < 0:
+    if req.SoLuongTonKho < 0 or req.GiaNhap < 0:
         raise HTTPException(status_code=400, detail="Giá trị và tồn kho không được âm!")
+
+    try:
+        hsd_date = date.fromisoformat(req.HSD.strip()[:10])
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Định dạng hạn sử dụng không hợp lệ!")
+    if hsd_date < date.today():
+        raise HTTPException(status_code=400, detail="Hạn sử dụng của sản phẩm mới không được nằm trong quá khứ!")
+
+    existed = db.execute(
+        text("SELECT 1 FROM SANPHAM WHERE MaSP = :ma_sp"),
+        {"ma_sp": ma_sp},
+    ).first()
+    if existed:
+        raise HTTPException(status_code=400, detail=f"Mã sản phẩm '{ma_sp}' đã tồn tại trong hệ thống!")
 
     try:
         db.execute(
@@ -449,10 +589,10 @@ def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
             {
                 "ma_sp": ma_sp,
                 "ten_sp": ten_sp,
-                "hsd": req.HSD,
+                "hsd": hsd_date.isoformat(),
                 "gia_nhap": float(req.GiaNhap),
                 "gia_ban": float(req.GiaBan),
-                "don_vi": req.DonVi.strip(),
+                "don_vi": don_vi,
                 "ton_kho": int(req.SoLuongTonKho),
                 "ma_ncc": req.MaNCC.strip(),
                 "ma_loai": req.MaLoai.strip(),
@@ -462,14 +602,20 @@ def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
         return {"message": "Thêm sản phẩm thành công!", "MaSP": ma_sp}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi thêm sản phẩm: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể thêm sản phẩm!"))
 
 
 @app.put("/api/warehouse/products/{ma_sp}")
 def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(get_db)):
+    ten_sp = req.TenSP.strip()
+    don_vi = req.DonVi.strip()
+    if not ten_sp or not don_vi:
+        raise HTTPException(status_code=400, detail="Tên sản phẩm và đơn vị tính không được để trống!")
+    if req.GiaBan <= 0:
+        raise HTTPException(status_code=400, detail="Giá bán phải lớn hơn 0đ!")
     if req.GiaBan < req.GiaNhap:
         raise HTTPException(status_code=400, detail="Giá bán không được nhỏ hơn giá nhập!")
-    if req.SoLuongTonKho < 0 or req.GiaNhap < 0 or req.GiaBan < 0:
+    if req.SoLuongTonKho < 0 or req.GiaNhap < 0:
         raise HTTPException(status_code=400, detail="Giá trị và tồn kho không được âm!")
 
     try:
@@ -489,11 +635,11 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
             """),
             {
                 "ma_sp": ma_sp.strip(),
-                "ten_sp": req.TenSP.strip(),
-                "hsd": req.HSD,
+                "ten_sp": ten_sp,
+                "hsd": req.HSD.strip()[:10],
                 "gia_nhap": float(req.GiaNhap),
                 "gia_ban": float(req.GiaBan),
-                "don_vi": req.DonVi.strip(),
+                "don_vi": don_vi,
                 "ton_kho": int(req.SoLuongTonKho),
                 "ma_ncc": req.MaNCC.strip(),
                 "ma_loai": req.MaLoai.strip(),
@@ -508,7 +654,32 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi cập nhật sản phẩm: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể cập nhật sản phẩm!"))
+
+
+@app.delete("/api/warehouse/products/{ma_sp}")
+def delete_product(ma_sp: str, db: Session = Depends(get_db)):
+    target = ma_sp.strip()
+    existed = db.execute(
+        text("SELECT 1 FROM SANPHAM WHERE MaSP = :ma_sp"),
+        {"ma_sp": target},
+    ).first()
+    if not existed:
+        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần xóa!")
+
+    try:
+        db.execute(text("DELETE FROM SANPHAM WHERE MaSP = :ma_sp"), {"ma_sp": target})
+        db.commit()
+        return {"message": f"Đã xóa sản phẩm {target} thành công!", "MaSP": target}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail=_friendly_db_error(
+                e,
+                "Sản phẩm đã phát sinh giao dịch (hóa đơn, nhập/hủy kho hoặc khuyến mãi), không thể xóa trực tiếp!",
+            ),
+        )
 
 
 @app.get("/api/warehouse/suppliers")
@@ -517,8 +688,88 @@ def get_suppliers(db: Session = Depends(get_db)):
     return [dict(r._mapping) for r in rows]
 
 
+@app.get("/api/warehouse/history")
+def get_warehouse_history(db: Session = Depends(get_db)):
+    imports = db.execute(
+        text("""
+            SELECT
+                pn.MaPhieu,
+                pn.NgayGiao,
+                pn.TrangThaiKiemTra,
+                pn.MaNCC,
+                ncc.TenNCC,
+                n.MaSP,
+                sp.TenSP,
+                n.SoLuongNhap,
+                n.DonGiaNhap
+            FROM PHIEUNHAPHANG pn
+            JOIN NHAP n ON pn.MaPhieu = n.MaPhieu
+            LEFT JOIN SANPHAM sp ON n.MaSP = sp.MaSP
+            LEFT JOIN NHACUNGCAP ncc ON pn.MaNCC = ncc.MaNCC
+            ORDER BY pn.NgayGiao DESC, pn.MaPhieu DESC
+            LIMIT 25
+        """)
+    ).fetchall()
+    disposals = db.execute(
+        text("""
+            SELECT
+                ph.MaPhieuHuy,
+                ph.NgayHuy,
+                ph.LyDoHuy,
+                ph.HinhThucXuLy,
+                h.MaSP,
+                sp.TenSP,
+                h.SoLuongHuy,
+                sp.GiaNhap
+            FROM PHIEUHUYHANG ph
+            JOIN HUY h ON ph.MaPhieuHuy = h.MaPhieuHuy
+            LEFT JOIN SANPHAM sp ON h.MaSP = sp.MaSP
+            ORDER BY ph.NgayHuy DESC, ph.MaPhieuHuy DESC
+            LIMIT 25
+        """)
+    ).fetchall()
+    return {
+        "imports": [dict(r._mapping) for r in imports],
+        "disposals": [dict(r._mapping) for r in disposals],
+    }
+
+
 @app.post("/api/warehouse/import")
 def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
+    if req.SoLuongNhap <= 0:
+        raise HTTPException(status_code=400, detail="Số lượng nhập kho phải lớn hơn 0!")
+    if req.DonGiaNhap < 0:
+        raise HTTPException(status_code=400, detail="Đơn giá nhập không được âm!")
+
+    ma_sp = req.MaSP.strip()
+    ma_ncc = req.MaNCC.strip()
+    trang_thai = (req.TrangThaiKiemTra or "Đã đạt").strip()
+    is_defective_return = trang_thai == "Lỗi đổi trả"
+
+    sp_row = db.execute(
+        text("SELECT MaSP, GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"),
+        {"ma_sp": ma_sp},
+    ).mappings().first()
+    if not sp_row:
+        raise HTTPException(status_code=404, detail="Sản phẩm nhập kho không tồn tại!")
+
+    gia_ban = float(_get_val(dict(sp_row), "GiaBan", default=0) or 0)
+    if not is_defective_return and req.DonGiaNhap > gia_ban:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Đơn giá nhập ({req.DonGiaNhap:,.0f}đ) không được lớn hơn giá bán hiện tại ({gia_ban:,.0f}đ). Hãy cập nhật giá bán trước!",
+        )
+
+    hsd_to_set = None
+    if req.HSD and req.HSD.strip():
+        try:
+            hsd_date = date.fromisoformat(req.HSD.strip()[:10])
+            if not is_defective_return and hsd_date < date.today():
+                raise HTTPException(status_code=400, detail="Hạn sử dụng lô nhập mới không được nằm trong quá khứ!")
+            hsd_to_set = hsd_date.isoformat()
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Định dạng hạn sử dụng lô nhập không hợp lệ!")
+
     ma_phieu = f"PN{random.randint(100000, 999999)}"
     try:
         db.execute(
@@ -528,8 +779,8 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
             """),
             {
                 "ma_phieu": ma_phieu,
-                "trang_thai": req.TrangThaiKiemTra,
-                "ma_ncc": req.MaNCC,
+                "trang_thai": trang_thai,
+                "ma_ncc": ma_ncc,
             },
         )
         db.execute(
@@ -539,33 +790,63 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
             """),
             {
                 "ma_phieu": ma_phieu,
-                "ma_sp": req.MaSP,
-                "sl": req.SoLuongNhap,
-                "gia": req.DonGiaNhap,
+                "ma_sp": ma_sp,
+                "sl": int(req.SoLuongNhap),
+                "gia": float(req.DonGiaNhap),
             },
         )
-        db.execute(
-            text("""
-                UPDATE SANPHAM
-                SET SoLuongTonKho = SoLuongTonKho + :sl
-                WHERE MaSP = :ma_sp
-            """),
-            {"sl": req.SoLuongNhap, "ma_sp": req.MaSP},
-        )
+
+        if not is_defective_return:
+            if hsd_to_set:
+                db.execute(
+                    text("""
+                        UPDATE SANPHAM
+                        SET SoLuongTonKho = SoLuongTonKho + :sl,
+                            GiaNhap = CASE WHEN :gia > 0 THEN :gia ELSE GiaNhap END,
+                            HSD = :hsd
+                        WHERE MaSP = :ma_sp
+                    """),
+                    {"sl": int(req.SoLuongNhap), "gia": float(req.DonGiaNhap), "hsd": hsd_to_set, "ma_sp": ma_sp},
+                )
+            else:
+                db.execute(
+                    text("""
+                        UPDATE SANPHAM
+                        SET SoLuongTonKho = SoLuongTonKho + :sl,
+                            GiaNhap = CASE WHEN :gia > 0 THEN :gia ELSE GiaNhap END
+                        WHERE MaSP = :ma_sp
+                    """),
+                    {"sl": int(req.SoLuongNhap), "gia": float(req.DonGiaNhap), "ma_sp": ma_sp},
+                )
+
         db.commit()
+        if is_defective_return:
+            return {
+                "message": "Đã ghi nhận phiếu 'Lỗi đổi trả' (không cộng vào tồn kho bán hàng)!",
+                "MaPhieu": ma_phieu,
+            }
         return {"message": "Lập phiếu nhập kho thành công!", "MaPhieu": ma_phieu}
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể lập phiếu nhập kho!"))
 
 
 @app.post("/api/warehouse/dispose")
 def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
+    if req.SoLuongHuy <= 0:
+        raise HTTPException(status_code=400, detail="Số lượng xuất hủy phải lớn hơn 0!")
+    if not req.LyDoHuy or not req.LyDoHuy.strip():
+        raise HTTPException(status_code=400, detail="Vui lòng nhập lý do xuất hủy!")
+
+    ma_sp = req.MaSP.strip()
     ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
     try:
         sp_row = db.execute(
             text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
-            {"ma_sp": req.MaSP},
+            {"ma_sp": ma_sp},
         ).mappings().first()
         ton_kho = _get_val(dict(sp_row), "SoLuongTonKho", default=0) if sp_row else 0
         if not sp_row or ton_kho < req.SoLuongHuy:
@@ -578,8 +859,8 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
             """),
             {
                 "ma_phieu": ma_phieu_huy,
-                "ly_do": req.LyDoHuy,
-                "hinh_thuc": req.HinhThucXuLy,
+                "ly_do": req.LyDoHuy.strip(),
+                "hinh_thuc": (req.HinhThucXuLy or "Tiêu hủy tại chỗ").strip(),
             },
         )
         db.execute(
@@ -587,7 +868,7 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
                 INSERT INTO HUY (MaPhieuHuy, MaSP, SoLuongHuy)
                 VALUES (:ma_phieu, :ma_sp, :sl)
             """),
-            {"ma_phieu": ma_phieu_huy, "ma_sp": req.MaSP, "sl": req.SoLuongHuy},
+            {"ma_phieu": ma_phieu_huy, "ma_sp": ma_sp, "sl": int(req.SoLuongHuy)},
         )
         db.execute(
             text("""
@@ -595,7 +876,7 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
                 SET SoLuongTonKho = SoLuongTonKho - :sl
                 WHERE MaSP = :ma_sp
             """),
-            {"sl": req.SoLuongHuy, "ma_sp": req.MaSP},
+            {"sl": int(req.SoLuongHuy), "ma_sp": ma_sp},
         )
         db.commit()
         return {"message": "Lập phiếu xuất hủy thành công!", "MaPhieuHuy": ma_phieu_huy}
@@ -604,7 +885,7 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
         raise
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể lập phiếu xuất hủy!"))
 
 
 @app.get("/api/manager/staff")
@@ -677,11 +958,13 @@ def create_staff(req: StaffCreateRequest, db: Session = Depends(get_db)):
         return {"message": "Thêm nhân viên thành công!", "MaNV": ma_nv}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi thêm nhân viên: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể thêm nhân viên!"))
 
 
 @app.post("/api/manager/shifts")
 def assign_shift(req: ShiftAssignRequest, db: Session = Depends(get_db)):
+    if not req.TenCa or not req.TenCa.strip():
+        raise HTTPException(status_code=400, detail="Vui lòng nhập tên ca làm việc!")
     ma_ca = (req.MaCa or "").strip() or f"CA{random.randint(100000, 999999)}"
     try:
         db.execute(
@@ -701,7 +984,7 @@ def assign_shift(req: ShiftAssignRequest, db: Session = Depends(get_db)):
         return {"message": "Phân công ca làm việc thành công!", "MaCa": ma_ca}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi phân ca: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể phân ca làm việc!"))
 
 
 @app.get("/api/manager/promotions")
@@ -734,6 +1017,28 @@ def create_promotion(req: PromotionCreateRequest, db: Session = Depends(get_db))
     ten_ctkm = req.TenCTKM.strip()
     if not ma_km or not ten_ctkm:
         raise HTTPException(status_code=400, detail="Thiếu mã hoặc tên chương trình khuyến mãi!")
+    if req.MucGiam <= 0:
+        raise HTTPException(status_code=400, detail="Mức giảm phải lớn hơn 0!")
+    if req.LoaiKM.strip() == "Giảm theo phần trăm" and req.MucGiam > 100:
+        raise HTTPException(status_code=400, detail="Mức giảm theo phần trăm không được vượt quá 100%!")
+    if req.NgayKT < req.NgayBD:
+        raise HTTPException(status_code=400, detail="Ngày kết thúc không được sớm hơn ngày bắt đầu!")
+
+    if req.MaSP and req.MaSP.strip() and req.GiaKM is not None:
+        if req.GiaKM < 0:
+            raise HTTPException(status_code=400, detail="Giá khuyến mãi không được âm!")
+        sp_row = db.execute(
+            text("SELECT GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"),
+            {"ma_sp": req.MaSP.strip()},
+        ).mappings().first()
+        if not sp_row:
+            raise HTTPException(status_code=404, detail="Sản phẩm áp dụng khuyến mãi không tồn tại!")
+        gia_ban = float(_get_val(dict(sp_row), "GiaBan", default=0) or 0)
+        if req.GiaKM >= gia_ban:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Giá khuyến mãi ({req.GiaKM:,.0f}đ) phải nhỏ hơn giá bán gốc ({gia_ban:,.0f}đ)!",
+            )
 
     try:
         db.execute(
@@ -771,7 +1076,7 @@ def create_promotion(req: PromotionCreateRequest, db: Session = Depends(get_db))
         return {"message": "Tạo chương trình khuyến mãi thành công!", "MaKM": ma_km}
     except Exception as e:
         db.rollback()
-        raise HTTPException(status_code=400, detail=f"Lỗi tạo khuyến mãi: {str(e)}")
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể tạo chương trình khuyến mãi!"))
 
 
 @app.get("/api/reports/summary")
@@ -787,10 +1092,15 @@ def get_summary(db: Session = Depends(get_db)):
     ).mappings().first()
     stats = dict(stats_row) if stats_row else {}
 
-    can_date_row = db.execute(
-        text("SELECT COUNT(*) AS SoHangCanDate FROM SANPHAM WHERE (HSD - CURRENT_DATE) <= 3")
+    expiry_row = db.execute(
+        text("""
+            SELECT
+                COUNT(*) FILTER (WHERE (HSD - CURRENT_DATE) BETWEEN 0 AND 3) AS SoHangCanDate,
+                COUNT(*) FILTER (WHERE (HSD - CURRENT_DATE) < 0) AS SoHangHetHan
+            FROM SANPHAM
+        """)
     ).mappings().first()
-    can_date = dict(can_date_row) if can_date_row else {}
+    expiry_stats = dict(expiry_row) if expiry_row else {}
 
     ca_lam_viec = db.execute(
         text("""
@@ -803,7 +1113,9 @@ def get_summary(db: Session = Depends(get_db)):
                 ca.DoanhThuTienMatThucTe
             FROM CALAMVIEC ca
             JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
-            ORDER BY ca.MaCa
+            ORDER BY
+                CASE WHEN ca.MaCa ~ '^CA[0-9]{2}$' THEN 1 ELSE 0 END ASC,
+                ca.MaCa DESC
         """)
     ).fetchall()
 
@@ -839,7 +1151,8 @@ def get_summary(db: Session = Depends(get_db)):
         "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
         "TongGiamGia": float(_get_val(stats, "TongGiamGia", default=0) or 0),
         "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
-        "SoHangCanDate": int(_get_val(can_date, "SoHangCanDate", default=0) or 0),
+        "SoHangCanDate": int(_get_val(expiry_stats, "SoHangCanDate", default=0) or 0),
+        "SoHangHetHan": int(_get_val(expiry_stats, "SoHangHetHan", default=0) or 0),
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
         "SanPhamBanChay": [dict(row._mapping) for row in top_products],
         "DoanhThuTheoNgay": [dict(row._mapping) for row in revenue_by_date],

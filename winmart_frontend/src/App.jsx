@@ -1,9 +1,17 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
+import { getPosProductsApi, getPromotionsApi } from './api';
+import { MEGA_MENU_GROUPS, matchesAccentInsensitive, normalizeVietnamese } from './utils/winmartHelpers.js';
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
 import WarehousePage from './pages/WarehousePage.jsx';
-import ReportPage from './pages/ReportPage.jsx';
-import ManagerPage from './pages/ManagerPage.jsx';
+import StaffShiftPage from './pages/StaffShiftPage.jsx';
+import PromoReportPage from './pages/PromoReportPage.jsx';
+
+const STORE_COUNTERS = [
+  'WinMart+ Huế · Quầy 01',
+  'WinMart+ Huế · Quầy 02',
+  'WinMart Nguyễn Huệ · Quầy 03',
+];
 
 export function normalizeUser(raw) {
   const u = raw?.user ?? raw?.data ?? raw ?? {};
@@ -16,6 +24,13 @@ export function normalizeUser(raw) {
   };
 }
 
+const pick = (obj, ...keys) => {
+  for (const k of keys) {
+    if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return undefined;
+};
+
 export default function App() {
   const [user, setUser] = useState(() => {
     const s = localStorage.getItem('winmart_user');
@@ -26,76 +41,404 @@ export default function App() {
       return null;
     }
   });
-  const [tab, setTab] = useState('pos');
+
+  const [tab, setTab] = useState('pos'); // pos | warehouse | staff | promo_report
+  const [selectedStore, setSelectedStore] = useState(
+    () => localStorage.getItem('winmart_store') || STORE_COUNTERS[0]
+  );
+
+  // Tìm kiếm & điều hướng từ Header / Mega Menu
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [posQuickFilter, setPosQuickFilter] = useState('ALL'); // ALL | PROMO | MEMBER
+  const [posCategoryFilter, setPosCategoryFilter] = useState('ALL');
+  const [showMegaMenu, setShowMegaMenu] = useState(false);
+
+  // Dữ liệu hỗ trợ ô tìm kiếm nhanh trên header
+  const [quickProducts, setQuickProducts] = useState([]);
+  const [quickPromos, setQuickPromos] = useState([]);
+
+  // Giỏ hàng được quản lý tập trung theo nhân viên để nút Giỏ hàng trên header luôn đồng bộ
+  const currentMaNV = String(user?.MaNV || 'guest');
+  const cartStorageKey = `winmart_cart_${currentMaNV}`;
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(`winmart_cart_${String(user?.MaNV || 'guest')}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const menuRef = useRef(null);
+  const searchRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(cartStorageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setCart(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setCart([]);
+    }
+  }, [cartStorageKey]);
+
+  useEffect(() => {
+    if (!user) return;
+    try {
+      sessionStorage.setItem(cartStorageKey, JSON.stringify(cart));
+    } catch {
+      // ignore storage errors
+    }
+  }, [cart, cartStorageKey, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    getPosProductsApi()
+      .then((d) => setQuickProducts(Array.isArray(d) ? d : []))
+      .catch(() => {});
+    getPromotionsApi()
+      .then((d) => setQuickPromos(Array.isArray(d) ? d : []))
+      .catch(() => {});
+  }, [user]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setShowMegaMenu(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const handleLoginSuccess = (rawUser) => {
     const cleanUser = normalizeUser(rawUser);
     localStorage.setItem('winmart_user', JSON.stringify(cleanUser));
+    setTab('pos');
+    setGlobalSearch('');
+    setPosQuickFilter('ALL');
+    setPosCategoryFilter('ALL');
     setUser(cleanUser);
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('winmart_user');
+    setTab('pos');
+    setGlobalSearch('');
+    setShowMegaMenu(false);
+    setUser(null);
+  };
+
+  const handleSelectMegaItem = (item) => {
+    setShowMegaMenu(false);
+    setTab('pos');
+    if (item.mode === 'PROMO') {
+      setPosQuickFilter('PROMO');
+      setPosCategoryFilter('ALL');
+    } else if (item.mode === 'MEMBER') {
+      setPosQuickFilter('MEMBER');
+      setPosCategoryFilter('ALL');
+    } else {
+      setPosQuickFilter('ALL');
+      setPosCategoryFilter(item.category || 'ALL');
+    }
+  };
+
+  const handleGoHomePos = () => {
+    setTab('pos');
+    setPosQuickFilter('ALL');
+    setPosCategoryFilter('ALL');
+    setGlobalSearch('');
+  };
+
+  const handleJumpToCart = () => {
+    setTab('pos');
+    setTimeout(() => {
+      const el = document.getElementById('pos-cart-panel');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
   if (!user) return <Login onLoginSuccess={handleLoginSuccess} />;
+
   const isManager = (user.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
+  const cartItemCount = cart.reduce((sum, item) => sum + Number(item.SoLuong || 0), 0);
+
+  const q = normalizeVietnamese(globalSearch);
+  const matchedQuickProducts = q
+    ? quickProducts
+        .filter((sp) => {
+          const ma = String(pick(sp, 'MaSP', 'masp') ?? '');
+          const ten = String(pick(sp, 'TenSP', 'tensp') ?? '');
+          const loai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
+          return matchesAccentInsensitive(`${ma} ${ten} ${loai}`, q);
+        })
+        .slice(0, 6)
+    : [];
+
+  const matchedQuickPromos = q
+    ? quickPromos
+        .filter((km) => {
+          const ma = String(pick(km, 'MaKM', 'makm') ?? '');
+          const ten = String(pick(km, 'TenCTKM', 'tenctkm') ?? '');
+          const sp = String(pick(km, 'TenSP', 'tensp') ?? '');
+          return matchesAccentInsensitive(`${ma} ${ten} ${sp}`, q);
+        })
+        .slice(0, 3)
+    : [];
 
   return (
     <div>
-      <header className="navbar">
-        <div className="navbar-brand">WINMART POS & MANAGEMENT</div>
-        <div className="nav-links">
+      <header>
+        <div className="wm-topbar">
           <button
             type="button"
-            className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
-            onClick={() => setTab('pos')}
+            className="wm-logo-btn"
+            onClick={handleGoHomePos}
+            title="Về trang Bán hàng POS"
           >
-            1. Bán hàng POS
+            <span className="wm-logo-mark">WinMart</span>
+            <span>
+              <div className="wm-logo-title">WINMART POS &amp; STORE MANAGEMENT</div>
+              <div className="wm-logo-sub">Hệ thống bán lẻ &amp; quản trị cửa hàng</div>
+            </span>
           </button>
-          <button
-            type="button"
-            className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
-            onClick={() => setTab('warehouse')}
-          >
-            2. Quản lý Kho & Cận date
-          </button>
-          {isManager && (
-            <>
-              <button
-                type="button"
-                className={`nav-btn ${tab === 'report' ? 'active' : ''}`}
-                onClick={() => setTab('report')}
-              >
-                3. Thống kê Doanh thu
+
+          <div className="wm-search-wrap" ref={searchRef}>
+            <label htmlFor="header-quick-search" style={{ position: 'absolute', left: '-9999px' }}>
+              Tìm kiếm nhanh sản phẩm, mã SP, khuyến mãi hoặc loại hàng
+            </label>
+            <input
+              id="header-quick-search"
+              className="wm-search-input"
+              value={globalSearch}
+              onFocus={() => setSearchFocused(true)}
+              onChange={(e) => {
+                setGlobalSearch(e.target.value);
+                setSearchFocused(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && globalSearch.trim()) {
+                  setTab('pos');
+                  setSearchFocused(false);
+                }
+              }}
+              placeholder="Tìm tên sản phẩm, mã SP, khuyến mãi hoặc loại hàng..."
+            />
+
+            {searchFocused && q && (
+              <div className="wm-search-dropdown" role="listbox" aria-label="Kết quả tìm kiếm nhanh">
+                {matchedQuickProducts.length === 0 && matchedQuickPromos.length === 0 ? (
+                  <div style={{ padding: '8px 10px', fontSize: '13px', color: '#6b7280' }}>
+                    Không thấy kết quả phù hợp cho &ldquo;{globalSearch}&rdquo;.
+                  </div>
+                ) : (
+                  <>
+                    {matchedQuickProducts.length > 0 && (
+                      <div style={{ marginBottom: matchedQuickPromos.length > 0 ? '6px' : 0 }}>
+                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#6b7280', padding: '2px 8px' }}>
+                          SẢN PHẨM
+                        </div>
+                        {matchedQuickProducts.map((sp) => {
+                          const maSP = String(pick(sp, 'MaSP', 'masp') ?? '');
+                          const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
+                          const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
+                          const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
+                          return (
+                            <button
+                              key={maSP}
+                              type="button"
+                              className="wm-search-item"
+                              onClick={() => {
+                                setGlobalSearch(maSP);
+                                setPosQuickFilter('ALL');
+                                setPosCategoryFilter('ALL');
+                                setTab('pos');
+                                setSearchFocused(false);
+                              }}
+                            >
+                              <span>
+                                <b>{maSP}</b> · {tenSP}{' '}
+                                <span style={{ color: '#6b7280', fontSize: '12px' }}>({tenLoai})</span>
+                              </span>
+                              <b style={{ color: '#d32f2f', whiteSpace: 'nowrap' }}>
+                                {giaBan.toLocaleString()}đ
+                              </b>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {matchedQuickPromos.length > 0 && (
+                      <div>
+                        <div style={{ fontSize: '11px', fontWeight: 700, color: '#6b7280', padding: '2px 8px' }}>
+                          KHUYẾN MÃI
+                        </div>
+                        {matchedQuickPromos.map((km, idx) => {
+                          const maKM = String(pick(km, 'MaKM', 'makm') ?? '');
+                          const tenKM = String(pick(km, 'TenCTKM', 'tenctkm') ?? '');
+                          return (
+                            <button
+                              key={`${maKM}-${idx}`}
+                              type="button"
+                              className="wm-search-item"
+                              onClick={() => {
+                                setSearchFocused(false);
+                                if (isManager) {
+                                  setTab('promo_report');
+                                } else {
+                                  setPosQuickFilter('PROMO');
+                                  setPosCategoryFilter('ALL');
+                                  setTab('pos');
+                                }
+                              }}
+                            >
+                              <span>
+                                <b>{maKM}</b> · {tenKM}
+                              </span>
+                              <span style={{ color: '#15803d', fontSize: '12px', fontWeight: 600 }}>
+                                Xem ưu đãi
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="wm-utilities">
+            <label htmlFor="store-counter-select" style={{ position: 'absolute', left: '-9999px' }}>
+              Chọn cửa hàng / quầy làm việc
+            </label>
+            <select
+              id="store-counter-select"
+              className="wm-store-select"
+              value={selectedStore}
+              onChange={(e) => {
+                setSelectedStore(e.target.value);
+                localStorage.setItem('winmart_store', e.target.value);
+              }}
+            >
+              {STORE_COUNTERS.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+
+            <button type="button" className="wm-cart-pill" onClick={handleJumpToCart}>
+              Giỏ hàng <span className="wm-cart-badge">{cartItemCount}</span>
+            </button>
+
+            <div className="user-info">
+              <span>
+                <b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})
+              </span>
+              <button type="button" className="logout-btn" onClick={handleLogout}>
+                Đăng xuất
               </button>
-              <button
-                type="button"
-                className={`nav-btn ${tab === 'manager' ? 'active' : ''}`}
-                onClick={() => setTab('manager')}
-              >
-                4. Nhân sự / Khuyến mãi / Top SP
-              </button>
-            </>
-          )}
+            </div>
+          </div>
         </div>
-        <div>
-          <span>
-            <b>{user.HoTen || 'Nhân viên'}</b> ({user.ChucVu || 'Chưa rõ chức vụ'})
-          </span>
-          <button
-            type="button"
-            className="logout-btn"
-            onClick={() => {
-              localStorage.removeItem('winmart_user');
-              setUser(null);
-            }}
-          >
-            Đăng xuất
-          </button>
+
+        <div className="wm-subnav">
+          <div className="wm-cat-dropdown-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className="wm-cat-trigger"
+              aria-expanded={showMegaMenu}
+              onClick={() => setShowMegaMenu((v) => !v)}
+            >
+              <span>☰ Danh mục sản phẩm</span>
+              <span>{showMegaMenu ? '▲' : '▼'}</span>
+            </button>
+
+            {showMegaMenu && (
+              <div className="wm-megamenu" role="menu" aria-label="Danh mục sản phẩm WinMart">
+                {MEGA_MENU_GROUPS.map((group) => (
+                  <div key={group.title}>
+                    <div className="wm-mega-group-title">{group.title}</div>
+                    {group.items.map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        className="wm-mega-item"
+                        onClick={() => handleSelectMegaItem(item)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <nav className="nav-links" aria-label="Điều hướng phân hệ chính">
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
+              onClick={() => setTab('pos')}
+            >
+              Bán hàng (POS)
+            </button>
+            <button
+              type="button"
+              className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
+              onClick={() => setTab('warehouse')}
+            >
+              Kho &amp; Hạn sử dụng
+            </button>
+            {isManager && (
+              <>
+                <button
+                  type="button"
+                  className={`nav-btn ${tab === 'staff' ? 'active' : ''}`}
+                  onClick={() => setTab('staff')}
+                >
+                  Nhân sự &amp; Phân ca
+                </button>
+                <button
+                  type="button"
+                  className={`nav-btn ${tab === 'promo_report' ? 'active' : ''}`}
+                  onClick={() => setTab('promo_report')}
+                >
+                  Khuyến mãi &amp; Báo cáo
+                </button>
+              </>
+            )}
+          </nav>
         </div>
       </header>
+
       <main className="container">
-        {tab === 'pos' && <PosPage user={user} />}
+        {tab === 'pos' && (
+          <PosPage
+            user={user}
+            selectedStore={selectedStore}
+            cart={cart}
+            setCart={setCart}
+            search={globalSearch}
+            setSearch={setGlobalSearch}
+            quickFilter={posQuickFilter}
+            setQuickFilter={setPosQuickFilter}
+            selectedCategory={posCategoryFilter}
+            setSelectedCategory={setPosCategoryFilter}
+          />
+        )}
         {tab === 'warehouse' && <WarehousePage user={user} />}
-        {tab === 'report' && isManager && <ReportPage />}
-        {tab === 'manager' && isManager && <ManagerPage user={user} />}
+        {tab === 'staff' && isManager && <StaffShiftPage />}
+        {tab === 'promo_report' && isManager && <PromoReportPage />}
       </main>
     </div>
   );
