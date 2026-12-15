@@ -69,6 +69,7 @@ export default function PosPage({
   level2Id: controlledLevel2,
   setLevel2Id: setControlledLevel2,
   invoiceJump,
+  onSmartQuery,
 }) {
   const [products, setProducts] = useState([]);
   const [bestSellerMap, setBestSellerMap] = useState({});
@@ -93,6 +94,7 @@ export default function PosPage({
   const setCart = setControlledCart || setLocalCart;
 
   const currentMaNV = String(pick(user, 'MaNV', 'manv', 'ma_nv') ?? '');
+  const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
   // Hội viên WinClub & đăng ký nhanh
   const [sdt, setSdt] = useState('');
@@ -971,8 +973,152 @@ export default function PosPage({
         </div>
       )}
 
+      {/* Dải nút gợi ý truy vấn nhanh "Hôm nay truy vấn gì?" kiểu MM Click & Get */}
+      <div className="wm-today-strip">
+        <span style={{ fontSize: '13px', fontWeight: 700, color: '#D32F2F', whiteSpace: 'nowrap' }}>
+          Hôm nay truy vấn gì?
+        </span>
+        <div className="wm-query-chips">
+          {[
+            { label: '🔥 Giá tốt đang KM', l1: 'PROMO_GROUP', l2: 'PROMO_ACTIVE' },
+            { label: '👑 Đặc quyền WiN', l1: 'PROMO_GROUP', l2: 'PROMO_MEMBER' },
+            { label: '⏰ Hàng cận date', l1: 'PROMO_GROUP', l2: 'PROMO_NEARDATE' },
+            { label: '🥩 Thịt sạch MeatDeli', l1: 'FRESH_FROZEN', l2: 'Thịt sạch MeatDeli' },
+            { label: '🥬 Rau WinEco', l1: 'FRESH_FROZEN', l2: 'Rau củ quả tươi WinEco' },
+            { label: '🥛 Sữa tươi & Sữa chua', l1: 'DAIRY_DRINK_SNACK', l2: 'Sữa tươi & Sữa chua' },
+          ].map((chip) => {
+            const isActive = level1Id === chip.l1 && level2Id === chip.l2 && !search.trim();
+            return (
+              <button
+                key={chip.label}
+                type="button"
+                className={`wm-query-chip ${isActive ? 'active' : ''}`}
+                onClick={() => {
+                  setSearch('');
+                  setLevel1Id(chip.l1);
+                  setLevel2Id(chip.l2);
+                }}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="wm-query-chip"
+            onClick={() => {
+              if (onSmartQuery) onSmartQuery('Hóa đơn Tiền mặt');
+            }}
+          >
+            🧾 Hóa đơn Tiền mặt
+          </button>
+          {isManager && onSmartQuery && (
+            <button
+              type="button"
+              className="wm-query-chip"
+              onClick={() => onSmartQuery('Nhân viên Ca 1')}
+            >
+              👤 Nhân viên Ca 1
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Khu vực Banner & Thẻ Ưu đãi Nổi bật kiểu MM (hiển thị tại màn hình tổng quan POS) */}
+      {!activeLevel1 && !isSearchMode && (
+        <div className="wm-hero-grid">
+          <div className="wm-hero-banner">
+            <div>
+              <div style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '0.6px', opacity: 0.9, marginBottom: '6px' }}>
+                WINMART CLICK &amp; POS · ƯU ĐÃI TRONG NGÀY
+              </div>
+              <h2 style={{ fontSize: '21px', fontWeight: 800, lineHeight: 1.25, marginBottom: '8px' }}>
+                Tươi ngon thượng hạng — Chọn nhanh theo ngành hàng &amp; ưu đãi
+              </h2>
+              <p style={{ fontSize: '13.5px', opacity: 0.92, lineHeight: 1.5 }}>
+                Hiện có{' '}
+                <b>{normalizedProducts.filter((sp) => sp.GiaKMCongKhai > 0).length}</b> mặt hàng đang khuyến mãi giá tốt và{' '}
+                <b>{normalizedProducts.filter((sp) => sp.GiaKMHoiVien > 0).length}</b> ưu đãi dành cho hội viên WiN.
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ background: '#FFFFFF', color: '#D32F2F', borderColor: '#FFFFFF' }}
+                onClick={() => {
+                  setLevel1Id('PROMO_GROUP');
+                  setLevel2Id('PROMO_ACTIVE');
+                }}
+              >
+                Xem Giá tốt đang KM →
+              </button>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.6)' }}
+                onClick={() => {
+                  setLevel1Id('PROMO_GROUP');
+                  setLevel2Id('PROMO_MEMBER');
+                }}
+              >
+                Đặc quyền Hội viên WiN
+              </button>
+            </div>
+          </div>
+
+          <div className="wm-hero-side">
+            <button
+              type="button"
+              className="wm-spotlight-card"
+              onClick={() => {
+                setLevel1Id('PROMO_GROUP');
+                setLevel2Id('PROMO_NEARDATE');
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#D97706', marginBottom: '4px' }}>
+                  XẢ KHO NHANH (FEFO)
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>
+                  Hàng Cận Date (0–3 ngày)
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '3px' }}>
+                  <b>
+                    {normalizedProducts.filter((sp) => sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0).length}
+                  </b>{' '}
+                  mặt hàng sẵn sàng đẩy bán
+                </div>
+              </div>
+              <span style={{ fontSize: '26px' }}>⏰</span>
+            </button>
+
+            <button
+              type="button"
+              className="wm-spotlight-card"
+              onClick={() => {
+                setLevel1Id('FRESH_FROZEN');
+                setLevel2Id('');
+              }}
+            >
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#15803D', marginBottom: '4px' }}>
+                  NHÓM HÀNG CHỦ LỰC
+                </div>
+                <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>
+                  Thực phẩm Tươi sống &amp; Đông lạnh
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '3px' }}>
+                  Thịt sạch MeatDeli, Rau WinEco, Trái cây
+                </div>
+              </div>
+              <span style={{ fontSize: '26px' }}>🥩</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="pos-main-grid">
-        {/* CỘT TRÁI: PHÂN CẤP DANH MỤC SẢN PHẨM 3 TẦNG */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <h3 style={{ color: '#D32F2F' }}>SIÊU THỊ WINMART · BÁN HÀNG</h3>
@@ -1002,37 +1148,6 @@ export default function PosPage({
                 </select>
               )}
             </div>
-          </div>
-
-          {/* Thanh gợi ý truy vấn nhanh kiểu siêu thị hiện đại */}
-          <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
-              Gợi ý nhanh:
-            </span>
-            {[
-              { label: 'Giá tốt đang KM', l1: 'PROMO_GROUP', l2: 'PROMO_ACTIVE', q: '' },
-              { label: 'Đặc quyền WiN', l1: 'PROMO_GROUP', l2: 'PROMO_MEMBER', q: '' },
-              { label: 'Hàng cận date', l1: 'PROMO_GROUP', l2: 'PROMO_NEARDATE', q: '' },
-              { label: 'Thịt sạch MeatDeli', l1: 'FRESH_FROZEN', l2: 'Thịt sạch MeatDeli', q: '' },
-              { label: 'Rau WinEco', l1: 'FRESH_FROZEN', l2: 'Rau củ quả tươi WinEco', q: '' },
-              { label: 'Sữa tươi & Sữa chua', l1: 'DAIRY_DRINK_SNACK', l2: 'Sữa tươi & Sữa chua', q: '' },
-            ].map((chip) => {
-              const isActive = level1Id === chip.l1 && level2Id === chip.l2 && !search.trim();
-              return (
-                <button
-                  key={chip.label}
-                  type="button"
-                  className={`wm-query-chip ${isActive ? 'active' : ''}`}
-                  onClick={() => {
-                    setSearch(chip.q);
-                    setLevel1Id(chip.l1);
-                    setLevel2Id(chip.l2);
-                  }}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
           </div>
 
           <BreadcrumbBar

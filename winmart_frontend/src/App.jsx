@@ -309,18 +309,42 @@ export default function App() {
     <div>
       <header>
         <div className="wm-topbar">
-          <button
-            type="button"
-            className="wm-logo-btn"
-            onClick={handleGoHomePos}
-            title="Về trang Bán hàng POS"
-          >
-            <span className="wm-logo-mark">WinMart</span>
-            <span>
-              <div className="wm-logo-title">WINMART POS &amp; STORE MANAGEMENT</div>
-              <div className="wm-logo-sub">Tìm kiếm thông minh · Quản trị bán lẻ</div>
-            </span>
-          </button>
+          <div className="wm-topbar-left">
+            <button
+              type="button"
+              className="wm-logo-btn"
+              onClick={handleGoHomePos}
+              title="Về trang Bán hàng POS"
+            >
+              <span className="wm-logo-mark">WinMart</span>
+              <span>
+                <div className="wm-logo-title">WINMART POS &amp; STORE</div>
+                <div className="wm-logo-sub">Quản lý &amp; Bán hàng thông minh</div>
+              </span>
+            </button>
+
+            <div className="wm-location-pill">
+              <span aria-hidden="true">📍</span>
+              <label htmlFor="store-counter-select" style={{ position: 'absolute', left: '-9999px' }}>
+                Chọn chi nhánh / quầy làm việc
+              </label>
+              <select
+                id="store-counter-select"
+                className="wm-store-select"
+                value={selectedStore}
+                onChange={(e) => {
+                  setSelectedStore(e.target.value);
+                  localStorage.setItem('winmart_store', e.target.value);
+                }}
+              >
+                {STORE_COUNTERS.map((st) => (
+                  <option key={st} value={st}>
+                    {st}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           {/* Thanh tìm kiếm & truy vấn thông minh trung tâm */}
           <div className="wm-search-wrap" ref={searchRef}>
@@ -345,8 +369,16 @@ export default function App() {
                 }}
                 placeholder="Tìm sản phẩm, khuyến mãi, cận date, hóa đơn, nhân viên..."
               />
+              <button
+                type="button"
+                className="wm-search-suggest-btn"
+                onClick={() => setSearchFocused((v) => !v)}
+                title="Mở danh sách gợi ý truy vấn nhanh"
+              >
+                ✨ Gợi ý nhanh
+              </button>
               <button type="submit" className="wm-search-submit">
-                Tìm nhanh
+                Tìm
               </button>
             </form>
 
@@ -531,27 +563,8 @@ export default function App() {
           </div>
 
           <div className="wm-utilities">
-            <label htmlFor="store-counter-select" style={{ position: 'absolute', left: '-9999px' }}>
-              Chọn chi nhánh / quầy làm việc
-            </label>
-            <select
-              id="store-counter-select"
-              className="wm-store-select"
-              value={selectedStore}
-              onChange={(e) => {
-                setSelectedStore(e.target.value);
-                localStorage.setItem('winmart_store', e.target.value);
-              }}
-            >
-              {STORE_COUNTERS.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-
             <button type="button" className="wm-cart-pill" onClick={handleJumpToCart}>
-              Giỏ hàng <span className="wm-cart-badge">{cartItemCount}</span>
+              🛒 Giỏ hàng <span className="wm-cart-badge">{cartItemCount}</span>
             </button>
 
             <div className="user-info">
@@ -566,72 +579,98 @@ export default function App() {
         </div>
 
         <div className="wm-subnav">
-          <div className="wm-cat-dropdown-wrap" ref={menuRef}>
-            <button
-              type="button"
-              className="wm-cat-trigger"
-              aria-expanded={showMegaMenu}
-              onClick={() => setShowMegaMenu((v) => !v)}
-            >
-              <span>☰ Danh mục ngành hàng</span>
-              <span>{showMegaMenu ? '▲' : '▼'}</span>
-            </button>
+          <div className="wm-subnav-left">
+            <div className="wm-cat-dropdown-wrap" ref={menuRef}>
+              <button
+                type="button"
+                className="wm-cat-trigger"
+                aria-expanded={showMegaMenu}
+                onClick={() => setShowMegaMenu((v) => !v)}
+              >
+                <span>☰ Danh mục sản phẩm</span>
+                <span>{showMegaMenu ? '▲' : '▼'}</span>
+              </button>
 
-            {showMegaMenu && (
-              <div className="wm-megamenu" role="menu" aria-label="Danh mục sản phẩm WinMart">
-                {MEGA_MENU_GROUPS.map((group) => (
-                  <div key={group.title}>
-                    <div className="wm-mega-group-title">{group.title}</div>
-                    {group.items.map((item) => (
-                      <button
-                        key={item.label}
-                        type="button"
-                        className="wm-mega-item"
-                        onClick={() => handleSelectMegaItem(item)}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
+              {showMegaMenu && (
+                <div className="wm-megamenu" role="menu" aria-label="Danh mục sản phẩm WinMart">
+                  {MEGA_MENU_GROUPS.map((group) => (
+                    <div key={group.title}>
+                      <div className="wm-mega-group-title">{group.title}</div>
+                      {group.items.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          className="wm-mega-item"
+                          onClick={() => handleSelectMegaItem(item)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <nav className="nav-links" aria-label="Điều hướng phân hệ">
+              <button
+                type="button"
+                className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
+                onClick={() => setTab('pos')}
+              >
+                Bán hàng (POS)
+              </button>
+              <button
+                type="button"
+                className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
+                onClick={() => setTab('warehouse')}
+              >
+                Kho &amp; Hạn sử dụng
+              </button>
+              {isManager && (
+                <>
+                  <button
+                    type="button"
+                    className={`nav-btn ${tab === 'staff' ? 'active' : ''}`}
+                    onClick={() => setTab('staff')}
+                  >
+                    Nhân sự &amp; Phân ca
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-btn ${tab === 'promo_report' ? 'active' : ''}`}
+                    onClick={() => setTab('promo_report')}
+                  >
+                    Khuyến mãi &amp; Báo cáo
+                  </button>
+                </>
+              )}
+            </nav>
           </div>
 
-          <nav className="nav-links" aria-label="Điều hướng phân hệ">
+          <div className="wm-subnav-quick" aria-label="Lối tắt truy vấn nhanh">
             <button
               type="button"
-              className={`nav-btn ${tab === 'pos' ? 'active' : ''}`}
-              onClick={() => setTab('pos')}
+              className="wm-subnav-link"
+              onClick={() => executeSmartQuery('Hàng khuyến mãi')}
             >
-              Bán hàng (POS)
+              🔥 Giá tốt đang KM
             </button>
             <button
               type="button"
-              className={`nav-btn ${tab === 'warehouse' ? 'active' : ''}`}
-              onClick={() => setTab('warehouse')}
+              className="wm-subnav-link"
+              onClick={() => executeSmartQuery('Ưu đãi hội viên WiN')}
             >
-              Kho &amp; Hạn sử dụng
+              👑 Đặc quyền WiN
             </button>
-            {isManager && (
-              <>
-                <button
-                  type="button"
-                  className={`nav-btn ${tab === 'staff' ? 'active' : ''}`}
-                  onClick={() => setTab('staff')}
-                >
-                  Nhân sự &amp; Phân ca
-                </button>
-                <button
-                  type="button"
-                  className={`nav-btn ${tab === 'promo_report' ? 'active' : ''}`}
-                  onClick={() => setTab('promo_report')}
-                >
-                  Khuyến mãi &amp; Báo cáo
-                </button>
-              </>
-            )}
-          </nav>
+            <button
+              type="button"
+              className="wm-subnav-link"
+              onClick={() => executeSmartQuery('Hàng cận date')}
+            >
+              ⏰ Hàng cận date
+            </button>
+          </div>
         </div>
       </header>
 
@@ -649,6 +688,7 @@ export default function App() {
             level2Id={posLevel2Id}
             setLevel2Id={setPosLevel2Id}
             invoiceJump={posInvoiceJump}
+            onSmartQuery={executeSmartQuery}
           />
         )}
         {tab === 'warehouse' && <WarehousePage user={user} intent={warehouseIntent} />}
