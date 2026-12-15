@@ -8,7 +8,7 @@ import {
   getReportDrilldownApi,
   getRecentInvoicesApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
+import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   formatDateVN,
   matchesAccentInsensitive,
@@ -28,10 +28,11 @@ const getPromoStatus = (bd, kt, todayStr) => {
   return { id: 'ACTIVE', label: 'Đang diễn ra', badge: 'badge-ok' };
 };
 
-export default function PromoReportPage() {
+export default function PromoReportPage({ intent }) {
   const [rawPromos, setRawPromos] = useState([]);
   const [products, setProducts] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   // Phân cấp 3 tầng cho Khuyến mãi
@@ -62,6 +63,7 @@ export default function PromoReportPage() {
   const [drilldownModal, setDrilldownModal] = useState(null); // { title, subtitle, rows, loading }
 
   const loadAll = async () => {
+    setLoading(true);
     setLoadError('');
     try {
       const [pr, pd, rp] = await Promise.all([
@@ -80,12 +82,20 @@ export default function PromoReportPage() {
       }
     } catch (err) {
       setLoadError(err.message || 'Không thể tải dữ liệu khuyến mãi và báo cáo.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.maKM) setActivePromoMaKM(intent.maKM);
+    if (intent.search !== undefined) setPromoSearch(intent.search);
+  }, [intent]);
 
   const productPriceMap = useMemo(() => {
     const map = {};
@@ -294,7 +304,7 @@ export default function PromoReportPage() {
     const ngay = String(ngayRaw || '').slice(0, 10);
     setDrilldownModal({
       title: `Hóa đơn phát sinh ngày ${formatDateVN(ngay)}`,
-      subtitle: 'Cấp 3 · Chi tiết giao dịch trong ngày',
+      subtitle: 'Chi tiết giao dịch trong ngày',
       rows: [],
       loading: true,
     });
@@ -308,7 +318,7 @@ export default function PromoReportPage() {
       }
       setDrilldownModal({
         title: `Hóa đơn phát sinh ngày ${formatDateVN(ngay)}`,
-        subtitle: `Cấp 3 · ${rows.length} hóa đơn tìm thấy`,
+        subtitle: `Tìm thấy ${rows.length} hóa đơn`,
         rows,
         loading: false,
       });
@@ -324,7 +334,7 @@ export default function PromoReportPage() {
     const tenNV = String(pick(ca, 'TenNhanVien', 'tennhanvien') ?? maNV);
     setDrilldownModal({
       title: `Chi tiết Ca ${maCa} — ${tenCa}`,
-      subtitle: `Cấp 3 · Nhân viên phụ trách: ${tenNV}`,
+      subtitle: `Nhân viên phụ trách: ${tenNV}`,
       rows: [],
       loading: true,
     });
@@ -338,7 +348,7 @@ export default function PromoReportPage() {
       }
       setDrilldownModal({
         title: `Chi tiết Ca ${maCa} — ${tenCa}`,
-        subtitle: `Cấp 3 · Thu ngân ${tenNV} · ${rows.length} hóa đơn gần đây`,
+        subtitle: `Thu ngân ${tenNV} · ${rows.length} hóa đơn gần đây`,
         rows,
         loading: false,
       });
@@ -405,10 +415,9 @@ export default function PromoReportPage() {
         </div>
       )}
 
-      {/* A. CHƯƠNG TRÌNH KHUYẾN MÃI PHÂN CẤP 3 TẦNG */}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <h3 style={{ color: '#D32F2F' }}>CHƯƠNG TRÌNH KHUYẾN MÃI (3 TẦNG)</h3>
+          <h3 style={{ color: '#D32F2F' }}>CHƯƠNG TRÌNH KHUYẾN MÃI</h3>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={promoSearch}
@@ -420,6 +429,45 @@ export default function PromoReportPage() {
               + Tạo CTKM mới
             </button>
           </div>
+        </div>
+
+        <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
+            Gợi ý nhanh:
+          </span>
+          <button
+            type="button"
+            className={`wm-query-chip ${promoDimension === 'STATUS' && selectedPromoGroup === 'Đang diễn ra' ? 'active' : ''}`}
+            onClick={() => {
+              setPromoSearch('');
+              setPromoDimension('STATUS');
+              setSelectedPromoGroup('Đang diễn ra');
+            }}
+          >
+            Đang diễn ra
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${promoDimension === 'TARGET' && selectedPromoGroup === 'Đặc quyền Hội viên WiN' ? 'active' : ''}`}
+            onClick={() => {
+              setPromoSearch('');
+              setPromoDimension('TARGET');
+              setSelectedPromoGroup('Đặc quyền Hội viên WiN');
+            }}
+          >
+            Đặc quyền Hội viên WiN
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${promoDimension === 'TYPE' && selectedPromoGroup === 'Giảm theo phần trăm (%)' ? 'active' : ''}`}
+            onClick={() => {
+              setPromoSearch('');
+              setPromoDimension('TYPE');
+              setSelectedPromoGroup('Giảm theo phần trăm (%)');
+            }}
+          >
+            Giảm theo %
+          </button>
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
@@ -476,12 +524,16 @@ export default function PromoReportPage() {
           }}
         />
 
-        {!selectedPromoGroup && !isPromoSearchMode ? (
+        {loading && groupedPromotions.length === 0 ? (
+          <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>
+            Đang tải danh sách chương trình khuyến mãi...
+          </div>
+        ) : !selectedPromoGroup && !isPromoSearchMode ? (
           <div>
-            <TierHeader
-              level="CẤP 1"
+            <SectionHeader
               title="Phân loại Chương trình khuyến mãi"
-              description="Chọn nhóm để xem danh sách CTKM trực thuộc"
+              description="Chọn nhóm để xem danh sách chương trình khuyến mãi trực thuộc"
+              badge={`${groupedPromotions.length} chương trình`}
             />
             <div className="pr-tier-grid">
               {promoLevel1Cards.map((g) => (
@@ -506,10 +558,10 @@ export default function PromoReportPage() {
           </div>
         ) : (
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title={selectedPromoGroup || 'Kết quả tìm kiếm CTKM'}
-              description={`${promoLevel2List.length} chương trình · Bấm vào MaKM để xem sản phẩm áp dụng (Cấp 3)`}
+              description="Bấm vào từng chương trình để xem danh sách sản phẩm áp dụng và gán thêm sản phẩm"
+              badge={`${promoLevel2List.length} chương trình`}
             />
             {promoLevel2List.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>
@@ -548,14 +600,12 @@ export default function PromoReportPage() {
         )}
       </div>
 
-      {/* B. BÁO CÁO THỐNG KÊ PHÂN CẤP (DRILL-DOWN 3 TẦNG) */}
       <div className="card">
-        <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>BÁO CÁO THỐNG KÊ PHÂN CẤP (DRILL-DOWN 3 TẦNG)</h3>
+        <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>BÁO CÁO THỐNG KÊ HOẠT ĐỘNG</h3>
 
-        <TierHeader
-          level="CẤP 1"
-          title="4 chỉ số KPI tổng quan"
-          description="Bấm vào KPI hoặc chọn chiều phân tích bên dưới để khoan sâu dữ liệu"
+        <SectionHeader
+          title="Chỉ số tổng quan"
+          description="Bấm vào từng thẻ KPI hoặc chọn chiều phân tích bên dưới để xem chi tiết"
         />
 
         <div className="pr-kpi-grid" style={{ marginBottom: '14px' }}>
@@ -614,30 +664,30 @@ export default function PromoReportPage() {
             className={reportDimension === 'BY_DATE' ? 'btn-red' : 'btn-outline'}
             onClick={() => setReportDimension('BY_DATE')}
           >
-            Cấp 2: Theo Ngày
+            Doanh thu theo Ngày
           </button>
           <button
             type="button"
             className={reportDimension === 'BY_SHIFT' ? 'btn-red' : 'btn-outline'}
             onClick={() => setReportDimension('BY_SHIFT')}
           >
-            Cấp 2: Theo Ca làm việc
+            Doanh thu theo Ca làm việc
           </button>
           <button
             type="button"
             className={reportDimension === 'TOP_SP' ? 'btn-red' : 'btn-outline'}
             onClick={() => setReportDimension('TOP_SP')}
           >
-            Cấp 2: Theo Top Sản phẩm
+            Top Sản phẩm bán chạy
           </button>
         </div>
 
         {reportDimension === 'BY_DATE' && (
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title="Phân tích Doanh thu theo Ngày"
-              description="Bấm vào một Ngày bất kỳ để xem các hóa đơn phát sinh (Cấp 3)"
+              description="Bấm vào một ngày để xem các hóa đơn phát sinh trong ngày đó"
+              badge={`${revenueByDate.length} ngày`}
             />
             {chartRevenueByDate.length > 0 && (
               <div className="table-wrap" style={{ marginBottom: '12px' }}>
@@ -678,7 +728,7 @@ export default function PromoReportPage() {
                     <th>Ngày</th>
                     <th>Số hóa đơn</th>
                     <th>Doanh thu ngày</th>
-                    <th>Chi tiết Cấp 3</th>
+                    <th>Chi tiết</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -718,10 +768,10 @@ export default function PromoReportPage() {
 
         {reportDimension === 'BY_SHIFT' && (
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title="Phân tích Doanh thu theo Ca làm việc"
-              description={`Tổng các ca: ${tongDoanhThuCa.toLocaleString()}đ · Bấm vào Ca để xem chi tiết giao dịch (Cấp 3)`}
+              description={`Tổng các ca: ${tongDoanhThuCa.toLocaleString()}đ · Bấm vào từng ca để xem chi tiết giao dịch`}
+              badge={`${shiftList.length} ca`}
             />
             {shiftList.length > 0 && (
               <div className="table-wrap" style={{ marginBottom: '12px' }}>
@@ -763,7 +813,7 @@ export default function PromoReportPage() {
                     <th>Nhân viên</th>
                     <th>Tiền két đầu ca</th>
                     <th>Doanh thu thực tế</th>
-                    <th>Chi tiết Cấp 3</th>
+                    <th>Chi tiết</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -802,10 +852,10 @@ export default function PromoReportPage() {
 
         {reportDimension === 'TOP_SP' && (
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title="Top Sản phẩm bán chạy"
               description="Xếp hạng theo tổng số lượng bán ra"
+              badge={`Top ${topProducts.length}`}
             />
             <div className="table-wrap">
               <table>
@@ -843,11 +893,10 @@ export default function PromoReportPage() {
         )}
       </div>
 
-      {/* CẤP 3 MODAL: CHI TIẾT CTKM & DANH SÁCH SẢN PHẨM ÁP DỤNG + GÁN THÊM SP */}
       {activePromo && (
         <DetailModal
           title={`${activePromo.MaKM} — ${activePromo.TenCTKM}`}
-          subtitle={`Cấp 3 · ${activePromo.LoaiKM} (${activePromo.MucText}) · ${activePromo.ChiHoiVien ? 'Đặc quyền Hội viên WiN' : 'Mọi khách hàng'}`}
+          subtitle={`${activePromo.LoaiKM} (${activePromo.MucText}) · ${activePromo.ChiHoiVien ? 'Đặc quyền Hội viên WiN' : 'Mọi khách hàng'}`}
           width="680px"
           onClose={() => setActivePromoMaKM('')}
         >

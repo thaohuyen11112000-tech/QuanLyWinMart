@@ -10,7 +10,7 @@ import {
   importWarehouseApi,
   disposeWarehouseApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
+import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   STORAGE_GROUPS,
   classifyStorageGroup,
@@ -45,13 +45,14 @@ const computeRemainingDays = (hsdRaw, rawDays) => {
   return Math.round((parsed.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 };
 
-export default function WarehousePage({ user }) {
+export default function WarehousePage({ user, intent }) {
   const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [history, setHistory] = useState({ imports: [], disposals: [] });
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   // Điều hướng 3 tầng + cảnh báo nhanh
@@ -97,6 +98,7 @@ export default function WarehousePage({ user }) {
   const [disposing, setDisposing] = useState(false);
 
   const loadAll = async () => {
+    setLoading(true);
     setLoadError('');
     try {
       const [prods, cats, supps, hist] = await Promise.all([
@@ -125,12 +127,24 @@ export default function WarehousePage({ user }) {
       }
     } catch (err) {
       setLoadError(err.message || 'Không thể tải dữ liệu kho hàng.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.alertMode !== undefined) {
+      setSelectedStorageId('');
+      setSelectedCategoryKey('');
+      setAlertFilterMode(intent.alertMode);
+    }
+    if (intent.search !== undefined) setSearchText(intent.search);
+  }, [intent]);
 
   const normalized = useMemo(() => {
     return products.map((p) => {
@@ -603,7 +617,7 @@ export default function WarehousePage({ user }) {
             marginBottom: '12px',
           }}
         >
-          <h3 style={{ color: '#D32F2F' }}>QUẢN LÝ KHO &amp; HẠN SỬ DỤNG (3 TẦNG)</h3>
+          <h3 style={{ color: '#D32F2F' }}>QUẢN LÝ KHO &amp; HẠN SỬ DỤNG</h3>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={searchText}
@@ -622,6 +636,56 @@ export default function WarehousePage({ user }) {
           </div>
         </div>
 
+        <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
+            Truy vấn nhanh:
+          </span>
+          <button
+            type="button"
+            className={`wm-query-chip ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedStorageId('');
+              setSelectedCategoryKey('');
+              setAlertFilterMode('EXPIRED');
+            }}
+          >
+            Quá hạn cần hủy ({expiredList.length})
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedStorageId('');
+              setSelectedCategoryKey('');
+              setAlertFilterMode('NEAR_DATE');
+            }}
+          >
+            Cận date 0–3 ngày ({nearDateList.length})
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`}
+            onClick={() => {
+              setSelectedStorageId('');
+              setSelectedCategoryKey('');
+              setAlertFilterMode('LOW_STOCK');
+            }}
+          >
+            Sắp hết tồn kho ({lowStockList.length})
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${selectedStorageId === 'COOL' && !selectedCategoryKey ? 'active' : ''}`}
+            onClick={() => {
+              setAlertFilterMode('');
+              setSelectedStorageId('COOL');
+              setSelectedCategoryKey('');
+            }}
+          >
+            Hàng Mát
+          </button>
+        </div>
+
         <BreadcrumbBar
           items={breadcrumbItems}
           onBack={() => {
@@ -637,13 +701,16 @@ export default function WarehousePage({ user }) {
           }}
         />
 
-        {!showLevel3 && !activeStorageGroup ? (
-          /* CẤP 1: 3 NHÓM ĐIỀU KIỆN BẢO QUẢN */
+        {loading && normalized.length === 0 ? (
+          <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>
+            Đang tải dữ liệu kho hàng...
+          </div>
+        ) : !showLevel3 && !activeStorageGroup ? (
           <div>
-            <TierHeader
-              level="CẤP 1"
+            <SectionHeader
               title="Nhóm điều kiện bảo quản"
-              description="Chọn nhóm bảo quản để xem danh sách loại sản phẩm & nhà cung cấp"
+              description="Chọn nhóm bảo quản để xem các loại sản phẩm và nhà cung cấp tương ứng"
+              badge={`${level1StorageCards.length} nhóm kho`}
             />
             <div className="wh-tier-grid">
               {level1StorageCards.map((g) => (
@@ -679,12 +746,11 @@ export default function WarehousePage({ user }) {
             </div>
           </div>
         ) : !showLevel3 && activeStorageGroup ? (
-          /* CẤP 2: LOẠI SẢN PHẨM & NHÀ CUNG CẤP TRONG NHÓM BẢO QUẢN */
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title={`Loại sản phẩm thuộc "${activeStorageGroup.shortTitle}"`}
-              description="Bấm vào loại hàng để xem chi tiết từng sản phẩm (Cấp 3)"
+              description="Chọn loại hàng để xem danh sách sản phẩm và thao tác nhập/hủy"
+              badge={`${level2CategoryCards.length} loại hàng`}
             />
             {level2CategoryCards.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>
@@ -727,13 +793,12 @@ export default function WarehousePage({ user }) {
             )}
           </div>
         ) : (
-          /* CẤP 3: DANH SÁCH SẢN PHẨM CỦA MỤC VỪA / KẾT QUẢ TÌM KIẾM & CẢNH BÁO */
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-              <TierHeader
-                level="CẤP 3"
-                title={activeCategoryObj ? activeCategoryObj.tenLoai : 'Danh sách truy vấn'}
-                description={`${level3Products.length} mặt hàng · Bấm vào dòng để mở Panel chi tiết & nhập/hủy`}
+              <SectionHeader
+                title={activeCategoryObj ? activeCategoryObj.tenLoai : 'Danh sách sản phẩm phù hợp'}
+                description="Bấm vào từng dòng để xem hồ sơ chi tiết, sửa thông tin, lập phiếu nhập hoặc xuất hủy"
+                badge={`${level3Products.length} mặt hàng`}
               />
               <select aria-label="Sắp xếp" value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ fontSize: '13px' }}>
                 <option value="CODE_ASC">Sắp xếp: Mã SP (Mặc định)</option>
@@ -751,7 +816,7 @@ export default function WarehousePage({ user }) {
                   <tr>
                     <th>Mã SP</th>
                     <th>Tên sản phẩm</th>
-                    {(alertFilterMode || isSearchMode) && <th>Nhánh Cấp 1 › Cấp 2</th>}
+                    {(alertFilterMode || isSearchMode) && <th>Phân loại kho</th>}
                     <th>Giá nhập / Bán</th>
                     <th>Tồn kho</th>
                     <th>Còn (ngày) &amp; Trạng thái HSD</th>
@@ -827,7 +892,7 @@ export default function WarehousePage({ user }) {
       {activeProduct && (
         <DetailModal
           title={`${activeProduct.MaSP} — ${activeProduct.TenSP}`}
-          subtitle={`Cấp 3 · ${activeProduct.StorageTitle} › ${activeProduct.TenLoai}`}
+          subtitle={`${activeProduct.StorageTitle} / ${activeProduct.TenLoai}`}
           width="660px"
           onClose={() => setActiveProduct(null)}
         >

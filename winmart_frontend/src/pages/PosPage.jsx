@@ -10,7 +10,7 @@ import {
   closeShiftApi,
   getReportSummaryApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
+import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   POS_TREE,
   findPosPathForCategory,
@@ -68,6 +68,7 @@ export default function PosPage({
   setLevel1Id: setControlledLevel1,
   level2Id: controlledLevel2,
   setLevel2Id: setControlledLevel2,
+  invoiceJump,
 }) {
   const [products, setProducts] = useState([]);
   const [bestSellerMap, setBestSellerMap] = useState({});
@@ -164,6 +165,20 @@ export default function PosPage({
     loadRecentInvoices();
     loadBestSellers();
   }, []);
+
+  useEffect(() => {
+    if (!invoiceJump) return;
+    if (invoiceJump.groupMode) setInvoiceGroupMode(invoiceJump.groupMode);
+    if (invoiceJump.groupKey !== undefined) setSelectedInvoiceGroup(invoiceJump.groupKey);
+    if (invoiceJump.query !== undefined) {
+      setInvoiceQuery(invoiceJump.query);
+      if (invoiceJump.query) {
+        searchInvoicesApi(invoiceJump.query)
+          .then((res) => Array.isArray(res) && setRecentInvoices(sortInvoicesNewestFirst(res)))
+          .catch(() => {});
+      }
+    }
+  }, [invoiceJump]);
 
   const normalizedProducts = useMemo(() => {
     return products.map((sp) => {
@@ -960,7 +975,7 @@ export default function PosPage({
         {/* CỘT TRÁI: PHÂN CẤP DANH MỤC SẢN PHẨM 3 TẦNG */}
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <h3 style={{ color: '#D32F2F' }}>DANH MỤC BÁN HÀNG (3 TẦNG)</h3>
+            <h3 style={{ color: '#D32F2F' }}>SIÊU THỊ WINMART · BÁN HÀNG</h3>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
               <label htmlFor="pos-search-input" style={{ position: 'absolute', left: '-9999px' }}>
                 Tìm sản phẩm (hỗ trợ không dấu)
@@ -969,7 +984,7 @@ export default function PosPage({
                 id="pos-search-input"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm nhanh (có/không dấu), mã SP..."
+                placeholder="Tìm tên sản phẩm, mã SP, loại hàng..."
                 style={{ flex: '1 1 180px', minWidth: 0 }}
               />
               {(activeLevel2 || isSearchMode) && (
@@ -987,6 +1002,37 @@ export default function PosPage({
                 </select>
               )}
             </div>
+          </div>
+
+          {/* Thanh gợi ý truy vấn nhanh kiểu siêu thị hiện đại */}
+          <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
+              Gợi ý nhanh:
+            </span>
+            {[
+              { label: 'Giá tốt đang KM', l1: 'PROMO_GROUP', l2: 'PROMO_ACTIVE', q: '' },
+              { label: 'Đặc quyền WiN', l1: 'PROMO_GROUP', l2: 'PROMO_MEMBER', q: '' },
+              { label: 'Hàng cận date', l1: 'PROMO_GROUP', l2: 'PROMO_NEARDATE', q: '' },
+              { label: 'Thịt sạch MeatDeli', l1: 'FRESH_FROZEN', l2: 'Thịt sạch MeatDeli', q: '' },
+              { label: 'Rau WinEco', l1: 'FRESH_FROZEN', l2: 'Rau củ quả tươi WinEco', q: '' },
+              { label: 'Sữa tươi & Sữa chua', l1: 'DAIRY_DRINK_SNACK', l2: 'Sữa tươi & Sữa chua', q: '' },
+            ].map((chip) => {
+              const isActive = level1Id === chip.l1 && level2Id === chip.l2 && !search.trim();
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  className={`wm-query-chip ${isActive ? 'active' : ''}`}
+                  onClick={() => {
+                    setSearch(chip.q);
+                    setLevel1Id(chip.l1);
+                    setLevel2Id(chip.l2);
+                  }}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
           </div>
 
           <BreadcrumbBar
@@ -1007,12 +1053,11 @@ export default function PosPage({
               Đang tải dữ liệu sản phẩm...
             </div>
           ) : !activeLevel1 && !isSearchMode ? (
-            /* CẤP 1: 4 ĐỀ MỤC LỚN */
             <div>
-              <TierHeader
-                level="CẤP 1"
-                title="Ngành hàng chính"
-                description="Chọn đề mục lớn để xem các loại hàng trực thuộc"
+              <SectionHeader
+                title="Ngành hàng WinMart"
+                description="Chọn ngành hàng lớn để xem các nhóm sản phẩm trực thuộc"
+                badge={`${fullPosTree.length} ngành hàng`}
               />
               <div className="pos-tier-grid">
                 {fullPosTree.map((group) => {
@@ -1061,12 +1106,11 @@ export default function PosPage({
               </div>
             </div>
           ) : activeLevel1 && !activeLevel2 && !isSearchMode ? (
-            /* CẤP 2: MỤC VỪA THUỘC CẤP 1 */
             <div>
-              <TierHeader
-                level="CẤP 2"
-                title={`Loại hàng thuộc "${activeLevel1.title}"`}
-                description="Chọn mục vừa để truy vấn danh sách sản phẩm"
+              <SectionHeader
+                title={`Phân nhóm thuộc "${activeLevel1.title}"`}
+                description="Chọn loại sản phẩm để xem danh sách hàng bán"
+                badge={`${activeLevel1.children.length} nhóm hàng`}
               />
               <div className="pos-tier-grid">
                 {activeLevel1.children.map((child) => {
@@ -1101,13 +1145,11 @@ export default function PosPage({
               </div>
             </div>
           ) : (
-            /* CẤP 3: DANH SÁCH SẢN PHẨM THUỘC CẤP 2 (HOẶC KẾT QUẢ TÌM KIẾM KÈM ĐƯỜNG DẪN) */
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-                <TierHeader
-                  level="CẤP 3"
-                  title={activeLevel2 ? activeLevel2.title : 'Kết quả tìm kiếm nhanh'}
-                  description={`${level3Products.length} sản phẩm`}
+                <SectionHeader
+                  title={activeLevel2 ? activeLevel2.title : 'Kết quả tìm kiếm'}
+                  badge={`${level3Products.length} sản phẩm`}
                 />
                 <label
                   htmlFor="pos-hide-unavail"
@@ -1358,10 +1400,10 @@ export default function PosPage({
         </div>
       </div>
 
-      {/* KHU VỰC DƯỚI: PHÂN CẤP LỊCH SỬ HÓA ĐƠN (3 TẦNG) */}
-      <div className="card">
+      {/* KHU VỰC DƯỚI: TRA CỨU & LỊCH SỬ HÓA ĐƠN */}
+      <div className="card" id="pos-invoice-section">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <h3 style={{ color: '#D32F2F' }}>TRA CỨU &amp; LỊCH SỬ HÓA ĐƠN (3 TẦNG)</h3>
+          <h3 style={{ color: '#D32F2F' }}>TRA CỨU &amp; LỊCH SỬ HÓA ĐƠN</h3>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button
               type="button"
@@ -1422,10 +1464,9 @@ export default function PosPage({
 
         {!selectedInvoiceGroup && !invoiceQuery.trim() ? (
           <div>
-            <TierHeader
-              level="CẤP 1"
-              title={invoiceGroupMode === 'PAYMENT' ? 'Nhóm theo Hình thức thanh toán' : 'Nhóm theo Đối tượng khách hàng'}
-              description="Bấm vào từng nhóm để xem danh sách hóa đơn"
+            <SectionHeader
+              title={invoiceGroupMode === 'PAYMENT' ? 'Phân nhóm theo Hình thức thanh toán' : 'Phân nhóm theo Đối tượng khách hàng'}
+              description="Chọn một nhóm để xem danh sách hóa đơn trực thuộc"
             />
             <div className="pos-tier-grid">
               {invoiceLevel1Groups.map((g) => (
@@ -1449,10 +1490,10 @@ export default function PosPage({
           </div>
         ) : (
           <div>
-            <TierHeader
-              level="CẤP 2"
+            <SectionHeader
               title={selectedInvoiceGroup || 'Kết quả tra cứu hóa đơn'}
-              description={`Tìm thấy ${displayedInvoicesLevel2.length} hóa đơn · Bấm vào dòng để xem chi tiết Cấp 3`}
+              description="Bấm vào từng dòng Mã HĐ để xem chi tiết hóa đơn"
+              badge={`${displayedInvoicesLevel2.length} hóa đơn`}
             />
             <div className="table-wrap">
               <table>
@@ -1500,7 +1541,7 @@ export default function PosPage({
       {detailProduct && (
         <DetailModal
           title={`${detailProduct.MaSP} — ${detailProduct.TenSP}`}
-          subtitle={`Cấp 3 · Chi tiết sản phẩm (${findPosPathForCategory(detailProduct.TenLoai).level1.title} › ${detailProduct.TenLoai})`}
+          subtitle={`${findPosPathForCategory(detailProduct.TenLoai).level1.title} / ${detailProduct.TenLoai}`}
           width="480px"
           onClose={() => setDetailProduct(null)}
         >
@@ -1539,7 +1580,7 @@ export default function PosPage({
       {detailInvoice && (
         <DetailModal
           title={`Chi tiết Hóa đơn ${pick(detailInvoice, 'MaHD', 'mahd')}`}
-          subtitle={`Cấp 3 · Nhóm: ${getInvoiceGroupKey(detailInvoice)}`}
+          subtitle={`Nhóm: ${getInvoiceGroupKey(detailInvoice)}`}
           width="460px"
           onClose={() => setDetailInvoice(null)}
         >

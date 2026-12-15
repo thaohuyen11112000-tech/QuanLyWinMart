@@ -1,18 +1,18 @@
 export function BreadcrumbBar({ items = [], onBack }) {
   return (
     <nav
-      aria-label="Đường dẫn phân cấp"
+      aria-label="Đường dẫn điều hướng"
       style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '10px',
         flexWrap: 'wrap',
-        background: '#f9fafb',
-        border: '1px solid #e5e7eb',
+        background: '#F7F8FA',
+        border: '1px solid #E5E7EB',
         borderRadius: '8px',
         padding: '8px 12px',
-        marginBottom: '12px',
+        marginBottom: '14px',
         fontSize: '13px',
       }}
     >
@@ -21,7 +21,7 @@ export function BreadcrumbBar({ items = [], onBack }) {
           const isLast = idx === items.length - 1;
           return (
             <span key={`${item.label}-${idx}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              {idx > 0 && <span style={{ color: '#9ca3af' }}>›</span>}
+              {idx > 0 && <span style={{ color: '#9CA3AF' }}>/</span>}
               {item.onClick && !isLast ? (
                 <button
                   type="button"
@@ -33,14 +33,13 @@ export function BreadcrumbBar({ items = [], onBack }) {
                     color: '#D32F2F',
                     fontWeight: 600,
                     cursor: 'pointer',
-                    textDecoration: 'underline',
                     fontSize: '13px',
                   }}
                 >
                   {item.label}
                 </button>
               ) : (
-                <span style={{ fontWeight: isLast ? 700 : 500, color: isLast ? '#111827' : '#4b5563' }}>
+                <span style={{ fontWeight: isLast ? 700 : 500, color: isLast ? '#1F2937' : '#4B5563' }}>
                   {item.label}
                 </span>
               )}
@@ -90,7 +89,7 @@ export function DetailModal({ title, subtitle, onClose, width = '640px', childre
           maxWidth: '100%',
           maxHeight: '90vh',
           overflowY: 'auto',
-          boxShadow: 'inset 0 6px 0 #D32F2F, 0 14px 34px rgba(0,0,0,0.22)',
+          boxShadow: 'inset 0 5px 0 #D32F2F, 0 14px 34px rgba(0,0,0,0.22)',
           paddingTop: '22px',
         }}
       >
@@ -100,7 +99,7 @@ export function DetailModal({ title, subtitle, onClose, width = '640px', childre
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: '12px',
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom: '1px solid #E5E7EB',
             paddingBottom: '10px',
             marginBottom: '14px',
           }}
@@ -108,7 +107,7 @@ export function DetailModal({ title, subtitle, onClose, width = '640px', childre
           <div>
             <h3 style={{ color: '#D32F2F', fontSize: '17px' }}>{title}</h3>
             {subtitle && (
-              <div style={{ fontSize: '12.5px', color: '#6b7280', marginTop: '2px' }}>{subtitle}</div>
+              <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>{subtitle}</div>
             )}
           </div>
           <button
@@ -126,24 +125,37 @@ export function DetailModal({ title, subtitle, onClose, width = '640px', childre
   );
 }
 
-export function TierHeader({ level, title, description }) {
+export function SectionHeader({ title, description, badge }) {
   return (
-    <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-      <span
-        style={{
-          background: '#fef2f2',
-          color: '#D32F2F',
-          border: '1px solid #fecaca',
-          fontSize: '11px',
-          fontWeight: 700,
-          padding: '2px 8px',
-          borderRadius: '999px',
-        }}
-      >
-        {level}
-      </span>
-      <span style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{title}</span>
-      {description && <span style={{ fontSize: '12.5px', color: '#6b7280' }}>— {description}</span>}
+    <div
+      style={{
+        marginBottom: '12px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        flexWrap: 'wrap',
+      }}
+    >
+      <div>
+        <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>{title}</div>
+        {description && <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>{description}</div>}
+      </div>
+      {badge && (
+        <span
+          style={{
+            background: '#FEF2F2',
+            color: '#D32F2F',
+            border: '1px solid #FECACA',
+            fontSize: '12px',
+            fontWeight: 700,
+            padding: '3px 10px',
+            borderRadius: '999px',
+          }}
+        >
+          {badge}
+        </span>
+      )}
     </div>
   );
 }

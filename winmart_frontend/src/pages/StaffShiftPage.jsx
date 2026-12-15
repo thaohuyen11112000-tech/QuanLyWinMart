@@ -5,7 +5,7 @@ import {
   assignShiftApi,
   getReportSummaryApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, TierHeader } from '../components/HierarchyUi.jsx';
+import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   STAFF_DEPARTMENTS,
   classifyStaffDepartment,
@@ -29,9 +29,10 @@ const LEVEL2_GROUPS = [
   { id: 'SHIFT_2', title: 'Phân theo Ca 2 (14:00–22:30)' },
 ];
 
-export default function StaffShiftPage() {
+export default function StaffShiftPage({ intent }) {
   const [staffList, setStaffList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
   // Điều hướng 3 tầng
@@ -65,6 +66,7 @@ export default function StaffShiftPage() {
   const [assigningShift, setAssigningShift] = useState(false);
 
   const loadAll = async () => {
+    setLoading(true);
     setLoadError('');
     try {
       const [st, rp] = await Promise.all([
@@ -75,12 +77,21 @@ export default function StaffShiftPage() {
       setShiftList(Array.isArray(rp?.DanhSachCa) ? rp.DanhSachCa : []);
     } catch (err) {
       setLoadError(err.message || 'Không thể tải danh sách nhân sự và phân ca.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (!intent) return;
+    if (intent.deptId !== undefined) setSelectedDeptId(intent.deptId);
+    if (intent.subGroupId !== undefined) setSelectedSubGroupId(intent.subGroupId);
+    if (intent.search !== undefined) setStaffSearch(intent.search);
+  }, [intent]);
 
   const shiftsByMaNV = useMemo(() => {
     const map = {};
@@ -301,7 +312,7 @@ export default function StaffShiftPage() {
 
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <h3 style={{ color: '#D32F2F' }}>QUẢN LÝ NHÂN SỰ &amp; PHÂN CA (3 TẦNG)</h3>
+          <h3 style={{ color: '#D32F2F' }}>QUẢN LÝ NHÂN SỰ &amp; PHÂN CA</h3>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <input
               value={staffSearch}
@@ -313,6 +324,56 @@ export default function StaffShiftPage() {
               + Thêm nhân viên mới
             </button>
           </div>
+        </div>
+
+        <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
+            Truy vấn nhanh:
+          </span>
+          <button
+            type="button"
+            className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`}
+            onClick={() => {
+              setStaffSearch('');
+              setSelectedDeptId('CASHIER_CS');
+              setSelectedSubGroupId('SHIFT_1');
+            }}
+          >
+            Nhân viên Ca 1
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`}
+            onClick={() => {
+              setStaffSearch('');
+              setSelectedDeptId('CASHIER_CS');
+              setSelectedSubGroupId('SHIFT_2');
+            }}
+          >
+            Nhân viên Ca 2
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`}
+            onClick={() => {
+              setStaffSearch('');
+              setSelectedDeptId('CASHIER_CS');
+              setSelectedSubGroupId('NO_ACCOUNT');
+            }}
+          >
+            Chưa cấp tài khoản
+          </button>
+          <button
+            type="button"
+            className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`}
+            onClick={() => {
+              setStaffSearch('');
+              setSelectedDeptId('MANAGEMENT');
+              setSelectedSubGroupId('');
+            }}
+          >
+            Ban Quản Lý
+          </button>
         </div>
 
         <BreadcrumbBar
@@ -328,13 +389,16 @@ export default function StaffShiftPage() {
           }}
         />
 
-        {!activeDept && !isSearchMode ? (
-          /* CẤP 1: 3 KHỐI CHỨC VỤ / BỘ PHẬN */
+        {loading && normalizedStaff.length === 0 ? (
+          <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>
+            Đang tải danh sách nhân sự...
+          </div>
+        ) : !activeDept && !isSearchMode ? (
           <div>
-            <TierHeader
-              level="CẤP 1"
+            <SectionHeader
               title="Cơ cấu tổ chức cửa hàng"
-              description="Chọn khối bộ phận để xem trạng thái tài khoản & ca làm việc"
+              description="Chọn khối bộ phận để xem trạng thái tài khoản và lịch phân ca"
+              badge={`${normalizedStaff.length} nhân sự`}
             />
             <div className="staff-tier-grid">
               {level1Depts.map((d) => (
@@ -368,12 +432,11 @@ export default function StaffShiftPage() {
             </div>
           </div>
         ) : activeDept && !activeSubGroup && !isSearchMode ? (
-          /* CẤP 2: TRẠNG THÁI TÀI KHOẢN & CA LÀM VIỆC THUỘC BỘ PHẬN */
           <div>
-            <TierHeader
-              level="CẤP 2"
-              title={`Phân nhóm thuộc "${activeDept.title}"`}
-              description="Chọn nhóm trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên"
+            <SectionHeader
+              title={`Nhóm nhân sự thuộc "${activeDept.title}"`}
+              description="Chọn trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên"
+              badge={`${activeDept.members.length} người`}
             />
             <div className="staff-tier-grid">
               {LEVEL2_GROUPS.map((grp) => {
@@ -398,12 +461,11 @@ export default function StaffShiftPage() {
             </div>
           </div>
         ) : (
-          /* DANH SÁCH NHÂN VIÊN THUỘC MỤC VỪA CẤP 2 -> BẤM MỞ HỒ SƠ CẤP 3 */
           <div>
-            <TierHeader
-              level="CẤP 3"
+            <SectionHeader
               title={activeSubGroup ? `${activeDept.title} · ${activeSubGroup.title}` : 'Kết quả tìm kiếm nhân sự'}
-              description={`${displayedStaff.length} nhân viên · Bấm vào dòng để mở Hồ sơ chi tiết (3 tab)`}
+              description="Bấm vào từng nhân viên để xem hồ sơ chi tiết, quyền truy cập và phân ca"
+              badge={`${displayedStaff.length} nhân viên`}
             />
             <div className="table-wrap">
               <table>
@@ -411,7 +473,7 @@ export default function StaffShiftPage() {
                   <tr>
                     <th>Mã NV</th>
                     <th>Họ tên</th>
-                    {isSearchMode && <th>Bộ phận (Cấp 1)</th>}
+                    {isSearchMode && <th>Bộ phận</th>}
                     <th>Chức vụ</th>
                     <th>Tài khoản</th>
                     <th>Số ca phụ trách</th>
@@ -474,7 +536,7 @@ export default function StaffShiftPage() {
       {syncedActiveStaff && (
         <DetailModal
           title={`${syncedActiveStaff.MaNV} — ${syncedActiveStaff.HoTen}`}
-          subtitle={`Cấp 3 · ${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`}
+          subtitle={`${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`}
           width="660px"
           onClose={() => setActiveStaff(null)}
         >
