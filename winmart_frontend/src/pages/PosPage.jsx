@@ -59,7 +59,6 @@ const formatDateTimeVN = (raw) => {
 
 export default function PosPage({
   user,
-  selectedStore = 'WinMart+ Huế · Quầy 01',
   cart: controlledCart,
   setCart: setControlledCart,
   search: controlledSearch,
@@ -81,6 +80,7 @@ export default function PosPage({
   const [localLevel2, setLocalLevel2] = useState('');
   const [localCart, setLocalCart] = useState([]);
   const [hideUnavailable, setHideUnavailable] = useState(false);
+  const [showPromoBanner, setShowPromoBanner] = useState(true);
   const [sortBy, setSortBy] = useState('FEFO'); // FEFO | BEST_SELLER | DISCOUNT_DESC | PRICE_ASC | PRICE_DESC
   const [detailProduct, setDetailProduct] = useState(null);
 
@@ -513,7 +513,6 @@ export default function PosPage({
 
       setInvoice({
         MaHD: createdMaHD,
-        CuaHang: selectedStore,
         NgayTao: new Date().toLocaleString('vi-VN'),
         NhanVien: pick(user, 'HoTen', 'hoten') || currentMaNV,
         KhachHang: snapshotCustomer
@@ -916,26 +915,6 @@ export default function PosPage({
         }
       `}</style>
 
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px',
-          padding: '12px 16px',
-        }}
-      >
-        <div style={{ fontSize: '14px' }}>
-          <b>{selectedStore}</b> · Thu ngân: <b>{pick(user, 'HoTen', 'hoten') || '-'}</b> · Tiền két chuẩn:{' '}
-          <b>{tienKetDauCaNum.toLocaleString()}đ</b>
-        </div>
-        <button type="button" className="btn-outline" onClick={openShiftModal}>
-          Chốt ca &amp; Đối chiếu tiền két
-        </button>
-      </div>
-
       {loadError && (
         <div className="alert-error" role="alert">
           <span>{loadError}</span>
@@ -973,12 +952,12 @@ export default function PosPage({
         </div>
       )}
 
-      {/* Dải nút gợi ý truy vấn nhanh "Hôm nay truy vấn gì?" kiểu MM Click & Get */}
-      <div className="wm-today-strip">
-        <span style={{ fontSize: '13px', fontWeight: 700, color: '#D32F2F', whiteSpace: 'nowrap' }}>
-          Hôm nay truy vấn gì?
-        </span>
-        <div className="wm-query-chips">
+      {/* Dải nút gợi ý nhanh */}
+      <div className="wm-today-strip" style={{ justifyContent: 'space-between' }}>
+        <div className="wm-query-chips" style={{ alignItems: 'center' }}>
+          <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#D32F2F', marginRight: '2px' }}>
+            Gợi ý nhanh:
+          </span>
           {[
             { label: '🔥 Giá tốt đang KM', l1: 'PROMO_GROUP', l2: 'PROMO_ACTIVE' },
             { label: '👑 Đặc quyền WiN', l1: 'PROMO_GROUP', l2: 'PROMO_MEMBER' },
@@ -1003,15 +982,6 @@ export default function PosPage({
               </button>
             );
           })}
-          <button
-            type="button"
-            className="wm-query-chip"
-            onClick={() => {
-              if (onSmartQuery) onSmartQuery('Hóa đơn Tiền mặt');
-            }}
-          >
-            🧾 Hóa đơn Tiền mặt
-          </button>
           {isManager && onSmartQuery && (
             <button
               type="button"
@@ -1022,97 +992,48 @@ export default function PosPage({
             </button>
           )}
         </div>
+        {!activeLevel1 && !isSearchMode && !showPromoBanner && (
+          <button
+            type="button"
+            className="btn-outline"
+            style={{ padding: '4px 10px', fontSize: '12px', minHeight: 'auto' }}
+            onClick={() => setShowPromoBanner(true)}
+          >
+            Hiện ưu đãi hôm nay
+          </button>
+        )}
       </div>
 
-      {/* Khu vực Banner & Thẻ Ưu đãi Nổi bật kiểu MM (hiển thị tại màn hình tổng quan POS) */}
-      {!activeLevel1 && !isSearchMode && (
-        <div className="wm-hero-grid">
-          <div className="wm-hero-banner">
-            <div>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, letterSpacing: '0.6px', opacity: 0.9, marginBottom: '6px' }}>
-                WINMART CLICK &amp; POS · ƯU ĐÃI TRONG NGÀY
-              </div>
-              <h2 style={{ fontSize: '21px', fontWeight: 800, lineHeight: 1.25, marginBottom: '8px' }}>
-                Tươi ngon thượng hạng — Chọn nhanh theo ngành hàng &amp; ưu đãi
-              </h2>
-              <p style={{ fontSize: '13.5px', opacity: 0.92, lineHeight: 1.5 }}>
-                Hiện có{' '}
-                <b>{normalizedProducts.filter((sp) => sp.GiaKMCongKhai > 0).length}</b> mặt hàng đang khuyến mãi giá tốt và{' '}
-                <b>{normalizedProducts.filter((sp) => sp.GiaKMHoiVien > 0).length}</b> ưu đãi dành cho hội viên WiN.
-              </p>
-            </div>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ background: '#FFFFFF', color: '#D32F2F', borderColor: '#FFFFFF' }}
-                onClick={() => {
-                  setLevel1Id('PROMO_GROUP');
-                  setLevel2Id('PROMO_ACTIVE');
-                }}
-              >
-                Xem Giá tốt đang KM →
-              </button>
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ background: 'rgba(255,255,255,0.14)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.6)' }}
-                onClick={() => {
-                  setLevel1Id('PROMO_GROUP');
-                  setLevel2Id('PROMO_MEMBER');
-                }}
-              >
-                Đặc quyền Hội viên WiN
-              </button>
+      {/* Banner ưu đãi gọn nhẹ, có thể thu gọn để tập trung bán hàng */}
+      {!activeLevel1 && !isSearchMode && showPromoBanner && (
+        <div className="wm-compact-banner">
+          <div>
+            <div style={{ fontSize: '14.5px', fontWeight: 700 }}>
+              Ưu đãi cửa hàng hôm nay:{' '}
+              {normalizedProducts.filter((sp) => sp.GiaKMCongKhai > 0).length} SP giá tốt ·{' '}
+              {normalizedProducts.filter((sp) => sp.GiaKMHoiVien > 0).length} ưu đãi WiN ·{' '}
+              {normalizedProducts.filter((sp) => sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0).length} SP cận date
             </div>
           </div>
-
-          <div className="wm-hero-side">
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button
               type="button"
-              className="wm-spotlight-card"
+              className="btn-outline"
+              style={{ background: '#FFFFFF', color: '#D32F2F', borderColor: '#FFFFFF', padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
               onClick={() => {
                 setLevel1Id('PROMO_GROUP');
-                setLevel2Id('PROMO_NEARDATE');
+                setLevel2Id('PROMO_ACTIVE');
               }}
             >
-              <div>
-                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#D97706', marginBottom: '4px' }}>
-                  XẢ KHO NHANH (FEFO)
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>
-                  Hàng Cận Date (0–3 ngày)
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '3px' }}>
-                  <b>
-                    {normalizedProducts.filter((sp) => sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0).length}
-                  </b>{' '}
-                  mặt hàng sẵn sàng đẩy bán
-                </div>
-              </div>
-              <span style={{ fontSize: '26px' }}>⏰</span>
+              Xem Giá tốt →
             </button>
-
             <button
               type="button"
-              className="wm-spotlight-card"
-              onClick={() => {
-                setLevel1Id('FRESH_FROZEN');
-                setLevel2Id('');
-              }}
+              className="btn-outline"
+              style={{ background: 'rgba(255,255,255,0.16)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.5)', padding: '6px 10px', fontSize: '12px', minHeight: 'auto' }}
+              onClick={() => setShowPromoBanner(false)}
             >
-              <div>
-                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#15803D', marginBottom: '4px' }}>
-                  NHÓM HÀNG CHỦ LỰC
-                </div>
-                <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>
-                  Thực phẩm Tươi sống &amp; Đông lạnh
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '3px' }}>
-                  Thịt sạch MeatDeli, Rau WinEco, Trái cây
-                </div>
-              </div>
-              <span style={{ fontSize: '26px' }}>🥩</span>
+              Thu gọn ✕
             </button>
           </div>
         </div>
@@ -1302,7 +1223,17 @@ export default function PosPage({
 
         {/* CỘT PHẢI: GIỎ HÀNG & THANH TOÁN */}
         <div className="card" id="pos-cart-panel">
-          <h3 style={{ color: '#D32F2F', marginBottom: '10px' }}>GIỎ HÀNG &amp; THANH TOÁN</h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <h3 style={{ color: '#D32F2F' }}>GIỎ HÀNG &amp; THANH TOÁN</h3>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '5px 10px', fontSize: '12px', minHeight: 'auto' }}
+              onClick={openShiftModal}
+            >
+              Chốt ca
+            </button>
+          </div>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
             <input
               value={sdt}
@@ -1732,7 +1663,7 @@ export default function PosPage({
       {showShiftModal && (
         <DetailModal
           title="CHỐT CA & ĐỐI CHIẾU TIỀN KÉT"
-          subtitle={`${selectedStore} · ${pick(user, 'HoTen', 'hoten') || currentMaNV}`}
+          subtitle={`Thu ngân: ${pick(user, 'HoTen', 'hoten') || currentMaNV}`}
           width="440px"
           onClose={() => setShowShiftModal(false)}
         >
@@ -1806,7 +1737,7 @@ export default function PosPage({
       {invoice && (
         <DetailModal
           title="HÓA ĐƠN BÁN HÀNG WINMART"
-          subtitle={`${invoice.CuaHang} · Mã HĐ: ${invoice.MaHD} · ${invoice.NgayTao}`}
+          subtitle={`Mã HĐ: ${invoice.MaHD} · ${invoice.NgayTao}`}
           width="460px"
           onClose={() => setInvoice(null)}
         >
