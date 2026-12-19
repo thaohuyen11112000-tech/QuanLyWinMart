@@ -2,18 +2,31 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   getPromotionsApi,
   createPromotionApi,
-  attachPromotionProductApi,
-  getWarehouseProductsApi,
   getReportSummaryApi,
-  getReportDrilldownApi,
-  getRecentInvoicesApi,
+  getWarehouseProductsApi,
 } from '../api';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
-  formatDateVN,
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from '../utils/winmartHelpers.js';
+
+const PROMO_GROUPS = [
+  { id: 'MEMBER', title: 'Ưu đãi hội viên' },
+  { id: 'ALL_CUSTOMERS', title: 'Khuyến mãi toàn cửa hàng' },
+  { id: 'OTHER', title: 'Chương trình khác' },
+];
+
+const classifyPromoGroup = (doiTuong) => {
+  const norm = normalizeVietnamese(doiTuong);
+  if (norm.includes('hoi vien') || norm.includes('thanh vien') || norm.includes('vip')) {
+    return PROMO_GROUPS[0];
+  }
+  if (norm.includes('tat ca') || norm.includes('moi khach') || norm.includes('khach hang')) {
+    return PROMO_GROUPS[1];
+  }
+  return PROMO_GROUPS[2];
+};
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -22,64 +35,60 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
-const getPromoStatus = (bd, kt, todayStr) => {
-  if (bd && bd > todayStr) return { id: 'UPCOMING', label: 'Sắp diễn ra', badge: 'badge-warning' };
-  if (kt && kt < todayStr) return { id: 'ENDED', label: 'Đã kết thúc', badge: 'badge-danger' };
-  return { id: 'ACTIVE', label: 'Đang diễn ra', badge: 'badge-ok' };
+const REPORT_TABS = [
+  { id: 'REVENUE_BY_DAY', title: 'Doanh thu theo ngày' },
+  { id: 'REVENUE_BY_SHIFT', title: 'Doanh thu theo ca' },
+  { id: 'TOP_PRODUCTS', title: 'Top sản phẩm bán chạy' },
+  { id: 'INVENTORY_VALUE', title: 'Tổng hợp tồn kho' },
+];
+
+const escapeCsvCell = (val) => {
+  const s = String(val ?? '').replace(/"/g, '""');
+  return `"${s}"`;
 };
 
-export default function PromoReportPage({ intent }) {
-  const [rawPromos, setRawPromos] = useState([]);
+export default function PromoReportPage({ intent, onNavigateInvoices }) {
+  const [promotions, setPromotions] = useState([]);
   const [products, setProducts] = useState([]);
-  const [summary, setSummary] = useState(null);
+  const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  // Phân cấp 3 tầng cho Khuyến mãi
-  const [promoDimension, setPromoDimension] = useState('TARGET'); // TARGET | TYPE | STATUS
-  const [selectedPromoGroup, setSelectedPromoGroup] = useState(''); // Cấp 1 -> Cấp 2
+  const [selectedPromoGroupId, setSelectedPromoGroupId] = useState('');
+  const [promoSubTab, setPromoSubTab] = useState('ALL');
   const [promoSearch, setPromoSearch] = useState('');
-  const [activePromoMaKM, setActivePromoMaKM] = useState(''); // Cấp 3 Modal
+  const [activePromo, setActivePromo] = useState(null);
 
-  // Form tạo CTKM mới (Modal) & Gán thêm SP vào CTKM (trong Modal Cấp 3)
   const [showCreatePromoModal, setShowCreatePromoModal] = useState(false);
   const [maKM, setMaKM] = useState('');
   const [tenCTKM, setTenCTKM] = useState('');
-  const [loaiKM, setLoaiKM] = useState('Giảm theo phần trăm');
-  const [mucGiam, setMucGiam] = useState('15');
+  const [hinhThucKM, setHinhThucKM] = useState('Giảm %');
+  const [mucGiamGia, setMucGiamGia] = useState('10');
+  const [doiTuongApDung, setDoiTuongApDung] = useState('Hội viên');
   const [ngayBD, setNgayBD] = useState('2026-12-01');
   const [ngayKT, setNgayKT] = useState('2026-12-31');
-  const [chiHoiVien, setChiHoiVien] = useState('0');
-  const [promoMaSP, setPromoMaSP] = useState('');
-  const [promoGiaKM, setPromoGiaKM] = useState('');
+  const [selectedMaSP, setSelectedMaSP] = useState('');
   const [savingPromo, setSavingPromo] = useState(false);
 
-  const [attachMaSP, setAttachMaSP] = useState('');
-  const [attachGiaKM, setAttachGiaKM] = useState('');
-  const [attachingProduct, setAttachingProduct] = useState(false);
-
-  // Phân cấp 3 tầng cho Báo cáo Thống kê (Drill-down)
-  const [reportDimension, setReportDimension] = useState('BY_DATE'); // BY_DATE | BY_SHIFT | TOP_SP
-  const [drilldownModal, setDrilldownModal] = useState(null); // { title, subtitle, rows, loading }
+  const [reportTab, setReportTab] = useState('REVENUE_BY_DAY');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
 
   const loadAll = async () => {
     setLoading(true);
     setLoadError('');
     try {
-      const [pr, pd, rp] = await Promise.all([
+      const [promos, rep, prods] = await Promise.all([
         getPromotionsApi(),
+        getReportSummaryApi().catch(() => null),
         getWarehouseProductsApi().catch(() => []),
-        getReportSummaryApi(),
       ]);
-      const pdList = Array.isArray(pd) ? pd : [];
-      setRawPromos(Array.isArray(pr) ? pr : []);
-      setProducts(pdList);
-      setSummary(rp || null);
-      if (pdList.length > 0) {
-        const firstCode = String(pick(pdList[0], 'MaSP', 'masp') ?? '');
-        if (!promoMaSP) setPromoMaSP(firstCode);
-        if (!attachMaSP) setAttachMaSP(firstCode);
-      }
+      const promoList = Array.isArray(promos) ? promos : [];
+      const prodList = Array.isArray(prods) ? prods : [];
+      setPromotions(promoList);
+      setReport(rep);
+      setProducts(prodList);
+      setSelectedMaSP((prev) => prev || String(pick(prodList[0], 'MaSP', 'masp') ?? ''));
     } catch (err) {
       setLoadError(err.message || 'Không thể tải dữ liệu khuyến mãi và báo cáo.');
     } finally {
@@ -93,152 +102,88 @@ export default function PromoReportPage({ intent }) {
 
   useEffect(() => {
     if (!intent) return;
-    if (intent.maKM) setActivePromoMaKM(intent.maKM);
+    if (intent.promoGroupId !== undefined) setSelectedPromoGroupId(intent.promoGroupId);
+    if (intent.reportTab !== undefined) setReportTab(intent.reportTab);
     if (intent.search !== undefined) setPromoSearch(intent.search);
   }, [intent]);
 
-  const productPriceMap = useMemo(() => {
-    const map = {};
-    products.forEach((p) => {
-      const code = String(pick(p, 'MaSP', 'masp') ?? '');
-      if (code) map[code] = p;
+  const normalizedPromos = useMemo(() => {
+    return promotions.map((km) => {
+      const target = String(pick(km, 'DoiTuongApDung', 'doituongapdung') ?? '');
+      const form = String(pick(km, 'HinhThucKM', 'hinhthuckm') ?? '');
+      const status = String(pick(km, 'TrangThai', 'trangthai') ?? '');
+      const grp = classifyPromoGroup(target);
+      return {
+        MaKM: String(pick(km, 'MaKM', 'makm') ?? ''),
+        TenCTKM: String(pick(km, 'TenCTKM', 'tenctkm') ?? ''),
+        HinhThucKM: form,
+        MucGiamGia: Number(pick(km, 'MucGiamGia', 'mucgiamgia') ?? 0),
+        DoiTuongApDung: target,
+        NgayBD: String(pick(km, 'NgayBD', 'ngaybd') ?? ''),
+        NgayKT: String(pick(km, 'NgayKT', 'ngaykt') ?? ''),
+        TrangThai: status,
+        DanhSachSP: String(pick(km, 'DanhSachSP', 'danhsachsp') ?? ''),
+        SoSPApDung: Number(pick(km, 'SoSPApDung', 'sospapdung') ?? 0),
+        GroupId: grp.id,
+        GroupTitle: grp.title,
+      };
     });
-    return map;
-  }, [products]);
+  }, [promotions]);
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-
-  // Gom dữ liệu khuyến mãi theo MaKM (tránh lặp dòng phẳng khi 1 CTKM áp dụng nhiều SP)
-  const groupedPromotions = useMemo(() => {
-    const map = {};
-    rawPromos.forEach((row) => {
-      const code = String(pick(row, 'MaKM', 'makm') ?? '');
-      if (!code) return;
-      if (!map[code]) {
-        const bd = String(pick(row, 'NgayBD', 'ngaybd') ?? '').slice(0, 10);
-        const kt = String(pick(row, 'NgayKT', 'ngaykt') ?? '').slice(0, 10);
-        const loai = String(pick(row, 'LoaiKM', 'loaikm') ?? '');
-        const muc = Number(pick(row, 'MucGiam', 'mucgiam') ?? 0);
-        const chiHV = Number(pick(row, 'ChiHoiVien', 'chihoivien') ?? 0) === 1;
-        const status = getPromoStatus(bd, kt, todayStr);
-        map[code] = {
-          MaKM: code,
-          TenCTKM: String(pick(row, 'TenCTKM', 'tenctkm') ?? ''),
-          LoaiKM: loai,
-          MucGiam: muc,
-          MucText: loai.toLowerCase().includes('phần trăm') ? `${muc}%` : `${muc.toLocaleString()}đ`,
-          NgayBD: bd,
-          NgayKT: kt,
-          ChiHoiVien: chiHV,
-          Status: status,
-          Products: [],
-        };
-      }
-      const spCode = String(pick(row, 'MaSP', 'masp') ?? '');
-      if (spCode) {
-        const prodInfo = productPriceMap[spCode];
-        const giaBan = Number(pick(row, 'GiaBan', 'giaban') ?? pick(prodInfo, 'GiaBan', 'giaban') ?? 0);
-        const giaKM = Number(pick(row, 'GiaKM', 'giakm') ?? 0);
-        map[code].Products.push({
-          MaSP: spCode,
-          TenSP: String(pick(row, 'TenSP', 'tensp') ?? pick(prodInfo, 'TenSP', 'tensp') ?? spCode),
-          GiaBan: giaBan,
-          GiaKM: giaKM,
-          TietKiem: giaBan > 0 ? giaBan - giaKM : 0,
-        });
-      }
+  const promoGroups = useMemo(() => {
+    return PROMO_GROUPS.map((g) => {
+      const items = normalizedPromos.filter((km) => km.GroupId === g.id);
+      const productCount = items.reduce((s, km) => s + km.SoSPApDung, 0);
+      return { ...g, items, productCount };
     });
-    return Object.values(map).sort((a, b) => b.MaKM.localeCompare(a.MaKM, 'vi', { numeric: true }));
-  }, [rawPromos, productPriceMap, todayStr]);
+  }, [normalizedPromos]);
 
-  // Phân loại Cấp 1 cho Khuyến mãi
-  const getPromoGroupKey = (km) => {
-    if (promoDimension === 'TARGET') {
-      return km.ChiHoiVien ? 'Đặc quyền Hội viên WiN' : 'Áp dụng Toàn bộ khách hàng';
-    }
-    if (promoDimension === 'TYPE') {
-      return normalizeVietnamese(km.LoaiKM).includes('phan tram')
-        ? 'Giảm theo phần trăm (%)'
-        : 'Giảm trực tiếp tiền mặt / Tặng kèm';
-    }
-    return km.Status.label;
-  };
+  const activePromoGroup = promoGroups.find((g) => g.id === selectedPromoGroupId) || null;
+  const isSearchMode = Boolean(promoSearch.trim());
+  const showPromoTable = Boolean(activePromoGroup || isSearchMode);
 
-  const promoLevel1Cards = useMemo(() => {
-    const keys =
-      promoDimension === 'TARGET'
-        ? ['Đặc quyền Hội viên WiN', 'Áp dụng Toàn bộ khách hàng']
-        : promoDimension === 'TYPE'
-        ? ['Giảm theo phần trăm (%)', 'Giảm trực tiếp tiền mặt / Tặng kèm']
-        : ['Đang diễn ra', 'Sắp diễn ra', 'Đã kết thúc'];
-
-    return keys.map((k) => {
-      const list = groupedPromotions.filter((km) => getPromoGroupKey(km) === k);
-      const totalProducts = list.reduce((s, km) => s + km.Products.length, 0);
-      return { key: k, programs: list, totalProducts };
-    });
-  }, [groupedPromotions, promoDimension]);
-
-  const isPromoSearchMode = Boolean(promoSearch.trim());
-  const promoLevel2List = useMemo(() => {
-    if (!selectedPromoGroup && !isPromoSearchMode) return [];
-    return groupedPromotions.filter((km) => {
-      if (selectedPromoGroup && getPromoGroupKey(km) !== selectedPromoGroup) return false;
-      if (isPromoSearchMode) {
-        const spText = km.Products.map((p) => `${p.MaSP} ${p.TenSP}`).join(' ');
-        return matchesAccentInsensitive(`${km.MaKM} ${km.TenCTKM} ${km.LoaiKM} ${spText}`, promoSearch);
+  const filteredPromos = useMemo(() => {
+    if (!showPromoTable) return [];
+    return normalizedPromos.filter((km) => {
+      if (activePromoGroup && km.GroupId !== activePromoGroup.id) return false;
+      if (promoSubTab === 'ACTIVE' && !km.TrangThai.toLowerCase().includes('đang')) return false;
+      if (promoSubTab === 'PERCENT' && !km.HinhThucKM.includes('%')) return false;
+      if (isSearchMode) {
+        return matchesAccentInsensitive(
+          `${km.MaKM} ${km.TenCTKM} ${km.DoiTuongApDung} ${km.DanhSachSP} ${km.GroupTitle}`,
+          promoSearch
+        );
       }
       return true;
     });
-  }, [groupedPromotions, selectedPromoGroup, isPromoSearchMode, promoSearch, promoDimension]);
+  }, [showPromoTable, normalizedPromos, activePromoGroup, promoSubTab, isSearchMode, promoSearch]);
 
-  const activePromo = groupedPromotions.find((km) => km.MaKM === activePromoMaKM) || null;
-
-  const handleAddPromo = async (e) => {
+  const handleCreatePromo = async (e) => {
     e.preventDefault();
     if (savingPromo) return;
-    const discountVal = Number(mucGiam);
-    if (!Number.isFinite(discountVal) || discountVal <= 0) {
-      alert('Mức giảm phải lớn hơn 0!');
+    if (!maKM.trim() || !tenCTKM.trim()) {
+      alert('Vui lòng nhập mã khuyến mãi và tên chương trình.');
       return;
     }
-    if (loaiKM === 'Giảm theo phần trăm' && discountVal > 100) {
-      alert('Mức giảm theo phần trăm không được vượt quá 100%!');
+    if (ngayBD && ngayKT && ngayKT < ngayBD) {
+      alert('Ngày kết thúc không được nhỏ hơn ngày bắt đầu.');
       return;
     }
-    if (ngayKT && ngayBD && ngayKT < ngayBD) {
-      alert('Ngày kết thúc không được sớm hơn ngày bắt đầu!');
-      return;
-    }
-    if (promoMaSP && promoGiaKM !== '') {
-      const giaKMNum = Number(promoGiaKM);
-      const selectedSp = productPriceMap[promoMaSP];
-      const giaBanGoc = Number(pick(selectedSp, 'GiaBan', 'giaban') ?? 0);
-      if (giaKMNum < 0 || (giaBanGoc > 0 && giaKMNum >= giaBanGoc)) {
-        alert(
-          `Giá khuyến mãi (${giaKMNum.toLocaleString()}đ) phải nhỏ hơn giá bán hiện tại (${giaBanGoc.toLocaleString()}đ)!`
-        );
-        return;
-      }
-    }
-
     setSavingPromo(true);
     try {
       const res = await createPromotionApi({
         MaKM: maKM.trim(),
         TenCTKM: tenCTKM.trim(),
-        LoaiKM: loaiKM,
-        MucGiam: discountVal,
+        HinhThucKM: hinhThucKM,
+        MucGiamGia: Number(mucGiamGia),
+        DoiTuongApDung: doiTuongApDung,
         NgayBD: ngayBD,
         NgayKT: ngayKT,
-        ChiHoiVien: Number(chiHoiVien),
-        MaSP: promoMaSP || null,
-        GiaKM: promoGiaKM !== '' ? Number(promoGiaKM) : null,
+        MaSP: selectedMaSP || null,
       });
-      alert(res.message || 'Tạo chương trình khuyến mãi thành công!');
+      alert(res.message || 'Tạo chương trình khuyến mãi thành công.');
       setMaKM('');
       setTenCTKM('');
-      setPromoGiaKM('');
       setShowCreatePromoModal(false);
       await loadAll();
     } catch (err) {
@@ -248,159 +193,214 @@ export default function PromoReportPage({ intent }) {
     }
   };
 
-  const handleAttachProduct = async (e) => {
-    e.preventDefault();
-    if (!activePromo || attachingProduct) return;
-    const giaNum = Number(attachGiaKM);
-    if (!attachMaSP || attachGiaKM === '' || giaNum < 0) {
-      alert('Vui lòng chọn sản phẩm và nhập giá KM hợp lệ!');
-      return;
-    }
-    const prod = productPriceMap[attachMaSP];
-    const giaBanGoc = Number(pick(prod, 'GiaBan', 'giaban') ?? 0);
-    if (giaBanGoc > 0 && giaNum >= giaBanGoc) {
-      alert(`Giá KM (${giaNum.toLocaleString()}đ) phải nhỏ hơn giá bán gốc (${giaBanGoc.toLocaleString()}đ)!`);
-      return;
-    }
-
-    setAttachingProduct(true);
-    try {
-      const res = await attachPromotionProductApi(activePromo.MaKM, {
-        MaSP: attachMaSP,
-        GiaKM: giaNum,
-      });
-      alert(res.message || 'Đã gán sản phẩm vào chương trình!');
-      setAttachGiaKM('');
-      await loadAll();
-    } catch (err) {
-      alert('Không thể gán sản phẩm: ' + err.message);
-    } finally {
-      setAttachingProduct(false);
-    }
-  };
-
-  // Dữ liệu Báo cáo thống kê
-  const topProducts = Array.isArray(summary?.SanPhamBanChay) ? summary.SanPhamBanChay : [];
-  const revenueByDate = Array.isArray(summary?.DoanhThuTheoNgay) ? summary.DoanhThuTheoNgay : [];
-  const chartRevenueByDate = [...revenueByDate].sort((a, b) =>
-    String(pick(a, 'Ngay', 'ngay') ?? '').localeCompare(String(pick(b, 'Ngay', 'ngay') ?? ''))
-  );
-  const shiftList = Array.isArray(summary?.DanhSachCa) ? summary.DanhSachCa : [];
-  const maxDayRevenue = Math.max(
-    1,
-    ...chartRevenueByDate.map((r) => Math.max(0, Number(pick(r, 'DoanhThuNgay', 'doanhthungay') ?? 0)))
-  );
-  const maxShiftRevenue = Math.max(
-    1,
-    ...shiftList.map((c) => Math.max(0, Number(pick(c, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0)))
-  );
-  const tongDoanhThuCa = shiftList.reduce(
-    (s, ca) => s + Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0),
-    0
-  );
-
-  // Khoan sâu Cấp 3 từ Ngày hoặc Ca cụ thể
-  const openDrilldownByDate = async (ngayRaw) => {
-    const ngay = String(ngayRaw || '').slice(0, 10);
-    setDrilldownModal({
-      title: `Hóa đơn phát sinh ngày ${formatDateVN(ngay)}`,
-      subtitle: 'Chi tiết giao dịch trong ngày',
-      rows: [],
-      loading: true,
+  const dailyRows = useMemo(() => {
+    const list = Array.isArray(report?.DoanhThuTheoNgay) ? report.DoanhThuTheoNgay : [];
+    return list.filter((d) => {
+      const day = String(pick(d, 'Ngay', 'ngay') ?? '').slice(0, 10);
+      if (fromDate && day < fromDate) return false;
+      if (toDate && day > toDate) return false;
+      return true;
     });
-    try {
-      let rows = await getReportDrilldownApi({ ngay }).catch(() => null);
-      if (!Array.isArray(rows)) {
-        const recent = await getRecentInvoicesApi().catch(() => []);
-        rows = (Array.isArray(recent) ? recent : []).filter(
-          (hd) => String(pick(hd, 'NgayTao', 'ngaytao') ?? '').slice(0, 10) === ngay
-        );
+  }, [report, fromDate, toDate]);
+
+  const shiftRows = Array.isArray(report?.DanhSachCa) ? report.DanhSachCa : [];
+  const topProducts = Array.isArray(report?.TopSanPham) ? report.TopSanPham : [];
+  const totalRevenue = Number(report?.TongDoanhThu ?? 0);
+  const totalInvoices = Number(report?.TongSoHoaDon ?? 0);
+  const totalDiscount = Number(report?.TongGiamGia ?? 0);
+
+  const normalizedProducts = useMemo(() => {
+    return products.map((p) => {
+      const hsdVal = String(pick(p, 'HSD', 'hsd') ?? '').trim();
+      const rawDays = pick(p, 'SoNgayConLai', 'songayconlai');
+      let days = 999;
+      if (
+        rawDays !== undefined &&
+        rawDays !== null &&
+        String(rawDays).trim() !== '' &&
+        !Number.isNaN(Number(rawDays))
+      ) {
+        days = Number(rawDays);
+      } else if (hsdVal) {
+        const parsed = new Date(hsdVal);
+        if (!Number.isNaN(parsed.getTime())) {
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          parsed.setHours(0, 0, 0, 0);
+          days = Math.round((parsed.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        }
       }
-      setDrilldownModal({
-        title: `Hóa đơn phát sinh ngày ${formatDateVN(ngay)}`,
-        subtitle: `Tìm thấy ${rows.length} hóa đơn`,
-        rows,
-        loading: false,
-      });
-    } catch {
-      setDrilldownModal((prev) => prev && { ...prev, loading: false });
-    }
+      const tonKho = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+      const giaNhap = Number(pick(p, 'GiaNhap', 'gianhap') ?? 0);
+      const giaBan = Number(pick(p, 'GiaBan', 'giaban') ?? 0);
+      return {
+        MaSP: String(pick(p, 'MaSP', 'masp') ?? ''),
+        TenSP: String(pick(p, 'TenSP', 'tensp') ?? ''),
+        TenLoai: String(pick(p, 'TenLoai', 'tenloai') ?? ''),
+        DonVi: String(pick(p, 'DonVi', 'donvi') ?? 'SP'),
+        SoLuongTonKho: tonKho,
+        GiaNhap: giaNhap,
+        GiaBan: giaBan,
+        GiaTriTonKho: tonKho * giaNhap,
+        hasHsd: Boolean(hsdVal),
+        SoNgayConLai: days,
+      };
+    });
+  }, [products]);
+
+  const totalInventoryQty = useMemo(
+    () => normalizedProducts.reduce((s, p) => s + p.SoLuongTonKho, 0),
+    [normalizedProducts]
+  );
+  const totalInventoryValue = useMemo(
+    () => normalizedProducts.reduce((s, p) => s + p.GiaTriTonKho, 0),
+    [normalizedProducts]
+  );
+
+  const handleExportReportCsv = () => {
+    const lines = [
+      ['BAO CAO TONG HOP WINMART'],
+      ['Tong doanh thu (VND)', totalRevenue],
+      ['Tong so hoa don', totalInvoices],
+      ['Tong giam gia (VND)', totalDiscount],
+      ['Tong ton kho (SP)', totalInventoryQty],
+      ['Tong gia tri ton kho (VND)', totalInventoryValue],
+      [],
+      ['BANG TONG HOP TON KHO & GIA TRI TON KHO'],
+      ['Ma SP', 'Ten san pham', 'Loai hang', 'Don vi', 'Don gia nhap', 'Ton kho', 'Gia tri ton kho'],
+      ...normalizedProducts.map((p) => [
+        p.MaSP,
+        p.TenSP,
+        p.TenLoai,
+        p.DonVi,
+        p.GiaNhap,
+        p.SoLuongTonKho,
+        p.GiaTriTonKho,
+      ]),
+      [],
+      ['DOANH THU THEO NGAY'],
+      ['Ngay', 'So hoa don', 'Doanh thu'],
+      ...dailyRows.map((d) => [
+        pick(d, 'Ngay', 'ngay') ?? '',
+        Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0),
+        Number(pick(d, 'DoanhThu', 'doanhthu') ?? 0),
+      ]),
+    ];
+    const csvContent = '\uFEFF' + lines.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `winmart-bao-cao-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  const openDrilldownByShift = async (ca) => {
-    const maCa = String(pick(ca, 'MaCa', 'maca') ?? '');
-    const tenCa = String(pick(ca, 'TenCa', 'tenca') ?? '');
-    const maNV = String(pick(ca, 'MaNV', 'manv') ?? '');
-    const tenNV = String(pick(ca, 'TenNhanVien', 'tennhanvien') ?? maNV);
-    setDrilldownModal({
-      title: `Chi tiết Ca ${maCa} — ${tenCa}`,
-      subtitle: `Nhân viên phụ trách: ${tenNV}`,
-      rows: [],
-      loading: true,
-    });
-    try {
-      let rows = await getReportDrilldownApi({ maNV }).catch(() => null);
-      if (!Array.isArray(rows)) {
-        const recent = await getRecentInvoicesApi().catch(() => []);
-        rows = (Array.isArray(recent) ? recent : []).filter(
-          (hd) => String(pick(hd, 'MaNV', 'manv') ?? '') === maNV
-        );
-      }
-      setDrilldownModal({
-        title: `Chi tiết Ca ${maCa} — ${tenCa}`,
-        subtitle: `Thu ngân ${tenNV} · ${rows.length} hóa đơn gần đây`,
-        rows,
-        loading: false,
-      });
-    } catch {
-      setDrilldownModal((prev) => prev && { ...prev, loading: false });
-    }
-  };
+  const expiredCount = normalizedProducts.filter((p) => p.hasHsd && p.SoNgayConLai < 0).length;
+  const nearDateCount = normalizedProducts.filter(
+    (p) => p.hasHsd && p.SoNgayConLai >= 0 && p.SoNgayConLai <= 3
+  ).length;
+
+  const breadcrumbItems = [
+    {
+      label: 'Tất cả nhóm khuyến mãi',
+      onClick: () => {
+        setSelectedPromoGroupId('');
+        setPromoSearch('');
+      },
+    },
+  ];
+  if (activePromoGroup) {
+    breadcrumbItems.push({ label: activePromoGroup.title });
+  } else if (isSearchMode) {
+    breadcrumbItems.push({ label: `Tìm kiếm: "${promoSearch}"` });
+  }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .pr-tier-grid {
+        .pr-sidebar-layout {
+          display: grid;
+          grid-template-columns: 240px minmax(0, 1fr);
+          gap: 14px;
+          align-items: start;
+        }
+        .pr-side-item {
+          width: 100%;
+          text-align: left;
+          background: transparent;
+          border: none;
+          border-radius: 6px;
+          padding: 7px 10px;
+          font-size: 13px;
+          color: #1f2937;
+          cursor: pointer;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 6px;
+        }
+        .pr-side-item:hover {
+          background: #FFF5F5;
+          color: #B71C1C;
+        }
+        .pr-side-item.active {
+          background: #FFF5F5;
+          border: 1px solid #FECACA;
+          color: #D32F2F;
+          font-weight: 700;
+        }
+        .promo-tier-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
           gap: 12px;
         }
-        .pr-tier-card {
-          background: #fff;
+        .promo-tier-card {
+          background: #ffffff;
           border: 1px solid #e5e7eb;
-          border-radius: 10px;
-          padding: 14px;
+          border-radius: 8px;
+          padding: 14px 16px;
           text-align: left;
           cursor: pointer;
-          transition: border-color 0.15s, box-shadow 0.15s;
+          transition: border-color 0.15s;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 8px;
+          gap: 10px;
         }
-        .pr-tier-card:hover {
+        .promo-tier-card:hover {
           border-color: #D32F2F;
-          box-shadow: 0 4px 12px rgba(211, 47, 47, 0.1);
         }
-        .pr-kpi-grid {
+        .report-kpi-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
           gap: 12px;
+          margin-bottom: 14px;
         }
-        .pr-kpi-card {
+        .report-kpi-card {
+          background: #ffffff;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          padding: 12px 14px;
+          text-align: left;
           cursor: pointer;
-          transition: border-color 0.15s;
+          transition: border-color 0.12s;
         }
-        .pr-kpi-card:hover {
+        .report-kpi-card:hover {
           border-color: #D32F2F;
         }
         @media (max-width: 960px) {
-          .pr-kpi-grid {
+          .pr-sidebar-layout {
+            grid-template-columns: 1fr;
+          }
+          .report-kpi-grid {
             grid-template-columns: repeat(2, 1fr);
           }
         }
-        @media (max-width: 768px) {
-          .pr-kpi-grid {
+        @media (max-width: 520px) {
+          .report-kpi-grid {
             grid-template-columns: 1fr;
           }
         }
@@ -415,651 +415,580 @@ export default function PromoReportPage({ intent }) {
         </div>
       )}
 
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <h3 style={{ color: '#D32F2F' }}>CHƯƠNG TRÌNH KHUYẾN MÃI</h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <input
-              value={promoSearch}
-              onChange={(e) => setPromoSearch(e.target.value)}
-              placeholder="Tìm mã KM, tên CTKM hoặc SP..."
-              style={{ minWidth: '200px' }}
-            />
-            <button type="button" className="btn-red" onClick={() => setShowCreatePromoModal(true)}>
-              + Tạo CTKM mới
-            </button>
+      <div className="pr-sidebar-layout">
+        <aside className="card" style={{ padding: '12px' }}>
+          <div
+            style={{
+              fontSize: '12px',
+              fontWeight: 700,
+              color: '#D32F2F',
+              textTransform: 'uppercase',
+              padding: '4px 8px 8px 8px',
+              borderBottom: '1px solid #e5e7eb',
+              marginBottom: '8px',
+            }}
+          >
+            Nhóm khuyến mãi
           </div>
-        </div>
 
-        <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginRight: '2px' }}>
-            Gợi ý nhanh:
-          </span>
           <button
             type="button"
-            className={`wm-query-chip ${promoDimension === 'STATUS' && selectedPromoGroup === 'Đang diễn ra' ? 'active' : ''}`}
+            className={`pr-side-item ${!selectedPromoGroupId && !isSearchMode ? 'active' : ''}`}
             onClick={() => {
+              setSelectedPromoGroupId('');
               setPromoSearch('');
-              setPromoDimension('STATUS');
-              setSelectedPromoGroup('Đang diễn ra');
             }}
           >
-            Đang diễn ra
+            <span>Tất cả nhóm KM</span>
+            <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalizedPromos.length}</span>
           </button>
-          <button
-            type="button"
-            className={`wm-query-chip ${promoDimension === 'TARGET' && selectedPromoGroup === 'Đặc quyền Hội viên WiN' ? 'active' : ''}`}
-            onClick={() => {
-              setPromoSearch('');
-              setPromoDimension('TARGET');
-              setSelectedPromoGroup('Đặc quyền Hội viên WiN');
-            }}
-          >
-            Đặc quyền Hội viên WiN
-          </button>
-          <button
-            type="button"
-            className={`wm-query-chip ${promoDimension === 'TYPE' && selectedPromoGroup === 'Giảm theo phần trăm (%)' ? 'active' : ''}`}
-            onClick={() => {
-              setPromoSearch('');
-              setPromoDimension('TYPE');
-              setSelectedPromoGroup('Giảm theo phần trăm (%)');
-            }}
-          >
-            Giảm theo %
-          </button>
-        </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <button
-            type="button"
-            className={promoDimension === 'TARGET' ? 'btn-red' : 'btn-outline'}
-            style={{ padding: '6px 12px', fontSize: '12.5px' }}
-            onClick={() => {
-              setPromoDimension('TARGET');
-              setSelectedPromoGroup('');
-            }}
-          >
-            Theo Đối tượng áp dụng
-          </button>
-          <button
-            type="button"
-            className={promoDimension === 'TYPE' ? 'btn-red' : 'btn-outline'}
-            style={{ padding: '6px 12px', fontSize: '12.5px' }}
-            onClick={() => {
-              setPromoDimension('TYPE');
-              setSelectedPromoGroup('');
-            }}
-          >
-            Theo Hình thức ưu đãi
-          </button>
-          <button
-            type="button"
-            className={promoDimension === 'STATUS' ? 'btn-red' : 'btn-outline'}
-            style={{ padding: '6px 12px', fontSize: '12.5px' }}
-            onClick={() => {
-              setPromoDimension('STATUS');
-              setSelectedPromoGroup('');
-            }}
-          >
-            Theo Trạng thái hiệu lực
-          </button>
-        </div>
-
-        <BreadcrumbBar
-          items={[
-            {
-              label: 'Tất cả nhóm khuyến mãi',
-              onClick: () => {
-                setSelectedPromoGroup('');
+          {promoGroups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              className={`pr-side-item ${selectedPromoGroupId === g.id ? 'active' : ''}`}
+              onClick={() => {
                 setPromoSearch('');
-              },
-            },
-            ...(selectedPromoGroup ? [{ label: selectedPromoGroup }] : []),
-            ...(isPromoSearchMode ? [{ label: `Tìm kiếm: "${promoSearch}"` }] : []),
-          ]}
-          onBack={() => {
-            if (isPromoSearchMode) setPromoSearch('');
-            else setSelectedPromoGroup('');
-          }}
-        />
+                setSelectedPromoGroupId(selectedPromoGroupId === g.id ? '' : g.id);
+              }}
+            >
+              <span>{g.title}</span>
+              <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
+            </button>
+          ))}
 
-        {loading && groupedPromotions.length === 0 ? (
-          <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>
-            Đang tải danh sách chương trình khuyến mãi...
-          </div>
-        ) : !selectedPromoGroup && !isPromoSearchMode ? (
-          <div>
-            <SectionHeader
-              title="Phân loại Chương trình khuyến mãi"
-              description="Chọn nhóm để xem danh sách chương trình khuyến mãi trực thuộc"
-              badge={`${groupedPromotions.length} chương trình`}
-            />
-            <div className="pr-tier-grid">
-              {promoLevel1Cards.map((g) => (
-                <button
-                  key={g.key}
-                  type="button"
-                  className="pr-tier-card"
-                  style={{ borderTop: '4px solid #D32F2F' }}
-                  onClick={() => setSelectedPromoGroup(g.key)}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <b style={{ fontSize: '15px', color: '#111827' }}>{g.key}</b>
-                    <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 700 }}>Xem →</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
-                    <span>Chương trình: <b>{g.programs.length}</b></span>
-                    <span>SP áp dụng: <b>{g.totalProducts}</b></span>
-                  </div>
-                </button>
-              ))}
+          <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>
+              Báo cáo thống kê
             </div>
+            {REPORT_TABS.map((rt) => (
+              <button
+                key={rt.id}
+                type="button"
+                className={`pr-side-item ${reportTab === rt.id ? 'active' : ''}`}
+                style={{ padding: '5px 8px', fontSize: '12px' }}
+                onClick={() => setReportTab(rt.id)}
+              >
+                <span>{rt.title}</span>
+              </button>
+            ))}
           </div>
-        ) : (
-          <div>
-            <SectionHeader
-              title={selectedPromoGroup || 'Kết quả tìm kiếm CTKM'}
-              description="Bấm vào từng chương trình để xem danh sách sản phẩm áp dụng và gán thêm sản phẩm"
-              badge={`${promoLevel2List.length} chương trình`}
+        </aside>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi</h3>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  value={promoSearch}
+                  onChange={(e) => setPromoSearch(e.target.value)}
+                  placeholder="Tìm mã KM, tên CTKM hoặc SP..."
+                  style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }}
+                />
+                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>
+                  + Tạo CTKM
+                </button>
+              </div>
+            </div>
+
+            <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', marginRight: '2px' }}>
+                Lọc nhanh:
+              </span>
+              <button
+                type="button"
+                className={`wm-query-chip ${promoSubTab === 'ALL' ? 'active' : ''}`}
+                onClick={() => setPromoSubTab('ALL')}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                className={`wm-query-chip ${promoSubTab === 'ACTIVE' ? 'active' : ''}`}
+                onClick={() => setPromoSubTab((t) => (t === 'ACTIVE' ? 'ALL' : 'ACTIVE'))}
+              >
+                Đang diễn ra
+              </button>
+              <button
+                type="button"
+                className={`wm-query-chip ${promoSubTab === 'PERCENT' ? 'active' : ''}`}
+                onClick={() => setPromoSubTab((t) => (t === 'PERCENT' ? 'ALL' : 'PERCENT'))}
+              >
+                Giảm theo %
+              </button>
+            </div>
+
+            <BreadcrumbBar
+              items={breadcrumbItems}
+              onBack={() => {
+                if (isSearchMode) setPromoSearch('');
+                else if (selectedPromoGroupId) setSelectedPromoGroupId('');
+              }}
             />
-            {promoLevel2List.length === 0 ? (
+
+            {loading && normalizedPromos.length === 0 ? (
               <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>
-                Không có chương trình khuyến mãi nào trong nhóm này.
+                Đang tải danh sách khuyến mãi...
+              </div>
+            ) : !showPromoTable ? (
+              <div>
+                <SectionHeader
+                  title="Nhóm chương trình khuyến mãi"
+                  description="Chọn nhóm để xem danh sách chương trình khuyến mãi"
+                  badge={`${normalizedPromos.length} chương trình`}
+                />
+                <div className="promo-tier-grid">
+                  {promoGroups.map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className="promo-tier-card"
+                      onClick={() => setSelectedPromoGroupId(g.id)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                        <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{g.title}</div>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#D32F2F', whiteSpace: 'nowrap' }}>Xem chi tiết</span>
+                      </div>
+                      <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #f3f4f6', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                        <span>Chương trình: <b>{g.items.length}</b></span>
+                        <span>SP áp dụng: <b>{g.productCount}</b></span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
-              <div className="pr-tier-grid">
-                {promoLevel2List.map((km) => (
-                  <button
-                    key={km.MaKM}
-                    type="button"
-                    className="pr-tier-card"
-                    onClick={() => setActivePromoMaKM(km.MaKM)}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-                        <b style={{ color: '#D32F2F', fontSize: '14px' }}>{km.MaKM}</b>
-                        <span className={km.Status.badge}>{km.Status.label}</span>
-                      </div>
-                      <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827', marginBottom: '4px' }}>
-                        {km.TenCTKM}
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#4b5563' }}>
-                        {km.LoaiKM}: <b>{km.MucText}</b> · {km.ChiHoiVien ? 'Hội viên WiN' : 'Mọi khách'}
-                      </div>
-                    </div>
-                    <div style={{ fontSize: '12px', color: '#6b7280', borderTop: '1px solid #f3f4f6', paddingTop: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>{formatDateVN(km.NgayBD)} → {formatDateVN(km.NgayKT)}</span>
-                      <b style={{ color: '#111827' }}>{km.Products.length} SP →</b>
-                    </div>
-                  </button>
-                ))}
+              <div>
+                <SectionHeader
+                  title={activePromoGroup ? activePromoGroup.title : 'Kết quả tìm kiếm khuyến mãi'}
+                  description="Bấm vào từng chương trình để xem chi tiết và danh sách sản phẩm áp dụng"
+                  badge={`${filteredPromos.length} CTKM`}
+                />
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Mã KM</th>
+                        <th>Tên chương trình</th>
+                        <th>Hình thức / Mức giảm</th>
+                        <th>Đối tượng</th>
+                        <th>SP áp dụng</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredPromos.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>
+                            Không có chương trình khuyến mãi nào phù hợp.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredPromos.map((km, idx) => (
+                          <tr
+                            key={`${km.MaKM}-${idx}`}
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => setActivePromo(km)}
+                          >
+                            <td><b>{km.MaKM}</b></td>
+                            <td><b>{km.TenCTKM}</b></td>
+                            <td>
+                              {km.HinhThucKM} (<b>{km.MucGiamGia}</b>)
+                            </td>
+                            <td>{km.DoiTuongApDung}</td>
+                            <td>
+                              <div style={{ fontSize: '12px', maxWidth: '220px' }}>
+                                {km.DanhSachSP || `${km.SoSPApDung} SP`}
+                              </div>
+                            </td>
+                            <td>
+                              <span className={km.TrangThai.toLowerCase().includes('đang') ? 'badge-ok' : 'badge-warning'}>
+                                {km.TrangThai || 'Đang áp dụng'}
+                              </span>
+                            </td>
+                            <td onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ padding: '4px 10px', fontSize: '12px' }}
+                                onClick={() => setActivePromo(km)}
+                              >
+                                Chi tiết
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <h3 style={{ color: '#D32F2F', marginBottom: '12px' }}>BÁO CÁO THỐNG KÊ HOẠT ĐỘNG</h3>
-
-        <SectionHeader
-          title="Chỉ số tổng quan"
-          description="Bấm vào từng thẻ KPI hoặc chọn chiều phân tích bên dưới để xem chi tiết"
-        />
-
-        <div className="pr-kpi-grid" style={{ marginBottom: '14px' }}>
-          <div
-            className="card pr-kpi-card"
-            style={{ background: reportDimension === 'BY_DATE' ? '#fffafa' : '#fff' }}
-            onClick={() => setReportDimension('BY_DATE')}
-          >
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 700 }}>TỔNG DOANH THU</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>
-              {Number(summary?.TongDoanhThu ?? 0).toLocaleString()}đ
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#D32F2F', marginTop: '4px' }}>Xem theo Ngày →</div>
-          </div>
-
-          <div
-            className="card pr-kpi-card"
-            style={{ background: reportDimension === 'BY_SHIFT' ? '#fffafa' : '#fff' }}
-            onClick={() => setReportDimension('BY_SHIFT')}
-          >
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 700 }}>TỔNG SỐ HÓA ĐƠN</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>
-              {Number(summary?.TongSoHoaDon ?? 0)}
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#0369a1', marginTop: '4px' }}>Xem theo Ca làm việc →</div>
-          </div>
-
-          <div
-            className="card pr-kpi-card"
-            style={{ background: reportDimension === 'TOP_SP' ? '#fffafa' : '#fff' }}
-            onClick={() => setReportDimension('TOP_SP')}
-          >
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 700 }}>TỔNG TIỀN GIẢM GIÁ</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#15803d', marginTop: '4px' }}>
-              {Number(summary?.TongGiamGia ?? 0).toLocaleString()}đ
-            </div>
-            <div style={{ fontSize: '11.5px', color: '#15803d', marginTop: '4px' }}>Xem Top Sản phẩm →</div>
           </div>
 
           <div className="card">
-            <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 700 }}>HÀNG CẬN DATE (0–3 NGÀY)</div>
-            <div style={{ fontSize: '22px', fontWeight: 700, color: '#d97706', marginTop: '4px' }}>
-              {Number(summary?.SoHangCanDate ?? 0)}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Báo cáo thống kê</h3>
+              <button
+                type="button"
+                className="btn-red"
+                style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                onClick={handleExportReportCsv}
+              >
+                Xuất báo cáo (.CSV)
+              </button>
             </div>
-            {Number(summary?.SoHangHetHan ?? 0) > 0 && (
-              <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '2px' }}>
-                Đã quá hạn: <b>{Number(summary?.SoHangHetHan ?? 0)}</b> SP
+
+            <div className="report-kpi-grid">
+              <button
+                type="button"
+                className="report-kpi-card"
+                style={{ borderColor: reportTab === 'REVENUE_BY_DAY' ? '#D32F2F' : '#e5e7eb' }}
+                onClick={() => setReportTab('REVENUE_BY_DAY')}
+              >
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng doanh thu</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>
+                  {totalRevenue.toLocaleString()}đ
+                </div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>Theo ngày</div>
+              </button>
+
+              <button
+                type="button"
+                className="report-kpi-card"
+                style={{ borderColor: reportTab === 'REVENUE_BY_SHIFT' ? '#D32F2F' : '#e5e7eb' }}
+                onClick={() => setReportTab('REVENUE_BY_SHIFT')}
+              >
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng số hóa đơn</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>
+                  {totalInvoices}
+                </div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>Theo ca làm việc</div>
+              </button>
+
+              <button
+                type="button"
+                className="report-kpi-card"
+                style={{ borderColor: reportTab === 'INVENTORY_VALUE' ? '#D32F2F' : '#e5e7eb' }}
+                onClick={() => setReportTab('INVENTORY_VALUE')}
+              >
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Giá trị tồn kho</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>
+                  {totalInventoryValue.toLocaleString()}đ
+                </div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>
+                  {totalInventoryQty.toLocaleString()} SP · Giảm giá: {totalDiscount.toLocaleString()}đ
+                </div>
+              </button>
+
+              <div
+                className="report-kpi-card"
+                onClick={() => onNavigateInvoices && onNavigateInvoices({})}
+              >
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Hàng cận date (0–3 ngày)</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>
+                  {nearDateCount}
+                </div>
+                <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '4px' }}>
+                  Quá hạn: <b>{expiredCount} SP</b>
+                </div>
               </div>
-            )}
-          </div>
-        </div>
+            </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <button
-            type="button"
-            className={reportDimension === 'BY_DATE' ? 'btn-red' : 'btn-outline'}
-            onClick={() => setReportDimension('BY_DATE')}
-          >
-            Doanh thu theo Ngày
-          </button>
-          <button
-            type="button"
-            className={reportDimension === 'BY_SHIFT' ? 'btn-red' : 'btn-outline'}
-            onClick={() => setReportDimension('BY_SHIFT')}
-          >
-            Doanh thu theo Ca làm việc
-          </button>
-          <button
-            type="button"
-            className={reportDimension === 'TOP_SP' ? 'btn-red' : 'btn-outline'}
-            onClick={() => setReportDimension('TOP_SP')}
-          >
-            Top Sản phẩm bán chạy
-          </button>
-        </div>
-
-        {reportDimension === 'BY_DATE' && (
-          <div>
-            <SectionHeader
-              title="Phân tích Doanh thu theo Ngày"
-              description="Bấm vào một ngày để xem các hóa đơn phát sinh trong ngày đó"
-              badge={`${revenueByDate.length} ngày`}
-            />
-            {chartRevenueByDate.length > 0 && (
-              <div className="table-wrap" style={{ marginBottom: '12px' }}>
-                <svg
-                  viewBox={`0 0 ${Math.max(480, chartRevenueByDate.length * 76)} 175`}
-                  style={{ width: '100%', minWidth: '360px', height: '175px', display: 'block' }}
-                  role="img"
-                  aria-label="Biểu đồ doanh thu theo ngày"
+            <div className="wm-query-chips" style={{ marginBottom: '12px' }}>
+              {REPORT_TABS.map((rt) => (
+                <button
+                  key={rt.id}
+                  type="button"
+                  className={`wm-query-chip ${reportTab === rt.id ? 'active' : ''}`}
+                  onClick={() => setReportTab(rt.id)}
                 >
-                  {chartRevenueByDate.map((r, idx) => {
-                    const val = Math.max(0, Number(pick(r, 'DoanhThuNgay', 'doanhthungay') ?? 0));
-                    const barH = Math.round((val / maxDayRevenue) * 105);
-                    const x = 24 + idx * 74;
-                    const y = 130 - barH;
-                    const rawDate = String(pick(r, 'Ngay', 'ngay') ?? '').slice(0, 10);
-                    const label = rawDate.length === 10 ? `${rawDate.slice(8, 10)}/${rawDate.slice(5, 7)}` : `N${idx + 1}`;
-                    return (
-                      <g
-                        key={rawDate || idx}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => openDrilldownByDate(rawDate)}
-                      >
-                        <title>{`${formatDateVN(rawDate)}: ${val.toLocaleString()}đ (Bấm xem hóa đơn)`}</title>
-                        <rect x={x} y={y} width="38" height={barH} rx="4" fill="#D32F2F" />
-                        <text x={x + 19} y="150" textAnchor="middle" fontSize="11" fill="#374151">
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-            )}
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Ngày</th>
-                    <th>Số hóa đơn</th>
-                    <th>Doanh thu ngày</th>
-                    <th>Chi tiết</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {revenueByDate.length === 0 ? (
-                    <tr><td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu.</td></tr>
-                  ) : (
-                    revenueByDate.map((r, idx) => {
-                      const rawDate = String(pick(r, 'Ngay', 'ngay') ?? '').slice(0, 10);
-                      return (
-                        <tr
-                          key={rawDate || idx}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => openDrilldownByDate(rawDate)}
-                        >
-                          <td><b>{formatDateVN(rawDate)}</b></td>
-                          <td>{Number(pick(r, 'SoHoaDon', 'sohoadon') ?? 0)}</td>
-                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(r, 'DoanhThuNgay', 'doanhthungay') ?? 0).toLocaleString()}đ</b></td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: '4px 10px', fontSize: '12px' }}
-                              onClick={() => openDrilldownByDate(rawDate)}
-                            >
-                              Xem hóa đơn →
-                            </button>
+                  {rt.title}
+                </button>
+              ))}
+            </div>
+
+            {reportTab === 'REVENUE_BY_DAY' && (
+              <div>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: '10px' }}>
+                  <div>
+                    <label htmlFor="rep-from">Từ ngày</label>
+                    <input id="rep-from" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+                  </div>
+                  <div>
+                    <label htmlFor="rep-to">Đến ngày</label>
+                    <input id="rep-to" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+                  </div>
+                  {(fromDate || toDate) && (
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => {
+                        setFromDate('');
+                        setToDate('');
+                      }}
+                    >
+                      Xóa lọc ngày
+                    </button>
+                  )}
+                </div>
+
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Ngày</th>
+                        <th>Số hóa đơn</th>
+                        <th>Tổng doanh thu</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dailyRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={3} style={{ textAlign: 'center', color: '#6b7280' }}>
+                            Chưa có dữ liệu doanh thu theo ngày.
                           </td>
                         </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {reportDimension === 'BY_SHIFT' && (
-          <div>
-            <SectionHeader
-              title="Phân tích Doanh thu theo Ca làm việc"
-              description={`Tổng các ca: ${tongDoanhThuCa.toLocaleString()}đ · Bấm vào từng ca để xem chi tiết giao dịch`}
-              badge={`${shiftList.length} ca`}
-            />
-            {shiftList.length > 0 && (
-              <div className="table-wrap" style={{ marginBottom: '12px' }}>
-                <svg
-                  viewBox={`0 0 ${Math.max(480, shiftList.length * 76)} 175`}
-                  style={{ width: '100%', minWidth: '360px', height: '175px', display: 'block' }}
-                  role="img"
-                  aria-label="Biểu đồ doanh thu theo ca"
-                >
-                  {shiftList.map((ca, idx) => {
-                    const val = Math.max(0, Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0));
-                    const barH = Math.round((val / maxShiftRevenue) * 105);
-                    const x = 24 + idx * 74;
-                    const y = 130 - barH;
-                    const label = String(pick(ca, 'MaCa', 'maca') ?? `C${idx + 1}`).slice(0, 8);
-                    return (
-                      <g
-                        key={pick(ca, 'MaCa', 'maca') || idx}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => openDrilldownByShift(ca)}
-                      >
-                        <title>{`${pick(ca, 'TenCa', 'tenca')}: ${val.toLocaleString()}đ`}</title>
-                        <rect x={x} y={y} width="38" height={barH} rx="4" fill="#D32F2F" />
-                        <text x={x + 19} y="150" textAnchor="middle" fontSize="11" fill="#374151">
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
+                      ) : (
+                        dailyRows.map((d, idx) => (
+                          <tr key={`${pick(d, 'Ngay', 'ngay') ?? 'day'}-${idx}`}>
+                            <td><b>{pick(d, 'Ngay', 'ngay')}</b></td>
+                            <td>{Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0)}</td>
+                            <td><b style={{ color: '#D32F2F' }}>{Number(pick(d, 'DoanhThu', 'doanhthu') ?? 0).toLocaleString()}đ</b></td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã ca</th>
-                    <th>Tên ca</th>
-                    <th>Nhân viên</th>
-                    <th>Tiền két đầu ca</th>
-                    <th>Doanh thu thực tế</th>
-                    <th>Chi tiết</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shiftList.length === 0 ? (
-                    <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu ca làm việc.</td></tr>
-                  ) : (
-                    shiftList.map((ca, idx) => (
-                      <tr
-                        key={pick(ca, 'MaCa', 'maca') || idx}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => openDrilldownByShift(ca)}
-                      >
-                        <td><b>{pick(ca, 'MaCa', 'maca')}</b></td>
-                        <td>{pick(ca, 'TenCa', 'tenca')}</td>
-                        <td>{pick(ca, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv')}</td>
-                        <td>{Number(pick(ca, 'TienKetDauCa', 'tienketdauca') ?? 0).toLocaleString()}đ</td>
-                        <td><b style={{ color: '#D32F2F' }}>{Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0).toLocaleString()}đ</b></td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            style={{ padding: '4px 10px', fontSize: '12px' }}
-                            onClick={() => openDrilldownByShift(ca)}
-                          >
-                            Xem hóa đơn →
-                          </button>
+
+            {reportTab === 'REVENUE_BY_SHIFT' && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã ca</th>
+                      <th>Tên ca</th>
+                      <th>Nhân viên</th>
+                      <th>Tiền két đầu ca</th>
+                      <th>Doanh thu thực tế</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shiftRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center', color: '#6b7280' }}>
+                          Chưa có dữ liệu ca làm việc.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {reportDimension === 'TOP_SP' && (
-          <div>
-            <SectionHeader
-              title="Top Sản phẩm bán chạy"
-              description="Xếp hạng theo tổng số lượng bán ra"
-              badge={`Top ${topProducts.length}`}
-            />
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã SP</th>
-                    <th>Tên sản phẩm</th>
-                    <th>Số lượng đã bán</th>
-                    <th>Doanh thu sản phẩm</th>
-                    <th>Tồn hiện tại</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {topProducts.length === 0 ? (
-                    <tr><td colSpan={5} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu.</td></tr>
-                  ) : (
-                    topProducts.map((p) => {
-                      const code = String(pick(p, 'MaSP', 'masp') ?? '');
-                      const prod = productPriceMap[code];
-                      return (
-                        <tr key={code}>
-                          <td><b>{code}</b></td>
-                          <td><b>{pick(p, 'TenSP', 'tensp')}</b></td>
-                          <td><b>{Number(pick(p, 'TongSoLuongBan', 'tongsoluongban') ?? 0)}</b></td>
-                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(p, 'DoanhThuSP', 'doanhthusp') ?? 0).toLocaleString()}đ</b></td>
-                          <td>{prod ? `${Number(pick(prod, 'SoLuongTonKho', 'soluongtonkho') ?? 0)} ${pick(prod, 'DonVi', 'donvi') || ''}` : '-'}</td>
+                    ) : (
+                      shiftRows.map((ca, idx) => (
+                        <tr key={`${pick(ca, 'MaCa', 'maca') ?? 'ca'}-${idx}`}>
+                          <td><b>{pick(ca, 'MaCa', 'maca')}</b></td>
+                          <td>{pick(ca, 'TenCa', 'tenca')}</td>
+                          <td>{pick(ca, 'TenNhanVien', 'tennhanvien') || pick(ca, 'MaNV', 'manv')}</td>
+                          <td>{Number(pick(ca, 'TienKetDauCa', 'tienketdauca') ?? 0).toLocaleString()}đ</td>
+                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0).toLocaleString()}đ</b></td>
                         </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {reportTab === 'TOP_PRODUCTS' && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã SP</th>
+                      <th>Tên sản phẩm</th>
+                      <th>Số lượng bán</th>
+                      <th>Doanh thu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topProducts.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>
+                          Chưa có dữ liệu sản phẩm bán chạy.
+                        </td>
+                      </tr>
+                    ) : (
+                      topProducts.map((sp, idx) => (
+                        <tr key={`${pick(sp, 'MaSP', 'masp') ?? 'sp'}-${idx}`}>
+                          <td><b>{pick(sp, 'MaSP', 'masp')}</b></td>
+                          <td><b>{pick(sp, 'TenSP', 'tensp')}</b></td>
+                          <td>{Number(pick(sp, 'SoLuongBan', 'soluongban') ?? 0)}</td>
+                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(sp, 'DoanhThu', 'doanhthu') ?? 0).toLocaleString()}đ</b></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {reportTab === 'INVENTORY_VALUE' && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Sản phẩm</th>
+                      <th>Đơn giá nhập</th>
+                      <th>Tồn kho</th>
+                      <th>Giá trị tồn kho</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {normalizedProducts.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>
+                          Chưa có dữ liệu tồn kho.
+                        </td>
+                      </tr>
+                    ) : (
+                      <>
+                        {normalizedProducts.map((p) => (
+                          <tr key={p.MaSP}>
+                            <td>
+                              <b>{p.TenSP}</b>
+                              <div style={{ fontSize: '11.5px', color: '#6b7280' }}>
+                                {p.MaSP} · {p.TenLoai || 'Chưa phân loại'}
+                              </div>
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{p.GiaNhap.toLocaleString()}đ</td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <b>{p.SoLuongTonKho.toLocaleString()}</b> {p.DonVi}
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <b style={{ color: '#D32F2F' }}>{p.GiaTriTonKho.toLocaleString()}đ</b>
+                            </td>
+                          </tr>
+                        ))}
+                        <tr style={{ background: '#FFF5F5' }}>
+                          <td colSpan={2}><b>Tổng cộng ({normalizedProducts.length} mặt hàng)</b></td>
+                          <td style={{ whiteSpace: 'nowrap' }}><b>{totalInventoryQty.toLocaleString()}</b></td>
+                          <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#B71C1C' }}>{totalInventoryValue.toLocaleString()}đ</b></td>
+                        </tr>
+                      </>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* BẢNG TỔNG HỢP TỒN KHO & GIÁ TRỊ TỒN KHO TÓM TẮT (KIỂU SAPO) */}
+            {reportTab !== 'INVENTORY_VALUE' && (
+              <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #E5E7EB' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                  <b style={{ fontSize: '14px', color: '#111827' }}>Tổng hợp tồn kho &amp; giá trị tồn kho</b>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '4px 10px', fontSize: '12px' }}
+                    onClick={() => setReportTab('INVENTORY_VALUE')}
+                  >
+                    Xem toàn bộ ({normalizedProducts.length} SP)
+                  </button>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Sản phẩm</th>
+                        <th>Tồn kho</th>
+                        <th>Giá trị tồn kho</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {normalizedProducts.slice(0, 6).map((p) => (
+                        <tr key={p.MaSP}>
+                          <td>
+                            <b>{p.TenSP}</b>{' '}
+                            <span style={{ fontSize: '11.5px', color: '#6B7280' }}>({p.GiaNhap.toLocaleString()}đ)</span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{p.SoLuongTonKho} {p.DonVi}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#D32F2F' }}>{p.GiaTriTonKho.toLocaleString()}đ</b></td>
+                        </tr>
+                      ))}
+                      <tr style={{ background: '#FFF5F5' }}>
+                        <td><b>Tổng giá trị tồn kho hiện tại</b></td>
+                        <td style={{ whiteSpace: 'nowrap' }}><b>{totalInventoryQty.toLocaleString()}</b></td>
+                        <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#B71C1C' }}>{totalInventoryValue.toLocaleString()}đ</b></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {activePromo && (
         <DetailModal
           title={`${activePromo.MaKM} — ${activePromo.TenCTKM}`}
-          subtitle={`${activePromo.LoaiKM} (${activePromo.MucText}) · ${activePromo.ChiHoiVien ? 'Đặc quyền Hội viên WiN' : 'Mọi khách hàng'}`}
-          width="680px"
-          onClose={() => setActivePromoMaKM('')}
+          subtitle={activePromo.GroupTitle}
+          width="540px"
+          onClose={() => setActivePromo(null)}
         >
-          <div
-            style={{
-              background: '#f9fafb',
-              border: '1px solid #e5e7eb',
-              borderRadius: '8px',
-              padding: '10px 12px',
-              fontSize: '13.5px',
-              marginBottom: '12px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '8px',
-            }}
-          >
-            <span>
-              Hiệu lực: <b>{formatDateVN(activePromo.NgayBD)}</b> → <b>{formatDateVN(activePromo.NgayKT)}</b>
-            </span>
-            <span className={activePromo.Status.badge}>{activePromo.Status.label}</span>
-          </div>
-
-          <h4 style={{ color: '#D32F2F', marginBottom: '6px' }}>
-            Sản phẩm đang áp dụng ({activePromo.Products.length})
-          </h4>
-          <div className="table-wrap" style={{ marginBottom: '14px' }}>
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã SP</th>
-                  <th>Tên sản phẩm</th>
-                  <th>Giá bán gốc</th>
-                  <th>Giá KM</th>
-                  <th>Mức tiết kiệm</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activePromo.Products.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', color: '#6b7280' }}>
-                      Chưa gắn sản phẩm cụ thể cho chương trình này.
-                    </td>
-                  </tr>
-                ) : (
-                  activePromo.Products.map((sp) => (
-                    <tr key={sp.MaSP}>
-                      <td><b>{sp.MaSP}</b></td>
-                      <td>{sp.TenSP}</td>
-                      <td>{sp.GiaBan > 0 ? `${sp.GiaBan.toLocaleString()}đ` : '-'}</td>
-                      <td><b style={{ color: '#D32F2F' }}>{sp.GiaKM.toLocaleString()}đ</b></td>
-                      <td>
-                        {sp.TietKiem > 0 ? (
-                          <b style={{ color: '#15803d' }}>-{sp.TietKiem.toLocaleString()}đ</b>
-                        ) : sp.GiaBan > 0 ? (
-                          <span style={{ color: '#b91c1c' }}>Không hợp lệ (≥ giá gốc)</span>
-                        ) : (
-                          '-'
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <form
-            onSubmit={handleAttachProduct}
-            style={{
-              borderTop: '1px solid #e5e7eb',
-              paddingTop: '12px',
-              display: 'flex',
-              gap: '8px',
-              flexWrap: 'wrap',
-              alignItems: 'flex-end',
-            }}
-          >
-            <div style={{ flex: '1 1 220px' }}>
-              <label htmlFor="att-sp">Gán thêm sản phẩm vào {activePromo.MaKM}</label>
-              <select
-                id="att-sp"
-                value={attachMaSP}
-                onChange={(e) => setAttachMaSP(e.target.value)}
-                style={{ width: '100%' }}
-              >
-                {products.map((p) => {
-                  const code = String(pick(p, 'MaSP', 'masp') ?? '');
-                  const name = String(pick(p, 'TenSP', 'tensp') ?? '');
-                  const price = Number(pick(p, 'GiaBan', 'giaban') ?? 0);
-                  return (
-                    <option key={code} value={code}>
-                      {code} - {name} ({price.toLocaleString()}đ)
-                    </option>
-                  );
-                })}
-              </select>
+          <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px', fontSize: '14px', lineHeight: 1.8 }}>
+            <div>Mã chương trình: <b>{activePromo.MaKM}</b></div>
+            <div>Tên chương trình: <b>{activePromo.TenCTKM}</b></div>
+            <div>Hình thức: <b>{activePromo.HinhThucKM}</b> · Mức giảm: <b>{activePromo.MucGiamGia}</b></div>
+            <div>Đối tượng áp dụng: <b>{activePromo.DoiTuongApDung}</b></div>
+            <div>
+              Thời gian hiệu lực: <b>{activePromo.NgayBD || '-'}</b> đến <b>{activePromo.NgayKT || '-'}</b>
             </div>
-            <div style={{ flex: '0 1 140px' }}>
-              <label htmlFor="att-gia">Giá KM (đ)</label>
-              <input
-                id="att-gia"
-                type="number"
-                min="0"
-                required
-                value={attachGiaKM}
-                onChange={(e) => setAttachGiaKM(e.target.value)}
-                placeholder="VD: 15000"
-                style={{ width: '100%' }}
-              />
-            </div>
-            <button type="submit" className="btn-red" disabled={attachingProduct}>
-              {attachingProduct ? 'Đang gán...' : '+ Gán sản phẩm'}
-            </button>
-          </form>
+            <div>Trạng thái: <b>{activePromo.TrangThai || 'Đang áp dụng'}</b></div>
+            <div>Sản phẩm áp dụng: <b>{activePromo.DanhSachSP || `${activePromo.SoSPApDung} sản phẩm`}</b></div>
+          </div>
         </DetailModal>
       )}
 
-      {/* MODAL TẠO CHƯƠNG TRÌNH KHUYẾN MÃI MỚI */}
       {showCreatePromoModal && (
-        <DetailModal title="TẠO CHƯƠNG TRÌNH KHUYẾN MÃI MỚI" width="660px" onClose={() => setShowCreatePromoModal(false)}>
-          <form onSubmit={handleAddPromo}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(195px, 1fr))', gap: '10px' }}>
+        <DetailModal title="Tạo chương trình khuyến mãi mới" width="540px" onClose={() => setShowCreatePromoModal(false)}>
+          <form onSubmit={handleCreatePromo} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
                 <label htmlFor="km-makm">Mã KM</label>
-                <input id="km-makm" value={maKM} onChange={(e) => setMaKM(e.target.value)} placeholder="VD: KM13" required style={{ width: '100%' }} />
+                <input id="km-makm" value={maKM} onChange={(e) => setMaKM(e.target.value)} placeholder="VD: KM10" required style={{ width: '100%' }} />
               </div>
               <div>
                 <label htmlFor="km-ten">Tên chương trình</label>
-                <input id="km-ten" value={tenCTKM} onChange={(e) => setTenCTKM(e.target.value)} placeholder="Tên CT khuyến mãi" required style={{ width: '100%' }} />
+                <input id="km-ten" value={tenCTKM} onChange={(e) => setTenCTKM(e.target.value)} placeholder="Tên CTKM" required style={{ width: '100%' }} />
               </div>
               <div>
-                <label htmlFor="km-loai">Hình thức khuyến mãi</label>
-                <select id="km-loai" value={loaiKM} onChange={(e) => setLoaiKM(e.target.value)} style={{ width: '100%' }}>
-                  <option value="Giảm theo phần trăm">Giảm theo phần trăm</option>
-                  <option value="Giảm trực tiếp tiền mặt">Giảm trực tiếp tiền mặt</option>
-                  <option value="Tặng kèm sản phẩm">Tặng kèm sản phẩm</option>
+                <label htmlFor="km-hinhthuc">Hình thức KM</label>
+                <select id="km-hinhthuc" value={hinhThucKM} onChange={(e) => setHinhThucKM(e.target.value)} style={{ width: '100%' }}>
+                  <option value="Giảm %">Giảm %</option>
+                  <option value="Giảm tiền">Giảm tiền</option>
+                  <option value="Mua 1 tặng 1">Mua 1 tặng 1</option>
+                  <option value="Tích điểm">Tích điểm</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="km-muc">Mức giảm</label>
-                <input id="km-muc" type="number" min="1" value={mucGiam} onChange={(e) => setMucGiam(e.target.value)} required style={{ width: '100%' }} />
+                <label htmlFor="km-muc">Mức giảm giá</label>
+                <input id="km-muc" type="number" min="0" value={mucGiamGia} onChange={(e) => setMucGiamGia(e.target.value)} required style={{ width: '100%' }} />
               </div>
               <div>
-                <label htmlFor="km-ngaybd">Ngày bắt đầu</label>
-                <input id="km-ngaybd" type="date" value={ngayBD} onChange={(e) => setNgayBD(e.target.value)} required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="km-ngaykt">Ngày kết thúc</label>
-                <input id="km-ngaykt" type="date" value={ngayKT} onChange={(e) => setNgayKT(e.target.value)} required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="km-hoivien">Đối tượng áp dụng</label>
-                <select id="km-hoivien" value={chiHoiVien} onChange={(e) => setChiHoiVien(e.target.value)} style={{ width: '100%' }}>
-                  <option value="0">Mọi khách hàng</option>
-                  <option value="1">Chỉ hội viên WiN</option>
+                <label htmlFor="km-doituong">Đối tượng áp dụng</label>
+                <select id="km-doituong" value={doiTuongApDung} onChange={(e) => setDoiTuongApDung(e.target.value)} style={{ width: '100%' }}>
+                  <option value="Hội viên">Hội viên</option>
+                  <option value="Tất cả">Tất cả</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="km-masp">Sản phẩm áp dụng (tùy chọn)</label>
-                <select id="km-masp" value={promoMaSP} onChange={(e) => setPromoMaSP(e.target.value)} style={{ width: '100%' }}>
-                  <option value="">-- Không gắn SP cụ thể --</option>
+                <label htmlFor="km-sp">Sản phẩm áp dụng (tùy chọn)</label>
+                <select id="km-sp" value={selectedMaSP} onChange={(e) => setSelectedMaSP(e.target.value)} style={{ width: '100%' }}>
+                  <option value="">-- Không gán SP cụ thể --</option>
                   {products.map((p) => {
                     const code = String(pick(p, 'MaSP', 'masp') ?? '');
                     return (
@@ -1071,68 +1000,21 @@ export default function PromoReportPage({ intent }) {
                 </select>
               </div>
               <div>
-                <label htmlFor="km-giakm">Giá KM cho SP (nếu có)</label>
-                <input id="km-giakm" type="number" min="0" value={promoGiaKM} onChange={(e) => setPromoGiaKM(e.target.value)} placeholder="VD: 15000" style={{ width: '100%' }} />
+                <label htmlFor="km-bd">Ngày bắt đầu</label>
+                <input id="km-bd" type="date" value={ngayBD} onChange={(e) => setNgayBD(e.target.value)} required style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="km-kt">Ngày kết thúc</label>
+                <input id="km-kt" type="date" value={ngayKT} onChange={(e) => setNgayKT(e.target.value)} required style={{ width: '100%' }} />
               </div>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
               <button type="button" className="btn-outline" onClick={() => setShowCreatePromoModal(false)}>Hủy</button>
               <button type="submit" className="btn-red" disabled={savingPromo}>
-                {savingPromo ? 'Đang lưu...' : 'Lưu khuyến mãi'}
+                {savingPromo ? 'Đang lưu...' : 'Lưu chương trình'}
               </button>
             </div>
           </form>
-        </DetailModal>
-      )}
-
-      {/* CẤP 3 MODAL: KHOAN SÂU HÓA ĐƠN THEO NGÀY / THEO CA */}
-      {drilldownModal && (
-        <DetailModal
-          title={drilldownModal.title}
-          subtitle={drilldownModal.subtitle}
-          width="700px"
-          onClose={() => setDrilldownModal(null)}
-        >
-          {drilldownModal.loading ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#6b7280' }}>
-              Đang truy vấn chi tiết hóa đơn...
-            </div>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã HĐ</th>
-                    <th>Thời gian</th>
-                    <th>Thu ngân</th>
-                    <th>Khách hàng</th>
-                    <th>Hình thức</th>
-                    <th>Tổng tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {drilldownModal.rows.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>
-                        Không có hóa đơn nào khớp trong tập dữ liệu hiện tại.
-                      </td>
-                    </tr>
-                  ) : (
-                    drilldownModal.rows.map((hd, idx) => (
-                      <tr key={pick(hd, 'MaHD', 'mahd') || idx}>
-                        <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                        <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
-                        <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                        <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                        <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                        <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          )}
         </DetailModal>
       )}
     </div>

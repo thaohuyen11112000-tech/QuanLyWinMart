@@ -1,6 +1,12 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import {
   getPosProductsApi,
+  getWarehouseProductsApi,
+  getPromotionsApi,
+  getCategoriesApi,
+  getSuppliersApi,
+  updateProductApi,
+  importWarehouseApi,
   getCustomerByPhoneApi,
   registerCustomerApi,
   getRecentInvoicesApi,
@@ -8,14 +14,12 @@ import {
   checkoutApi,
   getShiftExpectedCashApi,
   closeShiftApi,
-  getReportSummaryApi,
 } from '../api';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   POS_TREE,
   findPosPathForCategory,
   formatDateVN,
-  getCategoryVisual,
   matchesAccentInsensitive,
 } from '../utils/winmartHelpers.js';
 
@@ -26,8 +30,45 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const formatDateInput = (raw) => {
+  if (!raw) return '2027-01-01';
+  const s = String(raw);
+  return s.length >= 10 ? s.slice(0, 10) : '2027-01-01';
+};
+
+const LOW_STOCK_LIMIT = 20;
+
+const MEMBER_TIERS = [
+  { id: 'GOLD', name: 'Hạng Vàng', minSpend: 30000000, minPoints: 1000, discountPct: 10 },
+  { id: 'SILVER', name: 'Hạng Bạc', minSpend: 15000000, minPoints: 500, discountPct: 8 },
+  { id: 'BRONZE', name: 'Hạng Đồng (WiN)', minSpend: 0, minPoints: 0, discountPct: 5 },
+];
+
+const resolveMemberTier = (points = 0, totalSpend = 0) => {
+  const pts = Number(points || 0);
+  const spend = Number(totalSpend || 0);
+  return (
+    MEMBER_TIERS.find((t) => spend >= t.minSpend || pts >= t.minPoints) ||
+    MEMBER_TIERS[MEMBER_TIERS.length - 1]
+  );
+};
+
+const isPromotionActive = (km) => {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const start = String(pick(km, 'NgayBD', 'ngaybd') ?? '').slice(0, 10);
+  const end = String(pick(km, 'NgayKT', 'ngaykt') ?? '').slice(0, 10);
+  if (start && start > todayIso) return false;
+  if (end && end < todayIso) return false;
+  return true;
+};
+
 const computeRemainingDays = (hsdRaw, rawDays) => {
-  if (rawDays !== undefined && rawDays !== null && !Number.isNaN(Number(rawDays))) {
+  if (
+    rawDays !== undefined &&
+    rawDays !== null &&
+    String(rawDays).trim() !== '' &&
+    !Number.isNaN(Number(rawDays))
+  ) {
     return Number(rawDays);
   }
   if (!hsdRaw) return 999;
@@ -39,1319 +80,1456 @@ const computeRemainingDays = (hsdRaw, rawDays) => {
   return Math.round((parsed.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 };
 
-const sortInvoicesNewestFirst = (list) => {
-  return [...list].sort((a, b) => {
-    const timeA = Date.parse(pick(a, 'NgayTao', 'ngaytao', 'NgayLap', 'ngaylap') ?? '') || 0;
-    const timeB = Date.parse(pick(b, 'NgayTao', 'ngaytao', 'NgayLap', 'ngaylap') ?? '') || 0;
-    if (timeB !== timeA) return timeB - timeA;
-    const idA = String(pick(a, 'MaHD', 'mahd') ?? '');
-    const idB = String(pick(b, 'MaHD', 'mahd') ?? '');
-    return idB.localeCompare(idA, 'vi', { numeric: true });
-  });
+const formatExpiryHint = (hsd, soNgay) => {
+  if (!hsd) return 'Chưa có HSD';
+  if (soNgay < 0) return `Quá ${Math.abs(soNgay)} ngày`;
+  if (soNgay === 0) return 'Hết hạn hôm nay';
+  if (soNgay === 999) return 'Dài hạn';
+  return `Còn ${soNgay} ngày`;
 };
 
-const formatDateTimeVN = (raw) => {
-  if (!raw) return '-';
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return String(raw);
-  return d.toLocaleString('vi-VN');
+const matchesChildFilter = (child, sp) => {
+  if (!child) return true;
+  if (child.mode === 'CAT') {
+    const target = child.category || child.id;
+    return sp.TenLoai === target || matchesAccentInsensitive(sp.TenLoai, target);
+  }
+  if (child.mode === 'PROMO') {
+    return sp.HasPublicPromo || sp.HasMemberOnlyPromo;
+  }
+  if (child.mode === 'MEMBER') {
+    return sp.HasMemberOnlyPromo || sp.HasPublicPromo;
+  }
+  if (child.mode === 'NEAR_DATE') {
+    return sp.IsNearDate || sp.IsExpired;
+  }
+  return true;
 };
 
 export default function PosPage({
   user,
-  cart: controlledCart,
-  setCart: setControlledCart,
-  search: controlledSearch,
-  setSearch: setControlledSearch,
-  level1Id: controlledLevel1,
-  setLevel1Id: setControlledLevel1,
-  level2Id: controlledLevel2,
-  setLevel2Id: setControlledLevel2,
-  invoiceJump,
-  onSmartQuery,
+  cart,
+  setCart,
+  search = '',
+  setSearch = () => {},
+  level1Id = '',
+  setLevel1Id = () => {},
+  level2Id = '',
+  setLevel2Id = () => {},
+  invoiceJump = null,
 }) {
-  const [products, setProducts] = useState([]);
-  const [bestSellerMap, setBestSellerMap] = useState({});
-  const [loadError, setLoadError] = useState('');
-  const [loadingProducts, setLoadingProducts] = useState(true);
-
-  const [localSearch, setLocalSearch] = useState('');
-  const [localLevel1, setLocalLevel1] = useState('');
-  const [localLevel2, setLocalLevel2] = useState('');
-  const [localCart, setLocalCart] = useState([]);
-  const [hideUnavailable, setHideUnavailable] = useState(false);
-  const [showPromoBanner, setShowPromoBanner] = useState(true);
-  const [sortBy, setSortBy] = useState('FEFO'); // FEFO | BEST_SELLER | DISCOUNT_DESC | PRICE_ASC | PRICE_DESC
-  const [detailProduct, setDetailProduct] = useState(null);
-
-  const search = controlledSearch !== undefined ? controlledSearch : localSearch;
-  const setSearch = setControlledSearch || setLocalSearch;
-  const level1Id = controlledLevel1 !== undefined ? controlledLevel1 : localLevel1;
-  const setLevel1Id = setControlledLevel1 || setLocalLevel1;
-  const level2Id = controlledLevel2 !== undefined ? controlledLevel2 : localLevel2;
-  const setLevel2Id = setControlledLevel2 || setLocalLevel2;
-  const cart = controlledCart !== undefined ? controlledCart : localCart;
-  const setCart = setControlledCart || setLocalCart;
-
-  const currentMaNV = String(pick(user, 'MaNV', 'manv', 'ma_nv') ?? '');
   const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
-  // Hội viên WinClub & đăng ký nhanh
+  const [products, setProducts] = useState([]);
+  const [warehouseMap, setWarehouseMap] = useState({});
+  const [promotions, setPromotions] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [productsError, setProductsError] = useState('');
+
+  const [quickChip, setQuickChip] = useState('ALL');
+  const [sortOrder, setSortOrder] = useState('DEFAULT');
+
+  const [staffModalProduct, setStaffModalProduct] = useState(null);
+  const [staffModalMode, setStaffModalMode] = useState('DETAIL');
+  const [editTenSP, setEditTenSP] = useState('');
+  const [editMaLoai, setEditMaLoai] = useState('');
+  const [editMaNCC, setEditMaNCC] = useState('');
+  const [editGiaNhap, setEditGiaNhap] = useState('');
+  const [editGiaBan, setEditGiaBan] = useState('');
+  const [editDonVi, setEditDonVi] = useState('');
+  const [editTonKho, setEditTonKho] = useState('');
+  const [editHSD, setEditHSD] = useState('2027-01-01');
+  const [savingProduct, setSavingProduct] = useState(false);
+
+  const [impMaNCC, setImpMaNCC] = useState('');
+  const [impSoLuong, setImpSoLuong] = useState('10');
+  const [impDonGia, setImpDonGia] = useState('0');
+  const [impHSD, setImpHSD] = useState('');
+  const [impTrangThai, setImpTrangThai] = useState('Đã đạt');
+  const [importing, setImporting] = useState(false);
+  const [stoppingCode, setStoppingCode] = useState('');
+
   const [sdt, setSdt] = useState('');
   const [customer, setCustomer] = useState(null);
-  const [customerLookupMsg, setCustomerLookupMsg] = useState('');
-  const [showRegisterForm, setShowRegisterForm] = useState(false);
-  const [newCustomerName, setNewCustomerName] = useState('');
-  const [registeringCustomer, setRegisteringCustomer] = useState(false);
+  const [customerMsg, setCustomerMsg] = useState('');
+  const [lookingUpCustomer, setLookingUpCustomer] = useState(false);
 
-  // Thanh toán & hóa đơn
+  const [showMemberModal, setShowMemberModal] = useState(false);
+  const [memberTab, setMemberTab] = useState('TIER'); // TIER | EARN | REDEEM | LOOKUP
+  const [appliedDiscountPct, setAppliedDiscountPct] = useState(5);
+  const [earnSpendPerPoint, setEarnSpendPerPoint] = useState(10000);
+  const [pointValueVnd, setPointValueVnd] = useState(100);
+  const [redeemInputPoints, setRedeemInputPoints] = useState('0');
+  const [redeemPointsUsed, setRedeemPointsUsed] = useState(0);
+  const [memberSearchQuery, setMemberSearchQuery] = useState('');
+  const [memberGroupFilter, setMemberGroupFilter] = useState('ALL');
+
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [regSdt, setRegSdt] = useState('');
+  const [regTenKH, setRegTenKH] = useState('');
+  const [regDiem, setRegDiem] = useState('0');
+  const [registering, setRegistering] = useState(false);
+
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
-  const [invoice, setInvoice] = useState(null);
-  const [allInvoices, setAllInvoices] = useState([]);
-  const [recentInvoices, setRecentInvoices] = useState([]);
-  const [invoiceQuery, setInvoiceQuery] = useState('');
-  const [invoiceGroupMode, setInvoiceGroupMode] = useState('PAYMENT'); // PAYMENT | CUSTOMER
-  const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
-  const [detailInvoice, setDetailInvoice] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
 
-  // Chốt ca & đối chiếu tiền két
-  const [showShiftModal, setShowShiftModal] = useState(false);
-  const [tenCa, setTenCa] = useState('Ca 1 (06:00 - 14:00)');
-  const [tienKetDauCa, setTienKetDauCa] = useState(500000);
-  const [tienMatDemDuoc, setTienMatDemDuoc] = useState(500000);
-  const [shiftExpectedFromServer, setShiftExpectedFromServer] = useState(null);
+  const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
+  const [shiftName, setShiftName] = useState('Ca 1 (06:00 - 14:00)');
+  const [openingCash, setOpeningCash] = useState('500000');
+  const [actualCash, setActualCash] = useState('');
+  const [expectedCashInfo, setExpectedCashInfo] = useState(null);
   const [closingShift, setClosingShift] = useState(false);
-  const [shiftSummary, setShiftSummary] = useState(null);
 
-  const loadProducts = () => {
+  const [invoices, setInvoices] = useState([]);
+  const [invoiceGroupMode, setInvoiceGroupMode] = useState('PAYMENT');
+  const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
+  const [invoiceSearch, setInvoiceSearch] = useState('');
+
+  const loadProducts = async () => {
     setLoadingProducts(true);
-    setLoadError('');
-    getPosProductsApi()
-      .then((d) => setProducts(Array.isArray(d) ? d : []))
-      .catch((err) => setLoadError(err.message || 'Không thể tải danh sách sản phẩm POS.'))
-      .finally(() => setLoadingProducts(false));
-  };
-
-  const loadBestSellers = () => {
-    getReportSummaryApi()
-      .then((rp) => {
-        const list = Array.isArray(rp?.SanPhamBanChay) ? rp.SanPhamBanChay : [];
-        const map = {};
-        list.forEach((item, idx) => {
+    setProductsError('');
+    try {
+      const [posData, whData, promoData, catData, suppData] = await Promise.all([
+        getPosProductsApi(),
+        getWarehouseProductsApi().catch(() => []),
+        getPromotionsApi().catch(() => []),
+        getCategoriesApi().catch(() => []),
+        getSuppliersApi().catch(() => []),
+      ]);
+      const whByCode = {};
+      if (Array.isArray(whData)) {
+        whData.forEach((item) => {
           const code = String(pick(item, 'MaSP', 'masp') ?? '');
-          if (code) {
-            map[code] = {
-              sold: Number(pick(item, 'TongSoLuongBan', 'tongsoluongban') ?? 0),
-              rank: idx + 1,
-            };
-          }
+          if (code) whByCode[code] = item;
         });
-        setBestSellerMap(map);
-      })
-      .catch(() => {});
+      }
+      setProducts(Array.isArray(posData) ? posData : []);
+      setWarehouseMap(whByCode);
+      setPromotions(Array.isArray(promoData) ? promoData : []);
+      setCategories(Array.isArray(catData) ? catData : []);
+      setSuppliers(Array.isArray(suppData) ? suppData : []);
+    } catch (err) {
+      setProductsError(err.message || 'Không thể tải danh sách sản phẩm bán hàng.');
+    } finally {
+      setLoadingProducts(false);
+    }
   };
 
-  const loadRecentInvoices = () => {
-    getRecentInvoicesApi()
-      .then((d) => {
-        const list = Array.isArray(d) ? sortInvoicesNewestFirst(d) : [];
-        setAllInvoices(list);
-        setRecentInvoices(list);
-      })
-      .catch(() => {});
+  const loadInvoices = async (query = '') => {
+    try {
+      const data = query.trim()
+        ? await searchInvoicesApi(query.trim())
+        : await getRecentInvoicesApi();
+      setInvoices(Array.isArray(data) ? data : []);
+    } catch {
+      // giữ danh sách hiện có nếu lỗi tạm thời
+    }
   };
 
   useEffect(() => {
     loadProducts();
-    loadRecentInvoices();
-    loadBestSellers();
+    loadInvoices();
   }, []);
 
   useEffect(() => {
     if (!invoiceJump) return;
     if (invoiceJump.groupMode) setInvoiceGroupMode(invoiceJump.groupMode);
-    if (invoiceJump.groupKey !== undefined) setSelectedInvoiceGroup(invoiceJump.groupKey);
+    setSelectedInvoiceGroup(invoiceJump.groupKey || '');
     if (invoiceJump.query !== undefined) {
-      setInvoiceQuery(invoiceJump.query);
-      if (invoiceJump.query) {
-        searchInvoicesApi(invoiceJump.query)
-          .then((res) => Array.isArray(res) && setRecentInvoices(sortInvoicesNewestFirst(res)))
-          .catch(() => {});
-      }
+      setInvoiceSearch(invoiceJump.query);
+      loadInvoices(invoiceJump.query);
     }
   }, [invoiceJump]);
 
   const normalizedProducts = useMemo(() => {
     return products.map((sp) => {
-      const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
-      const rawDays = pick(sp, 'SoNgayConLai', 'songayconlai');
-      const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
-      const rawPublicKM = Number(pick(sp, 'GiaKMCongKhai', 'giakmcongkhai', 'GiaKM', 'giakm') ?? 0);
-      const rawMemberKM = Number(pick(sp, 'GiaKMHoiVien', 'giakmhoivien', 'GiaKM', 'giakm') ?? 0);
-      const validPublicKM = rawPublicKM > 0 && rawPublicKM < giaBan ? rawPublicKM : 0;
-      const validMemberKM = rawMemberKM > 0 && rawMemberKM < giaBan ? rawMemberKM : 0;
       const maSP = String(pick(sp, 'MaSP', 'masp') ?? '');
+      const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
+      const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
+      const donVi = String(pick(sp, 'DonVi', 'donvi') ?? '');
+      const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+      const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
+      const soNgay = computeRemainingDays(hsd, pick(sp, 'SoNgayConLai', 'songayconlai'));
+      const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
+      const nhomBaoQuan = String(pick(sp, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+
+      const rawKmPublic = Number(pick(sp, 'GiaKMCongKhai', 'giakmcongkhai') ?? 0);
+      const rawKmMember = Number(pick(sp, 'GiaKMHoiVien', 'giakmhoivien') ?? 0);
+      const rawKmBase = Number(pick(sp, 'GiaKM', 'giakm') ?? 0);
+
+      const validKmPublic = rawKmPublic > 0 && rawKmPublic < giaBan ? rawKmPublic : null;
+      const validKmMember =
+        rawKmMember > 0 && rawKmMember < giaBan
+          ? rawKmMember
+          : rawKmBase > 0 && rawKmBase < giaBan
+          ? rawKmBase
+          : null;
+
+      const giaApDung = customer
+        ? validKmMember ?? validKmPublic ?? giaBan
+        : validKmPublic ?? giaBan;
+
+      const wh = warehouseMap[maSP] || {};
+      const giaNhap = Number(pick(sp, 'GiaNhap', 'gianhap') ?? pick(wh, 'GiaNhap', 'gianhap') ?? 0);
+      const maLoai = String(pick(sp, 'MaLoai', 'maloai') ?? pick(wh, 'MaLoai', 'maloai') ?? '');
+      const maNCC = String(pick(sp, 'MaNCC', 'mancc') ?? pick(wh, 'MaNCC', 'mancc') ?? '');
+      const tenNCC = String(pick(sp, 'TenNCC', 'tenncc') ?? pick(wh, 'TenNCC', 'tenncc') ?? 'Đang cập nhật');
+
+      const isExpired = Boolean(hsd) && soNgay < 0;
+      const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
+      const isOutOfStock = tonKho <= 0;
+      const isLowStock = !isOutOfStock && tonKho <= LOW_STOCK_LIMIT;
+      const canSell = !isExpired && !isOutOfStock;
+      const pathInfo = findPosPathForCategory(tenLoai);
+
       return {
         MaSP: maSP,
-        TenSP: String(pick(sp, 'TenSP', 'tensp') ?? ''),
-        TenLoai: String(pick(sp, 'TenLoai', 'tenloai') ?? ''),
-        NhomBaoQuan: String(pick(sp, 'NhomBaoQuan', 'nhombaoquan') ?? ''),
-        DonVi: String(pick(sp, 'DonVi', 'donvi') ?? ''),
+        TenSP: tenSP,
+        GiaNhap: giaNhap,
         GiaBan: giaBan,
-        GiaKM: validPublicKM,
-        GiaKMCongKhai: validPublicKM,
-        GiaKMHoiVien: validMemberKM,
-        SoLuongTonKho: Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
+        GiaApDung: giaApDung,
+        HasPublicPromo: Boolean(validKmPublic),
+        HasMemberOnlyPromo: Boolean(!validKmPublic && validKmMember),
+        DonVi: donVi,
+        SoLuongTonKho: tonKho,
         HSD: hsd,
-        SoNgayConLai: computeRemainingDays(hsd, rawDays),
-        SoldQty: bestSellerMap[maSP]?.sold ?? 0,
+        SoNgayConLai: soNgay,
+        MaLoai: maLoai,
+        MaNCC: maNCC,
+        TenNCC: tenNCC,
+        TenLoai: tenLoai,
+        NhomBaoQuan: nhomBaoQuan,
+        IsExpired: isExpired,
+        IsNearDate: isNearDate,
+        IsLowStock: isLowStock,
+        IsOutOfStock: isOutOfStock,
+        CanSell: canSell,
+        Path: pathInfo,
       };
     });
-  }, [products, bestSellerMap]);
+  }, [products, warehouseMap, customer]);
 
-  const getEffectivePrice = (sp, hasCustomer) => {
-    const candidate = hasCustomer ? sp.GiaKMHoiVien || sp.GiaKMCongKhai : sp.GiaKMCongKhai;
-    return candidate > 0 && candidate < sp.GiaBan ? candidate : sp.GiaBan;
-  };
+  const activeLevel1 = POS_TREE.find((g) => g.id === level1Id) || null;
+  const activeLevel2 = activeLevel1?.children?.find((c) => c.id === level2Id) || null;
+  const isSearchActive = Boolean(search.trim());
 
-  const getDiscountPercent = (sp, hasCustomer) => {
-    const price = getEffectivePrice(sp, hasCustomer);
-    if (!sp.GiaBan || price >= sp.GiaBan) return 0;
-    return Math.round(((sp.GiaBan - price) / sp.GiaBan) * 100);
-  };
-
-  useEffect(() => {
-    if (normalizedProducts.length === 0) return;
-    const hasMember = Boolean(customer);
-    setCart((prev) => {
-      let changed = false;
-      const next = prev.map((item) => {
-        const sp = normalizedProducts.find((p) => p.MaSP === item.MaSP);
-        if (!sp) return item;
-        const newPrice = getEffectivePrice(sp, hasMember);
-        if (item.DonGia !== newPrice || item.GiaGoc !== sp.GiaBan) {
-          changed = true;
-          return { ...item, GiaGoc: sp.GiaBan, DonGia: newPrice };
-        }
-        return item;
-      });
-      return changed ? next : prev;
-    });
-  }, [customer, normalizedProducts]);
-
-  const cartQtyMap = useMemo(() => {
-    const map = {};
-    cart.forEach((i) => {
-      map[i.MaSP] = i.SoLuong;
-    });
-    return map;
-  }, [cart]);
-
-  // Hàm kiểm tra sản phẩm có thuộc một mục Cấp 2 không
-  const matchLevel2Item = (sp, child) => {
-    if (!child) return true;
-    if (child.mode === 'PROMO') return sp.GiaKMCongKhai > 0;
-    if (child.mode === 'MEMBER') return sp.GiaKMHoiVien > 0;
-    if (child.mode === 'NEAR_DATE') return sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0;
-    return sp.TenLoai === child.category || sp.TenLoai === child.id;
-  };
-
-  // Bổ sung nhánh "Ngành hàng khác" nếu có loại SP ngoài 4 nhóm chuẩn
-  const fullPosTree = useMemo(() => {
-    const knownCatSet = new Set();
-    POS_TREE.forEach((g) => g.children.forEach((c) => c.category && knownCatSet.add(c.category)));
-    const extraCats = Array.from(
-      new Set(normalizedProducts.map((sp) => sp.TenLoai).filter((c) => c && !knownCatSet.has(c)))
-    );
-    if (extraCats.length === 0) return POS_TREE;
-    return [
-      ...POS_TREE,
-      {
-        id: 'OTHER',
-        title: 'Ngành hàng khác',
-        subtitle: 'Các nhóm hàng mở rộng mới thêm vào kho',
-        icon: '🛒',
-        accent: '#4b5563',
-        children: extraCats.map((cat) => ({ id: cat, title: cat, mode: 'CAT', category: cat })),
-      },
-    ];
-  }, [normalizedProducts]);
-
-  const activeLevel1 = fullPosTree.find((g) => g.id === level1Id) || null;
-  const activeLevel2 = activeLevel1?.children.find((c) => c.id === level2Id) || null;
-
-  const sortList = (list, mode) => {
-    const hasMember = Boolean(customer);
-    return [...list].sort((a, b) => {
-      const availRank = (p) => (p.SoNgayConLai < 0 ? 2 : p.SoLuongTonKho <= 0 ? 1 : 0);
-      const rDiff = availRank(a) - availRank(b);
-      if (rDiff !== 0) return rDiff;
-
-      if (mode === 'BEST_SELLER') {
-        if (b.SoldQty !== a.SoldQty) return b.SoldQty - a.SoldQty;
-      } else if (mode === 'DISCOUNT_DESC') {
-        const dA = getDiscountPercent(a, hasMember);
-        const dB = getDiscountPercent(b, hasMember);
-        if (dB !== dA) return dB - dA;
-      } else if (mode === 'PRICE_ASC') {
-        const pA = getEffectivePrice(a, hasMember);
-        const pB = getEffectivePrice(b, hasMember);
-        if (pA !== pB) return pA - pB;
-      } else if (mode === 'PRICE_DESC') {
-        const pA = getEffectivePrice(a, hasMember);
-        const pB = getEffectivePrice(b, hasMember);
-        if (pB !== pA) return pB - pA;
-      } else {
-        if (a.SoNgayConLai !== b.SoNgayConLai) return a.SoNgayConLai - b.SoNgayConLai;
-      }
-      return a.MaSP.localeCompare(b.MaSP, 'vi', { numeric: true });
-    });
-  };
-
-  // Danh sách sản phẩm Cấp 3 (khi đã chọn Cấp 2 HOẶC đang dùng tìm kiếm nhanh)
-  const isSearchMode = Boolean(search.trim());
-  const level3Products = useMemo(() => {
-    if (!activeLevel2 && !isSearchMode) return [];
-    const base = normalizedProducts.filter((sp) => {
-      if (hideUnavailable && (sp.SoNgayConLai < 0 || sp.SoLuongTonKho <= 0)) {
-        return false;
-      }
-      if (activeLevel2 && !matchLevel2Item(sp, activeLevel2)) {
-        return false;
-      }
-      if (isSearchMode) {
-        return matchesAccentInsensitive(
+  const catalogProducts = useMemo(() => {
+    const list = normalizedProducts.filter((sp) => {
+      if (isSearchActive) {
+        const hit = matchesAccentInsensitive(
           `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan}`,
           search
         );
+        if (!hit) return false;
+      } else {
+        if (activeLevel2) {
+          if (!matchesChildFilter(activeLevel2, sp)) return false;
+        } else if (activeLevel1) {
+          const children = Array.isArray(activeLevel1.children) ? activeLevel1.children : [];
+          if (children.length > 0 && !children.some((c) => matchesChildFilter(c, sp))) {
+            return false;
+          }
+        }
       }
+      if (quickChip === 'PROMO' && !(sp.HasPublicPromo || sp.HasMemberOnlyPromo)) return false;
+      if (quickChip === 'NEAR_DATE' && !sp.IsNearDate && !sp.IsExpired) return false;
+      if (quickChip === 'LOW_STOCK' && sp.SoLuongTonKho > LOW_STOCK_LIMIT) return false;
       return true;
     });
-    return sortList(base, sortBy);
-  }, [normalizedProducts, activeLevel2, isSearchMode, hideUnavailable, search, sortBy, customer]);
 
-  const getStockById = (maSP) => {
-    const found = normalizedProducts.find((p) => p.MaSP === maSP);
-    return found ? found.SoLuongTonKho : 999999;
+    return [...list].sort((a, b) => {
+      if (sortOrder === 'PRICE_ASC') return a.GiaApDung - b.GiaApDung;
+      if (sortOrder === 'PRICE_DESC') return b.GiaApDung - a.GiaApDung;
+      if (sortOrder === 'NAME_ASC') return a.TenSP.localeCompare(b.TenSP, 'vi');
+      if (a.CanSell !== b.CanSell) return a.CanSell ? -1 : 1;
+      return a.MaSP.localeCompare(b.MaSP, 'vi', { numeric: true });
+    });
+  }, [
+    normalizedProducts,
+    isSearchActive,
+    search,
+    activeLevel2,
+    activeLevel1,
+    quickChip,
+    sortOrder,
+  ]);
+
+  const staffMetrics = useMemo(() => {
+    const totalProducts = normalizedProducts.length;
+    const lowStockCount = normalizedProducts.filter((sp) => sp.SoLuongTonKho <= LOW_STOCK_LIMIT).length;
+    const nearExpiryCount = normalizedProducts.filter((sp) => sp.IsNearDate || sp.IsExpired).length;
+    const promoProductCount = normalizedProducts.filter(
+      (sp) => sp.HasPublicPromo || sp.HasMemberOnlyPromo
+    ).length;
+    const activePromoCount = promotions.filter(isPromotionActive).length;
+    return { totalProducts, lowStockCount, nearExpiryCount, promoProductCount, activePromoCount };
+  }, [normalizedProducts, promotions]);
+
+  const openStaffModal = (sp, mode = 'DETAIL') => {
+    setStaffModalProduct(sp);
+    setStaffModalMode(mode);
+    setEditTenSP(sp.TenSP || '');
+    setEditMaLoai(sp.MaLoai || String(pick(categories[0], 'MaLoai', 'maloai') ?? ''));
+    setEditMaNCC(sp.MaNCC || String(pick(suppliers[0], 'MaNCC', 'mancc') ?? ''));
+    setEditGiaNhap(String(sp.GiaNhap || 0));
+    setEditGiaBan(String(sp.GiaBan || 0));
+    setEditDonVi(sp.DonVi || 'SP');
+    setEditTonKho(String(sp.SoLuongTonKho ?? 0));
+    setEditHSD(formatDateInput(sp.HSD));
+
+    setImpMaNCC(sp.MaNCC || String(pick(suppliers[0], 'MaNCC', 'mancc') ?? ''));
+    setImpSoLuong('10');
+    setImpDonGia(String(sp.GiaNhap || 0));
+    setImpHSD(formatDateInput(sp.HSD));
+    setImpTrangThai('Đã đạt');
   };
 
-  const addToCart = (sp) => {
-    if (sp.SoNgayConLai < 0) {
-      alert(`Sản phẩm ${sp.TenSP} đã hết hạn sử dụng — không thể bán!`);
+  const resolveProductMeta = (sp) => {
+    const fallbackLoai =
+      sp.MaLoai ||
+      String(
+        pick(
+          categories.find((c) => pick(c, 'TenLoai', 'tenloai') === sp.TenLoai) || categories[0],
+          'MaLoai',
+          'maloai'
+        ) ?? ''
+      );
+    const fallbackNCC = sp.MaNCC || String(pick(suppliers[0], 'MaNCC', 'mancc') ?? '');
+    return { fallbackLoai, fallbackNCC };
+  };
+
+  const handleSaveQuickEdit = async (e) => {
+    e.preventDefault();
+    if (!staffModalProduct || savingProduct) return;
+    if (!isManager) {
+      alert('Chỉ Cửa hàng trưởng mới có quyền cập nhật thông tin sản phẩm.');
+      return;
+    }
+    const gNhap = Number(editGiaNhap);
+    const gBan = Number(editGiaBan);
+    const ton = Number(editTonKho);
+    if (!Number.isFinite(gBan) || gBan <= 0) {
+      alert('Giá bán phải lớn hơn 0đ.');
+      return;
+    }
+    if (!Number.isFinite(gNhap) || gNhap < 0 || gBan < gNhap) {
+      alert('Giá bán không được nhỏ hơn giá nhập.');
+      return;
+    }
+    if (!Number.isFinite(ton) || ton < 0) {
+      alert('Số lượng tồn kho không hợp lệ.');
+      return;
+    }
+    const { fallbackLoai, fallbackNCC } = resolveProductMeta(staffModalProduct);
+    setSavingProduct(true);
+    try {
+      await updateProductApi(staffModalProduct.MaSP, {
+        TenSP: editTenSP.trim(),
+        MaLoai: editMaLoai || fallbackLoai,
+        MaNCC: editMaNCC || fallbackNCC,
+        HSD: editHSD,
+        GiaNhap: gNhap,
+        GiaBan: gBan,
+        DonVi: editDonVi.trim() || staffModalProduct.DonVi || 'SP',
+        SoLuongTonKho: ton,
+      });
+      alert(`Đã cập nhật sản phẩm ${staffModalProduct.MaSP}.`);
+      setStaffModalProduct(null);
+      await loadProducts();
+    } catch (err) {
+      alert('Lỗi cập nhật sản phẩm: ' + err.message);
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleQuickImport = async (e) => {
+    e.preventDefault();
+    if (!staffModalProduct || importing) return;
+    if (!isManager) {
+      alert('Chỉ Cửa hàng trưởng mới có quyền lập phiếu nhập kho.');
+      return;
+    }
+    const qty = Number(impSoLuong);
+    const price = Number(impDonGia);
+    if (!impMaNCC || !Number.isFinite(qty) || qty <= 0) {
+      alert('Vui lòng chọn nhà cung cấp và số lượng nhập lớn hơn 0.');
+      return;
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      alert('Đơn giá nhập không hợp lệ.');
+      return;
+    }
+    if (impTrangThai !== 'Lỗi đổi trả' && price > staffModalProduct.GiaBan) {
+      alert(
+        `Đơn giá nhập (${price.toLocaleString()}đ) không được lớn hơn giá bán (${staffModalProduct.GiaBan.toLocaleString()}đ).`
+      );
+      return;
+    }
+    setImporting(true);
+    try {
+      const res = await importWarehouseApi({
+        MaNCC: impMaNCC,
+        MaSP: staffModalProduct.MaSP,
+        SoLuongNhap: qty,
+        DonGiaNhap: price,
+        TrangThaiKiemTra: impTrangThai,
+        HSD: impHSD || null,
+      });
+      alert(res.message || `Đã nhập thêm ${qty} ${staffModalProduct.DonVi} cho ${staffModalProduct.MaSP}.`);
+      setStaffModalProduct(null);
+      await loadProducts();
+    } catch (err) {
+      alert('Lỗi nhập kho: ' + err.message);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleQuickStopSelling = async (sp) => {
+    if (!isManager) {
+      alert('Chỉ Cửa hàng trưởng mới có quyền ngừng bán sản phẩm.');
       return;
     }
     if (sp.SoLuongTonKho <= 0) {
-      alert(`Sản phẩm ${sp.TenSP} đã hết tồn kho!`);
+      alert(`Sản phẩm ${sp.MaSP} hiện đang có tồn kho 0 (đã ngừng bán).`);
       return;
     }
-    const gia = getEffectivePrice(sp, Boolean(customer));
-    setCart((prev) => {
-      const ex = prev.find((i) => i.MaSP === sp.MaSP);
-      if (ex) {
-        if (ex.SoLuong >= sp.SoLuongTonKho) {
-          alert(`Chỉ còn tối đa ${sp.SoLuongTonKho} ${sp.DonVi || 'sản phẩm'} trong kho!`);
-          return prev;
-        }
-        return prev.map((i) => (i.MaSP === sp.MaSP ? { ...i, SoLuong: i.SoLuong + 1 } : i));
-      }
-      return [
-        ...prev,
+    if (
+      !window.confirm(
+        `Xác nhận ngừng bán sản phẩm ${sp.MaSP} - ${sp.TenSP}? Hệ thống sẽ đặt tồn kho bán hàng về 0.`
+      )
+    ) {
+      return;
+    }
+    const { fallbackLoai, fallbackNCC } = resolveProductMeta(sp);
+    setStoppingCode(sp.MaSP);
+    try {
+      await updateProductApi(sp.MaSP, {
+        TenSP: sp.TenSP,
+        MaLoai: fallbackLoai,
+        MaNCC: fallbackNCC,
+        HSD: formatDateInput(sp.HSD),
+        GiaNhap: sp.GiaNhap,
+        GiaBan: sp.GiaBan,
+        DonVi: sp.DonVi || 'SP',
+        SoLuongTonKho: 0,
+      });
+      alert(`Đã ngừng bán ${sp.MaSP} - ${sp.TenSP} (tồn kho = 0).`);
+      if (staffModalProduct?.MaSP === sp.MaSP) setStaffModalProduct(null);
+      await loadProducts();
+    } catch (err) {
+      alert('Lỗi ngừng bán sản phẩm: ' + err.message);
+    } finally {
+      setStoppingCode('');
+    }
+  };
+
+  const handleAddToCart = (sp, qtyOverride = 1) => {
+    if (!sp.CanSell) {
+      alert(
+        sp.IsExpired
+          ? `Sản phẩm ${sp.TenSP} đã hết hạn sử dụng, không thể bán.`
+          : `Sản phẩm ${sp.TenSP} đã hết tồn kho.`
+      );
+      return;
+    }
+    const addQty = Math.max(1, Math.floor(Number(qtyOverride) || 1));
+    const existing = cart.find((item) => item.MaSP === sp.MaSP);
+    const currentInCart = existing ? Number(existing.SoLuong || 0) : 0;
+
+    if (currentInCart + addQty > sp.SoLuongTonKho) {
+      alert(`Số lượng vượt tồn kho (${sp.SoLuongTonKho} ${sp.DonVi}). Hiện giỏ đang có ${currentInCart}.`);
+      return;
+    }
+
+    if (existing) {
+      setCart(
+        cart.map((item) =>
+          item.MaSP === sp.MaSP
+            ? { ...item, SoLuong: currentInCart + addQty, DonGia: sp.GiaApDung, MaxTonKho: sp.SoLuongTonKho }
+            : item
+        )
+      );
+    } else {
+      setCart([
+        ...cart,
         {
           MaSP: sp.MaSP,
           TenSP: sp.TenSP,
+          DonGia: sp.GiaApDung,
           GiaGoc: sp.GiaBan,
-          DonGia: gia,
-          SoLuong: 1,
+          DonVi: sp.DonVi,
+          SoLuong: addQty,
+          MaxTonKho: sp.SoLuongTonKho,
         },
-      ];
-    });
+      ]);
+    }
   };
 
-  const updateQty = (maSP, delta) => {
-    const maxStock = getStockById(maSP);
+  const handleUpdateCartQty = (maSP, delta) => {
     setCart((prev) =>
       prev
-        .map((i) => {
-          if (i.MaSP !== maSP) return i;
-          const nextQty = i.SoLuong + delta;
-          if (delta > 0 && nextQty > maxStock) {
-            alert(`Tồn kho chỉ còn ${maxStock}!`);
-            return i;
+        .map((item) => {
+          if (item.MaSP !== maSP) return item;
+          const next = Number(item.SoLuong || 0) + delta;
+          if (next <= 0) return null;
+          const maxStock = Number(item.MaxTonKho ?? 9999);
+          if (next > maxStock) {
+            alert(`Tồn kho tối đa của ${item.TenSP} là ${maxStock}.`);
+            return item;
           }
-          return { ...i, SoLuong: nextQty };
+          return { ...item, SoLuong: next };
         })
-        .filter((i) => i.SoLuong > 0)
+        .filter(Boolean)
     );
   };
 
-  const removeItem = (maSP) => {
-    setCart((prev) => prev.filter((i) => i.MaSP !== maSP));
+  const handleRemoveFromCart = (maSP) => {
+    setCart((prev) => prev.filter((item) => item.MaSP !== maSP));
   };
 
-  const lookupCustomer = async () => {
-    const phone = sdt.trim();
-    if (!phone) {
-      setCustomerLookupMsg('Vui lòng nhập số điện thoại hội viên.');
-      return;
+  useEffect(() => {
+    if (normalizedProducts.length === 0 || cart.length === 0) return;
+    const mapByCode = {};
+    normalizedProducts.forEach((p) => {
+      mapByCode[p.MaSP] = p;
+    });
+    let changed = false;
+    const synced = cart
+      .map((item) => {
+        const latest = mapByCode[item.MaSP];
+        if (!latest) return item;
+        const clampedQty = Math.min(Number(item.SoLuong || 1), Math.max(0, latest.SoLuongTonKho));
+        if (
+          latest.GiaApDung !== item.DonGia ||
+          latest.SoLuongTonKho !== item.MaxTonKho ||
+          clampedQty !== item.SoLuong
+        ) {
+          changed = true;
+          if (clampedQty <= 0) return null;
+          return {
+            ...item,
+            SoLuong: clampedQty,
+            DonGia: latest.GiaApDung,
+            GiaGoc: latest.GiaBan,
+            MaxTonKho: latest.SoLuongTonKho,
+          };
+        }
+        return item;
+      })
+      .filter(Boolean);
+    if (changed) setCart(synced);
+  }, [normalizedProducts, cart, setCart]);
+
+  const totalCartItems = cart.reduce((sum, item) => sum + Number(item.SoLuong || 0), 0);
+  const tamTinh = cart.reduce((sum, item) => sum + Number(item.DonGia) * Number(item.SoLuong), 0);
+  const customerPoints = Number(pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0);
+  const customerTier = customer ? resolveMemberTier(customerPoints, 0) : null;
+  const effectiveDiscountPct = customer ? Math.max(0, Number(appliedDiscountPct) || 0) : 0;
+  const giamGiaTheoHang = customer ? Math.round((tamTinh * effectiveDiscountPct) / 100) : 0;
+  const giamGiaDoiDiem = customer
+    ? Math.min(Math.max(0, tamTinh - giamGiaTheoHang), Math.max(0, Number(redeemPointsUsed) || 0) * Math.max(1, Number(pointValueVnd) || 100))
+    : 0;
+  const giamGiaHoiVien = Math.min(tamTinh, giamGiaTheoHang + giamGiaDoiDiem);
+  const tongThanhToan = Math.max(0, tamTinh - giamGiaHoiVien);
+  const estimatedEarnedPoints = Math.floor(tongThanhToan / Math.max(1000, Number(earnSpendPerPoint) || 10000));
+
+  const customerSummaries = useMemo(() => {
+    const map = {};
+    invoices.forEach((hd) => {
+      const maKH = String(pick(hd, 'MaKH', 'makh') ?? '').trim();
+      const key = maKH || 'KHACH_LE';
+      const ten = maKH
+        ? String(pick(hd, 'TenKH', 'tenkh') ?? `Hội viên ${maKH}`)
+        : 'Khách lẻ';
+      if (!map[key]) {
+        map[key] = {
+          key,
+          maKH,
+          name: ten,
+          phone: maKH || '-',
+          orderCount: 0,
+          totalSpend: 0,
+          isMember: Boolean(maKH),
+          points: 0,
+        };
+      }
+      map[key].orderCount += 1;
+      map[key].totalSpend += Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
+    });
+
+    if (customer) {
+      const cCode = String(pick(customer, 'MaKH', 'makh') ?? '').trim();
+      const cName = String(pick(customer, 'TenKH', 'tenkh') ?? cCode);
+      const cPhone = String(pick(customer, 'SDT', 'sdt') ?? cCode);
+      const cPts = Number(pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0);
+      if (cCode) {
+        if (!map[cCode]) {
+          map[cCode] = {
+            key: cCode,
+            maKH: cCode,
+            name: cName,
+            phone: cPhone,
+            orderCount: 0,
+            totalSpend: 0,
+            isMember: true,
+            points: cPts,
+          };
+        } else {
+          map[cCode].name = cName;
+          map[cCode].phone = cPhone;
+          map[cCode].points = cPts;
+        }
+      }
     }
-    setCustomerLookupMsg('');
+
+    return Object.values(map)
+      .map((row) => ({
+        ...row,
+        tier: row.isMember ? resolveMemberTier(row.points, row.totalSpend) : null,
+        group: !row.isMember
+          ? 'GUEST'
+          : row.points >= 500 || row.totalSpend >= 10000000
+          ? 'VIP'
+          : 'REGULAR',
+      }))
+      .sort((a, b) => b.totalSpend - a.totalSpend);
+  }, [invoices, customer]);
+
+  const filteredCustomerSummaries = useMemo(() => {
+    return customerSummaries.filter((row) => {
+      if (memberGroupFilter === 'VIP' && row.group !== 'VIP') return false;
+      if (memberGroupFilter === 'REGULAR' && row.group !== 'REGULAR') return false;
+      if (memberGroupFilter === 'GUEST' && row.group !== 'GUEST') return false;
+      if (memberSearchQuery.trim()) {
+        return matchesAccentInsensitive(`${row.name} ${row.phone} ${row.maKH}`, memberSearchQuery);
+      }
+      return true;
+    });
+  }, [customerSummaries, memberGroupFilter, memberSearchQuery]);
+
+  const lookupAndSelectCustomer = async (phoneOrCode) => {
+    const cleanPhone = String(phoneOrCode || '').trim();
+    if (!cleanPhone) return null;
+    setLookingUpCustomer(true);
+    setCustomerMsg('');
     try {
-      const found = await getCustomerByPhoneApi(phone);
-      setCustomer(found);
-      setShowRegisterForm(false);
-    } catch {
+      const kh = await getCustomerByPhoneApi(cleanPhone);
+      setCustomer(kh);
+      setSdt(cleanPhone);
+      setAppliedDiscountPct(5);
+      setRedeemPointsUsed(0);
+      setRedeemInputPoints('0');
+      setCustomerMsg('');
+      return kh;
+    } catch (err) {
       setCustomer(null);
-      setCustomerLookupMsg(`Không tìm thấy hội viên với SĐT ${phone}.`);
-      setShowRegisterForm(true);
+      setCustomerMsg(err.message || 'Không tìm thấy hội viên.');
+      return null;
+    } finally {
+      setLookingUpCustomer(false);
     }
+  };
+
+  const handleLookupCustomer = async (e) => {
+    e.preventDefault();
+    await lookupAndSelectCustomer(sdt);
+  };
+
+  const openRegisterModal = () => {
+    setRegSdt(sdt.trim());
+    setRegTenKH('');
+    setRegDiem('0');
+    setShowRegisterModal(true);
   };
 
   const handleRegisterCustomer = async (e) => {
     e.preventDefault();
-    const phone = sdt.trim();
-    const name = newCustomerName.trim();
-    if (!phone || !name) {
-      alert('Vui lòng nhập đầy đủ SĐT và tên hội viên!');
+    if (registering) return;
+    const cleanPhone = regSdt.trim();
+    const cleanName = regTenKH.trim();
+    if (!cleanPhone || !cleanName) {
+      alert('Vui lòng nhập số điện thoại và họ tên khách hàng.');
       return;
     }
-    setRegisteringCustomer(true);
+    setRegistering(true);
     try {
       const created = await registerCustomerApi({
-        MaKH: phone,
-        SDT: phone,
-        TenKH: name,
-        DiemTichLuy: 0,
-        MaNV: currentMaNV || null,
+        MaKH: cleanPhone,
+        SDT: cleanPhone,
+        TenKH: cleanName,
+        DiemTichLuy: Math.max(0, Number(regDiem) || 0),
+        MaNV: user?.MaNV || null,
       });
-      setCustomer(
-        created && (pick(created, 'TenKH', 'tenkh') || pick(created, 'MaKH', 'makh'))
-          ? created
-          : { MaKH: phone, TenKH: name, DiemTichLuy: 0 }
-      );
-      setCustomerLookupMsg('');
-      setShowRegisterForm(false);
-      setNewCustomerName('');
-      alert(`Đã đăng ký hội viên WinClub: ${name} (${phone})`);
+      setCustomer(created);
+      setSdt(cleanPhone);
+      setCustomerMsg('');
+      setShowRegisterModal(false);
+      alert(`Đã đăng ký hội viên ${created.TenKH} (${created.MaKH}).`);
     } catch (err) {
       alert('Không thể đăng ký hội viên: ' + err.message);
     } finally {
-      setRegisteringCustomer(false);
+      setRegistering(false);
     }
   };
-
-  const handleSearchInvoices = async () => {
-    const q = invoiceQuery.trim();
-    if (!q) {
-      setRecentInvoices(allInvoices);
-      return;
-    }
-    try {
-      const res = await searchInvoicesApi(q);
-      if (Array.isArray(res)) {
-        setRecentInvoices(sortInvoicesNewestFirst(res));
-        return;
-      }
-    } catch {
-      // Fallback lọc trên danh sách đã tải
-    }
-    const ql = q.toLowerCase();
-    setRecentInvoices(
-      sortInvoicesNewestFirst(
-        allInvoices.filter((hd) => {
-          const maHD = String(pick(hd, 'MaHD', 'mahd') ?? '').toLowerCase();
-          const maKH = String(pick(hd, 'MaKH', 'makh', 'SDT', 'sdt') ?? '').toLowerCase();
-          return maHD.includes(ql) || maKH.includes(ql);
-        })
-      )
-    );
-  };
-
-  const tongGoc = cart.reduce((s, i) => s + i.GiaGoc * i.SoLuong, 0);
-  const tongTT = cart.reduce((s, i) => s + i.DonGia * i.SoLuong, 0);
-  const tongGiamGia = Math.max(0, tongGoc - tongTT);
 
   const handleCheckout = async () => {
-    if (submitting) return;
-    if (!currentMaNV) {
-      alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
+    if (cart.length === 0) {
+      alert('Giỏ hàng đang trống.');
       return;
     }
-
-    const expiredInCart = cart.filter((item) => {
-      const found = normalizedProducts.find((p) => p.MaSP === item.MaSP);
-      return found && found.SoNgayConLai < 0;
-    });
-    if (expiredInCart.length > 0) {
-      alert(
-        `Không thể thanh toán vì có sản phẩm hết hạn: ${expiredInCart.map((x) => x.TenSP).join(', ')}`
-      );
+    if (!user?.MaNV) {
+      alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
       return;
     }
-
-    const snapshotItems = cart.map((i) => ({ ...i }));
-    const snapshotCustomer = customer;
-    const snapshotPayment = paymentMethod;
-
-    setSubmitting(true);
+    setCheckingOut(true);
     try {
       const res = await checkoutApi({
-        MaNV: currentMaNV,
-        MaKH: pick(customer, 'MaKH', 'makh') || null,
+        MaNV: user.MaNV,
+        MaKH: customer ? customer.MaKH : null,
         HinhThucThanhToan: paymentMethod,
-        TongTien: tongTT,
-        SoTienGiamGia: tongGiamGia,
-        items: snapshotItems.map((i) => ({
-          MaSP: i.MaSP,
-          SoLuong: i.SoLuong,
-          DonGia: i.DonGia,
+        TongTien: tongThanhToan,
+        SoTienGiamGia: giamGiaHoiVien,
+        items: cart.map((item) => ({
+          MaSP: item.MaSP,
+          SoLuong: Number(item.SoLuong),
+          DonGia: Number(item.DonGia),
         })),
       });
-
-      const createdMaHD = pick(res, 'MaHD', 'mahd') || 'HD-MỚI';
-      const nowIso = new Date().toISOString();
-
-      setInvoice({
-        MaHD: createdMaHD,
-        NgayTao: new Date().toLocaleString('vi-VN'),
-        NhanVien: pick(user, 'HoTen', 'hoten') || currentMaNV,
-        KhachHang: snapshotCustomer
-          ? `${pick(snapshotCustomer, 'TenKH', 'tenkh') || ''} (${pick(snapshotCustomer, 'MaKH', 'makh') || ''})`
-          : 'Khách lẻ',
-        HinhThucThanhToan: snapshotPayment,
-        TongGoc: tongGoc,
-        GiamGia: tongGiamGia,
-        TongTien: tongTT,
-        items: snapshotItems,
-      });
-
-      const optimisticInvoice = {
-        MaHD: createdMaHD,
-        NgayTao: nowIso,
-        TenNhanVien: pick(user, 'HoTen', 'hoten') || currentMaNV,
-        MaNV: currentMaNV,
-        MaKH: pick(snapshotCustomer, 'MaKH', 'makh') || null,
-        HinhThucThanhToan: snapshotPayment,
-        TongTien: tongTT,
-        SoTienGiamGia: tongGiamGia,
-      };
-      setAllInvoices((prev) => sortInvoicesNewestFirst([optimisticInvoice, ...prev]));
-      setRecentInvoices((prev) => sortInvoicesNewestFirst([optimisticInvoice, ...prev]));
-
+      alert(`${res.message || 'Thanh toán thành công'} · Mã HĐ: ${res.MaHD}`);
       setCart([]);
-      setSdt('');
       setCustomer(null);
-      setCustomerLookupMsg('');
-      setShowRegisterForm(false);
-      loadProducts();
-      loadRecentInvoices();
-      loadBestSellers();
-    } catch (e) {
-      alert('Lỗi thanh toán: ' + e.message);
+      setSdt('');
+      setAppliedDiscountPct(5);
+      setRedeemPointsUsed(0);
+      setRedeemInputPoints('0');
+      await Promise.all([loadProducts(), loadInvoices(invoiceSearch)]);
+    } catch (err) {
+      alert('Lỗi thanh toán: ' + err.message);
     } finally {
-      setSubmitting(false);
+      setCheckingOut(false);
     }
   };
 
-  // Phân cấp Hóa đơn (3 tầng)
-  const getInvoiceGroupKey = (hd) => {
-    if (invoiceGroupMode === 'CUSTOMER') {
-      return pick(hd, 'MaKH', 'makh') ? 'Hội viên WinClub' : 'Khách lẻ';
+  const handleOpenCloseShift = async () => {
+    setShowCloseShiftModal(true);
+    setExpectedCashInfo(null);
+    try {
+      const info = await getShiftExpectedCashApi(user?.MaNV);
+      setExpectedCashInfo(info);
+      if (actualCash === '' && info && info.TienMatHeThong !== undefined) {
+        setActualCash(String(Number(info.TienMatHeThong || 0)));
+      }
+    } catch {
+      // bỏ qua nếu API chốt ca chưa có dữ liệu hôm nay
     }
-    return String(pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || 'Khác');
-  };
-
-  const invoiceLevel1Groups = useMemo(() => {
-    const baseKeys =
-      invoiceGroupMode === 'CUSTOMER'
-        ? ['Hội viên WinClub', 'Khách lẻ']
-        : ['Tiền mặt', 'Mã QR', 'Thẻ ngân hàng', 'Ví điện tử'];
-
-    const map = {};
-    baseKeys.forEach((k) => {
-      map[k] = { key: k, count: 0, total: 0 };
-    });
-
-    allInvoices.forEach((hd) => {
-      const k = getInvoiceGroupKey(hd);
-      if (!map[k]) map[k] = { key: k, count: 0, total: 0 };
-      map[k].count += 1;
-      map[k].total += Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
-    });
-
-    return Object.values(map);
-  }, [allInvoices, invoiceGroupMode]);
-
-  const displayedInvoicesLevel2 = useMemo(() => {
-    const source = invoiceQuery.trim() ? recentInvoices : allInvoices;
-    if (!selectedInvoiceGroup && !invoiceQuery.trim()) return [];
-    return source.filter((hd) => {
-      if (selectedInvoiceGroup && getInvoiceGroupKey(hd) !== selectedInvoiceGroup) return false;
-      return true;
-    });
-  }, [recentInvoices, allInvoices, invoiceQuery, selectedInvoiceGroup, invoiceGroupMode]);
-
-  // Chốt ca & đối chiếu tiền két
-  const tienKetDauCaNum = Math.max(0, Number(tienKetDauCa) || 0);
-  const tienMatDemDuocNum = Math.max(0, Number(tienMatDemDuoc) || 0);
-  const doanhThuTienMatThucTe = tienMatDemDuocNum - tienKetDauCaNum;
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const cashInvoicesInShift = allInvoices.filter((hd) => {
-    const method = String(pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') ?? '').trim();
-    if (method !== 'Tiền mặt') return false;
-    const invMaNV = String(pick(hd, 'MaNV', 'manv') ?? '').trim();
-    if (currentMaNV && invMaNV && invMaNV !== currentMaNV) return false;
-    const rawDate = String(pick(hd, 'NgayTao', 'ngaytao', 'NgayLap', 'ngaylap') ?? '').slice(0, 10);
-    if (rawDate && rawDate !== todayIso) return false;
-    return true;
-  });
-
-  const doanhThuHeThong =
-    shiftExpectedFromServer !== null
-      ? Number(shiftExpectedFromServer.TienMatHeThong ?? 0)
-      : cashInvoicesInShift.reduce(
-          (s, hd) => s + Number(pick(hd, 'TongTien', 'tongtien') ?? 0),
-          0
-        );
-  const soDonTienMatHeThong =
-    shiftExpectedFromServer !== null
-      ? Number(shiftExpectedFromServer.SoDonTienMat ?? 0)
-      : cashInvoicesInShift.length;
-  const chenhLechKet = doanhThuTienMatThucTe - doanhThuHeThong;
-
-  const openShiftModal = () => {
-    setShowShiftModal(true);
-    getShiftExpectedCashApi(currentMaNV)
-      .then((res) => {
-        if (res && res.TienMatHeThong !== undefined) {
-          setShiftExpectedFromServer(res);
-        }
-      })
-      .catch(() => setShiftExpectedFromServer(null));
   };
 
   const handleCloseShift = async (e) => {
     e.preventDefault();
     if (closingShift) return;
-    if (!currentMaNV) {
-      alert('Thiếu mã nhân viên (MaNV). Hãy bấm Đăng xuất và đăng nhập lại!');
+    if (!user?.MaNV) {
+      alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
       return;
     }
     setClosingShift(true);
     try {
-      await closeShiftApi({
-        MaNV: currentMaNV,
-        TenCa: tenCa,
-        TienKetDauCa: tienKetDauCaNum,
-        TienMatDemDuoc: tienMatDemDuocNum,
-        DoanhThuTienMatThucTe: Math.max(0, doanhThuTienMatThucTe),
-        ChenhLech: chenhLechKet,
+      const res = await closeShiftApi({
+        MaNV: user.MaNV,
+        TenCa: shiftName.trim(),
+        TienKetDauCa: Math.max(0, Number(openingCash) || 0),
+        DoanhThuTienMatThucTe: Math.max(0, Number(actualCash) || 0),
       });
-    } catch {
-      // Vẫn lập biên bản tại quầy
+      alert(`${res.message || 'Chốt ca thành công'} · Mã ca: ${res.MaCa}`);
+      setShowCloseShiftModal(false);
+      setActualCash('');
+    } catch (err) {
+      alert('Lỗi chốt ca: ' + err.message);
     } finally {
       setClosingShift(false);
-      setShiftSummary({
-        tenCa,
-        nhanVien: pick(user, 'HoTen', 'hoten') || currentMaNV,
-        thoiGian: new Date().toLocaleString('vi-VN'),
-        tienKetDauCa: tienKetDauCaNum,
-        tienMatDemDuoc: tienMatDemDuocNum,
-        doanhThuTienMatThucTe,
-        doanhThuHeThong,
-        chenhLechKet,
-      });
-      setShowShiftModal(false);
     }
   };
 
-  const renderProductCard = (sp) => {
-    const isExpired = sp.SoNgayConLai < 0;
-    const isOut = sp.SoLuongTonKho <= 0;
-    const isNearDate = !isExpired && sp.SoNgayConLai <= 3;
-    const activePrice = getEffectivePrice(sp, Boolean(customer));
-    const discountPct = getDiscountPercent(sp, Boolean(customer));
-    const hasMemberExtraDiscount =
-      !customer && sp.GiaKMHoiVien > 0 && sp.GiaKMHoiVien < activePrice;
-    const visual = getCategoryVisual(sp.TenLoai, sp.NhomBaoQuan);
-    const qtyInCart = cartQtyMap[sp.MaSP] || 0;
-    const pathInfo = findPosPathForCategory(sp.TenLoai);
+  const invoiceGroups = useMemo(() => {
+    const map = {};
+    invoices.forEach((hd) => {
+      const key =
+        invoiceGroupMode === 'PAYMENT'
+          ? String(pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || 'Khác')
+          : String(pick(hd, 'MaKH', 'makh') || 'Khách lẻ');
+      if (!map[key]) {
+        map[key] = { key, count: 0, total: 0, rows: [] };
+      }
+      map[key].count += 1;
+      map[key].total += Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
+      map[key].rows.push(hd);
+    });
+    return Object.values(map).sort((a, b) => b.total - a.total);
+  }, [invoices, invoiceGroupMode]);
 
-    return (
-      <div
-        key={sp.MaSP}
-        onClick={() => addToCart(sp)}
-        style={{
-          border: qtyInCart > 0 ? '1.5px solid #D32F2F' : isExpired ? '1px solid #fca5a5' : '1px solid #e5e7eb',
-          borderRadius: '10px',
-          padding: '10px',
-          cursor: isExpired || isOut ? 'not-allowed' : 'pointer',
-          background: isExpired ? '#fef2f2' : '#fff',
-          opacity: isExpired || isOut ? 0.72 : 1,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: '6px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', marginBottom: '6px' }}>
-            <span
-              style={{
-                background: visual.bg,
-                color: visual.color,
-                fontSize: '11.5px',
-                fontWeight: 600,
-                padding: '2px 7px',
-                borderRadius: '999px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>{visual.icon}</span>
-              <span>{sp.NhomBaoQuan || sp.MaSP}</span>
-            </span>
+  const visibleInvoices = useMemo(() => {
+    if (invoiceSearch.trim()) return invoices;
+    if (selectedInvoiceGroup === '__ALL__') return invoices;
+    if (selectedInvoiceGroup) {
+      const found = invoiceGroups.find((g) => g.key === selectedInvoiceGroup);
+      return found ? found.rows : invoices;
+    }
+    return [];
+  }, [invoiceSearch, invoices, selectedInvoiceGroup, invoiceGroups]);
 
-            {discountPct > 0 && (
-              <span
-                style={{
-                  background: '#D32F2F',
-                  color: '#fff',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                }}
-              >
-                -{discountPct}%
-              </span>
-            )}
-          </div>
-
-          {isSearchMode && !activeLevel2 && (
-            <div style={{ fontSize: '11px', color: '#6b7280', marginBottom: '3px' }}>
-              {pathInfo.level1.title} › <b>{pathInfo.level2.title}</b>
-            </div>
-          )}
-
-          <div style={{ fontSize: '11.5px', color: '#6b7280' }}>
-            {sp.MaSP} · {sp.DonVi}
-            {sp.SoldQty > 0 && (
-              <span style={{ marginLeft: '6px', color: '#d97706', fontWeight: 600 }}>
-                ★ Bán {sp.SoldQty}
-              </span>
-            )}
-          </div>
-
-          <div style={{ fontWeight: 600, margin: '3px 0', fontSize: '13.5px', lineHeight: 1.35 }}>
-            {sp.TenSP}
-          </div>
-
-          {isExpired && (
-            <div style={{ fontSize: '11px', fontWeight: 700, color: '#b91c1c', marginTop: '2px' }}>
-              HẾT HẠN (CHẶN BÁN)
-            </div>
-          )}
-          {isNearDate && (
-            <div style={{ marginTop: '3px' }}>
-              <span className="badge-warning">Cận date ({sp.SoNgayConLai} ngày)</span>
-            </div>
-          )}
-        </div>
-
-        <div>
-          {activePrice < sp.GiaBan ? (
-            <div>
-              <span
-                style={{
-                  textDecoration: 'line-through',
-                  color: '#9ca3af',
-                  fontSize: '12px',
-                  marginRight: '6px',
-                }}
-              >
-                {sp.GiaBan.toLocaleString()}đ
-              </span>
-              <b style={{ color: '#D32F2F', fontSize: '15px' }}>{activePrice.toLocaleString()}đ</b>
-            </div>
-          ) : (
-            <b style={{ color: '#D32F2F', fontSize: '15px' }}>{sp.GiaBan.toLocaleString()}đ</b>
-          )}
-
-          {hasMemberExtraDiscount && (
-            <div style={{ fontSize: '11px', color: '#15803d', marginTop: '2px' }}>
-              Giá WiN: <b>{sp.GiaKMHoiVien.toLocaleString()}đ</b>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px', gap: '4px' }}>
-            <span style={{ fontSize: '12px', color: isOut ? '#b91c1c' : '#4b5563' }}>
-              Tồn: <b>{sp.SoLuongTonKho}</b>
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDetailProduct(sp);
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#0369a1',
-                fontSize: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                textDecoration: 'underline',
-              }}
-            >
-              Chi tiết
-            </button>
-          </div>
-
-          <div style={{ marginTop: '6px' }} onClick={(e) => e.stopPropagation()}>
-            {qtyInCart > 0 ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
-                <button type="button" className="pos-qty-btn" onClick={() => updateQty(sp.MaSP, -1)}>
-                  -
-                </button>
-                <b style={{ fontSize: '13px', color: '#D32F2F' }}>Trong giỏ: {qtyInCart}</b>
-                <button type="button" className="pos-qty-btn" onClick={() => updateQty(sp.MaSP, 1)}>
-                  +
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn-outline"
-                disabled={isExpired || isOut}
-                style={{ width: '100%', padding: '5px 8px', fontSize: '12px', minHeight: 'auto' }}
-                onClick={() => addToCart(sp)}
-              >
-                {isExpired ? 'Hết hạn' : isOut ? 'Hết hàng' : '+ Thêm vào giỏ'}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  // Breadcrumb sản phẩm 3 tầng
-  const productBreadcrumbItems = [
+  const breadcrumbItems = [
     {
-      label: 'Tất cả ngành hàng',
+      label: 'Trang chủ',
       onClick: () => {
         setLevel1Id('');
         setLevel2Id('');
+        setQuickChip('ALL');
         setSearch('');
       },
     },
   ];
   if (activeLevel1) {
-    productBreadcrumbItems.push({
-      label: activeLevel1.title,
-      onClick: () => setLevel2Id(''),
-    });
+    breadcrumbItems.push({ label: activeLevel1.title, onClick: () => setLevel2Id('') });
   }
-  if (activeLevel2) {
-    productBreadcrumbItems.push({ label: activeLevel2.title });
-  } else if (isSearchMode) {
-    productBreadcrumbItems.push({ label: `Tìm kiếm: "${search}"` });
-  }
+  if (activeLevel2) breadcrumbItems.push({ label: activeLevel2.title });
+  if (isSearchActive) breadcrumbItems.push({ label: `Tìm kiếm: "${search}"` });
+
+  const pageHeading = isSearchActive
+    ? `Kết quả cho "${search}"`
+    : activeLevel2?.title || activeLevel1?.title || 'Bán hàng tại quầy (POS)';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <style>{`
-        .pos-main-grid {
+        .sapo-pos-grid {
           display: grid;
-          grid-template-columns: 1.65fr 1fr;
+          grid-template-columns: minmax(0, 1fr) 365px;
           gap: 16px;
           align-items: start;
         }
-        .pos-tier-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-          gap: 12px;
+        .sapo-panel {
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
+          border-radius: 12px;
+          padding: 16px;
         }
-        .pos-products-grid {
+        .sapo-pos-search-row {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+          margin-bottom: 10px;
+        }
+        .sapo-pos-search-input {
+          flex: 1;
+          min-width: 0;
+          padding: 9px 12px;
+          border: 1px solid #D1D5DB;
+          border-radius: 8px;
+          font-size: 13.5px;
+        }
+        .sapo-pos-search-input:focus {
+          border-color: #D32F2F;
+        }
+        .sapo-chip-row {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          align-items: center;
+          margin-bottom: 14px;
+        }
+        .sapo-chip {
+          background: #F4F6F8;
+          color: #1F2937;
+          border: 1px solid #E5E7EB;
+          border-radius: 999px;
+          padding: 5px 12px;
+          font-size: 12.5px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .sapo-chip:hover:not(.active) {
+          border-color: #FECACA;
+          background: #FFF5F5;
+          color: #B71C1C;
+        }
+        .sapo-chip.active {
+          background: #FFF5F5;
+          border-color: #D32F2F;
+          color: #B71C1C;
+          font-weight: 700;
+        }
+        .sapo-pos-cards {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 10px;
         }
-        .pos-tier-card {
-          background: #fff;
-          border: 1px solid #e5e7eb;
+        .sapo-pos-item {
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
           border-radius: 10px;
-          padding: 14px;
+          padding: 12px;
           text-align: left;
           cursor: pointer;
-          transition: border-color 0.15s, box-shadow 0.15s;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           gap: 8px;
+          transition: border-color 0.15s, background-color 0.15s;
         }
-        .pos-tier-card:hover {
+        .sapo-pos-item:hover:not(:disabled) {
           border-color: #D32F2F;
-          box-shadow: 0 4px 12px rgba(211, 47, 47, 0.1);
+          background: #FFF5F5;
         }
-        .pos-qty-cell {
+        .sapo-pos-item:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
+          background: #F9FAFB;
+        }
+        .sapo-pos-item-name {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #1F2937;
+          line-height: 1.35;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+          min-height: 36px;
+        }
+        .sapo-pos-item-bottom {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .sapo-pos-item-price {
+          font-size: 14.5px;
+          font-weight: 800;
+          color: #D32F2F;
+        }
+        .sapo-pos-item-stock {
+          font-size: 12px;
+          color: #6B7280;
           white-space: nowrap;
         }
-        .pos-qty-btn {
-          width: 26px;
-          height: 26px;
-          border-radius: 4px;
-          border: 1px solid #d1d5db;
-          background: #fff;
-          cursor: pointer;
+        .sapo-invoice-card {
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
+          border-radius: 12px;
+          padding: 16px;
+          position: sticky;
+          top: 144px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .sapo-inv-table-wrap {
+          max-height: 280px;
+          overflow-y: auto;
+          border: 1px solid #E5E7EB;
+          border-radius: 8px;
+        }
+        .sapo-inv-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 0;
+          font-size: 12.5px;
+        }
+        .sapo-inv-table th {
+          background: #F9FAFB;
+          color: #374151;
           font-weight: 700;
+          padding: 8px 10px;
+          border-bottom: 1px solid #E5E7EB;
+          white-space: nowrap;
+        }
+        .sapo-inv-table td {
+          padding: 8px 10px;
+          border-bottom: 1px solid #F3F4F6;
+          vertical-align: middle;
+        }
+        .sapo-qty-box {
+          display: inline-flex;
+          align-items: center;
+          border: 1px solid #D1D5DB;
+          border-radius: 6px;
+          overflow: hidden;
+          background: #FFFFFF;
+        }
+        .sapo-qty-btn {
+          width: 22px;
+          height: 24px;
+          border: none;
+          background: #F9FAFB;
+          color: #1F2937;
+          font-weight: 700;
+          cursor: pointer;
+          padding: 0;
+        }
+        .sapo-qty-btn:hover {
+          background: #FEE2E2;
+          color: #B71C1C;
+        }
+        .sapo-total-highlight {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          padding: 10px 12px;
+          background: #FFF5F5;
+          border: 1px solid #FECACA;
+          border-radius: 8px;
+        }
+        .sapo-alert-strip {
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
+          border-radius: 12px;
+          padding: 14px 16px;
+        }
+        .sapo-alert-3col {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+          margin-top: 10px;
+        }
+        .sapo-alert-pill {
+          background: #F4F6F8;
+          border: 1px solid #E5E7EB;
+          border-radius: 8px;
+          padding: 10px 14px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          cursor: pointer;
+          text-align: left;
+        }
+        .sapo-alert-pill:hover,
+        .sapo-alert-pill.active {
+          background: #FFF5F5;
+          border-color: #D32F2F;
+        }
+        .wm-pos-table-wrap {
+          overflow-x: auto;
+          border: 1px solid #E5E7EB;
+          border-radius: 10px;
+        }
+        .wm-pos-table-wrap table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 13px;
+          margin-top: 0;
+        }
+        .wm-pos-table-wrap th {
+          background: #FFF5F5;
+          color: #991B1B;
+          font-weight: 700;
+          text-align: left;
+          padding: 12px 14px;
+          border-bottom: 1px solid #FECACA;
+          white-space: nowrap;
+        }
+        .wm-pos-table-wrap td {
+          padding: 13px 14px;
+          border-bottom: 1px solid #F3F4F6;
+          vertical-align: middle;
+        }
+        .wm-staff-actions {
+          display: inline-flex;
+          flex-wrap: nowrap;
+          align-items: center;
+          gap: 6px;
+          white-space: nowrap;
+        }
+        .wm-text-btn {
+          background: #FFFFFF;
+          color: #374151;
+          border: 1px solid #D1D5DB;
+          border-radius: 6px;
+          padding: 5px 9px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .wm-text-btn:hover:not(:disabled) {
+          border-color: #D32F2F;
+          color: #D32F2F;
+          background: #FFF5F5;
+        }
+        .wm-text-btn.danger {
+          color: #991B1B;
+          border-color: #FECACA;
+          background: #FFF5F5;
+        }
+        .wm-text-btn.danger:hover:not(:disabled) {
+          background: #FEE2E2;
+          border-color: #B71C1C;
+        }
+        .wm-badge {
+          display: inline-block;
+          white-space: nowrap;
+          font-size: 11.5px;
+          font-weight: 700;
+          padding: 3px 9px;
+          border-radius: 999px;
+        }
+        .wm-badge-ok {
+          background: #FFF5F5;
+          color: #B71C1C;
+          border: 1px solid #FECACA;
+        }
+        .wm-badge-warn {
+          background: #FFF7ED;
+          color: #9A3412;
+          border: 1px solid #FED7AA;
+        }
+        .wm-invoice-card {
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
+          border-radius: 12px;
+          padding: 18px;
+        }
+        .wm-member-tabs {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-bottom: 14px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid #E5E7EB;
+        }
+        .wm-member-tab {
+          background: #F4F6F8;
+          color: #1F2937;
+          border: 1px solid #E5E7EB;
+          border-radius: 999px;
+          padding: 6px 14px;
+          font-size: 12.5px;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+        }
+        .wm-member-tab:hover:not(.active) {
+          background: #FFF5F5;
+          border-color: #FECACA;
+          color: #B71C1C;
+        }
+        .wm-member-tab.active {
+          background: #D32F2F;
+          border-color: #B71C1C;
+          color: #FFFFFF;
+        }
+        .wm-member-box {
+          background: #F9FAFB;
+          border: 1px solid #E5E7EB;
+          border-radius: 10px;
+          padding: 12px 14px;
+          font-size: 13px;
         }
         @media (max-width: 1024px) {
-          .pos-main-grid {
+          .sapo-pos-grid {
             grid-template-columns: 1fr;
+          }
+          .sapo-invoice-card {
+            position: static;
+          }
+        }
+        @media (max-width: 720px) {
+          .sapo-pos-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .sapo-alert-3col {
+            grid-template-columns: 1fr;
+          }
+        }
+        @media (max-width: 480px) {
+          .sapo-pos-cards {
+            grid-template-columns: 1fr;
+          }
+          .sapo-panel,
+          .sapo-invoice-card,
+          .sapo-alert-strip,
+          .wm-invoice-card {
+            padding: 12px;
           }
         }
       `}</style>
 
-      {loadError && (
+      {productsError && (
         <div className="alert-error" role="alert">
-          <span>{loadError}</span>
+          <span>{productsError}</span>
           <button type="button" className="btn-outline" onClick={loadProducts}>
             Thử tải lại
           </button>
         </div>
       )}
 
-      {shiftSummary && (
-        <div className="card" style={{ borderLeft: '5px solid #D32F2F', background: '#fffafa' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-            <h4 style={{ color: '#D32F2F' }}>BIÊN BẢN CHỐT CA — {shiftSummary.tenCa}</h4>
-            <button type="button" className="btn-outline" onClick={() => setShiftSummary(null)}>
-              Ẩn
-            </button>
-          </div>
-          <div style={{ fontSize: '14px', lineHeight: 1.7 }}>
-            <div>
-              Nhân viên: <b>{shiftSummary.nhanVien}</b> · Thời gian: <b>{shiftSummary.thoiGian}</b>
-            </div>
-            <div>
-              Tiền két đầu ca: <b>{shiftSummary.tienKetDauCa.toLocaleString()}đ</b> · Tiền mặt đếm trong két:{' '}
-              <b>{shiftSummary.tienMatDemDuoc.toLocaleString()}đ</b>
-            </div>
-            <div>
-              Doanh thu tiền mặt thực tế (sau trừ tiền két):{' '}
-              <b style={{ color: '#D32F2F' }}>{shiftSummary.doanhThuTienMatThucTe.toLocaleString()}đ</b> · Chênh lệch so với hệ thống:{' '}
-              <b>
-                {shiftSummary.chenhLechKet >= 0 ? '+' : ''}
-                {shiftSummary.chenhLechKet.toLocaleString()}đ
-              </b>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Dải nút gợi ý nhanh */}
-      <div className="wm-today-strip" style={{ justifyContent: 'space-between' }}>
-        <div className="wm-query-chips" style={{ alignItems: 'center' }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#D32F2F', marginRight: '2px' }}>
-            Gợi ý nhanh:
-          </span>
-          {[
-            { label: '🔥 Giá tốt đang KM', l1: 'PROMO_GROUP', l2: 'PROMO_ACTIVE' },
-            { label: '👑 Đặc quyền WiN', l1: 'PROMO_GROUP', l2: 'PROMO_MEMBER' },
-            { label: '⏰ Hàng cận date', l1: 'PROMO_GROUP', l2: 'PROMO_NEARDATE' },
-            { label: '🥩 Thịt sạch MeatDeli', l1: 'FRESH_FROZEN', l2: 'Thịt sạch MeatDeli' },
-            { label: '🥬 Rau WinEco', l1: 'FRESH_FROZEN', l2: 'Rau củ quả tươi WinEco' },
-            { label: '🥛 Sữa tươi & Sữa chua', l1: 'DAIRY_DRINK_SNACK', l2: 'Sữa tươi & Sữa chua' },
-          ].map((chip) => {
-            const isActive = level1Id === chip.l1 && level2Id === chip.l2 && !search.trim();
-            return (
-              <button
-                key={chip.label}
-                type="button"
-                className={`wm-query-chip ${isActive ? 'active' : ''}`}
-                onClick={() => {
-                  setSearch('');
-                  setLevel1Id(chip.l1);
-                  setLevel2Id(chip.l2);
-                }}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-          {isManager && onSmartQuery && (
-            <button
-              type="button"
-              className="wm-query-chip"
-              onClick={() => onSmartQuery('Nhân viên Ca 1')}
-            >
-              👤 Nhân viên Ca 1
-            </button>
-          )}
-        </div>
-        {!activeLevel1 && !isSearchMode && !showPromoBanner && (
-          <button
-            type="button"
-            className="btn-outline"
-            style={{ padding: '4px 10px', fontSize: '12px', minHeight: 'auto' }}
-            onClick={() => setShowPromoBanner(true)}
-          >
-            Hiện ưu đãi hôm nay
-          </button>
-        )}
-      </div>
-
-      {/* Banner ưu đãi gọn nhẹ, có thể thu gọn để tập trung bán hàng */}
-      {!activeLevel1 && !isSearchMode && showPromoBanner && (
-        <div className="wm-compact-banner">
-          <div>
-            <div style={{ fontSize: '14.5px', fontWeight: 700 }}>
-              Ưu đãi cửa hàng hôm nay:{' '}
-              {normalizedProducts.filter((sp) => sp.GiaKMCongKhai > 0).length} SP giá tốt ·{' '}
-              {normalizedProducts.filter((sp) => sp.GiaKMHoiVien > 0).length} ưu đãi WiN ·{' '}
-              {normalizedProducts.filter((sp) => sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3 && sp.SoLuongTonKho > 0).length} SP cận date
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ background: '#FFFFFF', color: '#D32F2F', borderColor: '#FFFFFF', padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-              onClick={() => {
-                setLevel1Id('PROMO_GROUP');
-                setLevel2Id('PROMO_ACTIVE');
+      {/* KHU VỰC 1: BÁN HÀNG (POS) 2 CỘT */}
+      <section className="sapo-pos-grid" aria-label="Bán hàng tại quầy POS">
+        {/* CỘT TRÁI: TÌM KIẾM + CHIP LỌC NHANH + LƯỚI SẢN PHẨM GỌN */}
+        <div className="sapo-panel">
+          {(activeLevel1 || activeLevel2 || isSearchActive) && (
+            <BreadcrumbBar
+              items={breadcrumbItems}
+              onBack={() => {
+                if (isSearchActive) setSearch('');
+                else if (level2Id) setLevel2Id('');
+                else if (level1Id) setLevel1Id('');
               }}
-            >
-              Xem Giá tốt →
-            </button>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ background: 'rgba(255,255,255,0.16)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.5)', padding: '6px 10px', fontSize: '12px', minHeight: 'auto' }}
-              onClick={() => setShowPromoBanner(false)}
-            >
-              Thu gọn ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      <div className="pos-main-grid">
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <h3 style={{ color: '#D32F2F' }}>SIÊU THỊ WINMART · BÁN HÀNG</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', flex: '1 1 280px', justifyContent: 'flex-end' }}>
-              <label htmlFor="pos-search-input" style={{ position: 'absolute', left: '-9999px' }}>
-                Tìm sản phẩm (hỗ trợ không dấu)
-              </label>
-              <input
-                id="pos-search-input"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm tên sản phẩm, mã SP, loại hàng..."
-                style={{ flex: '1 1 180px', minWidth: 0 }}
-              />
-              {(activeLevel2 || isSearchMode) && (
-                <select
-                  aria-label="Sắp xếp sản phẩm"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  style={{ fontSize: '13px' }}
-                >
-                  <option value="FEFO">Ưu tiên cận date (FEFO)</option>
-                  <option value="BEST_SELLER">Bán chạy nhất</option>
-                  <option value="DISCOUNT_DESC">Giảm giá sâu nhất</option>
-                  <option value="PRICE_ASC">Giá thấp → cao</option>
-                  <option value="PRICE_DESC">Giá cao → thấp</option>
-                </select>
-              )}
-            </div>
-          </div>
-
-          <BreadcrumbBar
-            items={productBreadcrumbItems}
-            onBack={() => {
-              if (isSearchMode) {
-                setSearch('');
-              } else if (activeLevel2) {
-                setLevel2Id('');
-              } else if (activeLevel1) {
-                setLevel1Id('');
-              }
-            }}
-          />
-
-          {loadingProducts && normalizedProducts.length === 0 ? (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>
-              Đang tải dữ liệu sản phẩm...
-            </div>
-          ) : !activeLevel1 && !isSearchMode ? (
-            <div>
-              <SectionHeader
-                title="Ngành hàng WinMart"
-                description="Chọn ngành hàng lớn để xem các nhóm sản phẩm trực thuộc"
-                badge={`${fullPosTree.length} ngành hàng`}
-              />
-              <div className="pos-tier-grid">
-                {fullPosTree.map((group) => {
-                  const uniqueMap = new Map();
-                  group.children.forEach((child) => {
-                    normalizedProducts.forEach((sp) => {
-                      if (matchLevel2Item(sp, child)) uniqueMap.set(sp.MaSP, sp);
-                    });
-                  });
-                  const groupItems = Array.from(uniqueMap.values());
-                  const inStockCount = groupItems.filter((x) => x.SoLuongTonKho > 0 && x.SoNgayConLai >= 0).length;
-                  const nearCount = groupItems.filter((x) => x.SoNgayConLai >= 0 && x.SoNgayConLai <= 3).length;
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      className="pos-tier-card"
-                      style={{ borderTop: `4px solid ${group.accent}` }}
-                      onClick={() => {
-                        setLevel1Id(group.id);
-                        setLevel2Id('');
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                          <span style={{ fontSize: '22px' }}>{group.icon}</span>
-                          <span style={{ fontSize: '12px', fontWeight: 700, color: group.accent }}>
-                            {group.children.length} mục con →
-                          </span>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: '15px', color: '#111827', marginBottom: '4px' }}>
-                          {group.title}
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#6b7280', lineHeight: 1.4 }}>{group.subtitle}</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', fontSize: '12px', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
-                        <span>Tổng: <b>{groupItems.length}</b> SP</span>
-                        <span>Sẵn bán: <b style={{ color: '#15803d' }}>{inStockCount}</b></span>
-                        {nearCount > 0 && (
-                          <span style={{ color: '#d97706' }}>Cận date: <b>{nearCount}</b></span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : activeLevel1 && !activeLevel2 && !isSearchMode ? (
-            <div>
-              <SectionHeader
-                title={`Phân nhóm thuộc "${activeLevel1.title}"`}
-                description="Chọn loại sản phẩm để xem danh sách hàng bán"
-                badge={`${activeLevel1.children.length} nhóm hàng`}
-              />
-              <div className="pos-tier-grid">
-                {activeLevel1.children.map((child) => {
-                  const items = normalizedProducts.filter((sp) => matchLevel2Item(sp, child));
-                  const avail = items.filter((sp) => sp.SoLuongTonKho > 0 && sp.SoNgayConLai >= 0);
-                  const promoCnt = items.filter((sp) => getEffectivePrice(sp, Boolean(customer)) < sp.GiaBan).length;
-                  const visual = getCategoryVisual(child.category || child.title, '');
-                  return (
-                    <button
-                      key={child.id}
-                      type="button"
-                      className="pos-tier-card"
-                      onClick={() => setLevel2Id(child.id)}
-                    >
-                      <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                          <span style={{ fontSize: '20px' }}>{visual.icon}</span>
-                          <span style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F' }}>Xem SP →</span>
-                        </div>
-                        <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{child.title}</div>
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#4b5563', display: 'flex', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
-                        <span>Mặt hàng: <b>{items.length}</b></span>
-                        <span>Còn bán: <b style={{ color: '#15803d' }}>{avail.length}</b></span>
-                        {promoCnt > 0 && (
-                          <span style={{ color: '#D32F2F' }}>Đang KM: <b>{promoCnt}</b></span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-                <SectionHeader
-                  title={activeLevel2 ? activeLevel2.title : 'Kết quả tìm kiếm'}
-                  badge={`${level3Products.length} sản phẩm`}
-                />
-                <label
-                  htmlFor="pos-hide-unavail"
-                  style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: 0, fontSize: '12.5px', cursor: 'pointer' }}
-                >
-                  <input
-                    id="pos-hide-unavail"
-                    type="checkbox"
-                    checked={hideUnavailable}
-                    onChange={(e) => setHideUnavailable(e.target.checked)}
-                  />
-                  Ẩn hết hàng / hết hạn
-                </label>
-              </div>
-
-              {level3Products.length === 0 ? (
-                <div
-                  style={{
-                    padding: '24px 12px',
-                    textAlign: 'center',
-                    color: '#6b7280',
-                    border: '1px dashed #d1d5db',
-                    borderRadius: '8px',
-                    fontSize: '14px',
-                  }}
-                >
-                  Không có sản phẩm nào trong mục này.
-                </div>
-              ) : (
-                <div className="pos-products-grid">{level3Products.map(renderProductCard)}</div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* CỘT PHẢI: GIỎ HÀNG & THANH TOÁN */}
-        <div className="card" id="pos-cart-panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <h3 style={{ color: '#D32F2F' }}>GIỎ HÀNG &amp; THANH TOÁN</h3>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ padding: '5px 10px', fontSize: '12px', minHeight: 'auto' }}
-              onClick={openShiftModal}
-            >
-              Chốt ca
-            </button>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
-            <input
-              value={sdt}
-              onChange={(e) => {
-                setSdt(e.target.value);
-                setShowRegisterForm(false);
-                setCustomerLookupMsg('');
-              }}
-              placeholder="SĐT hội viên WinClub..."
-              style={{ flex: '1 1 160px', minWidth: 0 }}
             />
-            <button type="button" className="btn-outline" onClick={lookupCustomer}>
-              Kiểm tra
-            </button>
-          </div>
-
-          {customerLookupMsg && !customer && (
-            <div role="alert" style={{ fontSize: '13px', color: '#b91c1c', marginBottom: '8px' }}>
-              {customerLookupMsg}
-            </div>
           )}
 
-          {customer && (
-            <div
-              style={{
-                fontSize: '13px',
-                color: '#15803d',
-                marginBottom: '10px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '8px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span>
-                Hội viên: <b>{pick(customer, 'TenKH', 'tenkh')}</b> ({pick(customer, 'MaKH', 'makh')}) — Điểm:{' '}
-                <b>{pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0}</b>
-              </span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#B71C1C', margin: 0 }}>
+              {pageHeading}
+            </h2>
+            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
+              {catalogProducts.length} sản phẩm · Bấm thẻ để thêm vào hóa đơn
+            </span>
+          </div>
+
+          <div className="sapo-pos-search-row">
+            <input
+              aria-label="Tìm nhanh sản phẩm bán hàng"
+              className="sapo-pos-search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm nhanh theo tên hoặc mã sản phẩm..."
+            />
+            {search.trim() && (
               <button
                 type="button"
                 className="btn-outline"
-                style={{ padding: '3px 8px', fontSize: '12px', minHeight: 'auto' }}
-                onClick={() => {
-                  setCustomer(null);
-                  setSdt('');
-                  setCustomerLookupMsg('');
-                }}
+                style={{ padding: '7px 11px', fontSize: '12.5px' }}
+                onClick={() => setSearch('')}
               >
-                Bỏ chọn
+                x
               </button>
+            )}
+          </div>
+
+          <div className="sapo-chip-row">
+            <button
+              type="button"
+              className={`sapo-chip ${quickChip === 'ALL' ? 'active' : ''}`}
+              onClick={() => setQuickChip('ALL')}
+            >
+              Tất cả ({staffMetrics.totalProducts})
+            </button>
+            <button
+              type="button"
+              className={`sapo-chip ${quickChip === 'PROMO' ? 'active' : ''}`}
+              onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}
+            >
+              Khuyến mãi ({staffMetrics.promoProductCount})
+            </button>
+            <button
+              type="button"
+              className={`sapo-chip ${quickChip === 'NEAR_DATE' ? 'active' : ''}`}
+              onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}
+            >
+              Cận date ({staffMetrics.nearExpiryCount})
+            </button>
+            <button
+              type="button"
+              className={`sapo-chip ${quickChip === 'LOW_STOCK' ? 'active' : ''}`}
+              onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}
+            >
+              Cần nhập ({staffMetrics.lowStockCount})
+            </button>
+          </div>
+
+          {loadingProducts && normalizedProducts.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>
+              Đang tải danh sách sản phẩm...
+            </div>
+          ) : catalogProducts.length === 0 ? (
+            <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>
+              Không tìm thấy sản phẩm phù hợp.
+            </div>
+          ) : (
+            <div className="sapo-pos-cards">
+              {catalogProducts.map((sp) => {
+                const hasDiscount = sp.GiaApDung < sp.GiaBan;
+                return (
+                  <button
+                    key={sp.MaSP}
+                    type="button"
+                    className="sapo-pos-item"
+                    disabled={!sp.CanSell}
+                    onClick={() => handleAddToCart(sp, 1)}
+                  >
+                    <div className="sapo-pos-item-name">{sp.TenSP}</div>
+                    <div className="sapo-pos-item-bottom">
+                      <div>
+                        <span className="sapo-pos-item-price">{sp.GiaApDung.toLocaleString()}đ</span>
+                        {hasDiscount && (
+                          <span style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through', marginLeft: '5px' }}>
+                            {sp.GiaBan.toLocaleString()}đ
+                          </span>
+                        )}
+                      </div>
+                      <span
+                        className="sapo-pos-item-stock"
+                        style={{ color: !sp.CanSell ? '#B71C1C' : sp.IsLowStock ? '#B45309' : '#6B7280' }}
+                      >
+                        {sp.IsExpired
+                          ? 'Hết hạn'
+                          : sp.IsOutOfStock
+                          ? 'Hết hàng'
+                          : `Tồn: ${sp.SoLuongTonKho}`}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
+        </div>
 
-          {showRegisterForm && !customer && (
-            <form
-              onSubmit={handleRegisterCustomer}
-              style={{
-                border: '1px dashed #D32F2F',
-                borderRadius: '8px',
-                padding: '10px',
-                marginBottom: '10px',
-                background: '#fffafa',
-              }}
-            >
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#D32F2F', marginBottom: '6px' }}>
-                Chưa có hội viên SĐT {sdt.trim()} — Đăng ký nhanh WinClub:
+        {/* CỘT PHẢI: THẺ HÓA ĐƠN THANH TOÁN CỐ ĐỊNH */}
+        <aside id="pos-cart-panel" className="sapo-invoice-card" aria-label="Hóa đơn thanh toán">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px' }}>
+            <div>
+              <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#111827', margin: 0 }}>
+                Hóa đơn thanh toán
+              </h3>
+              <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
+                Thu ngân: {user?.HoTen || user?.TenNhanVien || user?.MaNV || '-'}
               </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <input
-                  value={newCustomerName}
-                  onChange={(e) => setNewCustomerName(e.target.value)}
-                  placeholder="Nhập họ tên khách hàng..."
-                  required
-                  style={{ flex: '1 1 160px', minWidth: 0 }}
-                />
-                <button type="submit" className="btn-red" disabled={registeringCustomer}>
-                  {registeringCustomer ? 'Đang lưu...' : 'Đăng ký'}
+            </div>
+            <span className="wm-badge wm-badge-ok">{totalCartItems} món</span>
+          </div>
+
+          <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+              <label htmlFor="pos-member-phone" style={{ fontSize: '12px', marginBottom: 0 }}>
+                SĐT hội viên (WinClub)
+              </label>
+              <button
+                type="button"
+                className="wm-text-btn"
+                style={{ padding: '2px 8px', fontSize: '11.5px', color: '#B71C1C', borderColor: '#FECACA', background: '#FFF5F5' }}
+                onClick={() => {
+                  setMemberTab(customer ? 'TIER' : 'LOOKUP');
+                  setShowMemberModal(true);
+                }}
+              >
+                Ưu đãi &amp; Hội viên
+              </button>
+            </div>
+            <form onSubmit={handleLookupCustomer} style={{ display: 'flex', gap: '6px' }}>
+              <input
+                id="pos-member-phone"
+                value={sdt}
+                onChange={(e) => setSdt(e.target.value)}
+                placeholder="Nhập SĐT khách hàng..."
+                style={{ flex: 1, minWidth: 0, fontSize: '13px', padding: '6px 9px' }}
+              />
+              <button
+                type="submit"
+                className="btn-outline"
+                style={{ padding: '6px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                disabled={lookingUpCustomer}
+              >
+                {lookingUpCustomer ? '...' : 'Kiểm tra'}
+              </button>
+            </form>
+            {customer && (
+              <div style={{ marginTop: '6px', fontSize: '12px', color: '#B71C1C', background: '#FFF5F5', border: '1px solid #FECACA', padding: '6px 8px', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                <span>
+                  <b>{pick(customer, 'TenKH', 'tenkh')}</b> · {customerTier?.name} · {customerPoints} điểm (-{effectiveDiscountPct}%
+                  {redeemPointsUsed > 0 ? ` & -${(redeemPointsUsed * pointValueVnd).toLocaleString()}đ` : ''})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomer(null);
+                    setSdt('');
+                    setAppliedDiscountPct(5);
+                    setRedeemPointsUsed(0);
+                    setRedeemInputPoints('0');
+                  }}
+                  style={{ background: 'transparent', border: 'none', color: '#6B7280', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  x
                 </button>
               </div>
-            </form>
-          )}
+            )}
+            {customerMsg && !customer && (
+              <div style={{ marginTop: '6px', fontSize: '12px', color: '#991B1B', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                <span>{customerMsg}</span>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '3px 8px', fontSize: '11.5px', whiteSpace: 'nowrap' }}
+                  onClick={openRegisterModal}
+                >
+                  Đăng ký
+                </button>
+              </div>
+            )}
+          </div>
 
-          <div className="table-wrap">
-            <table>
+          <div className="sapo-inv-table-wrap">
+            <table className="sapo-inv-table">
               <thead>
                 <tr>
-                  <th>Món</th>
-                  <th>SL</th>
-                  <th>Tiền</th>
-                  <th></th>
+                  <th style={{ textAlign: 'left' }}>Tên sản phẩm</th>
+                  <th style={{ textAlign: 'center' }}>SL</th>
+                  <th style={{ textAlign: 'right' }}>Thành tiền</th>
                 </tr>
               </thead>
               <tbody>
                 {cart.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>
-                      Giỏ hàng đang trống.
+                    <td colSpan={3} style={{ textAlign: 'center', color: '#6B7280', padding: '22px 10px' }}>
+                      Chưa có sản phẩm nào trong hóa đơn.
                     </td>
                   </tr>
                 ) : (
-                  cart.map((i) => (
-                    <tr key={i.MaSP}>
-                      <td>{i.TenSP}</td>
-                      <td className="pos-qty-cell">
-                        <button type="button" className="pos-qty-btn" onClick={() => updateQty(i.MaSP, -1)}>
-                          -
-                        </button>
-                        <b style={{ margin: '0 6px' }}>{i.SoLuong}</b>
-                        <button type="button" className="pos-qty-btn" onClick={() => updateQty(i.MaSP, 1)}>
-                          +
-                        </button>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{(i.DonGia * i.SoLuong).toLocaleString()}đ</td>
+                  cart.map((item) => (
+                    <tr key={item.MaSP}>
                       <td>
-                        <button type="button" className="pos-qty-btn" onClick={() => removeItem(i.MaSP)}>
-                          X
-                        </button>
+                        <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>
+                          {item.TenSP}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                          <span>{Number(item.DonGia).toLocaleString()}đ</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFromCart(item.MaSP)}
+                            style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                          >
+                            x Xóa
+                          </button>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                        <div className="sapo-qty-box">
+                          <button
+                            type="button"
+                            className="sapo-qty-btn"
+                            onClick={() => handleUpdateCartQty(item.MaSP, -1)}
+                          >
+                            -
+                          </button>
+                          <span style={{ padding: '0 6px', fontWeight: 700 }}>{item.SoLuong}</span>
+                          <button
+                            type="button"
+                            className="sapo-qty-btn"
+                            onClick={() => handleUpdateCartQty(item.MaSP, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: '#111827' }}>
+                        {(Number(item.DonGia) * Number(item.SoLuong)).toLocaleString()}đ
                       </td>
                     </tr>
                   ))
@@ -1360,434 +1538,766 @@ export default function PosPage({
             </table>
           </div>
 
-          <div style={{ marginTop: '14px', borderTop: '1px solid #eee', paddingTop: '10px' }}>
-            <label htmlFor="pos-payment-select">Hình thức thanh toán</label>
-            <select
-              id="pos-payment-select"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              style={{ width: '100%', marginBottom: '10px' }}
-            >
-              <option value="Tiền mặt">Tiền mặt</option>
-              <option value="Mã QR">Mã QR</option>
-              <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
-              <option value="Ví điện tử">Ví điện tử</option>
-            </select>
-
-            {paymentMethod === 'Mã QR' && (
-              <div
-                style={{
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  padding: '10px',
-                  marginBottom: '10px',
-                  textAlign: 'center',
-                  background: '#f9fafb',
-                  fontSize: '13px',
-                }}
-              >
-                <div style={{ fontWeight: 600, marginBottom: '6px' }}>
-                  Quét mã QR thanh toán — {tongTT.toLocaleString()}đ
-                </div>
-                <div
-                  style={{
-                    width: '108px',
-                    height: '108px',
-                    margin: '0 auto 6px',
-                    border: '2px solid #111827',
-                    borderRadius: '6px',
-                    display: 'grid',
-                    placeItems: 'center',
-                    background: '#fff',
-                    fontWeight: 700,
-                    color: '#D32F2F',
-                  }}
-                >
-                  WINMART QR
-                </div>
-                <div style={{ color: '#6b7280', fontSize: '12px' }}>Nội dung: THANH TOAN WINMART</div>
-              </div>
-            )}
-
-            <div style={{ fontSize: '13.5px', lineHeight: 1.7, marginBottom: '10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Tạm tính:</span>
-                <span>{tongGoc.toLocaleString()}đ</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#15803d' }}>
-                <span>Giảm giá:</span>
-                <span>-{tongGiamGia.toLocaleString()}đ</span>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  fontSize: '18px',
-                  fontWeight: 700,
-                  color: '#D32F2F',
-                  marginTop: '4px',
-                }}
-              >
-                <span>Tổng thanh toán:</span>
-                <span>{tongTT.toLocaleString()}đ</span>
-              </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
+              <span>Tạm tính</span>
+              <b>{tamTinh.toLocaleString()}đ</b>
             </div>
-
-            <button
-              type="button"
-              className="btn-red"
-              style={{ width: '100%', padding: '12px' }}
-              disabled={cart.length === 0 || submitting}
-              onClick={handleCheckout}
-            >
-              {submitting ? 'ĐANG XỬ LÝ...' : 'THANH TOÁN & XUẤT HÓA ĐƠN'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* KHU VỰC DƯỚI: TRA CỨU & LỊCH SỬ HÓA ĐƠN */}
-      <div className="card" id="pos-invoice-section">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <h3 style={{ color: '#D32F2F' }}>TRA CỨU &amp; LỊCH SỬ HÓA ĐƠN</h3>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 10px', fontSize: '12.5px' }}
-              onClick={() => {
-                setInvoiceGroupMode('PAYMENT');
-                setSelectedInvoiceGroup('');
-              }}
-            >
-              Theo Hình thức TT
-            </button>
-            <button
-              type="button"
-              className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 10px', fontSize: '12.5px' }}
-              onClick={() => {
-                setInvoiceGroupMode('CUSTOMER');
-                setSelectedInvoiceGroup('');
-              }}
-            >
-              Theo Nhóm khách hàng
-            </button>
-            <input
-              value={invoiceQuery}
-              onChange={(e) => setInvoiceQuery(e.target.value)}
-              placeholder="Tìm Mã HĐ hoặc SĐT hội viên..."
-              style={{ minWidth: '180px' }}
-            />
-            <button type="button" className="btn-outline" onClick={handleSearchInvoices}>
-              Tra cứu
-            </button>
-          </div>
-        </div>
-
-        <BreadcrumbBar
-          items={[
-            {
-              label: 'Tất cả nhóm hóa đơn',
-              onClick: () => {
-                setSelectedInvoiceGroup('');
-                setInvoiceQuery('');
-                setRecentInvoices(allInvoices);
-              },
-            },
-            ...(selectedInvoiceGroup ? [{ label: selectedInvoiceGroup }] : []),
-            ...(invoiceQuery.trim() ? [{ label: `Tra cứu: "${invoiceQuery.trim()}"` }] : []),
-          ]}
-          onBack={() => {
-            if (invoiceQuery.trim()) {
-              setInvoiceQuery('');
-              setRecentInvoices(allInvoices);
-            } else {
-              setSelectedInvoiceGroup('');
-            }
-          }}
-        />
-
-        {!selectedInvoiceGroup && !invoiceQuery.trim() ? (
-          <div>
-            <SectionHeader
-              title={invoiceGroupMode === 'PAYMENT' ? 'Phân nhóm theo Hình thức thanh toán' : 'Phân nhóm theo Đối tượng khách hàng'}
-              description="Chọn một nhóm để xem danh sách hóa đơn trực thuộc"
-            />
-            <div className="pos-tier-grid">
-              {invoiceLevel1Groups.map((g) => (
-                <button
-                  key={g.key}
-                  type="button"
-                  className="pos-tier-card"
-                  onClick={() => setSelectedInvoiceGroup(g.key)}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <b style={{ fontSize: '15px', color: '#111827' }}>{g.key}</b>
-                    <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 700 }}>Mở →</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
-                    <span>Số HĐ: <b>{g.count}</b></span>
-                    <span>Tổng: <b style={{ color: '#D32F2F' }}>{g.total.toLocaleString()}đ</b></span>
-                  </div>
-                </button>
-              ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
+              <span>Giảm giá hội viên</span>
+              <b>-{giamGiaHoiVien.toLocaleString()}đ</b>
             </div>
-          </div>
-        ) : (
-          <div>
-            <SectionHeader
-              title={selectedInvoiceGroup || 'Kết quả tra cứu hóa đơn'}
-              description="Bấm vào từng dòng Mã HĐ để xem chi tiết hóa đơn"
-              badge={`${displayedInvoicesLevel2.length} hóa đơn`}
-            />
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Mã HĐ</th>
-                    <th>Thời gian</th>
-                    <th>Thu ngân</th>
-                    <th>Khách hàng</th>
-                    <th>Hình thức</th>
-                    <th>Tổng tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayedInvoicesLevel2.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>
-                        Không có hóa đơn phù hợp trong nhóm này.
-                      </td>
-                    </tr>
-                  ) : (
-                    displayedInvoicesLevel2.map((hd, idx) => (
-                      <tr
-                        key={pick(hd, 'MaHD', 'mahd') || idx}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => setDetailInvoice(hd)}
-                      >
-                        <td><b style={{ color: '#D32F2F', textDecoration: 'underline' }}>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                        <td>{formatDateTimeVN(pick(hd, 'NgayTao', 'ngaytao'))}</td>
-                        <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                        <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                        <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                        <td><b>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* CẤP 3 MODAL: CHI TIẾT SẢN PHẨM POS */}
-      {detailProduct && (
-        <DetailModal
-          title={`${detailProduct.MaSP} — ${detailProduct.TenSP}`}
-          subtitle={`${findPosPathForCategory(detailProduct.TenLoai).level1.title} / ${detailProduct.TenLoai}`}
-          width="480px"
-          onClose={() => setDetailProduct(null)}
-        >
-          <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
-            <div>Đơn vị tính: <b>{detailProduct.DonVi}</b> · Nhóm bảo quản: <b>{detailProduct.NhomBaoQuan || '-'}</b></div>
             <div>
-              Tồn kho hiện tại: <b>{detailProduct.SoLuongTonKho}</b> · Hạn sử dụng: <b>{formatDateVN(detailProduct.HSD)}</b>{' '}
-              ({detailProduct.SoNgayConLai} ngày)
-            </div>
-            <div>Giá niêm yết: <b>{detailProduct.GiaBan.toLocaleString()}đ</b></div>
-            {detailProduct.GiaKMCongKhai > 0 && (
-              <div>Giá khuyến mãi công khai: <b style={{ color: '#D32F2F' }}>{detailProduct.GiaKMCongKhai.toLocaleString()}đ</b></div>
-            )}
-            {detailProduct.GiaKMHoiVien > 0 && (
-              <div>Giá đặc quyền Hội viên WiN: <b style={{ color: '#15803d' }}>{detailProduct.GiaKMHoiVien.toLocaleString()}đ</b></div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-            <button
-              type="button"
-              className="btn-red"
-              style={{ flex: 1 }}
-              disabled={detailProduct.SoNgayConLai < 0 || detailProduct.SoLuongTonKho <= 0}
-              onClick={() => {
-                addToCart(detailProduct);
-                setDetailProduct(null);
-              }}
-            >
-              + Thêm vào giỏ hàng
-            </button>
-          </div>
-        </DetailModal>
-      )}
-
-      {/* CẤP 3 MODAL: CHI TIẾT HÓA ĐƠN TỪ LỊCH SỬ */}
-      {detailInvoice && (
-        <DetailModal
-          title={`Chi tiết Hóa đơn ${pick(detailInvoice, 'MaHD', 'mahd')}`}
-          subtitle={`Nhóm: ${getInvoiceGroupKey(detailInvoice)}`}
-          width="460px"
-          onClose={() => setDetailInvoice(null)}
-        >
-          {(() => {
-            const tong = Number(pick(detailInvoice, 'TongTien', 'tongtien') ?? 0);
-            const giam = Number(pick(detailInvoice, 'SoTienGiamGia', 'sotiengiamgia') ?? 0);
-            const tamTinh = tong + giam;
-            return (
-              <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
-                <div>Thời gian lập: <b>{formatDateTimeVN(pick(detailInvoice, 'NgayTao', 'ngaytao'))}</b></div>
-                <div>Thu ngân lập: <b>{pick(detailInvoice, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</b></div>
-                <div>Khách hàng / Hội viên: <b>{pick(detailInvoice, 'MaKH', 'makh') || 'Khách lẻ'}</b></div>
-                <div>Hình thức thanh toán: <b>{pick(detailInvoice, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</b></div>
-                <div style={{ borderTop: '1px dashed #d1d5db', marginTop: '10px', paddingTop: '10px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Tạm tính:</span>
-                    <span>{tamTinh.toLocaleString()}đ</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#15803d' }}>
-                    <span>Giảm giá:</span>
-                    <span>-{giam.toLocaleString()}đ</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '17px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>
-                    <span>Thành tiền:</span>
-                    <span>{tong.toLocaleString()}đ</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-        </DetailModal>
-      )}
-
-      {showShiftModal && (
-        <DetailModal
-          title="CHỐT CA & ĐỐI CHIẾU TIỀN KÉT"
-          subtitle={`Thu ngân: ${pick(user, 'HoTen', 'hoten') || currentMaNV}`}
-          width="440px"
-          onClose={() => setShowShiftModal(false)}
-        >
-          <form onSubmit={handleCloseShift}>
-            <div style={{ marginBottom: '10px' }}>
-              <label htmlFor="shift-select">Ca làm việc</label>
+              <label htmlFor="pos-payment-method" style={{ fontSize: '12px', marginBottom: '3px' }}>
+                Hình thức thanh toán
+              </label>
               <select
-                id="shift-select"
-                value={tenCa}
-                onChange={(e) => setTenCa(e.target.value)}
-                style={{ width: '100%' }}
+                id="pos-payment-method"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }}
               >
-                <option value="Ca 1 (06:00 - 14:00)">Ca 1 (06:00 - 14:00)</option>
-                <option value="Ca 2 (14:00 - 22:30)">Ca 2 (14:00 - 22:30)</option>
+                <option value="Tiền mặt">Tiền mặt</option>
+                <option value="Mã QR">Mã QR</option>
+                <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
               </select>
             </div>
-            <div style={{ marginBottom: '10px' }}>
-              <label htmlFor="shift-init-cash">Tiền két đầu ca (đ)</label>
-              <input
-                id="shift-init-cash"
-                type="number"
-                min="0"
-                value={tienKetDauCa}
-                onChange={(e) => setTienKetDauCa(e.target.value)}
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div style={{ marginBottom: '12px' }}>
-              <label htmlFor="shift-counted-cash">Tổng tiền mặt đếm được trong két (đ)</label>
-              <input
-                id="shift-counted-cash"
-                type="number"
-                min="0"
-                value={tienMatDemDuoc}
-                onChange={(e) => setTienMatDemDuoc(e.target.value)}
-                required
-                style={{ width: '100%' }}
-              />
-            </div>
-            <div
-              style={{
-                background: '#f9fafb',
-                borderRadius: '8px',
-                padding: '10px',
-                fontSize: '13px',
-                lineHeight: 1.7,
-                marginBottom: '14px',
-              }}
-            >
-              <div>Doanh thu tiền mặt thực tế: <b>{doanhThuTienMatThucTe.toLocaleString()}đ</b></div>
-              <div>
-                Tiền mặt trên hệ thống ({soDonTienMatHeThong} đơn của bạn hôm nay):{' '}
-                <b>{doanhThuHeThong.toLocaleString()}đ</b>
-              </div>
-              <div>
-                Chênh lệch: <b>{chenhLechKet >= 0 ? '+' : ''}{chenhLechKet.toLocaleString()}đ</b>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => setShowShiftModal(false)}>
-                Hủy
-              </button>
-              <button type="submit" className="btn-red" style={{ flex: 1 }} disabled={closingShift}>
-                {closingShift ? 'Đang chốt...' : 'Xác nhận chốt ca'}
-              </button>
-            </div>
-          </form>
-        </DetailModal>
-      )}
-
-      {invoice && (
-        <DetailModal
-          title="HÓA ĐƠN BÁN HÀNG WINMART"
-          subtitle={`Mã HĐ: ${invoice.MaHD} · ${invoice.NgayTao}`}
-          width="460px"
-          onClose={() => setInvoice(null)}
-        >
-          <div style={{ fontSize: '13px', marginBottom: '10px', lineHeight: 1.6 }}>
-            <div>Thu ngân: <b>{invoice.NhanVien}</b></div>
-            <div>Khách hàng: <b>{invoice.KhachHang}</b></div>
-            <div>Thanh toán: <b>{invoice.HinhThucThanhToan}</b></div>
           </div>
-          <div className="table-wrap">
+
+          <div className="sapo-total-highlight">
+            <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#7F1D1D' }}>Tổng thanh toán</span>
+            <b style={{ fontSize: '21px', fontWeight: 900, color: '#D32F2F' }}>
+              {tongThanhToan.toLocaleString()}đ
+            </b>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              className="btn-red"
+              style={{ flex: 1, padding: '10px 12px', fontSize: '13.5px', whiteSpace: 'nowrap' }}
+              disabled={checkingOut || cart.length === 0}
+              onClick={handleCheckout}
+            >
+              {checkingOut ? 'Đang xử lý...' : 'Thanh toán'}
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '10px 12px', fontSize: '13px', whiteSpace: 'nowrap' }}
+              onClick={handleOpenCloseShift}
+            >
+              Chốt ca
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      {/* KHU VỰC 2: KHO & CẢNH BÁO */}
+      <section className="sapo-alert-strip" aria-label="Cảnh báo kho và bảng tồn kho">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>
+            Cảnh báo kho &amp; khuyến mãi
+          </div>
+          {quickChip !== 'ALL' && (
+            <button
+              type="button"
+              className="wm-text-btn"
+              onClick={() => setQuickChip('ALL')}
+            >
+              Hiện tất cả ({staffMetrics.totalProducts})
+            </button>
+          )}
+        </div>
+
+        <div className="sapo-alert-3col">
+          <button
+            type="button"
+            className={`sapo-alert-pill ${quickChip === 'LOW_STOCK' ? 'active' : ''}`}
+            onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}
+          >
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Cần nhập</div>
+              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Tồn &lt;= {LOW_STOCK_LIMIT}</div>
+            </div>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.lowStockCount > 0 ? '#D32F2F' : '#111827' }}>
+              {staffMetrics.lowStockCount}
+            </b>
+          </button>
+
+          <button
+            type="button"
+            className={`sapo-alert-pill ${quickChip === 'NEAR_DATE' ? 'active' : ''}`}
+            onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}
+          >
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Sắp hết hạn</div>
+              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Cận date / quá hạn</div>
+            </div>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.nearExpiryCount > 0 ? '#B45309' : '#111827' }}>
+              {staffMetrics.nearExpiryCount}
+            </b>
+          </button>
+
+          <button
+            type="button"
+            className={`sapo-alert-pill ${quickChip === 'PROMO' ? 'active' : ''}`}
+            onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}
+          >
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Đang khuyến mãi</div>
+              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{staffMetrics.activePromoCount} CT hiệu lực</div>
+            </div>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F' }}>
+              {staffMetrics.promoProductCount}
+            </b>
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '16px', marginBottom: '10px' }}>
+          <div style={{ fontSize: '15px', fontWeight: 800, color: '#B71C1C' }}>
+            Bảng tồn kho &amp; thao tác nhanh ({catalogProducts.length})
+          </div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Sắp xếp</span>
+            <select
+              aria-label="Sắp xếp bảng tồn kho"
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              style={{ fontSize: '13px', padding: '6px 10px' }}
+            >
+              <option value="DEFAULT">Mặc định</option>
+              <option value="PRICE_ASC">Giá: Thấp đến cao</option>
+              <option value="PRICE_DESC">Giá: Cao đến thấp</option>
+              <option value="NAME_ASC">Tên sản phẩm A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        {loadingProducts && normalizedProducts.length === 0 ? (
+          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280' }}>
+            Đang tải bảng tồn kho...
+          </div>
+        ) : catalogProducts.length === 0 ? (
+          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>
+            Không có mặt hàng nào phù hợp.
+          </div>
+        ) : (
+          <div className="wm-pos-table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Tên món</th>
-                  <th>SL</th>
-                  <th>Thành tiền</th>
+                  <th>Mã &amp; Tên sản phẩm</th>
+                  <th>Giá nhập</th>
+                  <th>Giá bán / KM</th>
+                  <th>Tồn kho</th>
+                  <th>Hạn sử dụng</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {invoice.items.map((item) => (
-                  <tr key={item.MaSP}>
-                    <td>{item.TenSP}</td>
-                    <td>{item.SoLuong}</td>
-                    <td>{(item.DonGia * item.SoLuong).toLocaleString()}đ</td>
+                {catalogProducts.map((sp) => {
+                  const hasDiscount = sp.GiaApDung < sp.GiaBan;
+                  const belowCost = sp.GiaNhap > 0 && sp.GiaApDung < sp.GiaNhap;
+                  return (
+                    <tr
+                      key={sp.MaSP}
+                      style={
+                        sp.IsExpired
+                          ? { backgroundColor: '#FEF2F2' }
+                          : sp.IsNearDate
+                          ? { backgroundColor: '#FFFBEB' }
+                          : undefined
+                      }
+                    >
+                      <td>
+                        <div style={{ fontWeight: 700, color: '#111827' }}>
+                          <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
+                          {sp.TenSP}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                          {sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', color: '#4B5563' }}>
+                        {sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}đ` : '-'}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <b style={{ color: '#D32F2F' }}>{sp.GiaApDung.toLocaleString()}đ</b>
+                        {sp.DonVi ? ` / ${sp.DonVi}` : ''}
+                        {hasDiscount && (
+                          <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>
+                            {sp.GiaBan.toLocaleString()}đ
+                          </div>
+                        )}
+                        {belowCost && (
+                          <div style={{ fontSize: '11px', color: '#B45309', fontWeight: 600 }}>
+                            Dưới giá nhập
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <b style={{ color: sp.IsOutOfStock ? '#991B1B' : sp.IsLowStock ? '#B45309' : '#111827' }}>
+                          {sp.SoLuongTonKho}
+                        </b>{' '}
+                        {sp.DonVi}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div>{formatDateVN(sp.HSD)}</div>
+                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                          {formatExpiryHint(sp.HSD, sp.SoNgayConLai)}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', whiteSpace: 'nowrap' }}>
+                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
+                            {sp.IsExpired
+                              ? 'Hết hạn'
+                              : sp.IsNearDate
+                              ? 'Cận date'
+                              : sp.IsOutOfStock
+                              ? 'Hết hàng'
+                              : sp.IsLowStock
+                              ? 'Cần nhập'
+                              : 'Đang bán'}
+                          </span>
+                          {hasDiscount && !sp.IsExpired && (
+                            <span className="wm-badge wm-badge-ok">Đang KM</span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div className="wm-staff-actions">
+                          <button type="button" className="wm-text-btn" onClick={() => openStaffModal(sp, 'DETAIL')}>
+                            Chi tiết
+                          </button>
+                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'EDIT')}>
+                            Sửa
+                          </button>
+                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'IMPORT')}>
+                            Nhập
+                          </button>
+                          <button
+                            type="button"
+                            className="wm-text-btn danger"
+                            disabled={!isManager || sp.SoLuongTonKho <= 0 || stoppingCode === sp.MaSP}
+                            onClick={() => handleQuickStopSelling(sp)}
+                          >
+                            {stoppingCode === sp.MaSP
+                              ? 'Đang xử lý...'
+                              : sp.SoLuongTonKho <= 0
+                              ? 'Đã ngừng'
+                              : 'Ngừng bán'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section id="pos-invoice-section" className="wm-invoice-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          <SectionHeader
+            title="Hóa đơn bán hàng (HOADON)"
+            description="Tra cứu theo mã hóa đơn hoặc mã khách hàng, hoặc bấm nhóm để xem danh sách"
+            badge={`${invoices.length} HĐ gần đây`}
+          />
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <button type="button" className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('PAYMENT'); setSelectedInvoiceGroup(''); }}>Theo hình thức TT</button>
+            <button type="button" className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('CUSTOMER'); setSelectedInvoiceGroup(''); }}>Theo khách hàng</button>
+            <form onSubmit={(e) => { e.preventDefault(); loadInvoices(invoiceSearch); }} style={{ display: 'flex', gap: '6px' }}>
+              <input value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)} placeholder="Mã HĐ hoặc SĐT..." style={{ width: '165px', fontSize: '13px', padding: '6px 8px' }} />
+              <button type="submit" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px' }}>Tra cứu</button>
+            </form>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+          {invoices.length > 0 && (
+            <button
+              type="button"
+              className={selectedInvoiceGroup === '__ALL__' && !invoiceSearch.trim() ? 'btn-red' : 'btn-outline'}
+              style={{ padding: '6px 12px', fontSize: '12.5px' }}
+              onClick={() => {
+                setInvoiceSearch('');
+                setSelectedInvoiceGroup((prev) => (prev === '__ALL__' ? '' : '__ALL__'));
+              }}
+            >
+              Tất cả ({invoices.length} HĐ)
+            </button>
+          )}
+          {invoiceGroups.map((grp) => {
+            const active = selectedInvoiceGroup === grp.key && !invoiceSearch.trim();
+            return (
+              <button key={grp.key} type="button" className={active ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup(active ? '' : grp.key); }}>
+                {grp.key} ({grp.count} HĐ · {grp.total.toLocaleString()}đ)
+              </button>
+            );
+          })}
+        </div>
+
+        {visibleInvoices.length > 0 && (
+          <div className="wm-pos-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã HĐ</th>
+                  <th>Thời gian</th>
+                  <th>Thu ngân</th>
+                  <th>Khách hàng</th>
+                  <th>Hình thức</th>
+                  <th>Giảm giá</th>
+                  <th>Tổng tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleInvoices.map((hd, idx) => (
+                  <tr key={`${pick(hd, 'MaHD', 'mahd') ?? 'hd'}-${idx}`}>
+                    <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
+                    <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
+                    <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                    <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                    <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                    <td>{Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0).toLocaleString()}đ</td>
+                    <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div style={{ marginTop: '12px', borderTop: '1px dashed #ccc', paddingTop: '10px', fontSize: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <span>Tạm tính (giá gốc):</span>
-              <span>{Number(invoice.TongGoc).toLocaleString()}đ</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', color: '#15803d' }}>
-              <span>Tiết kiệm / Giảm giá:</span>
-              <span>-{Number(invoice.GiamGia).toLocaleString()}đ</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '18px', fontWeight: 700, color: '#D32F2F' }}>
-              <span>Tổng thanh toán:</span>
-              <span>{Number(invoice.TongTien).toLocaleString()}đ</span>
-            </div>
+        )}
+      </section>
+
+      {showMemberModal && (
+        <DetailModal
+          title="Quản lý Khách hàng & Hội viên WinClub"
+          subtitle={
+            customer
+              ? `Đang chọn: ${pick(customer, 'TenKH', 'tenkh')} (${pick(customer, 'MaKH', 'makh')}) · ${customerPoints} điểm · ${customerTier?.name}`
+              : 'Tra cứu hội viên, thiết lập hạng chiết khấu, tích điểm và đổi điểm giảm giá POS'
+          }
+          width="760px"
+          onClose={() => setShowMemberModal(false)}
+        >
+          <div className="wm-member-tabs" role="tablist" aria-label="Phân mục hội viên">
+            {[
+              { id: 'TIER', label: 'Hạng thành viên' },
+              { id: 'EARN', label: 'Tích điểm' },
+              { id: 'REDEEM', label: 'Đổi điểm' },
+              { id: 'LOOKUP', label: 'Tra cứu & nhóm' },
+            ].map((tabItem) => (
+              <button
+                key={tabItem.id}
+                type="button"
+                role="tab"
+                aria-selected={memberTab === tabItem.id}
+                className={`wm-member-tab ${memberTab === tabItem.id ? 'active' : ''}`}
+                onClick={() => setMemberTab(tabItem.id)}
+              >
+                {tabItem.label}
+              </button>
+            ))}
           </div>
-          <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-            <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => window.print()}>
-              In hóa đơn
-            </button>
-            <button type="button" className="btn-red" style={{ flex: 1 }} onClick={() => setInvoice(null)}>
-              Đóng
+
+          {memberTab === 'TIER' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="wm-member-box">
+                {customer ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                    <span>
+                      Hội viên hiện tại: <b>{pick(customer, 'TenKH', 'tenkh')}</b> · Điểm: <b>{customerPoints}</b> · Phân hạng: <b style={{ color: '#D32F2F' }}>{customerTier?.name}</b>
+                    </span>
+                    <span className="wm-badge wm-badge-ok">Đang áp dụng: -{effectiveDiscountPct}%</span>
+                  </div>
+                ) : (
+                  <span>Chưa chọn hội viên vào giỏ POS. Hãy chọn hội viên ở tab <b>Tra cứu &amp; nhóm</b> hoặc nhập SĐT trong thẻ hóa đơn.</span>
+                )}
+              </div>
+
+              <div className="wm-pos-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Hạng thành viên</th>
+                      <th>Chi tiêu / Điểm</th>
+                      <th>Chiết khấu (%)</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {MEMBER_TIERS.map((tier) => {
+                      const isCurrentTier = customerTier?.id === tier.id;
+                      const isApplied = customer && effectiveDiscountPct === tier.discountPct;
+                      return (
+                        <tr key={tier.id} style={isCurrentTier ? { backgroundColor: '#FFF5F5' } : undefined}>
+                          <td>
+                            <b>{tier.name}</b>
+                            {isCurrentTier && (
+                              <span className="wm-badge wm-badge-ok" style={{ marginLeft: '8px' }}>
+                                Hạng hiện tại
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {tier.minSpend > 0 ? `Từ ${tier.minSpend.toLocaleString()}đ` : 'Mặc định'} · &gt;= {tier.minPoints} điểm
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <b style={{ color: '#D32F2F' }}>{tier.discountPct}%</b>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <button
+                              type="button"
+                              className={isApplied ? 'btn-red' : 'btn-outline'}
+                              style={{ padding: '5px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                              disabled={!customer}
+                              onClick={() => {
+                                setAppliedDiscountPct(tier.discountPct);
+                                setShowMemberModal(false);
+                              }}
+                            >
+                              {isApplied ? 'Đang áp dụng' : 'Áp dụng vào giỏ POS'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {memberTab === 'EARN' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="wm-member-box" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label htmlFor="earn-rate-input">Quy tắc tích điểm (VND / 1 điểm)</label>
+                  <input
+                    id="earn-rate-input"
+                    type="number"
+                    min="1000"
+                    step="1000"
+                    value={earnSpendPerPoint}
+                    onChange={(e) => setEarnSpendPerPoint(Math.max(1000, Number(e.target.value) || 10000))}
+                    style={{ width: '100%' }}
+                  />
+                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
+                    Mỗi {Number(earnSpendPerPoint || 10000).toLocaleString()}đ thanh toán tích lũy +1 điểm WinClub.
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '4px' }}>
+                  <div>Tạm tính giỏ POS: <b>{tamTinh.toLocaleString()}đ</b></div>
+                  <div>Tổng sau giảm giá: <b style={{ color: '#D32F2F' }}>{tongThanhToan.toLocaleString()}đ</b></div>
+                  <div>Điểm dự kiến cộng: <b style={{ color: '#B71C1C' }}>+{estimatedEarnedPoints} điểm</b></div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '12.5px', color: '#4B5563' }}>
+                  Hệ thống tự động ghi nhận khách hàng và lưu MaKH khi nhấn Thanh toán.
+                </span>
+                <button
+                  type="button"
+                  className="btn-red"
+                  disabled={!customer}
+                  onClick={() => {
+                    setAppliedDiscountPct(customerTier?.discountPct || 5);
+                    setShowMemberModal(false);
+                  }}
+                >
+                  Áp dụng ưu đãi hội viên vào giỏ POS
+                </button>
+              </div>
+            </div>
+          )}
+
+          {memberTab === 'REDEEM' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="wm-member-box" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label htmlFor="redeem-value-input">Quy tắc đổi thưởng (1 điểm = VND)</label>
+                  <input
+                    id="redeem-value-input"
+                    type="number"
+                    min="100"
+                    step="100"
+                    value={pointValueVnd}
+                    onChange={(e) => setPointValueVnd(Math.max(100, Number(e.target.value) || 100))}
+                    style={{ width: '100%' }}
+                  />
+                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
+                    Ví dụ: 1 điểm = {Number(pointValueVnd || 100).toLocaleString()}đ trừ trực tiếp vào hóa đơn.
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="redeem-pts-input">Số điểm muốn đổi cho giỏ hàng</label>
+                  <input
+                    id="redeem-pts-input"
+                    type="number"
+                    min="0"
+                    max={Math.max(0, customerPoints)}
+                    value={redeemInputPoints}
+                    onChange={(e) => setRedeemInputPoints(e.target.value)}
+                    disabled={!customer}
+                    style={{ width: '100%' }}
+                  />
+                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
+                    Khả dụng: <b>{customerPoints} điểm</b> · Quy đổi:{' '}
+                    <b style={{ color: '#D32F2F' }}>
+                      {(Math.min(customerPoints, Math.max(0, Number(redeemInputPoints) || 0)) * (Number(pointValueVnd) || 100)).toLocaleString()}đ
+                    </b>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {[50, 100, customerPoints].filter((v, idx, arr) => v > 0 && arr.indexOf(v) === idx).map((pts) => (
+                    <button
+                      key={pts}
+                      type="button"
+                      className="wm-text-btn"
+                      disabled={!customer || customerPoints < pts}
+                      onClick={() => setRedeemInputPoints(String(pts))}
+                    >
+                      Dùng {pts} điểm
+                    </button>
+                  ))}
+                  {redeemPointsUsed > 0 && (
+                    <button
+                      type="button"
+                      className="wm-text-btn danger"
+                      onClick={() => {
+                        setRedeemPointsUsed(0);
+                        setRedeemInputPoints('0');
+                      }}
+                    >
+                      Hủy đổi điểm
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-red"
+                  disabled={!customer || customerPoints <= 0}
+                  onClick={() => {
+                    const cleanPts = Math.min(customerPoints, Math.max(0, Math.floor(Number(redeemInputPoints) || 0)));
+                    setRedeemPointsUsed(cleanPts);
+                    setShowMemberModal(false);
+                  }}
+                >
+                  Áp dụng giảm giá vào giỏ POS
+                </button>
+              </div>
+            </div>
+          )}
+
+          {memberTab === 'LOOKUP' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  value={memberSearchQuery}
+                  onChange={(e) => setMemberSearchQuery(e.target.value)}
+                  placeholder="Nhập SĐT hoặc tên khách hàng..."
+                  style={{ flex: 1, minWidth: '200px', fontSize: '13px', padding: '7px 10px' }}
+                />
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '7px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                  disabled={lookingUpCustomer || !memberSearchQuery.trim()}
+                  onClick={() => lookupAndSelectCustomer(memberSearchQuery)}
+                >
+                  {lookingUpCustomer ? 'Đang tìm...' : 'Tra cứu API theo SĐT'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-red"
+                  style={{ padding: '7px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                  onClick={() => {
+                    setRegSdt(memberSearchQuery.trim());
+                    setShowMemberModal(false);
+                    setShowRegisterModal(true);
+                  }}
+                >
+                  + Đăng ký hội viên
+                </button>
+              </div>
+
+              <div className="wm-query-chips" style={{ alignItems: 'center' }}>
+                {[
+                  { id: 'ALL', label: `Tất cả (${customerSummaries.length})` },
+                  { id: 'VIP', label: 'Hội viên VIP' },
+                  { id: 'REGULAR', label: 'Khách quen' },
+                  { id: 'GUEST', label: 'Khách lẻ' },
+                ].map((grp) => (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    className={`sapo-chip ${memberGroupFilter === grp.id ? 'active' : ''}`}
+                    onClick={() => setMemberGroupFilter(grp.id)}
+                  >
+                    {grp.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="wm-pos-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Thông tin</th>
+                      <th>Điện thoại</th>
+                      <th>Đơn hàng</th>
+                      <th>Tổng chi tiêu</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCustomerSummaries.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} style={{ textAlign: 'center', color: '#6B7280' }}>
+                          Chưa có dữ liệu khách hàng phù hợp. Hãy nhập SĐT và bấm &ldquo;Tra cứu API theo SĐT&rdquo;.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredCustomerSummaries.map((row) => (
+                        <tr key={row.key}>
+                          <td>
+                            <div style={{ fontWeight: 700, color: '#111827' }}>{row.name}</div>
+                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                              {row.isMember ? (row.tier?.name || 'Hội viên WiN') : 'Khách mua trực tiếp'}
+                            </div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{row.phone}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><b>{row.orderCount}</b></td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <b style={{ color: '#D32F2F' }}>{row.totalSpend.toLocaleString()}đ</b>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {row.isMember ? (
+                              <button
+                                type="button"
+                                className="wm-text-btn"
+                                onClick={async () => {
+                                  const found = await lookupAndSelectCustomer(row.maKH);
+                                  if (found) setShowMemberModal(false);
+                                }}
+                              >
+                                Chọn vào giỏ POS
+                              </button>
+                            ) : (
+                              <span style={{ fontSize: '11.5px', color: '#9CA3AF' }}>-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </DetailModal>
+      )}
+
+      {showRegisterModal && (
+        <DetailModal title="Đăng ký hội viên khách hàng" width="440px" onClose={() => setShowRegisterModal(false)}>
+          <form onSubmit={handleRegisterCustomer} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div><label htmlFor="reg-sdt">Số điện thoại (MaKH)</label><input id="reg-sdt" value={regSdt} onChange={(e) => setRegSdt(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="reg-ten">Họ tên khách hàng</label><input id="reg-ten" value={regTenKH} onChange={(e) => setRegTenKH(e.target.value)} placeholder="Nguyễn Văn A" required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="reg-diem">Điểm tích lũy ban đầu</label><input id="reg-diem" type="number" min="0" value={regDiem} onChange={(e) => setRegDiem(e.target.value)} style={{ width: '100%' }} /></div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowRegisterModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={registering}>{registering ? 'Đang lưu...' : 'Lưu hội viên'}</button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {showCloseShiftModal && (
+        <DetailModal title="Chốt ca làm việc (CALAMVIEC)" width="460px" onClose={() => setShowCloseShiftModal(false)}>
+          <form onSubmit={handleCloseShift} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {expectedCashInfo && (
+              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px', fontSize: '13px' }}>
+                Tiền mặt hệ thống hôm nay: <b>{Number(expectedCashInfo.TienMatHeThong || 0).toLocaleString()}đ</b> ({Number(expectedCashInfo.SoDonTienMat || 0)} đơn)
+              </div>
+            )}
+            <div><label htmlFor="shift-name">Tên ca</label><input id="shift-name" value={shiftName} onChange={(e) => setShiftName(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="shift-open">Tiền két đầu ca (đ)</label><input id="shift-open" type="number" min="0" value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="shift-actual">Doanh thu tiền mặt thực tế (đ)</label><input id="shift-actual" type="number" min="0" value={actualCash} onChange={(e) => setActualCash(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowCloseShiftModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={closingShift}>{closingShift ? 'Đang chốt ca...' : 'Xác nhận chốt ca'}</button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {staffModalProduct && (
+        <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sản phẩm'} · ${staffModalProduct.NhomBaoQuan || 'Thường'}`} width="620px" onClose={() => setStaffModalProduct(null)}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <button type="button" className={staffModalMode === 'DETAIL' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setStaffModalMode('DETAIL')}>Xem chi tiết</button>
+            <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('EDIT')}>Sửa thông tin</button>
+            <button type="button" className={staffModalMode === 'IMPORT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('IMPORT')}>Nhập thêm hàng</button>
+            <button type="button" className="wm-text-btn danger" style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager || staffModalProduct.SoLuongTonKho <= 0 || stoppingCode === staffModalProduct.MaSP} onClick={() => handleQuickStopSelling(staffModalProduct)}>
+              {staffModalProduct.SoLuongTonKho <= 0 ? 'Đã ngừng bán' : 'Ngừng bán'}
             </button>
           </div>
+
+          {staffModalMode === 'DETAIL' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px' }}>
+              <div className="wm-staff-meta-box" style={{ padding: '12px', fontSize: '13.5px', lineHeight: 1.75 }}>
+                <div>Nhà cung cấp: <b>{staffModalProduct.TenNCC}</b> {staffModalProduct.MaNCC ? `(${staffModalProduct.MaNCC})` : ''}</div>
+                <div>Giá nhập: <b>{staffModalProduct.GiaNhap > 0 ? `${staffModalProduct.GiaNhap.toLocaleString()}đ` : '-'}</b> · Giá bán niêm yết: <b>{staffModalProduct.GiaBan.toLocaleString()}đ</b> · Giá áp dụng: <b style={{ color: '#D32F2F' }}>{staffModalProduct.GiaApDung.toLocaleString()}đ</b></div>
+                <div>Lợi nhuận gộp tạm tính: <b>{(staffModalProduct.GiaApDung - staffModalProduct.GiaNhap).toLocaleString()}đ / {staffModalProduct.DonVi || 'SP'}</b></div>
+                <div>Tồn kho hiện tại: <b>{staffModalProduct.SoLuongTonKho} {staffModalProduct.DonVi}</b> · HSD: <b>{formatDateVN(staffModalProduct.HSD)}</b> ({formatExpiryHint(staffModalProduct.HSD, staffModalProduct.SoNgayConLai)})</div>
+              </div>
+              {!isManager && (
+                <div style={{ fontSize: '12.5px', color: '#6B7280' }}>
+                  Tài khoản Thu ngân có thể xem đầy đủ dữ liệu nội bộ; thao tác Sửa, Nhập thêm và Ngừng bán dành cho Cửa hàng trưởng.
+                </div>
+              )}
+            </div>
+          )}
+
+          {staffModalMode === 'EDIT' && isManager && (
+            <form onSubmit={handleSaveQuickEdit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
+              <div><label htmlFor="pos-edit-tensp">Tên sản phẩm</label><input id="pos-edit-tensp" value={editTenSP} onChange={(e) => setEditTenSP(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-edit-maloai">Loại / Bảo quản</label><select id="pos-edit-maloai" value={editMaLoai} onChange={(e) => setEditMaLoai(e.target.value)} style={{ width: '100%' }}>{categories.map((c) => { const code = String(pick(c, 'MaLoai', 'maloai') ?? ''); return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')}</option>; })}</select></div>
+              <div><label htmlFor="pos-edit-mancc">Nhà cung cấp</label><select id="pos-edit-mancc" value={editMaNCC} onChange={(e) => setEditMaNCC(e.target.value)} style={{ width: '100%' }}>{suppliers.map((s) => { const code = String(pick(s, 'MaNCC', 'mancc') ?? ''); return <option key={code} value={code}>{code} - {pick(s, 'TenNCC', 'tenncc')}</option>; })}</select></div>
+              <div><label htmlFor="pos-edit-gianhap">Giá nhập (đ)</label><input id="pos-edit-gianhap" type="number" min="0" value={editGiaNhap} onChange={(e) => setEditGiaNhap(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-edit-giaban">Giá bán (đ)</label><input id="pos-edit-giaban" type="number" min="0" value={editGiaBan} onChange={(e) => setEditGiaBan(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-edit-donvi">Đơn vị tính</label><input id="pos-edit-donvi" value={editDonVi} onChange={(e) => setEditDonVi(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-edit-tonkho">Số lượng tồn</label><input id="pos-edit-tonkho" type="number" min="0" value={editTonKho} onChange={(e) => setEditTonKho(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-edit-hsd">Hạn sử dụng</label><input id="pos-edit-hsd" type="date" value={editHSD} onChange={(e) => setEditHSD(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+                <button type="button" className="btn-outline" onClick={() => setStaffModalProduct(null)}>Hủy</button>
+                <button type="submit" className="btn-red" disabled={savingProduct}>{savingProduct ? 'Đang lưu...' : 'Lưu cập nhật'}</button>
+              </div>
+            </form>
+          )}
+
+          {staffModalMode === 'IMPORT' && isManager && (
+            <form onSubmit={handleQuickImport} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div><label htmlFor="pos-imp-ncc">Nhà cung cấp</label><select id="pos-imp-ncc" value={impMaNCC} onChange={(e) => setImpMaNCC(e.target.value)} style={{ width: '100%' }}>{suppliers.map((s) => { const code = String(pick(s, 'MaNCC', 'mancc') ?? ''); return <option key={code} value={code}>{code} - {pick(s, 'TenNCC', 'tenncc')}</option>; })}</select></div>
+              <div><label htmlFor="pos-imp-sl">Số lượng nhập</label><input id="pos-imp-sl" type="number" min="1" required value={impSoLuong} onChange={(e) => setImpSoLuong(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-imp-gia">Đơn giá nhập (đ)</label><input id="pos-imp-gia" type="number" min="0" required value={impDonGia} onChange={(e) => setImpDonGia(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-imp-hsd">Hạn sử dụng lô nhập (tùy chọn)</label><input id="pos-imp-hsd" type="date" value={impHSD} onChange={(e) => setImpHSD(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="pos-imp-status">Trạng thái kiểm tra</label><select id="pos-imp-status" value={impTrangThai} onChange={(e) => setImpTrangThai(e.target.value)} style={{ width: '100%' }}><option value="Đã đạt">Đã đạt</option><option value="Lỗi đổi trả">Lỗi đổi trả</option><option value="Ghi nợ">Ghi nợ</option></select></div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                <button type="button" className="btn-outline" onClick={() => setStaffModalProduct(null)}>Hủy</button>
+                <button type="submit" className="btn-red" disabled={importing}>{importing ? 'Đang nhập...' : 'Xác nhận nhập thêm'}</button>
+              </div>
+            </form>
+          )}
         </DetailModal>
       )}
     </div>

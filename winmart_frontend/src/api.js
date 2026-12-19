@@ -1,16 +1,27 @@
 ﻿const BASE_URL = 'https://quanlywinmart.onrender.com';
+const DEFAULT_TIMEOUT_MS = 20000;
 
 async function request(endpoint, options = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS);
+
   let res;
   try {
     res = await fetch(`${BASE_URL}${endpoint}`, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      signal: options.signal || controller.signal,
       ...options,
     });
-  } catch {
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err?.name === 'AbortError') {
+      throw new Error('Máy chủ WinMart API phản hồi quá lâu. Vui lòng thử lại.');
+    }
     throw new Error(
       'Không thể kết nối tới máy chủ WinMart API. Vui lòng kiểm tra mạng hoặc thử lại sau vài giây.'
     );
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   const rawText = await res.text();
@@ -24,10 +35,14 @@ async function request(endpoint, options = {}) {
   }
 
   if (!res.ok) {
-    const errMsg =
-      typeof data?.detail === 'string'
-        ? data.detail
-        : JSON.stringify(data?.detail || data || { status: res.status });
+    let errMsg = `Lỗi máy chủ (${res.status})`;
+    if (typeof data?.detail === 'string') {
+      errMsg = data.detail;
+    } else if (Array.isArray(data?.detail)) {
+      errMsg = data.detail.map((d) => d?.msg || JSON.stringify(d)).join('; ');
+    } else if (data?.detail || data?.message) {
+      errMsg = JSON.stringify(data.detail || data.message);
+    }
     throw new Error(errMsg);
   }
   return data;
