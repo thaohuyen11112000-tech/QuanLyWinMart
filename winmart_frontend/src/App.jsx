@@ -1,5 +1,4 @@
-
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getPosProductsApi,
   getPromotionsApi,
@@ -38,7 +37,26 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
-const API_BASE_URL = 'http://localhost:8000';
+// Lấy URL backend từ biến môi trường Vite/Vercel (để trống nếu chưa deploy backend public)
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+// Chuẩn hóa đường dẫn ảnh tĩnh nằm trong public/images/
+const resolveAssetUrl = (rawPath, fallback) => {
+  if (!rawPath) return fallback;
+  const trimmed = String(rawPath).trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+  if (trimmed.startsWith('/')) return trimmed;
+  return `/${trimmed}`;
+};
+
+// Danh sách thương hiệu mặc định (hiển thị ngay cả khi Vercel chưa nối backend FastAPI)
+const FALLBACK_BRANDS = [
+  { MaNCC: 'ACECOOK', TenNCC: 'Acecook', HinhAnhBrand: '/images/brands/acecook.png' },
+  { MaNCC: 'VINAMILK', TenNCC: 'Vinamilk', HinhAnhBrand: '/images/brands/default-brand.png' },
+  { MaNCC: 'MEATDELI', TenNCC: 'MeatDeli', HinhAnhBrand: '/images/brands/default-brand.png' },
+  { MaNCC: 'WINECO', TenNCC: 'WinEco', HinhAnhBrand: '/images/brands/default-brand.png' },
+];
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -58,14 +76,24 @@ export default function App() {
   });
 
   const [tab, setTab] = useState('pos');
-  const [brands, setBrands] = useState([]);
+  const [brands, setBrands] = useState(FALLBACK_BRANDS);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !API_BASE_URL) return;
+    let cancelled = false;
     fetch(`${API_BASE_URL}/api/brands`)
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data) => setBrands(Array.isArray(data) ? data : data.items || []))
-      .catch((err) => console.error('Lỗi tải danh sách nhà cung cấp/thương hiệu:', err));
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list = Array.isArray(data) ? data : data.items || [];
+        if (list.length > 0) setBrands(list);
+      })
+      .catch(() => {
+        if (!cancelled) setBrands(FALLBACK_BRANDS);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const [globalSearch, setGlobalSearch] = useState('');
@@ -193,6 +221,14 @@ export default function App() {
     }, 60);
   };
 
+  if (viewMode === 'LOGIN') {
+    return (
+      <Login
+        onLoginSuccess={handleLoginSuccess}
+        onBackToCustomer={() => setViewMode('CUSTOMER')}
+      />
+    );
+  }
 
   if (!user || viewMode === 'CUSTOMER') {
     return (
@@ -715,6 +751,51 @@ export default function App() {
         .wm-staff-content {
           min-width: 0;
         }
+        .wm-brands-strip {
+          margin-top: 14px;
+          background: #FFFFFF;
+          border: 1px solid #E5E7EB;
+          border-radius: 12px;
+          padding: 12px;
+        }
+        .wm-brands-title {
+          font-size: 12px;
+          font-weight: 800;
+          color: #374151;
+          margin-bottom: 8px;
+          text-transform: uppercase;
+        }
+        .wm-brands-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        .wm-brand-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          padding: 8px 6px;
+          border: 1px solid #F3F4F6;
+          border-radius: 8px;
+          background: #FAFAFA;
+        }
+        .wm-brand-img {
+          width: 100%;
+          height: 38px;
+          object-fit: contain;
+        }
+        .wm-brand-name {
+          font-size: 11px;
+          font-weight: 600;
+          color: #4B5563;
+          text-align: center;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          max-width: 100%;
+        }
         .wm-shell-btn-ghost {
           background: #FFFFFF;
           color: #1F2937;
@@ -1125,6 +1206,7 @@ export default function App() {
           </div>
         </div>
       </header>
+
       <main className="wm-shell-main">
         <div className="wm-staff-workspace">
           <aside className="wm-kiot-sidebar" aria-label="Điều hướng phân hệ nhân viên">
@@ -1179,6 +1261,36 @@ export default function App() {
                 );
               })}
             </div>
+
+            {brands.length > 0 && (
+              <div className="wm-brands-strip" aria-label="Thương hiệu đối tác">
+                <div className="wm-brands-title">Thương hiệu nổi bật</div>
+                <div className="wm-brands-grid">
+                  {brands.map((brand, idx) => {
+                    const key = pick(brand, 'MaNCC', 'mancc', 'id') ?? idx;
+                    const name = pick(brand, 'TenNCC', 'tenncc', 'name') ?? 'WinMart';
+                    const imgSrc = resolveAssetUrl(
+                      pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
+                      '/images/brands/default-brand.png'
+                    );
+                    return (
+                      <div key={key} className="wm-brand-card" title={name}>
+                        <img
+                          className="wm-brand-img"
+                          src={imgSrc}
+                          alt={name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = '/images/brands/default-brand.png';
+                          }}
+                        />
+                        <span className="wm-brand-name">{name}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </aside>
 
           <section className="wm-staff-content">
@@ -1195,6 +1307,7 @@ export default function App() {
                 setLevel2Id={setPosLevel2Id}
                 invoiceJump={posInvoiceJump}
                 onSmartQuery={executeSmartQuery}
+                brands={brands}
               />
             )}
             {tab === 'warehouse' && <WarehousePage user={user} intent={warehouseIntent} />}
