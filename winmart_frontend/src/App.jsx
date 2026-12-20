@@ -44,22 +44,51 @@ const pick = (obj, ...keys) => {
 // Lấy URL backend từ biến môi trường Vite/Vercel (để trống nếu chưa deploy backend public)
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 
+const DEFAULT_BRAND_IMAGE = '/images/brands/default-brand.png';
+
+const BRAND_SVG_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60" viewBox="0 0 160 60"><rect width="160" height="60" fill="#FFF5F5"/><text x="80" y="36" text-anchor="middle" fill="#B71C1C" font-family="Arial,sans-serif" font-size="13" font-weight="700">Brand</text></svg>'
+  );
+
 // Chuẩn hóa đường dẫn ảnh tĩnh nằm trong public/images/
-const resolveAssetUrl = (rawPath, fallback) => {
+const resolveAssetUrl = (rawPath, fallback = DEFAULT_BRAND_IMAGE) => {
   if (!rawPath) return fallback;
   const trimmed = String(rawPath).trim();
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
+  if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
   if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
   if (trimmed.startsWith('/')) return trimmed;
   return `/${trimmed}`;
 };
 
+// Fallback 2 tầng cho ảnh thương hiệu: file PNG dự phòng -> SVG nội tuyến (chặn lặp vô hạn)
+const handleBrandImgError = (e) => {
+  const img = e.currentTarget;
+  const stage = img.dataset.imgStage || '0';
+
+  if (stage === '0' && !img.src.endsWith(DEFAULT_BRAND_IMAGE)) {
+    img.dataset.imgStage = '1';
+    img.src = DEFAULT_BRAND_IMAGE;
+    return;
+  }
+
+  if (stage !== '2') {
+    img.dataset.imgStage = '2';
+    img.src = BRAND_SVG_FALLBACK;
+    return;
+  }
+
+  img.onerror = null;
+};
+
 // Danh sách thương hiệu mặc định (hiển thị ngay cả khi Vercel chưa nối backend FastAPI)
 const FALLBACK_BRANDS = [
   { MaNCC: 'ACECOOK', TenNCC: 'Acecook', HinhAnhBrand: '/images/brands/acecook.png' },
-  { MaNCC: 'VINAMILK', TenNCC: 'Vinamilk', HinhAnhBrand: '/images/brands/default-brand.png' },
-  { MaNCC: 'MEATDELI', TenNCC: 'MeatDeli', HinhAnhBrand: '/images/brands/default-brand.png' },
-  { MaNCC: 'WINECO', TenNCC: 'WinEco', HinhAnhBrand: '/images/brands/default-brand.png' },
+  { MaNCC: 'VINAMILK', TenNCC: 'Vinamilk', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
+  { MaNCC: 'MEATDELI', TenNCC: 'MeatDeli', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
+  { MaNCC: 'WINECO', TenNCC: 'WinEco', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
 ];
 
 export default function App() {
@@ -1302,7 +1331,7 @@ export default function App() {
                     const name = meta.brandName || pick(brand, 'TenNCC', 'tenncc', 'name') || 'WinMart';
                     const imgSrc = resolveAssetUrl(
                       meta.brandLogo || pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
-                      '/images/brands/default-brand.png'
+                      DEFAULT_BRAND_IMAGE
                     );
                     const keyword = BRAND_PROFILES[meta.brandId]?.keywords?.[0] || name;
                     const isSelected =
@@ -1328,10 +1357,7 @@ export default function App() {
                           className="wm-brand-img"
                           src={imgSrc}
                           alt={name}
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = '/images/brands/default-brand.png';
-                          }}
+                          onError={handleBrandImgError}
                         />
                         <span className="wm-brand-name">{name}</span>
                       </button>

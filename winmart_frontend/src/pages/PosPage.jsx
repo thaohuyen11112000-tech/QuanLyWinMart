@@ -37,45 +37,83 @@ const pick = (obj, ...keys) => {
 
 const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
 
-const slugifyProductName = (name = '') =>
-  String(name)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+const PRODUCT_SVG_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" fill="#F3F4F6"/><text x="120" y="96" text-anchor="middle" fill="#6B7280" font-family="Arial,sans-serif" font-size="13">WinMart</text></svg>'
+  );
 
-const resolveProductImageSrc = (rawImage, tenSP = '') => {
-  if (rawImage && String(rawImage).trim()) {
-    const trimmed = String(rawImage).trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
-    if (trimmed.startsWith('/images/')) return trimmed;
-    if (trimmed.startsWith('/')) return trimmed;
-    return `/images/products/${trimmed}`;
-  }
-  const slug = slugifyProductName(tenSP);
-  return slug ? `/images/products/${slug}.jpg` : DEFAULT_PRODUCT_IMAGE;
+const BRAND_SVG_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60" viewBox="0 0 160 60"><rect width="160" height="60" fill="#FFF5F5"/><text x="80" y="36" text-anchor="middle" fill="#B71C1C" font-family="Arial,sans-serif" font-size="13" font-weight="700">Brand</text></svg>'
+  );
+
+const BANNER_SVG_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="80" viewBox="0 0 480 80"><rect width="480" height="80" fill="#FEF2F2"/><text x="240" y="46" text-anchor="middle" fill="#991B1B" font-family="Arial,sans-serif" font-size="14" font-weight="700">WinMart Partner</text></svg>'
+  );
+
+const resolveMediaSrc = (raw, kind = 'product') => {
+  const isBrand = kind === 'brand';
+  const isBanner = kind === 'banner';
+  const fallback = isBrand
+    ? DEFAULT_BRAND_IMAGE || BRAND_SVG_FALLBACK
+    : isBanner
+    ? DEFAULT_BANNER_IMAGE || BANNER_SVG_FALLBACK
+    : DEFAULT_PRODUCT_IMAGE;
+
+  if (!raw) return fallback;
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
+  if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+  if (trimmed.startsWith('/')) return trimmed;
+  if (isBrand) return `/images/brands/${trimmed}`;
+  if (isBanner) return `/images/banners/${trimmed}`;
+  return `/images/products/${trimmed}`;
 };
 
-const handleProductImgError = (e) => {
-  const img = e.currentTarget;
-  const step = Number(img.dataset.fallbackStep || 0);
-  if (step === 0 && /\.jpg(\?.*)?$/i.test(img.src)) {
-    img.dataset.fallbackStep = '1';
-    img.src = img.src.replace(/\.jpg(\?.*)?$/i, '.png$1');
-    return;
-  }
-  if (step === 1 && /\.png(\?.*)?$/i.test(img.src)) {
-    img.dataset.fallbackStep = '2';
-    img.src = img.src.replace(/\.png(\?.*)?$/i, '.jpeg$1');
-    return;
-  }
-  img.onerror = null;
-  img.src = DEFAULT_PRODUCT_IMAGE;
+const resolveProductImageSrc = (rawImage) => resolveMediaSrc(rawImage, 'product');
+
+const createTwoStageImgErrorHandler = (kind = 'product') => {
+  const isBrand = kind === 'brand';
+  const isBanner = kind === 'banner';
+  const fileFallback = isBrand
+    ? DEFAULT_BRAND_IMAGE
+    : isBanner
+    ? DEFAULT_BANNER_IMAGE
+    : DEFAULT_PRODUCT_IMAGE;
+  const svgFallback = isBrand
+    ? BRAND_SVG_FALLBACK
+    : isBanner
+    ? BANNER_SVG_FALLBACK
+    : PRODUCT_SVG_FALLBACK;
+
+  return (e) => {
+    const img = e.currentTarget;
+    const stage = img.dataset.imgStage || '0';
+
+    if (stage === '0' && fileFallback && !img.src.endsWith(fileFallback)) {
+      img.dataset.imgStage = '1';
+      img.src = fileFallback;
+      return;
+    }
+
+    if (stage !== '2') {
+      img.dataset.imgStage = '2';
+      img.src = svgFallback;
+      return;
+    }
+
+    img.onerror = null;
+  };
 };
+
+const handleProductImgError = createTwoStageImgErrorHandler('product');
+const handleBrandImgError = createTwoStageImgErrorHandler('brand');
+const handleBannerImgError = createTwoStageImgErrorHandler('banner');
 
 const formatDateInput = (raw) => {
   if (!raw) return '2027-01-01';
@@ -324,16 +362,10 @@ export default function PosPage({
       const maNCC = String(pick(sp, 'MaNCC', 'mancc') ?? pick(wh, 'MaNCC', 'mancc') ?? '');
       const tenNCC = String(pick(sp, 'TenNCC', 'tenncc') ?? pick(wh, 'TenNCC', 'tenncc') ?? 'Đang cập nhật');
 
-      const rawImage = pick(
-        sp,
-        'HinhAnh',
-        'hinhanh',
-        'HinhAnhSP',
-        'hinhanhsp',
-        'imageUrl',
-        'image'
-      ) ?? pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
-      const hinhAnh = resolveProductImageSrc(rawImage, tenSP);
+      const rawImage =
+        pick(sp, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'hinhanhsp', 'imageUrl', 'image') ??
+        pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
+      const hinhAnh = resolveProductImageSrc(rawImage);
 
       const brandMeta = resolveProductBrandAndBanner({
         ...sp,
@@ -356,8 +388,8 @@ export default function PosPage({
         HinhAnh: hinhAnh,
         BrandId: brandMeta.brandId,
         BrandName: brandMeta.brandName,
-        BrandLogo: brandMeta.brandLogo,
-        BannerUrl: brandMeta.bannerUrl,
+        BrandLogo: resolveMediaSrc(brandMeta.brandLogo, 'brand'),
+        BannerUrl: resolveMediaSrc(brandMeta.bannerUrl, 'banner'),
         GiaNhap: giaNhap,
         GiaBan: giaBan,
         GiaApDung: giaApDung,
@@ -1524,7 +1556,7 @@ export default function PosPage({
                   >
                     <div className="sapo-pos-item-thumb">
                       <img
-                        src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+                        src={resolveProductImageSrc(sp.HinhAnh)}
                         alt={sp.TenSP}
                         loading="lazy"
                         onError={handleProductImgError}
@@ -1665,7 +1697,7 @@ export default function PosPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <img
                             className="wm-cart-thumb"
-                            src={resolveProductImageSrc(item.HinhAnh, item.TenSP)}
+                            src={resolveProductImageSrc(item.HinhAnh)}
                             alt={item.TenSP}
                             onError={handleProductImgError}
                           />
@@ -1892,7 +1924,7 @@ export default function PosPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img
                             className="wm-table-thumb"
-                            src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+                            src={resolveProductImageSrc(sp.HinhAnh)}
                             alt={sp.TenSP}
                             loading="lazy"
                             onError={handleProductImgError}
@@ -2433,19 +2465,16 @@ export default function PosPage({
         <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sản phẩm'} · ${staffModalProduct.NhomBaoQuan || 'Thường'}`} width="620px" onClose={() => setStaffModalProduct(null)}>
           <img
             className="wm-modal-product-img"
-            src={staffModalProduct.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+            src={resolveProductImageSrc(staffModalProduct.HinhAnh)}
             alt={staffModalProduct.TenSP}
             onError={handleProductImgError}
           />
           <div className="wm-modal-brand-box">
             <img
               className="wm-modal-brand-logo"
-              src={staffModalProduct.BrandLogo || DEFAULT_BRAND_IMAGE}
+              src={resolveMediaSrc(staffModalProduct.BrandLogo, 'brand')}
               alt={staffModalProduct.BrandName || staffModalProduct.TenNCC || 'Thương hiệu'}
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = DEFAULT_BRAND_IMAGE;
-              }}
+              onError={handleBrandImgError}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#991B1B' }}>
@@ -2454,12 +2483,9 @@ export default function PosPage({
               </div>
               <img
                 className="wm-modal-brand-banner"
-                src={staffModalProduct.BannerUrl || DEFAULT_BANNER_IMAGE}
+                src={resolveMediaSrc(staffModalProduct.BannerUrl, 'banner')}
                 alt={`Banner ${staffModalProduct.BrandName || 'WinMart'}`}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = DEFAULT_BANNER_IMAGE;
-                }}
+                onError={handleBannerImgError}
               />
             </div>
           </div>
