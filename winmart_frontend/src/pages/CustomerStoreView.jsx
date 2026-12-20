@@ -16,6 +16,8 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const normalizeCode = (value) => String(value ?? '').trim().toUpperCase();
+
 const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
 
 const PRODUCT_SVG_FALLBACK =
@@ -68,13 +70,13 @@ const mergeProductsWithCatalog = (apiProducts) => {
   );
   const existingCodes = new Set(
     apiList
-      .map((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase())
+      .map((item) => normalizeCode(pick(item, 'MaSP', 'masp')))
       .filter(Boolean)
   );
 
   const extras = catalogList.filter((item) => {
     const imgKey = normalizeImgKey(item.HinhAnh);
-    const codeKey = String(item.MaSP || '').trim().toUpperCase();
+    const codeKey = normalizeCode(item.MaSP);
     return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
   });
 
@@ -298,7 +300,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
     promotions.forEach((row) => {
       if (!isPromoCurrentlyActive(row, todayStr)) return;
-      const maKM = String(pick(row, 'MaKM', 'makm') ?? '').trim();
+      const maKM = normalizeCode(pick(row, 'MaKM', 'makm'));
       if (!maKM) return;
 
       const chiHoiVien = Number(pick(row, 'ChiHoiVien', 'chihoivien') ?? 0) === 1;
@@ -324,7 +326,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         };
       }
 
-      const maSP = String(pick(row, 'MaSP', 'masp') ?? '').trim();
+      const maSP = normalizeCode(pick(row, 'MaSP', 'masp'));
       const tenSP = String(pick(row, 'TenSP', 'tensp') ?? '').trim();
       const giaKM = Number(pick(row, 'GiaKM', 'giakm') ?? 0);
 
@@ -363,12 +365,12 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     [products]
   );
 
-  // Lọc bỏ sản phẩm đã hết hạn (SoNgayConLai < 0); ẩn hoàn toàn tồn kho/HSD/giá nhập nội bộ
+  // Lọc bỏ sản phẩm đã hết hạn (SoNgayConLai < 0); ẩn HSD/giá nhập nội bộ, hiển thị tồn kho khả dụng
   const publicProducts = useMemo(() => {
     return effectiveProducts
       .filter((p) => Number(pick(p, 'SoNgayConLai', 'songayconlai') ?? 1) >= 0)
       .map((p) => {
-        const maSP = String(pick(p, 'MaSP', 'masp') ?? '');
+        const maSP = normalizeCode(pick(p, 'MaSP', 'masp'));
         const tenSP = String(pick(p, 'TenSP', 'tensp') ?? '');
         const tenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? 'Khác');
         const giaNiemYet = Number(pick(p, 'GiaBan', 'giaban') ?? 0);
@@ -401,7 +403,10 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           ? Math.max(1000, Math.round((giaBanHienThi * 0.95) / 100) * 100)
           : 0;
 
-        const tonKho = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
+        const tonKho = Math.max(
+          0,
+          Math.floor(Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0))
+        );
         const rawImage = pick(p, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl', 'image');
         const isWinExclusive =
           matchesAccentInsensitive(tenSP, 'wineco') ||
@@ -422,7 +427,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           IsWinExclusive: isWinExclusive,
           DonVi: String(pick(p, 'DonVi', 'donvi') ?? 'Sản phẩm'),
           InStock: tonKho > 0 && giaBanHienThi > 0,
-          MaxQty: Math.max(0, tonKho),
+          MaxQty: tonKho,
           NhomBaoQuan: String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? ''),
         };
       });
@@ -452,8 +457,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   }, [publicProducts, selectedCategory, onlyPromo, onlyExclusive, onlyFavorites, favorites, searchText]);
 
   const toggleFavorite = (maSP) => {
+    const code = normalizeCode(maSP);
     setFavorites((prev) =>
-      prev.includes(maSP) ? prev.filter((x) => x !== maSP) : [...prev, maSP]
+      prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]
     );
   };
 
@@ -1136,7 +1142,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                             <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Liên hệ quầy</span>
                           )}
                         </div>
-                        <div style={{ fontSize: '11px', color: sp.InStock ? '#B71C1C' : '#6B7280', fontWeight: 600 }}>{sp.InStock ? 'Giao hàng tận nơi' : 'Tạm hết hàng'}</div>
+                        <div style={{ fontSize: '11px', color: sp.InStock ? '#B71C1C' : '#6B7280', fontWeight: 600 }}>
+                          {sp.InStock ? `Giao hàng tận nơi · Còn ${sp.MaxQty} ${sp.DonVi}` : 'Tạm hết hàng'}
+                        </div>
                       </div>
                     </div>
 
@@ -1442,7 +1450,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             </div>
             <div>Giá thành viên WinMart: <b style={{ color: '#B71C1C' }}>{selectedProduct.GiaHoiVien > 0 ? `${selectedProduct.GiaHoiVien.toLocaleString()}đ` : 'Liên hệ quầy'}</b> / {selectedProduct.DonVi}</div>
             {selectedProduct.NhomBaoQuan && <div>Bảo quản: <b>{selectedProduct.NhomBaoQuan}</b></div>}
-            <div>Tình trạng: <b>{selectedProduct.InStock ? 'Còn hàng · Giao hàng tận nơi' : 'Tạm hết hàng'}</b></div>
+            <div>
+              Tình trạng:{' '}
+              <b>
+                {selectedProduct.InStock
+                  ? `Còn ${selectedProduct.MaxQty} ${selectedProduct.DonVi} · Giao hàng tận nơi`
+                  : 'Tạm hết hàng'}
+              </b>
+            </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
             <button type="button" className="btn-red" disabled={!selectedProduct.InStock} onClick={() => { addToCart(selectedProduct, 1); setSelectedProduct(null); }}>

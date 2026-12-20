@@ -3,7 +3,7 @@ import { CATALOG_IMAGE_PRODUCTS } from './catalogImages.js';
 export const PRICING_STORAGE_KEY = 'winmart_catalog_pricing_v1';
 export const PRICING_UPDATED_EVENT = 'winmart:pricing-updated';
 
-const CATEGORY_DEFAULTS = {
+export const CATEGORY_DEFAULTS = {
   'Đồ uống': { GiaBan: 18000, DonVi: 'Chai', SoLuongTonKho: 30 },
   'Sữa & chế phẩm': { GiaBan: 34000, DonVi: 'Lốc', SoLuongTonKho: 25 },
   'Bánh kẹo & ăn vặt': { GiaBan: 24000, DonVi: 'Gói', SoLuongTonKho: 35 },
@@ -15,17 +15,34 @@ const CATEGORY_DEFAULTS = {
   Khác: { GiaBan: 29000, DonVi: 'SP', SoLuongTonKho: 15 },
 };
 
+// Giá/đơn vị/tồn kho cụ thể cho các mã/tên file catalog dễ bị thiếu (đặc biệt nhóm bánh kẹo & catalog extras)
+export const CATALOG_SEED_OVERRIDES = {
+  'banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g.jpg': { GiaBan: 32000, DonVi: 'Hộp', SoLuongTonKho: 24 },
+  'banh-custas-kem-trung-orion-hop-276g.jpg': { GiaBan: 48000, DonVi: 'Hộp', SoLuongTonKho: 20 },
+  'banh-dau-hoang-gia.jpg': { GiaBan: 28000, DonVi: 'Hộp', SoLuongTonKho: 18 },
+  'banh-dau-xanh-hoang-gia-chinh-dao-truong-tho-200g.jpg': { GiaBan: 38000, DonVi: 'Hộp', SoLuongTonKho: 16 },
+  'banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g.jpg': { GiaBan: 21000, DonVi: 'Gói', SoLuongTonKho: 30 },
+  'banh-gao-nhat-ichi-vi-mat-ong-kameda-goi-180g.jpg': { GiaBan: 36000, DonVi: 'Gói', SoLuongTonKho: 22 },
+};
+
 const normalizeKey = (value) => String(value || '').trim().toLowerCase();
+export const normalizeMaSP = (value) => String(value || '').trim().toUpperCase();
+
+const parseFiniteNumber = (val) => {
+  if (val === undefined || val === null || val === '') return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+};
 
 const sanitizePrice = (val, fallback = 0) => {
-  const num = Number(val);
-  if (!Number.isFinite(num) || num < 0) return fallback;
+  const num = parseFiniteNumber(val);
+  if (num === null || num < 0) return fallback;
   return Math.round(num);
 };
 
 const sanitizeStock = (val, fallback = 0) => {
-  const num = Number(val);
-  if (!Number.isFinite(num) || num < 0) return fallback;
+  const num = parseFiniteNumber(val);
+  if (num === null || num < 0) return fallback;
   return Math.floor(num);
 };
 
@@ -37,10 +54,23 @@ const sanitizeUnit = (val, fallback = 'SP') => {
 export const getCatalogItemKey = (item) =>
   normalizeKey(
     item?.fileName ||
-      String(item?.HinhAnh || '').split('/').pop() ||
+      String(item?.HinhAnh || item?.hinhanh || '').split('/').pop() ||
       item?.MaSP ||
-      item?.TenSP
+      item?.masp ||
+      item?.TenSP ||
+      item?.tensp
   );
+
+const getDefaultsForItem = (item) => {
+  const fileKey = getCatalogItemKey(item);
+  const byFile = CATALOG_SEED_OVERRIDES[fileKey];
+  const byCat = CATEGORY_DEFAULTS[item?.TenLoai || item?.tenloai] || CATEGORY_DEFAULTS.Khác;
+  return {
+    GiaBan: byFile?.GiaBan ?? byCat.GiaBan,
+    DonVi: byFile?.DonVi ?? byCat.DonVi,
+    SoLuongTonKho: byFile?.SoLuongTonKho ?? byCat.SoLuongTonKho,
+  };
+};
 
 export const readSavedPricingMap = () => {
   if (typeof window === 'undefined' || !window.localStorage) return {};
@@ -73,10 +103,25 @@ export const writeSavedPricingMap = (map, { silent = false } = {}) => {
   }
 };
 
+const findSavedEntry = (saved, item) => {
+  const key = getCatalogItemKey(item);
+  const codeKey = normalizeKey(normalizeMaSP(item?.MaSP ?? item?.masp));
+  if (key && saved[key]) return saved[key];
+  if (codeKey && saved[codeKey]) return saved[codeKey];
+
+  // Fallback quét theo MaSP chuẩn hóa nếu map lưu bằng key khác
+  const targetCode = normalizeMaSP(item?.MaSP ?? item?.masp);
+  if (!targetCode) return null;
+  for (const val of Object.values(saved)) {
+    if (val && normalizeMaSP(val.MaSP) === targetCode) return val;
+  }
+  return null;
+};
+
 /**
- * Đồng bộ bảng giá & tồn kho theo danh sách catalog hiện tại:
- * - Thêm dòng mới cho SP vừa xuất hiện trong catalog.
- * - Loại bỏ các key không còn nằm trong catalog.
+ * Đồng bộ bảng giá & tồn kho theo CATALOG_IMAGE_PRODUCTS:
+ * - Luôn đảm bảo GiaBan > 0 và SoLuongTonKho >= 0 (dùng seed/category default nếu thiếu hoặc 0).
+ * - Chuẩn hóa MaSP bằng trim().toUpperCase().
  */
 export const syncPricingRowsWithCatalog = (
   catalog = CATALOG_IMAGE_PRODUCTS,
@@ -84,43 +129,54 @@ export const syncPricingRowsWithCatalog = (
 ) => {
   const saved = readSavedPricingMap();
   const nextMap = {};
+  const now = new Date().toISOString();
 
   const rows = (Array.isArray(catalog) ? catalog : []).map((item, idx) => {
-    const key = getCatalogItemKey(item) || `sp-${idx}`;
-    const defaults = CATEGORY_DEFAULTS[item?.TenLoai] || CATEGORY_DEFAULTS.Khác;
-    const prev = saved[key] || saved[normalizeKey(item?.MaSP)] || null;
+    const maSP = normalizeMaSP(item?.MaSP ?? item?.masp) || `SP${String(idx + 1).padStart(3, '0')}`;
+    const key = getCatalogItemKey(item) || normalizeKey(maSP);
+    const defaults = getDefaultsForItem({ ...item, MaSP: maSP });
+    const prev = findSavedEntry(saved, { ...item, MaSP: maSP });
 
-    const tenSP = String(prev?.TenSP ?? item?.TenSP ?? key).trim();
-    const donVi = sanitizeUnit(prev?.DonVi ?? item?.DonVi, defaults.DonVi);
+    const tenSP = String(prev?.TenSP ?? item?.TenSP ?? item?.tensp ?? key).trim();
+    const donVi = sanitizeUnit(prev?.DonVi ?? item?.DonVi ?? item?.donvi, defaults.DonVi);
+
+    const prevPrice = parseFiniteNumber(prev?.GiaBan);
+    const itemPrice = parseFiniteNumber(item?.GiaBan ?? item?.giaban);
     const giaBan =
-      prev && prev.GiaBan !== undefined
-        ? sanitizePrice(prev.GiaBan, defaults.GiaBan)
-        : sanitizePrice(item?.GiaBan, 0) > 0
-        ? sanitizePrice(item?.GiaBan, defaults.GiaBan)
+      prevPrice !== null && prevPrice > 0
+        ? Math.round(prevPrice)
+        : itemPrice !== null && itemPrice > 0
+        ? Math.round(itemPrice)
         : defaults.GiaBan;
+
+    const prevStock = parseFiniteNumber(prev?.SoLuongTonKho ?? prev?.SoLuongTon);
+    const itemStock = parseFiniteNumber(
+      item?.SoLuongTonKho ?? item?.soluongtonkho ?? item?.SoLuongTon
+    );
     const soLuongTonKho =
-      prev && prev.SoLuongTonKho !== undefined
-        ? sanitizeStock(prev.SoLuongTonKho, defaults.SoLuongTonKho)
-        : sanitizeStock(item?.SoLuongTonKho ?? item?.SoLuongTon, 0) > 0
-        ? sanitizeStock(item?.SoLuongTonKho ?? item?.SoLuongTon, defaults.SoLuongTonKho)
+      prevStock !== null && prevStock > 0
+        ? Math.floor(prevStock)
+        : itemStock !== null && itemStock > 0
+        ? Math.floor(itemStock)
         : defaults.SoLuongTonKho;
 
     const entry = {
+      MaSP: maSP,
       TenSP: tenSP,
       DonVi: donVi,
       GiaBan: giaBan,
       SoLuongTonKho: soLuongTonKho,
       SoLuongTon: soLuongTonKho,
-      updatedAt: prev?.updatedAt || new Date().toISOString(),
+      updatedAt: prev?.updatedAt || now,
     };
     nextMap[key] = entry;
 
     return {
       key,
-      MaSP: item?.MaSP || `SP${String(idx + 1).padStart(3, '0')}`,
+      MaSP: maSP,
       fileName: item?.fileName || String(item?.HinhAnh || '').split('/').pop() || key,
       HinhAnh: item?.HinhAnh || `/images/products/${key}`,
-      TenLoai: item?.TenLoai || 'Khác',
+      TenLoai: item?.TenLoai || item?.tenloai || 'Khác',
       TenSP: tenSP,
       DonVi: donVi,
       GiaBan: giaBan,
@@ -140,10 +196,12 @@ export const savePricingRows = (rows) => {
   const nextMap = {};
   const now = new Date().toISOString();
   (Array.isArray(rows) ? rows : []).forEach((r) => {
-    const key = getCatalogItemKey(r) || normalizeKey(r?.key);
+    const maSP = normalizeMaSP(r?.MaSP ?? r?.masp);
+    const key = getCatalogItemKey(r) || normalizeKey(r?.key || maSP);
     if (!key) return;
     const stock = sanitizeStock(r?.SoLuongTonKho ?? r?.SoLuongTon, 0);
     nextMap[key] = {
+      MaSP: maSP,
       TenSP: String(r?.TenSP ?? key).trim(),
       DonVi: sanitizeUnit(r?.DonVi, 'SP'),
       GiaBan: sanitizePrice(r?.GiaBan, 0),
@@ -163,9 +221,6 @@ export const resetPricingMap = (catalog = CATALOG_IMAGE_PRODUCTS) => {
   return syncPricingRowsWithCatalog(catalog, { persist: true });
 };
 
-/**
- * Xuất JSON chuẩn để lưu file hoặc commit vào repo.
- */
 export const exportPricingJson = (rows, catalog = CATALOG_IMAGE_PRODUCTS) => {
   const sourceRows =
     Array.isArray(rows) && rows.length > 0
@@ -177,7 +232,7 @@ export const exportPricingJson = (rows, catalog = CATALOG_IMAGE_PRODUCTS) => {
     const key = r.fileName || r.key || r.MaSP;
     const stock = sanitizeStock(r.SoLuongTonKho ?? r.SoLuongTon, 0);
     items[key] = {
-      MaSP: r.MaSP,
+      MaSP: normalizeMaSP(r.MaSP),
       TenSP: r.TenSP,
       TenLoai: r.TenLoai,
       DonVi: sanitizeUnit(r.DonVi, 'SP'),
@@ -198,13 +253,6 @@ export const exportPricingJson = (rows, catalog = CATALOG_IMAGE_PRODUCTS) => {
   );
 };
 
-/**
- * Nhập JSON từ file hoặc chuỗi:
- * - Hỗ trợ định dạng export ở trên ({ items: { ... } })
- * - Hỗ trợ map trực tiếp ({ 'file.jpg': { GiaBan, DonVi, SoLuongTonKho } })
- * - Hỗ trợ mảng ([ { fileName / MaSP, GiaBan, DonVi, SoLuongTonKho } ])
- * Tự động đồng bộ theo catalog hiện tại (bỏ SP không còn trong catalog, giữ SP mới).
- */
 export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => {
   const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
   if (!parsed || typeof parsed !== 'object') {
@@ -238,6 +286,7 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
   rawEntries.forEach(([k, val]) => {
     const stock = sanitizeStock(val.SoLuongTonKho ?? val.SoLuongTon, 0);
     incomingByKey.set(k, {
+      MaSP: normalizeMaSP(val.MaSP),
       TenSP: val.TenSP ? String(val.TenSP).trim() : undefined,
       DonVi: val.DonVi ? sanitizeUnit(val.DonVi) : undefined,
       GiaBan: sanitizePrice(val.GiaBan, 0),
@@ -252,18 +301,22 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
   let matchedCount = 0;
 
   catalogList.forEach((item, idx) => {
+    const maSP = normalizeMaSP(item?.MaSP) || `SP${String(idx + 1).padStart(3, '0')}`;
     const key = getCatalogItemKey(item) || `sp-${idx}`;
-    const codeKey = normalizeKey(item?.MaSP);
-    const defaults = CATEGORY_DEFAULTS[item?.TenLoai] || CATEGORY_DEFAULTS.Khác;
+    const codeKey = normalizeKey(maSP);
+    const defaults = getDefaultsForItem({ ...item, MaSP: maSP });
     const hit = incomingByKey.get(key) || (codeKey ? incomingByKey.get(codeKey) : null);
 
     if (hit) matchedCount += 1;
 
-    const stock = hit ? hit.SoLuongTonKho : defaults.SoLuongTonKho;
+    const giaBan = hit && hit.GiaBan > 0 ? hit.GiaBan : defaults.GiaBan;
+    const stock = hit && hit.SoLuongTonKho > 0 ? hit.SoLuongTonKho : defaults.SoLuongTonKho;
+
     nextMap[key] = {
+      MaSP: maSP,
       TenSP: hit?.TenSP || String(item?.TenSP || key).trim(),
       DonVi: hit?.DonVi || sanitizeUnit(item?.DonVi, defaults.DonVi),
-      GiaBan: hit ? hit.GiaBan : defaults.GiaBan,
+      GiaBan: giaBan,
       SoLuongTonKho: stock,
       SoLuongTon: stock,
       updatedAt: hit?.updatedAt || new Date().toISOString(),
@@ -282,26 +335,39 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
 };
 
 /**
- * Helper dùng cho trang nội bộ/POS/Store khi muốn áp dụng giá & tồn kho
- * đã lưu trong localStorage làm fallback khi API thiếu dữ liệu.
+ * Luôn đảm bảo item có MaSP chuẩn hóa, GiaBan > 0 và SoLuongTonKho/SoLuongTon hợp lệ
+ * (ưu tiên giá/tồn thật > localStorage > seed/default theo danh mục).
  */
 export const applyStoredPricingFallback = (item) => {
-  const saved = readSavedPricingMap();
-  const key = getCatalogItemKey(item);
-  const codeKey = normalizeKey(item?.MaSP);
-  const entry = saved[key] || (codeKey ? saved[codeKey] : null);
-  if (!entry) return item;
+  if (!item || typeof item !== 'object') return item;
 
-  const currentPrice = Number(item?.GiaBan ?? item?.giaban ?? 0);
-  const currentStock = Number(
-    item?.SoLuongTonKho ?? item?.soluongtonkho ?? item?.SoLuongTon ?? 0
+  const maSP = normalizeMaSP(item?.MaSP ?? item?.masp);
+  const saved = readSavedPricingMap();
+  const entry = findSavedEntry(saved, { ...item, MaSP: maSP });
+  const defaults = getDefaultsForItem({ ...item, MaSP: maSP });
+
+  const currentPrice = parseFiniteNumber(item?.GiaBan ?? item?.giaban) ?? 0;
+  const savedPrice = parseFiniteNumber(entry?.GiaBan) ?? 0;
+  const resolvedPrice =
+    currentPrice > 0 ? currentPrice : savedPrice > 0 ? savedPrice : defaults.GiaBan;
+
+  const currentStock =
+    parseFiniteNumber(item?.SoLuongTonKho ?? item?.soluongtonkho ?? item?.SoLuongTon) ?? 0;
+  const savedStock = parseFiniteNumber(entry?.SoLuongTonKho ?? entry?.SoLuongTon) ?? 0;
+  const resolvedStock =
+    currentStock > 0 ? currentStock : savedStock > 0 ? savedStock : defaults.SoLuongTonKho;
+
+  const resolvedUnit = sanitizeUnit(
+    item?.DonVi ?? item?.donvi ?? entry?.DonVi,
+    defaults.DonVi
   );
 
   return {
     ...item,
-    DonVi: item?.DonVi || item?.donvi || entry.DonVi,
-    GiaBan: currentPrice > 0 ? currentPrice : entry.GiaBan,
-    SoLuongTonKho: currentStock > 0 ? currentStock : entry.SoLuongTonKho,
-    SoLuongTon: currentStock > 0 ? currentStock : entry.SoLuongTonKho,
+    MaSP: maSP || item?.MaSP,
+    DonVi: resolvedUnit,
+    GiaBan: Math.round(resolvedPrice),
+    SoLuongTonKho: Math.floor(resolvedStock),
+    SoLuongTon: Math.floor(resolvedStock),
   };
 };
