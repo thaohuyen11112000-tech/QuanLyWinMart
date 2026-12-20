@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getWarehouseProductsApi, getPromotionsApi } from '../api';
 import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
+import {
+  applyStoredPricingFallback,
+  PRICING_STORAGE_KEY,
+  PRICING_UPDATED_EVENT,
+} from '../data/catalogPricingStore.js';
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
@@ -54,7 +59,7 @@ const normalizeImgKey = (val) =>
 const mergeProductsWithCatalog = (apiProducts) => {
   const apiList = Array.isArray(apiProducts) ? apiProducts : [];
   const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
-  if (apiList.length === 0) return catalogList;
+  if (apiList.length === 0) return catalogList.map(applyStoredPricingFallback);
 
   const existingImages = new Set(
     apiList
@@ -73,7 +78,7 @@ const mergeProductsWithCatalog = (apiProducts) => {
     return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
   });
 
-  return [...apiList, ...extras];
+  return [...apiList, ...extras].map(applyStoredPricingFallback);
 };
 
 const formatPromoBadge = (hinhThuc, mucGiam) => {
@@ -223,7 +228,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       setProducts(mergeProductsWithCatalog(prods));
       setPromotions(Array.isArray(promos) ? promos : []);
     } catch (err) {
-      setProducts(CATALOG_IMAGE_PRODUCTS);
+      setProducts(CATALOG_IMAGE_PRODUCTS.map(applyStoredPricingFallback));
       setLoadError(
         err?.message ||
           'Không thể tải dữ liệu sản phẩm; đang hiển thị catalog ảnh nội bộ.'
@@ -235,6 +240,23 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
   useEffect(() => {
     loadStoreData();
+  }, []);
+
+  useEffect(() => {
+    const syncStoredPricing = () => {
+      setProducts((prev) =>
+        (prev.length > 0 ? prev : CATALOG_IMAGE_PRODUCTS).map(applyStoredPricingFallback)
+      );
+    };
+    const onStorage = (e) => {
+      if (!e.key || e.key === PRICING_STORAGE_KEY) syncStoredPricing();
+    };
+    window.addEventListener(PRICING_UPDATED_EVENT, syncStoredPricing);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PRICING_UPDATED_EVENT, syncStoredPricing);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -337,7 +359,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   }, [promotions, todayStr]);
 
   const effectiveProducts = useMemo(
-    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS),
+    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS).map(applyStoredPricingFallback),
     [products]
   );
 
