@@ -30,6 +30,48 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
+
+const slugifyProductName = (name = '') =>
+  String(name)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const resolveProductImageSrc = (rawImage, tenSP = '') => {
+  if (rawImage && String(rawImage).trim()) {
+    const trimmed = String(rawImage).trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+    if (trimmed.startsWith('/images/')) return trimmed;
+    if (trimmed.startsWith('/')) return trimmed;
+    return `/images/products/${trimmed}`;
+  }
+  const slug = slugifyProductName(tenSP);
+  return slug ? `/images/products/${slug}.jpg` : DEFAULT_PRODUCT_IMAGE;
+};
+
+const handleProductImgError = (e) => {
+  const img = e.currentTarget;
+  const step = Number(img.dataset.fallbackStep || 0);
+  if (step === 0 && /\.jpg(\?.*)?$/i.test(img.src)) {
+    img.dataset.fallbackStep = '1';
+    img.src = img.src.replace(/\.jpg(\?.*)?$/i, '.png$1');
+    return;
+  }
+  if (step === 1 && /\.png(\?.*)?$/i.test(img.src)) {
+    img.dataset.fallbackStep = '2';
+    img.src = img.src.replace(/\.png(\?.*)?$/i, '.jpeg$1');
+    return;
+  }
+  img.onerror = null;
+  img.src = DEFAULT_PRODUCT_IMAGE;
+};
+
 const formatDateInput = (raw) => {
   if (!raw) return '2027-01-01';
   const s = String(raw);
@@ -157,7 +199,7 @@ export default function PosPage({
   const [lookingUpCustomer, setLookingUpCustomer] = useState(false);
 
   const [showMemberModal, setShowMemberModal] = useState(false);
-  const [memberTab, setMemberTab] = useState('TIER'); // TIER | EARN | REDEEM | LOOKUP
+  const [memberTab, setMemberTab] = useState('TIER');
   const [appliedDiscountPct, setAppliedDiscountPct] = useState(5);
   const [earnSpendPerPoint, setEarnSpendPerPoint] = useState(10000);
   const [pointValueVnd, setPointValueVnd] = useState(100);
@@ -277,6 +319,17 @@ export default function PosPage({
       const maNCC = String(pick(sp, 'MaNCC', 'mancc') ?? pick(wh, 'MaNCC', 'mancc') ?? '');
       const tenNCC = String(pick(sp, 'TenNCC', 'tenncc') ?? pick(wh, 'TenNCC', 'tenncc') ?? 'Đang cập nhật');
 
+      const rawImage = pick(
+        sp,
+        'HinhAnh',
+        'hinhanh',
+        'HinhAnhSP',
+        'hinhanhsp',
+        'imageUrl',
+        'image'
+      ) ?? pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
+      const hinhAnh = resolveProductImageSrc(rawImage, tenSP);
+
       const isExpired = Boolean(hsd) && soNgay < 0;
       const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
       const isOutOfStock = tonKho <= 0;
@@ -287,6 +340,7 @@ export default function PosPage({
       return {
         MaSP: maSP,
         TenSP: tenSP,
+        HinhAnh: hinhAnh,
         GiaNhap: giaNhap,
         GiaBan: giaBan,
         GiaApDung: giaApDung,
@@ -549,7 +603,13 @@ export default function PosPage({
       setCart(
         cart.map((item) =>
           item.MaSP === sp.MaSP
-            ? { ...item, SoLuong: currentInCart + addQty, DonGia: sp.GiaApDung, MaxTonKho: sp.SoLuongTonKho }
+            ? {
+                ...item,
+                SoLuong: currentInCart + addQty,
+                DonGia: sp.GiaApDung,
+                MaxTonKho: sp.SoLuongTonKho,
+                HinhAnh: sp.HinhAnh || item.HinhAnh,
+              }
             : item
         )
       );
@@ -559,6 +619,7 @@ export default function PosPage({
         {
           MaSP: sp.MaSP,
           TenSP: sp.TenSP,
+          HinhAnh: sp.HinhAnh,
           DonGia: sp.GiaApDung,
           GiaGoc: sp.GiaBan,
           DonVi: sp.DonVi,
@@ -606,7 +667,8 @@ export default function PosPage({
         if (
           latest.GiaApDung !== item.DonGia ||
           latest.SoLuongTonKho !== item.MaxTonKho ||
-          clampedQty !== item.SoLuong
+          clampedQty !== item.SoLuong ||
+          latest.HinhAnh !== item.HinhAnh
         ) {
           changed = true;
           if (clampedQty <= 0) return null;
@@ -616,6 +678,7 @@ export default function PosPage({
             DonGia: latest.GiaApDung,
             GiaGoc: latest.GiaBan,
             MaxTonKho: latest.SoLuongTonKho,
+            HinhAnh: latest.HinhAnh,
           };
         }
         return item;
@@ -631,11 +694,16 @@ export default function PosPage({
   const effectiveDiscountPct = customer ? Math.max(0, Number(appliedDiscountPct) || 0) : 0;
   const giamGiaTheoHang = customer ? Math.round((tamTinh * effectiveDiscountPct) / 100) : 0;
   const giamGiaDoiDiem = customer
-    ? Math.min(Math.max(0, tamTinh - giamGiaTheoHang), Math.max(0, Number(redeemPointsUsed) || 0) * Math.max(1, Number(pointValueVnd) || 100))
+    ? Math.min(
+        Math.max(0, tamTinh - giamGiaTheoHang),
+        Math.max(0, Number(redeemPointsUsed) || 0) * Math.max(1, Number(pointValueVnd) || 100)
+      )
     : 0;
   const giamGiaHoiVien = Math.min(tamTinh, giamGiaTheoHang + giamGiaDoiDiem);
   const tongThanhToan = Math.max(0, tamTinh - giamGiaHoiVien);
-  const estimatedEarnedPoints = Math.floor(tongThanhToan / Math.max(1000, Number(earnSpendPerPoint) || 10000));
+  const estimatedEarnedPoints = Math.floor(
+    tongThanhToan / Math.max(1000, Number(earnSpendPerPoint) || 10000)
+  );
 
   const customerSummaries = useMemo(() => {
     const map = {};
@@ -971,7 +1039,7 @@ export default function PosPage({
           background: #FFFFFF;
           border: 1px solid #E5E7EB;
           border-radius: 10px;
-          padding: 12px;
+          padding: 10px;
           text-align: left;
           cursor: pointer;
           display: flex;
@@ -988,6 +1056,23 @@ export default function PosPage({
           opacity: 0.55;
           cursor: not-allowed;
           background: #F9FAFB;
+        }
+        .sapo-pos-item-thumb {
+          width: 100%;
+          height: 112px;
+          border-radius: 8px;
+          background: #F9FAFB;
+          border: 1px solid #F3F4F6;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          padding: 6px;
+        }
+        .sapo-pos-item-thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
         }
         .sapo-pos-item-name {
           font-size: 13.5px;
@@ -1016,6 +1101,36 @@ export default function PosPage({
           font-size: 12px;
           color: #6B7280;
           white-space: nowrap;
+        }
+        .wm-table-thumb {
+          width: 40px;
+          height: 40px;
+          border-radius: 6px;
+          object-fit: contain;
+          background: #F9FAFB;
+          border: 1px solid #E5E7EB;
+          padding: 2px;
+          flex-shrink: 0;
+        }
+        .wm-cart-thumb {
+          width: 34px;
+          height: 34px;
+          border-radius: 6px;
+          object-fit: contain;
+          background: #F9FAFB;
+          border: 1px solid #E5E7EB;
+          padding: 2px;
+          flex-shrink: 0;
+        }
+        .wm-modal-product-img {
+          width: 100%;
+          max-height: 190px;
+          object-fit: contain;
+          background: #F9FAFB;
+          border: 1px solid #E5E7EB;
+          border-radius: 10px;
+          padding: 10px;
+          margin-bottom: 12px;
         }
         .sapo-invoice-card {
           background: #FFFFFF;
@@ -1270,7 +1385,6 @@ export default function PosPage({
 
       {/* KHU VỰC 1: BÁN HÀNG (POS) 2 CỘT */}
       <section className="sapo-pos-grid" aria-label="Bán hàng tại quầy POS">
-        {/* CỘT TRÁI: TÌM KIẾM + CHIP LỌC NHANH + LƯỚI SẢN PHẨM GỌN */}
         <div className="sapo-panel">
           {(activeLevel1 || activeLevel2 || isSearchActive) && (
             <BreadcrumbBar
@@ -1363,6 +1477,14 @@ export default function PosPage({
                     disabled={!sp.CanSell}
                     onClick={() => handleAddToCart(sp, 1)}
                   >
+                    <div className="sapo-pos-item-thumb">
+                      <img
+                        src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+                        alt={sp.TenSP}
+                        loading="lazy"
+                        onError={handleProductImgError}
+                      />
+                    </div>
                     <div className="sapo-pos-item-name">{sp.TenSP}</div>
                     <div className="sapo-pos-item-bottom">
                       <div>
@@ -1495,18 +1617,28 @@ export default function PosPage({
                   cart.map((item) => (
                     <tr key={item.MaSP}>
                       <td>
-                        <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>
-                          {item.TenSP}
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                          <span>{Number(item.DonGia).toLocaleString()}đ</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveFromCart(item.MaSP)}
-                            style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
-                          >
-                            x Xóa
-                          </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <img
+                            className="wm-cart-thumb"
+                            src={resolveProductImageSrc(item.HinhAnh, item.TenSP)}
+                            alt={item.TenSP}
+                            onError={handleProductImgError}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>
+                              {item.TenSP}
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                              <span>{Number(item.DonGia).toLocaleString()}đ</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveFromCart(item.MaSP)}
+                                style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                              >
+                                x Xóa
+                              </button>
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
@@ -1712,12 +1844,23 @@ export default function PosPage({
                       }
                     >
                       <td>
-                        <div style={{ fontWeight: 700, color: '#111827' }}>
-                          <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
-                          {sp.TenSP}
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                          {sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <img
+                            className="wm-table-thumb"
+                            src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+                            alt={sp.TenSP}
+                            loading="lazy"
+                            onError={handleProductImgError}
+                          />
+                          <div>
+                            <div style={{ fontWeight: 700, color: '#111827' }}>
+                              <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
+                              {sp.TenSP}
+                            </div>
+                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                              {sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td style={{ whiteSpace: 'nowrap', color: '#4B5563' }}>
@@ -2243,6 +2386,12 @@ export default function PosPage({
 
       {staffModalProduct && (
         <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sản phẩm'} · ${staffModalProduct.NhomBaoQuan || 'Thường'}`} width="620px" onClose={() => setStaffModalProduct(null)}>
+          <img
+            className="wm-modal-product-img"
+            src={staffModalProduct.HinhAnh || DEFAULT_PRODUCT_IMAGE}
+            alt={staffModalProduct.TenSP}
+            onError={handleProductImgError}
+          />
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
             <button type="button" className={staffModalMode === 'DETAIL' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setStaffModalMode('DETAIL')}>Xem chi tiết</button>
             <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('EDIT')}>Sửa thông tin</button>
