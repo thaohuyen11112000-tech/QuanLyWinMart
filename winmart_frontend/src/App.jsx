@@ -11,6 +11,10 @@ import {
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from './utils/winmartHelpers.js';
+import {
+  BRAND_PROFILES,
+  resolveProductBrandAndBanner,
+} from './utils/brandBannerMapping.js';
 
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
@@ -198,6 +202,24 @@ export default function App() {
     setGlobalSearch('');
     setPosLevel1Id(item.level1Id || '');
     setPosLevel2Id(item.level2Id || '');
+  };
+
+  const handleSelectBrand = (brand) => {
+    const meta = resolveProductBrandAndBanner(brand);
+    const profile = BRAND_PROFILES[meta.brandId];
+    const filterKeyword =
+      profile?.keywords?.[0] ||
+      meta.brandName ||
+      pick(brand, 'TenNCC', 'tenncc', 'MaNCC', 'mancc') ||
+      '';
+
+    setViewMode('STAFF');
+    setTab('pos');
+    setPosLevel1Id('');
+    setPosLevel2Id('');
+    setGlobalSearch(String(filterKeyword).trim());
+    setSearchFocused(false);
+    setShowMegaMenu(false);
   };
 
   const handleGoHomePos = () => {
@@ -771,6 +793,7 @@ export default function App() {
           gap: 8px;
         }
         .wm-brand-card {
+          width: 100%;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -780,6 +803,13 @@ export default function App() {
           border: 1px solid #F3F4F6;
           border-radius: 8px;
           background: #FAFAFA;
+          cursor: pointer;
+          font: inherit;
+          transition: border-color 0.15s, background-color 0.15s;
+        }
+        .wm-brand-card:hover {
+          border-color: #FECACA;
+          background: #FFF5F5;
         }
         .wm-brand-img {
           width: 100%;
@@ -1268,13 +1298,32 @@ export default function App() {
                 <div className="wm-brands-grid">
                   {brands.map((brand, idx) => {
                     const key = pick(brand, 'MaNCC', 'mancc', 'id') ?? idx;
-                    const name = pick(brand, 'TenNCC', 'tenncc', 'name') ?? 'WinMart';
+                    const meta = resolveProductBrandAndBanner(brand);
+                    const name = meta.brandName || pick(brand, 'TenNCC', 'tenncc', 'name') || 'WinMart';
                     const imgSrc = resolveAssetUrl(
-                      pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
+                      meta.brandLogo || pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
                       '/images/brands/default-brand.png'
                     );
+                    const keyword = BRAND_PROFILES[meta.brandId]?.keywords?.[0] || name;
+                    const isSelected =
+                      tab === 'pos' &&
+                      Boolean(globalSearch.trim()) &&
+                      normalizeVietnamese(globalSearch) === normalizeVietnamese(keyword);
+
                     return (
-                      <div key={key} className="wm-brand-card" title={name}>
+                      <button
+                        key={key}
+                        type="button"
+                        className="wm-brand-card"
+                        aria-pressed={isSelected}
+                        style={
+                          isSelected
+                            ? { borderColor: '#D32F2F', background: '#FFF5F5' }
+                            : undefined
+                        }
+                        title={`Lọc sản phẩm theo ${name}`}
+                        onClick={() => handleSelectBrand(brand)}
+                      >
                         <img
                           className="wm-brand-img"
                           src={imgSrc}
@@ -1285,7 +1334,7 @@ export default function App() {
                           }}
                         />
                         <span className="wm-brand-name">{name}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

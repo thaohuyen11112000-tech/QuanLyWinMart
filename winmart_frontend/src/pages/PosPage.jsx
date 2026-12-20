@@ -22,6 +22,11 @@ import {
   formatDateVN,
   matchesAccentInsensitive,
 } from '../utils/winmartHelpers.js';
+import {
+  DEFAULT_BANNER_IMAGE,
+  DEFAULT_BRAND_IMAGE,
+  resolveProductBrandAndBanner,
+} from '../utils/brandBannerMapping.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -330,6 +335,14 @@ export default function PosPage({
       ) ?? pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
       const hinhAnh = resolveProductImageSrc(rawImage, tenSP);
 
+      const brandMeta = resolveProductBrandAndBanner({
+        ...sp,
+        MaNCC: maNCC,
+        TenNCC: tenNCC,
+        TenLoai: tenLoai,
+        TenSP: tenSP,
+      });
+
       const isExpired = Boolean(hsd) && soNgay < 0;
       const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
       const isOutOfStock = tonKho <= 0;
@@ -341,6 +354,10 @@ export default function PosPage({
         MaSP: maSP,
         TenSP: tenSP,
         HinhAnh: hinhAnh,
+        BrandId: brandMeta.brandId,
+        BrandName: brandMeta.brandName,
+        BrandLogo: brandMeta.brandLogo,
+        BannerUrl: brandMeta.bannerUrl,
         GiaNhap: giaNhap,
         GiaBan: giaBan,
         GiaApDung: giaApDung,
@@ -373,7 +390,7 @@ export default function PosPage({
     const list = normalizedProducts.filter((sp) => {
       if (isSearchActive) {
         const hit = matchesAccentInsensitive(
-          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan}`,
+          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan} ${sp.BrandId} ${sp.BrandName}`,
           search
         );
         if (!hit) return false;
@@ -1131,6 +1148,34 @@ export default function PosPage({
           border-radius: 10px;
           padding: 10px;
           margin-bottom: 12px;
+        }
+        .wm-modal-brand-box {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 12px;
+          margin-bottom: 14px;
+          border-radius: 10px;
+          border: 1px solid #E5E7EB;
+          background: #FFF5F5;
+        }
+        .wm-modal-brand-logo {
+          width: 56px;
+          height: 38px;
+          object-fit: contain;
+          background: #FFFFFF;
+          border-radius: 6px;
+          padding: 4px;
+          border: 1px solid #FECACA;
+          flex-shrink: 0;
+        }
+        .wm-modal-brand-banner {
+          width: 100%;
+          height: 58px;
+          object-fit: cover;
+          border-radius: 6px;
+          margin-top: 6px;
+          border: 1px solid #E5E7EB;
         }
         .sapo-invoice-card {
           background: #FFFFFF;
@@ -2392,6 +2437,32 @@ export default function PosPage({
             alt={staffModalProduct.TenSP}
             onError={handleProductImgError}
           />
+          <div className="wm-modal-brand-box">
+            <img
+              className="wm-modal-brand-logo"
+              src={staffModalProduct.BrandLogo || DEFAULT_BRAND_IMAGE}
+              alt={staffModalProduct.BrandName || staffModalProduct.TenNCC || 'Thương hiệu'}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = DEFAULT_BRAND_IMAGE;
+              }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '12px', fontWeight: 800, color: '#991B1B' }}>
+                {staffModalProduct.BrandName || staffModalProduct.TenNCC || 'WinMart'}
+                {staffModalProduct.BrandId ? ` (${staffModalProduct.BrandId})` : ''}
+              </div>
+              <img
+                className="wm-modal-brand-banner"
+                src={staffModalProduct.BannerUrl || DEFAULT_BANNER_IMAGE}
+                alt={`Banner ${staffModalProduct.BrandName || 'WinMart'}`}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = DEFAULT_BANNER_IMAGE;
+                }}
+              />
+            </div>
+          </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
             <button type="button" className={staffModalMode === 'DETAIL' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setStaffModalMode('DETAIL')}>Xem chi tiết</button>
             <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('EDIT')}>Sửa thông tin</button>
