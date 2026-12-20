@@ -15,18 +15,80 @@ export const CATEGORY_DEFAULTS = {
   Khác: { GiaBan: 29000, DonVi: 'SP', SoLuongTonKho: 15 },
 };
 
-// Giá/đơn vị/tồn kho cụ thể cho các mã/tên file catalog dễ bị thiếu (đặc biệt nhóm bánh kẹo & catalog extras)
-export const CATALOG_SEED_OVERRIDES = {
-  'banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g.jpg': { GiaBan: 32000, DonVi: 'Hộp', SoLuongTonKho: 24 },
-  'banh-custas-kem-trung-orion-hop-276g.jpg': { GiaBan: 48000, DonVi: 'Hộp', SoLuongTonKho: 20 },
-  'banh-dau-hoang-gia.jpg': { GiaBan: 28000, DonVi: 'Hộp', SoLuongTonKho: 18 },
-  'banh-dau-xanh-hoang-gia-chinh-dao-truong-tho-200g.jpg': { GiaBan: 38000, DonVi: 'Hộp', SoLuongTonKho: 16 },
-  'banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g.jpg': { GiaBan: 21000, DonVi: 'Gói', SoLuongTonKho: 30 },
-  'banh-gao-nhat-ichi-vi-mat-ong-kameda-goi-180g.jpg': { GiaBan: 36000, DonVi: 'Gói', SoLuongTonKho: 22 },
+export const CATEGORY_ALIASES = {
+  'banh keo & do an vat': 'Bánh kẹo & ăn vặt',
+  'banh keo & an vat': 'Bánh kẹo & ăn vặt',
+  'do uong': 'Đồ uống',
+  'sua & che pham': 'Sữa & chế phẩm',
+  'thuc pham kho': 'Thực phẩm khô',
+  'gia vi & nuoc cham': 'Thực phẩm khô',
+  'thit, ca & hai san': 'Thịt, cá & hải sản',
+  'rau cu & trai cay': 'Rau củ & trái cây',
+  'cham soc nha cua': 'Chăm sóc nhà cửa',
+  'giat tay & ve sinh nha cua': 'Chăm sóc nhà cửa',
+  'cham soc ca nhan': 'Chăm sóc cá nhân',
+  khac: 'Khác',
 };
 
-const normalizeKey = (value) => String(value || '').trim().toLowerCase();
-export const normalizeMaSP = (value) => String(value || '').trim().toUpperCase();
+export const CATALOG_SEED_OVERRIDES = {
+  'banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g.jpg': {
+    GiaBan: 32000,
+    DonVi: 'Hộp',
+    SoLuongTonKho: 24,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+  'banh-custas-kem-trung-orion-hop-276g.jpg': {
+    GiaBan: 48000,
+    DonVi: 'Hộp',
+    SoLuongTonKho: 20,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+  'banh-dau-hoang-gia.jpg': {
+    GiaBan: 28000,
+    DonVi: 'Hộp',
+    SoLuongTonKho: 18,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+  'banh-dau-xanh-hoang-gia-chinh-dao-truong-tho-200g.jpg': {
+    GiaBan: 38000,
+    DonVi: 'Hộp',
+    SoLuongTonKho: 16,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+  'banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g.jpg': {
+    GiaBan: 21000,
+    DonVi: 'Gói',
+    SoLuongTonKho: 30,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+  'banh-gao-nhat-ichi-vi-mat-ong-kameda-goi-180g.jpg': {
+    GiaBan: 36000,
+    DonVi: 'Gói',
+    SoLuongTonKho: 22,
+    TenLoai: 'Bánh kẹo & ăn vặt',
+  },
+};
+
+const stripAccentsLower = (value) =>
+  String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export const normalizeMaSP = (value) => String(value ?? '').trim().toUpperCase();
+
+export const normalizeCategoryName = (rawCategory) => {
+  const cleaned = String(rawCategory ?? '').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return 'Khác';
+  const key = stripAccentsLower(cleaned);
+  return CATEGORY_ALIASES[key] || cleaned;
+};
+
+const normalizeKey = (value) => stripAccentsLower(value);
 
 const parseFiniteNumber = (val) => {
   if (val === undefined || val === null || val === '') return null;
@@ -64,8 +126,12 @@ export const getCatalogItemKey = (item) =>
 const getDefaultsForItem = (item) => {
   const fileKey = getCatalogItemKey(item);
   const byFile = CATALOG_SEED_OVERRIDES[fileKey];
-  const byCat = CATEGORY_DEFAULTS[item?.TenLoai || item?.tenloai] || CATEGORY_DEFAULTS.Khác;
+  const category = normalizeCategoryName(
+    byFile?.TenLoai ?? item?.TenLoai ?? item?.tenloai ?? 'Khác'
+  );
+  const byCat = CATEGORY_DEFAULTS[category] || CATEGORY_DEFAULTS.Khác;
   return {
+    TenLoai: category,
     GiaBan: byFile?.GiaBan ?? byCat.GiaBan,
     DonVi: byFile?.DonVi ?? byCat.DonVi,
     SoLuongTonKho: byFile?.SoLuongTonKho ?? byCat.SoLuongTonKho,
@@ -105,24 +171,18 @@ export const writeSavedPricingMap = (map, { silent = false } = {}) => {
 
 const findSavedEntry = (saved, item) => {
   const key = getCatalogItemKey(item);
-  const codeKey = normalizeKey(normalizeMaSP(item?.MaSP ?? item?.masp));
+  const maSP = normalizeMaSP(item?.MaSP ?? item?.masp);
+  const codeKey = normalizeKey(maSP);
   if (key && saved[key]) return saved[key];
   if (codeKey && saved[codeKey]) return saved[codeKey];
 
-  // Fallback quét theo MaSP chuẩn hóa nếu map lưu bằng key khác
-  const targetCode = normalizeMaSP(item?.MaSP ?? item?.masp);
-  if (!targetCode) return null;
+  if (!maSP) return null;
   for (const val of Object.values(saved)) {
-    if (val && normalizeMaSP(val.MaSP) === targetCode) return val;
+    if (val && normalizeMaSP(val.MaSP) === maSP) return val;
   }
   return null;
 };
 
-/**
- * Đồng bộ bảng giá & tồn kho theo CATALOG_IMAGE_PRODUCTS:
- * - Luôn đảm bảo GiaBan > 0 và SoLuongTonKho >= 0 (dùng seed/category default nếu thiếu hoặc 0).
- * - Chuẩn hóa MaSP bằng trim().toUpperCase().
- */
 export const syncPricingRowsWithCatalog = (
   catalog = CATALOG_IMAGE_PRODUCTS,
   { persist = true } = {}
@@ -138,6 +198,9 @@ export const syncPricingRowsWithCatalog = (
     const prev = findSavedEntry(saved, { ...item, MaSP: maSP });
 
     const tenSP = String(prev?.TenSP ?? item?.TenSP ?? item?.tensp ?? key).trim();
+    const tenLoai = normalizeCategoryName(
+      prev?.TenLoai ?? item?.TenLoai ?? item?.tenloai ?? defaults.TenLoai
+    );
     const donVi = sanitizeUnit(prev?.DonVi ?? item?.DonVi ?? item?.donvi, defaults.DonVi);
 
     const prevPrice = parseFiniteNumber(prev?.GiaBan);
@@ -163,6 +226,7 @@ export const syncPricingRowsWithCatalog = (
     const entry = {
       MaSP: maSP,
       TenSP: tenSP,
+      TenLoai: tenLoai,
       DonVi: donVi,
       GiaBan: giaBan,
       SoLuongTonKho: soLuongTonKho,
@@ -176,7 +240,7 @@ export const syncPricingRowsWithCatalog = (
       MaSP: maSP,
       fileName: item?.fileName || String(item?.HinhAnh || '').split('/').pop() || key,
       HinhAnh: item?.HinhAnh || `/images/products/${key}`,
-      TenLoai: item?.TenLoai || item?.tenloai || 'Khác',
+      TenLoai: tenLoai,
       TenSP: tenSP,
       DonVi: donVi,
       GiaBan: giaBan,
@@ -203,6 +267,7 @@ export const savePricingRows = (rows) => {
     nextMap[key] = {
       MaSP: maSP,
       TenSP: String(r?.TenSP ?? key).trim(),
+      TenLoai: normalizeCategoryName(r?.TenLoai ?? r?.tenloai ?? 'Khác'),
       DonVi: sanitizeUnit(r?.DonVi, 'SP'),
       GiaBan: sanitizePrice(r?.GiaBan, 0),
       SoLuongTonKho: stock,
@@ -234,7 +299,7 @@ export const exportPricingJson = (rows, catalog = CATALOG_IMAGE_PRODUCTS) => {
     items[key] = {
       MaSP: normalizeMaSP(r.MaSP),
       TenSP: r.TenSP,
-      TenLoai: r.TenLoai,
+      TenLoai: normalizeCategoryName(r.TenLoai),
       DonVi: sanitizeUnit(r.DonVi, 'SP'),
       GiaBan: sanitizePrice(r.GiaBan, 0),
       SoLuongTonKho: stock,
@@ -288,6 +353,7 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
     incomingByKey.set(k, {
       MaSP: normalizeMaSP(val.MaSP),
       TenSP: val.TenSP ? String(val.TenSP).trim() : undefined,
+      TenLoai: val.TenLoai ? normalizeCategoryName(val.TenLoai) : undefined,
       DonVi: val.DonVi ? sanitizeUnit(val.DonVi) : undefined,
       GiaBan: sanitizePrice(val.GiaBan, 0),
       SoLuongTonKho: stock,
@@ -311,10 +377,12 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
 
     const giaBan = hit && hit.GiaBan > 0 ? hit.GiaBan : defaults.GiaBan;
     const stock = hit && hit.SoLuongTonKho > 0 ? hit.SoLuongTonKho : defaults.SoLuongTonKho;
+    const tenLoai = normalizeCategoryName(hit?.TenLoai ?? item?.TenLoai ?? defaults.TenLoai);
 
     nextMap[key] = {
       MaSP: maSP,
       TenSP: hit?.TenSP || String(item?.TenSP || key).trim(),
+      TenLoai: tenLoai,
       DonVi: hit?.DonVi || sanitizeUnit(item?.DonVi, defaults.DonVi),
       GiaBan: giaBan,
       SoLuongTonKho: stock,
@@ -334,10 +402,6 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
   };
 };
 
-/**
- * Luôn đảm bảo item có MaSP chuẩn hóa, GiaBan > 0 và SoLuongTonKho/SoLuongTon hợp lệ
- * (ưu tiên giá/tồn thật > localStorage > seed/default theo danh mục).
- */
 export const applyStoredPricingFallback = (item) => {
   if (!item || typeof item !== 'object') return item;
 
@@ -362,9 +426,14 @@ export const applyStoredPricingFallback = (item) => {
     defaults.DonVi
   );
 
+  const resolvedCategory = normalizeCategoryName(
+    item?.TenLoai ?? item?.tenloai ?? entry?.TenLoai ?? defaults.TenLoai
+  );
+
   return {
     ...item,
     MaSP: maSP || item?.MaSP,
+    TenLoai: resolvedCategory,
     DonVi: resolvedUnit,
     GiaBan: Math.round(resolvedPrice),
     SoLuongTonKho: Math.floor(resolvedStock),

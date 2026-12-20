@@ -3,6 +3,8 @@ import { getWarehouseProductsApi, getPromotionsApi } from '../api';
 import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
 import {
   applyStoredPricingFallback,
+  normalizeCategoryName,
+  normalizeMaSP,
   PRICING_STORAGE_KEY,
   PRICING_UPDATED_EVENT,
 } from '../data/catalogPricingStore.js';
@@ -15,8 +17,6 @@ const pick = (obj, ...keys) => {
   }
   return undefined;
 };
-
-const normalizeCode = (value) => String(value ?? '').trim().toUpperCase();
 
 const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
 
@@ -69,14 +69,12 @@ const mergeProductsWithCatalog = (apiProducts) => {
       .filter(Boolean)
   );
   const existingCodes = new Set(
-    apiList
-      .map((item) => normalizeCode(pick(item, 'MaSP', 'masp')))
-      .filter(Boolean)
+    apiList.map((item) => normalizeMaSP(pick(item, 'MaSP', 'masp'))).filter(Boolean)
   );
 
   const extras = catalogList.filter((item) => {
     const imgKey = normalizeImgKey(item.HinhAnh);
-    const codeKey = normalizeCode(item.MaSP);
+    const codeKey = normalizeMaSP(item.MaSP);
     return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
   });
 
@@ -159,6 +157,8 @@ const createWelcomeMessage = () => ({
   suggestions: [],
 });
 
+const SHELF_PREVIEW_LIMIT = 10;
+
 export default function CustomerStoreView({ onOpenStaffLogin }) {
   const [products, setProducts] = useState([]);
   const [promotions, setPromotions] = useState([]);
@@ -170,6 +170,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const [addressDraft, setAddressDraft] = useState('Cửa hàng WinMart — Giao nhanh nội đô');
 
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [expandedCategories, setExpandedCategories] = useState({});
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyExclusive, setOnlyExclusive] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -183,7 +184,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
 
-  // Bong bóng trợ lý & khung chat WinMart AI góc dưới phải
   const [showAssistantBubble, setShowAssistantBubble] = useState(true);
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [aiExpanded, setAiExpanded] = useState(false);
@@ -232,8 +232,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     } catch (err) {
       setProducts(CATALOG_IMAGE_PRODUCTS.map(applyStoredPricingFallback));
       setLoadError(
-        err?.message ||
-          'Không thể tải dữ liệu sản phẩm; đang hiển thị catalog ảnh nội bộ.'
+        err?.message || 'Không thể tải dữ liệu sản phẩm; đang hiển thị catalog ảnh nội bộ.'
       );
     } finally {
       setLoading(false);
@@ -300,7 +299,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
     promotions.forEach((row) => {
       if (!isPromoCurrentlyActive(row, todayStr)) return;
-      const maKM = normalizeCode(pick(row, 'MaKM', 'makm'));
+      const maKM = normalizeMaSP(pick(row, 'MaKM', 'makm'));
       if (!maKM) return;
 
       const chiHoiVien = Number(pick(row, 'ChiHoiVien', 'chihoivien') ?? 0) === 1;
@@ -326,16 +325,12 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         };
       }
 
-      const maSP = normalizeCode(pick(row, 'MaSP', 'masp'));
+      const maSP = normalizeMaSP(pick(row, 'MaSP', 'masp'));
       const tenSP = String(pick(row, 'TenSP', 'tensp') ?? '').trim();
       const giaKM = Number(pick(row, 'GiaKM', 'giakm') ?? 0);
 
       if (maSP) {
-        promoMap[maKM].Products.push({
-          MaSP: maSP,
-          TenSP: tenSP || maSP,
-          GiaKM: giaKM,
-        });
+        promoMap[maKM].Products.push({ MaSP: maSP, TenSP: tenSP || maSP, GiaKM: giaKM });
 
         if (giaKM > 0) {
           if (!productPromoMap[maSP]) {
@@ -354,10 +349,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       }
     });
 
-    return {
-      activePromos: Object.values(promoMap),
-      promoPriceByProduct: productPromoMap,
-    };
+    return { activePromos: Object.values(promoMap), promoPriceByProduct: productPromoMap };
   }, [promotions, todayStr]);
 
   const effectiveProducts = useMemo(
@@ -365,14 +357,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     [products]
   );
 
-  // Lọc bỏ sản phẩm đã hết hạn (SoNgayConLai < 0); ẩn HSD/giá nhập nội bộ, hiển thị tồn kho khả dụng
   const publicProducts = useMemo(() => {
     return effectiveProducts
       .filter((p) => Number(pick(p, 'SoNgayConLai', 'songayconlai') ?? 1) >= 0)
       .map((p) => {
-        const maSP = normalizeCode(pick(p, 'MaSP', 'masp'));
+        const maSP = normalizeMaSP(pick(p, 'MaSP', 'masp'));
         const tenSP = String(pick(p, 'TenSP', 'tensp') ?? '');
-        const tenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? 'Khác');
+        const rawTenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? 'Khác');
+        const tenLoai = normalizeCategoryName(rawTenLoai);
         const giaNiemYet = Number(pick(p, 'GiaBan', 'giaban') ?? 0);
         const promoInfo = promoPriceByProduct[maSP];
 
@@ -419,6 +411,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           TenSP: tenSP,
           HinhAnh: resolveProductImageSrc(rawImage),
           TenLoai: tenLoai,
+          RawTenLoai: rawTenLoai,
           GiaBan: giaBanHienThi,
           GiaGoc: giaGoc,
           DiscountPercent: discountPercent,
@@ -433,14 +426,15 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       });
   }, [effectiveProducts, promoPriceByProduct]);
 
-  const { categories, categoryCounts } = useMemo(() => {
+  const { categories, categoryCounts, featuredCategories } = useMemo(() => {
     const counts = {};
     publicProducts.forEach((p) => {
       const cat = p.TenLoai || 'Khác';
       counts[cat] = (counts[cat] || 0) + 1;
     });
     const list = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'vi'));
-    return { categories: list, categoryCounts: counts };
+    const top3 = [...list].sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 3);
+    return { categories: list, categoryCounts: counts, featuredCategories: top3 };
   }, [publicProducts]);
 
   const filteredProducts = useMemo(() => {
@@ -450,17 +444,60 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       if (onlyExclusive && !p.IsWinExclusive) return false;
       if (onlyFavorites && !favorites.includes(p.MaSP)) return false;
       if (searchText.trim()) {
-        return matchesAccentInsensitive(`${p.MaSP} ${p.TenSP} ${p.TenLoai}`, searchText);
+        return matchesAccentInsensitive(
+          `${p.MaSP} ${p.TenSP} ${p.TenLoai} ${p.RawTenLoai}`,
+          searchText
+        );
       }
       return true;
     });
   }, [publicProducts, selectedCategory, onlyPromo, onlyExclusive, onlyFavorites, favorites, searchText]);
 
+  const hasActiveFilter =
+    selectedCategory !== 'ALL' ||
+    onlyPromo ||
+    onlyExclusive ||
+    onlyFavorites ||
+    Boolean(searchText.trim());
+
+  const sectionsToRender = useMemo(() => {
+    if (hasActiveFilter) {
+      const title = onlyFavorites
+        ? 'Sản phẩm yêu thích'
+        : onlyExclusive
+        ? 'Chỉ có tại WinMart (MeatDeli & WinEco)'
+        : onlyPromo
+        ? 'Sản phẩm đang khuyến mãi'
+        : selectedCategory === 'ALL'
+        ? `Kết quả tìm kiếm: "${searchText.trim()}"`
+        : selectedCategory;
+
+      return [{ key: 'FILTERED', title, items: filteredProducts, isFiltered: true }];
+    }
+
+    return categories
+      .map((cat) => ({
+        key: cat,
+        title: cat,
+        items: publicProducts.filter((p) => p.TenLoai === cat),
+        isFiltered: false,
+      }))
+      .filter((sec) => sec.items.length > 0);
+  }, [
+    categories,
+    filteredProducts,
+    hasActiveFilter,
+    onlyExclusive,
+    onlyFavorites,
+    onlyPromo,
+    publicProducts,
+    searchText,
+    selectedCategory,
+  ]);
+
   const toggleFavorite = (maSP) => {
-    const code = normalizeCode(maSP);
-    setFavorites((prev) =>
-      prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]
-    );
+    const code = normalizeMaSP(maSP);
+    setFavorites((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]));
   };
 
   const addToCart = (item, delta = 1) => {
@@ -480,14 +517,8 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     });
   };
 
-  const removeFromCart = (maSP) => {
-    setCart((prev) => prev.filter((x) => x.MaSP !== maSP));
-  };
-
-  const getCartQty = (maSP) => {
-    const found = cart.find((x) => x.MaSP === maSP);
-    return found ? found.qty : 0;
-  };
+  const removeFromCart = (maSP) => setCart((prev) => prev.filter((x) => x.MaSP !== maSP));
+  const getCartQty = (maSP) => cart.find((x) => x.MaSP === maSP)?.qty || 0;
 
   const resetFilters = () => {
     setSelectedCategory('ALL');
@@ -511,7 +542,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
     if (qLower.includes('đơn hàng') || qLower.includes('hóa đơn') || qLower.includes('giao')) {
       return {
-        text: `Đơn giao tới "${deliveryAddress}" dự kiến giao trong 2-4 giờ (đơn 8:00-14:00 giao trong ngày). Anh chị có thể kiểm tra giỏ hàng hiện tại (${cart.reduce((s, x) => s + x.qty, 0)} món) hoặc gọi 1800 646878.`,
+        text: `Đơn giao tới "${deliveryAddress}" dự kiến giao trong 2-4 giờ. Giỏ hàng hiện có ${cart.reduce((s, x) => s + x.qty, 0)} món.`,
         suggestions: [],
         action: { label: 'Mở giỏ hàng', type: 'CART' },
       };
@@ -519,16 +550,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
     if (qLower.includes('ưu đãi') || qLower.includes('khuyến mãi') || qLower.includes('hot')) {
       if (activePromos.length === 0) {
-        return {
-          text: 'Hiện chưa có chương trình khuyến mãi nào đang áp dụng.',
-          suggestions: [],
-          action: null,
-        };
+        return { text: 'Hiện chưa có chương trình khuyến mãi nào đang áp dụng.', suggestions: [], action: null };
       }
-      const lines = activePromos
-        .slice(0, 4)
-        .map((km) => `- ${km.TenCTKM} (${km.BadgeLabel})`)
-        .join('\n');
+      const lines = activePromos.slice(0, 4).map((km) => `- ${km.TenCTKM} (${km.BadgeLabel})`).join('\n');
       return {
         text: `Các ưu đãi nổi bật hiện tại:\n${lines}`,
         suggestions: publicProducts.filter((p) => p.DiscountPercent > 0 || p.HasMemberPromo).slice(0, 3),
@@ -537,18 +561,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     }
 
     if (qLower.includes('chỉ có tại') || qLower.includes('wineco') || qLower.includes('meatdeli')) {
-      const exclusives = publicProducts.filter((p) => p.IsWinExclusive).slice(0, 3);
       return {
         text: 'Dòng sản phẩm độc quyền WinMart (MeatDeli & WinEco):',
-        suggestions: exclusives,
+        suggestions: publicProducts.filter((p) => p.IsWinExclusive).slice(0, 3),
         action: { label: 'Xem tất cả độc quyền', type: 'EXCLUSIVE' },
       };
     }
 
-    const keywords = qLower.includes('thịt gà')
-      ? ['thịt', 'gà', 'bò', 'heo', 'meatdeli']
-      : [q];
-
+    const keywords = qLower.includes('thịt gà') ? ['thịt', 'gà', 'bò', 'heo', 'meatdeli'] : [q];
     const matched = publicProducts.filter((sp) =>
       keywords.some((kw) => matchesAccentInsensitive(`${sp.MaSP} ${sp.TenSP} ${sp.TenLoai}`, kw))
     );
@@ -561,11 +581,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       };
     }
 
-    return {
-      text: `Em chưa tìm thấy sản phẩm khớp "${q}". Anh chị thử chọn gợi ý nhanh bên trên hoặc gõ tên nhóm hàng nhé.`,
-      suggestions: [],
-      action: null,
-    };
+    return { text: `Em chưa tìm thấy sản phẩm khớp "${q}".`, suggestions: [], action: null };
   };
 
   const handleSendAiMessage = (overrideText) => {
@@ -581,34 +597,21 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       fileName: fileName || undefined,
       previewUrl: previewUrl || undefined,
     };
-
-    const reply = buildAiReply(text, fileName);
-    const botMsg = {
-      id: `b-${Date.now() + 1}`,
-      role: 'bot',
-      ...reply,
-    };
+    const botMsg = { id: `b-${Date.now() + 1}`, role: 'bot', ...buildAiReply(text, fileName) };
 
     setAiMessages((prev) => [...prev, userMsg, botMsg]);
     setShowAiHistory(false);
     if (!overrideText) setAiInput('');
     setAiAttachment(null);
-
-    setTimeout(() => {
-      aiEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 40);
+    setTimeout(() => aiEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 40);
   };
 
   const handleNewAiChat = () => {
     if (aiMessages.length > 1) {
       const firstUser = aiMessages.find((m) => m.role === 'user')?.text || 'Cuộc trò chuyện';
       setAiHistory((prev) => {
-        const next = [
-          { id: `h-${Date.now()}`, title: firstUser.slice(0, 42), messages: aiMessages },
-          ...prev,
-        ];
-        const dropped = next.slice(8);
-        dropped.forEach((h) => revokeMessageUrls(h.messages));
+        const next = [{ id: `h-${Date.now()}`, title: firstUser.slice(0, 42), messages: aiMessages }, ...prev];
+        next.slice(8).forEach((h) => revokeMessageUrls(h.messages));
         return next.slice(0, 8);
       });
     } else {
@@ -620,18 +623,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
   const handleAiVoice = () => {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setAiMessages((prev) => [
-        ...prev,
-        {
-          id: `v-${Date.now()}`,
-          role: 'bot',
-          text: 'Trình duyệt hiện tại chưa hỗ trợ nhận diện giọng nói. Anh chị gõ nội dung cần tìm giúp em nhé.',
-          suggestions: [],
-        },
-      ]);
-      return;
-    }
+    if (!SpeechRec) return;
     const rec = new SpeechRec();
     rec.lang = aiLang === 'EN' ? 'en-US' : 'vi-VN';
     rec.onresult = (e) => {
@@ -644,10 +636,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const handleAiAction = (action) => {
     if (!action) return;
     setShowAiPanel(false);
-    if (action.type === 'CART') {
-      setShowCartModal(true);
-      return;
-    }
+    if (action.type === 'CART') return setShowCartModal(true);
     resetFilters();
     if (action.type === 'PROMO') setOnlyPromo(true);
     if (action.type === 'EXCLUSIVE') setOnlyExclusive(true);
@@ -660,6 +649,86 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const promoProductsCount = publicProducts.filter((p) => p.DiscountPercent > 0 || p.HasMemberPromo).length;
   const exclusiveProductsCount = publicProducts.filter((p) => p.IsWinExclusive).length;
 
+  const renderProductCard = (sp) => {
+    const isFav = favorites.includes(sp.MaSP);
+    const qtyInCart = getCartQty(sp.MaSP);
+    const storageNorm = sp.NhomBaoQuan.toLowerCase();
+    const storageBadge = storageNorm.includes('đông')
+      ? 'ĐÔNG LẠNH'
+      : storageNorm.includes('mát') || storageNorm.includes('lạnh')
+      ? 'HÀNG MÁT'
+      : '';
+
+    return (
+      <article key={sp.MaSP} className="wm-mm-prod-card">
+        <div>
+          <div className="wm-mm-thumb" onClick={() => setSelectedProduct(sp)}>
+            <img src={resolveProductImageSrc(sp.HinhAnh)} alt={sp.TenSP} loading="lazy" onError={handleProductImgError} />
+            {storageBadge && <span className="wm-mm-storage-tag">{storageBadge}</span>}
+          </div>
+
+          <div style={{ marginTop: '10px' }}>
+            <div style={{ fontSize: '17px', fontWeight: 800, color: '#1F2937', lineHeight: 1.25 }}>
+              {sp.GiaBan > 0 ? (
+                <>
+                  {sp.GiaBan.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280' }}>/ {sp.DonVi}</span>
+                </>
+              ) : (
+                <span style={{ fontSize: '14px', color: '#6B7280' }}>Chưa có giá</span>
+              )}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', marginTop: '2px' }}>
+              {sp.DiscountPercent > 0 && sp.GiaGoc > sp.GiaBan && (
+                <>
+                  <span style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaGoc.toLocaleString()} đ</span>
+                  <span style={{ background: '#FEE2E2', color: '#D32F2F', fontSize: '11px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px' }}>-{sp.DiscountPercent}%</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="wm-mm-prod-title" onClick={() => setSelectedProduct(sp)} title={sp.TenSP}>{sp.TenSP}</div>
+
+          <div className="wm-mm-member-box">
+            <div style={{ fontSize: '10.5px', color: '#6B7280', fontWeight: 600 }}>{sp.HasMemberPromo ? 'Đặc quyền Hội viên WiN' : 'Giá thành viên WinMart'}</div>
+            <div style={{ color: '#D32F2F', fontSize: '14.5px', fontWeight: 800, marginTop: '1px' }}>
+              {sp.GiaHoiVien > 0 ? (
+                <>
+                  {sp.GiaHoiVien.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                  <span style={{ fontSize: '11.5px', fontWeight: 600 }}>/ {sp.DonVi}</span>
+                </>
+              ) : (
+                <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Liên hệ quầy</span>
+              )}
+            </div>
+            <div style={{ fontSize: '11px', color: sp.InStock ? '#B71C1C' : '#6B7280', fontWeight: 600 }}>
+              {sp.InStock ? `Giao hàng tận nơi · Còn ${sp.MaxQty} ${sp.DonVi}` : 'Tạm hết hàng'}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button type="button" className={`wm-mm-fav-btn ${isFav ? 'active' : ''}`} onClick={() => toggleFavorite(sp.MaSP)}>
+            {isFav ? 'Đã lưu' : 'Lưu'}
+          </button>
+
+          {qtyInCart > 0 ? (
+            <div className="wm-mm-qty-stepper">
+              <button type="button" onClick={() => addToCart(sp, -1)}>-</button>
+              <b style={{ fontSize: '13px', color: '#D32F2F' }}>{qtyInCart}</b>
+              <button type="button" onClick={() => addToCart(sp, 1)}>+</button>
+            </div>
+          ) : (
+            <button type="button" className="wm-mm-add-btn" disabled={!sp.InStock} onClick={() => addToCart(sp, 1)}>
+              {sp.InStock ? 'Thêm vào giỏ' : 'Tạm hết hàng'}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
+
   return (
     <div className="wm-mm-root">
       <style>{`
@@ -668,61 +737,53 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         .wm-mm-sticky { position: sticky; top: 0; z-index: 900; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
         .wm-mm-topbar { background: linear-gradient(90deg, #B71C1C 0%, #D32F2F 55%, #E53935 100%); color: #FFFFFF; padding: 10px 0; }
         .wm-mm-toprow { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-        .wm-mm-brand { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; color: #FFFFFF; cursor: pointer; text-align: left; flex-shrink: 0; }
-        .wm-mm-logo { background: #FFFFFF; color: #D32F2F; font-weight: 900; font-size: 16px; padding: 6px 10px; border-radius: 8px; letter-spacing: 0.3px; line-height: 1; }
-        .wm-mm-addr-pill { background: rgba(127, 29, 29, 0.55); border: 1px solid rgba(255, 255, 255, 0.25); color: #FFFFFF; border-radius: 999px; padding: 6px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; max-width: 280px; text-align: left; }
-        .wm-mm-addr-pill:hover { background: rgba(127, 29, 29, 0.78); }
+        .wm-mm-brand { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; color: #FFFFFF; cursor: pointer; text-align: left; }
+        .wm-mm-logo { background: #FFFFFF; color: #D32F2F; font-weight: 900; font-size: 16px; padding: 6px 10px; border-radius: 8px; }
+        .wm-mm-addr-pill { background: rgba(127, 29, 29, 0.55); border: 1px solid rgba(255, 255, 255, 0.25); color: #FFFFFF; border-radius: 999px; padding: 6px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; max-width: 280px; }
         .wm-mm-search-wrap { position: relative; flex: 1 1 320px; max-width: 540px; }
-        .wm-mm-search-box { height: 42px; background: #FFFFFF; border-radius: 999px; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); }
-        .wm-mm-search-box input { border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; flex: 1; min-width: 0; font-size: 13.5px; color: #1F2937; padding: 0 !important; }
-        .wm-mm-ai-pill { background: #FFF5F5; color: #D32F2F; border: 1px solid #FCA5A5; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-        .wm-mm-ai-pill:hover { background: #FEE2E2; }
-        .wm-mm-suggest-pop { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16); z-index: 980; }
-        .wm-mm-top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        .wm-mm-icon-btn { background: transparent; border: none; color: #FFFFFF; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; position: relative; min-width: 72px; }
-        .wm-mm-icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
-        .wm-mm-count-badge { position: absolute; top: 2px; right: 6px; background: #FFFFFF; color: #D32F2F; font-size: 10px; font-weight: 800; min-width: 17px; height: 17px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; }
+        .wm-mm-search-box { height: 42px; background: #FFFFFF; border-radius: 999px; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 8px; }
+        .wm-mm-search-box input { border: none !important; outline: none !important; background: transparent !important; flex: 1; min-width: 0; font-size: 13.5px; color: #1F2937; }
+        .wm-mm-ai-pill { background: #FFF5F5; color: #D32F2F; border: 1px solid #FCA5A5; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .wm-mm-suggest-pop { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px; z-index: 980; }
+        .wm-mm-top-actions { display: flex; align-items: center; gap: 8px; }
+        .wm-mm-icon-btn { background: transparent; border: none; color: #FFFFFF; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; position: relative; min-width: 72px; }
+        .wm-mm-count-badge { position: absolute; top: 2px; right: 6px; background: #FFFFFF; color: #D32F2F; font-size: 10px; font-weight: 800; min-width: 17px; height: 17px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
         .wm-mm-subnav { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; padding: 8px 0; }
         .wm-mm-subrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
         .wm-mm-subleft { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; position: relative; }
-        .wm-mm-cat-btn { background: transparent; border: none; color: #1F2937; font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 5px 4px; }
-        .wm-mm-cat-btn:hover { color: #D32F2F; }
-        .wm-mm-cat-dropdown { position: absolute; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px)); background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.14); padding: 8px; z-index: 970; max-height: 360px; overflow-y: auto; }
+        .wm-mm-cat-btn { background: transparent; border: none; color: #1F2937; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+        .wm-mm-cat-dropdown { position: absolute; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px)); background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px; z-index: 970; max-height: 360px; overflow-y: auto; }
         .wm-mm-cat-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; }
-        .wm-mm-cat-item:hover, .wm-mm-cat-item.active { background: #FEF2F2; color: #D32F2F; font-weight: 700; }
-        .wm-mm-sublink { background: transparent; border: none; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; padding: 5px 2px; }
-        .wm-mm-sublink:hover, .wm-mm-sublink.active { color: #D32F2F; }
-        .wm-mm-staff-cta { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-        .wm-mm-staff-cta:hover { background: #B71C1C; }
+        .wm-mm-cat-item.active { background: #FEF2F2; color: #D32F2F; font-weight: 700; }
+        .wm-mm-sublink { background: transparent; border: none; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; }
+        .wm-mm-sublink.active { color: #D32F2F; }
+        .wm-mm-staff-cta { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .wm-mm-today-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0 4px; }
-        .wm-mm-today-label { font-size: 14px; font-weight: 700; color: #B71C1C; white-space: nowrap; }
-        .wm-mm-today-pill { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
-        .wm-mm-today-pill:hover, .wm-mm-today-pill.active { background: #991B1B; }
-        .wm-mm-banner-grid { display: grid; grid-template-columns: 1.38fr 1fr 0.92fr; gap: 12px; align-items: stretch; margin-top: 10px; }
-        .wm-mm-banner-card { border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; min-height: 155px; }
-        .wm-mm-banner-left { min-height: 324px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 62%, #7F1D1D 100%); color: #FFFFFF; box-shadow: 0 6px 18px rgba(183, 28, 28, 0.22); }
+        .wm-mm-today-label { font-size: 14px; font-weight: 700; color: #B71C1C; }
+        .wm-mm-today-pill { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .wm-mm-today-pill.active { background: #991B1B; }
+        .wm-mm-banner-grid { display: grid; grid-template-columns: 1.38fr 1fr 0.92fr; gap: 12px; margin-top: 10px; }
+        .wm-mm-banner-card { border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 155px; }
+        .wm-mm-banner-left { min-height: 324px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 62%, #7F1D1D 100%); color: #FFFFFF; }
         .wm-mm-banner-mid-col { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
-        .wm-mm-banner-mid-top { background: linear-gradient(135deg, #FFF5F5 0%, #FEE2E2 100%); border: 1px solid #FECACA; color: #1F2937; }
+        .wm-mm-banner-mid-top { background: linear-gradient(135deg, #FFF5F5 0%, #FEE2E2 100%); border: 1px solid #FECACA; }
         .wm-mm-banner-mid-bot { background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%); color: #FFFFFF; }
-        .wm-mm-banner-right { min-height: 324px; background: linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 60%, #FECACA 100%); border: 1px solid #FCA5A5; color: #1F2937; }
-        .wm-mm-buy-now-btn { background: #B71C1C; color: #FFFFFF; border: none; border-radius: 999px; padding: 9px 20px; font-size: 13px; font-weight: 800; cursor: pointer; align-self: flex-start; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16); }
-        .wm-mm-buy-now-btn:hover { background: #7F1D1D; }
+        .wm-mm-banner-right { min-height: 324px; background: linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 60%, #FECACA 100%); border: 1px solid #FCA5A5; }
+        .wm-mm-buy-now-btn { background: #B71C1C; color: #FFFFFF; border: none; border-radius: 999px; padding: 9px 20px; font-size: 13px; font-weight: 800; cursor: pointer; align-self: flex-start; }
         .wm-mm-buy-now-white { background: #FFFFFF; color: #D32F2F; }
-        .wm-mm-buy-now-white:hover { background: #FEF2F2; }
         .wm-mm-cat-strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 6px; }
         .wm-mm-cat-chip { background: #FFFFFF; border: 1px solid #FECACA; color: #B71C1C; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .wm-mm-cat-chip.active { background: #D32F2F; border-color: #D32F2F; color: #FFFFFF; }
-        .wm-mm-shelf { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; margin-top: 10px; }
+        .wm-mm-shelf { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; margin-top: 14px; }
         .wm-mm-shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #F3F4F6; }
         .wm-mm-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
         .wm-mm-prod-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-        .wm-mm-prod-card:hover { border-color: #FCA5A5; box-shadow: 0 6px 16px rgba(211, 47, 47, 0.08); }
-        .wm-mm-thumb { height: 126px; border-radius: 8px; background: #F9FAFB; border: 1px solid #FECACA; display: flex; align-items: center; justify-content: center; position: relative; padding: 8px; text-align: center; cursor: pointer; overflow: hidden; }
+        .wm-mm-thumb { height: 126px; border-radius: 8px; background: #F9FAFB; border: 1px solid #FECACA; display: flex; align-items: center; justify-content: center; position: relative; padding: 8px; cursor: pointer; overflow: hidden; }
         .wm-mm-thumb img { width: 100%; height: 100%; object-fit: contain; }
         .wm-mm-storage-tag { position: absolute; bottom: 6px; right: 6px; background: #FEE2E2; color: #B71C1C; border: 1px solid #FECACA; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
         .wm-mm-prod-title { font-size: 13.5px; font-weight: 600; color: #1F2937; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 37px; cursor: pointer; margin-top: 4px; }
         .wm-mm-member-box { background: #FFF5F5; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
-        .wm-mm-fav-btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #4B5563; cursor: pointer; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .wm-mm-fav-btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #4B5563; cursor: pointer; font-size: 12px; font-weight: 700; }
         .wm-mm-fav-btn.active { border-color: #FCA5A5; color: #D32F2F; background: #FEF2F2; }
         .wm-mm-add-btn { flex: 1; height: 36px; border-radius: 8px; border: 1px solid #D32F2F; background: #FEF2F2; color: #D32F2F; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .wm-mm-add-btn:hover:not(:disabled) { background: #D32F2F; color: #FFFFFF; }
@@ -734,50 +795,39 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         .wm-mm-footer { background: #FEF2F2; border-top: 1px solid #FECACA; padding: 26px 0; margin-top: 24px; }
         .wm-mm-footer-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.15fr; gap: 24px; }
         .wm-mm-footer-link { display: block; background: transparent; border: none; padding: 4px 0; text-align: left; font-size: 13px; color: #374151; cursor: pointer; }
-        .wm-mm-footer-link:hover { color: #D32F2F; text-decoration: underline; }
         .wm-mm-commit-bar { background: #FFFFFF; border-top: 1px solid #FECACA; padding: 14px 0; }
         .wm-mm-commit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
         .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 960; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-        .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: 530px; background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 20px; box-shadow: 0 18px 44px rgba(15, 23, 42, 0.24); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+        .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: 530px; background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
         .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(680px, calc(100vh - 110px)); }
         .wm-mm-ai-head { background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .wm-mm-ai-toolbtn { background: #FFFFFF; border: 1px solid #FECACA; color: #374151; border-radius: 7px; padding: 4px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-        .wm-mm-ai-toolbtn:hover { border-color: #D32F2F; color: #D32F2F; }
         .wm-mm-ai-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FCFDFE; }
-        .wm-mm-ai-bot { background: #F1F5F9; color: #0F172A; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.48; white-space: pre-line; }
+        .wm-mm-ai-bot { background: #F1F5F9; color: #0F172A; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; white-space: pre-line; }
         .wm-mm-ai-user { align-self: flex-end; background: #D32F2F; color: #FFFFFF; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; max-width: 82%; }
         .wm-mm-ai-chip { background: #FFFFFF; border: 1px solid #FCA5A5; color: #1F2937; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-        .wm-mm-ai-chip:hover { border-color: #D32F2F; color: #D32F2F; background: #FFF5F5; }
         .wm-mm-ai-footer { padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; }
-        .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; background: #FFFFFF; }
-        .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; box-shadow: none !important; background: transparent !important; font-size: 13px; padding: 5px 0 !important; }
+        .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; }
+        .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; }
         .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 10px; }
-        .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; color: #1F2937; line-height: 1.45; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14); }
-        .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; font-size: 14px; cursor: pointer; line-height: 1; }
-        .wm-mm-mascot-btn { height: 44px; padding: 0 16px; border-radius: 999px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%); border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12.5px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(183, 28, 28, 0.35); display: inline-flex; align-items: center; justify-content: center; }
-        .wm-mm-support-fab { background: #D32F2F; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; padding: 9px 14px; min-width: 72px; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(183, 28, 28, 0.32); }
-        .wm-mm-support-fab:hover { background: #B71C1C; }
-        @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-banner-right { min-height: 220px; } .wm-mm-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; }
+        .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; cursor: pointer; }
+        .wm-mm-mascot-btn { height: 44px; padding: 0 16px; border-radius: 999px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%); border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+        .wm-mm-support-fab { background: #D32F2F; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; padding: 9px 14px; min-width: 72px; cursor: pointer; font-size: 12px; font-weight: 700; }
+        @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; } .wm-mm-bubble { display: none; } }
         @media (max-width: 440px) { .wm-mm-grid-5 { grid-template-columns: 1fr; } }
       `}</style>
 
-      {/* 1. HEADER ĐỎ WINMART + SUB-HEADER TRẮNG */}
+      {/* 1. HEADER + SUB-HEADER */}
       <div className="wm-mm-sticky">
         <div className="wm-mm-topbar">
           <div className="wm-mm-container wm-mm-toprow">
-            <button
-              type="button"
-              className="wm-mm-brand"
-              onClick={() => {
-                resetFilters();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            >
+            <button type="button" className="wm-mm-brand" onClick={() => { resetFilters(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
               <span className="wm-mm-logo">WinMart</span>
               <span>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, lineHeight: 1.15 }}>WinMart</div>
-                <div style={{ fontSize: '11px', opacity: 0.92, fontWeight: 600 }}>Click &amp; Get</div>
+                <div style={{ fontSize: '13.5px', fontWeight: 800 }}>WinMart</div>
+                <div style={{ fontSize: '11px', opacity: 0.92 }}>Click &amp; Get</div>
               </span>
             </button>
 
@@ -788,29 +838,16 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                   if (addressDraft.trim()) setDeliveryAddress(addressDraft.trim());
                   setEditingAddress(false);
                 }}
-                style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}
+                style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
               >
-                <input
-                  aria-label="Địa chỉ giao hàng"
-                  value={addressDraft}
-                  onChange={(e) => setAddressDraft(e.target.value)}
-                  style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '999px', width: '220px' }}
-                />
+                <input value={addressDraft} onChange={(e) => setAddressDraft(e.target.value)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '999px', width: '220px' }} />
                 <button type="submit" style={{ background: '#FFFFFF', color: '#D32F2F', border: 'none', borderRadius: '999px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Lưu</button>
                 <button type="button" onClick={() => setEditingAddress(false)} style={{ background: 'rgba(255,255,255,0.2)', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '6px 10px', fontSize: '12px', cursor: 'pointer' }}>Hủy</button>
               </form>
             ) : (
-              <button
-                type="button"
-                className="wm-mm-addr-pill"
-                onClick={() => {
-                  setAddressDraft(deliveryAddress);
-                  setEditingAddress(true);
-                }}
-                title="Bấm để sửa địa chỉ giao hàng"
-              >
+              <button type="button" className="wm-mm-addr-pill" onClick={() => { setAddressDraft(deliveryAddress); setEditingAddress(true); }}>
                 <span style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '10.5px', opacity: 0.9, lineHeight: 1.15 }}>Giao đến địa chỉ</div>
+                  <div style={{ fontSize: '10.5px', opacity: 0.9 }}>Giao đến địa chỉ</div>
                   <div style={{ fontSize: '12px', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{deliveryAddress}</div>
                 </span>
                 <span style={{ fontSize: '11px', fontWeight: 700 }}>Đổi</span>
@@ -818,31 +855,10 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             )}
 
             <div className="wm-mm-search-wrap" ref={searchWrapRef}>
-              <form
-                className="wm-mm-search-box"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setShowSuggestDropdown(false);
-                  scrollToShelf();
-                }}
-              >
-                <label htmlFor="wm-mm-search-input" style={{ position: 'absolute', left: '-9999px' }}>Bạn cần tìm sản phẩm gì</label>
-                <input
-                  id="wm-mm-search-input"
-                  value={searchText}
-                  onFocus={() => setShowSuggestDropdown(true)}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Bạn cần tìm sản phẩm gì?"
-                />
+              <form className="wm-mm-search-box" onSubmit={(e) => { e.preventDefault(); setShowSuggestDropdown(false); scrollToShelf(); }}>
+                <input value={searchText} onFocus={() => setShowSuggestDropdown(true)} onChange={(e) => setSearchText(e.target.value)} placeholder="Bạn cần tìm sản phẩm gì?" />
                 {searchText && (
-                  <button
-                    type="button"
-                    aria-label="Xóa từ khóa"
-                    onClick={() => setSearchText('')}
-                    style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}
-                  >
-                    Xóa
-                  </button>
+                  <button type="button" onClick={() => setSearchText('')} style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>Xóa</button>
                 )}
                 <button type="button" className="wm-mm-ai-pill" onClick={() => setShowAiPanel(true)}>WinMart AI</button>
               </form>
@@ -856,12 +872,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                         key={chip.label}
                         type="button"
                         className="wm-mm-today-pill"
-                        onClick={() => {
-                          setSearchText(chip.keyword);
-                          setSelectedCategory('ALL');
-                          setShowSuggestDropdown(false);
-                          scrollToShelf();
-                        }}
+                        onClick={() => { setSearchText(chip.keyword); setSelectedCategory('ALL'); setShowSuggestDropdown(false); scrollToShelf(); }}
                       >
                         {chip.label}
                       </button>
@@ -877,9 +888,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 {favorites.length > 0 && <span className="wm-mm-count-badge">{favorites.length}</span>}
               </button>
               {typeof onOpenStaffLogin === 'function' && (
-                <button type="button" className="wm-mm-icon-btn" onClick={onOpenStaffLogin}>
-                  <span>Tài khoản</span>
-                </button>
+                <button type="button" className="wm-mm-icon-btn" onClick={onOpenStaffLogin}><span>Tài khoản</span></button>
               )}
               <button type="button" className="wm-mm-icon-btn" onClick={() => setShowCartModal(true)}>
                 <span>Giỏ hàng</span>
@@ -889,38 +898,22 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           </div>
         </div>
 
-        {/* 2. SUB-HEADER */}
         <div className="wm-mm-subnav">
           <div className="wm-mm-container wm-mm-subrow">
             <div className="wm-mm-subleft" ref={catMenuRef}>
-              <button type="button" className="wm-mm-cat-btn" aria-expanded={showCategoryMenu} onClick={() => setShowCategoryMenu((v) => !v)}>
-                <span>Danh mục sản phẩm</span>
-              </button>
-
+              <button type="button" className="wm-mm-cat-btn" onClick={() => setShowCategoryMenu((v) => !v)}>Danh mục sản phẩm</button>
               {showCategoryMenu && (
                 <div className="wm-mm-cat-dropdown" role="menu">
-                  <button
-                    type="button"
-                    className={`wm-mm-cat-item ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                    onClick={() => { setSelectedCategory('ALL'); setShowCategoryMenu(false); scrollToShelf(); }}
-                  >
-                    <span>Tất cả sản phẩm</span>
-                    <span>({publicProducts.length})</span>
+                  <button type="button" className={`wm-mm-cat-item ${selectedCategory === 'ALL' ? 'active' : ''}`} onClick={() => { setSelectedCategory('ALL'); setShowCategoryMenu(false); scrollToShelf(); }}>
+                    <span>Tất cả sản phẩm</span><span>({publicProducts.length})</span>
                   </button>
                   {categories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      className={`wm-mm-cat-item ${selectedCategory === cat ? 'active' : ''}`}
-                      onClick={() => { setSelectedCategory(cat); setShowCategoryMenu(false); scrollToShelf(); }}
-                    >
-                      <span>{cat}</span>
-                      <span>({categoryCounts[cat] || 0})</span>
+                    <button key={cat} type="button" className={`wm-mm-cat-item ${selectedCategory === cat ? 'active' : ''}`} onClick={() => { setSelectedCategory(cat); setShowCategoryMenu(false); scrollToShelf(); }}>
+                      <span>{cat}</span><span>({categoryCounts[cat] || 0})</span>
                     </button>
                   ))}
                 </div>
               )}
-
               <button type="button" className={`wm-mm-sublink ${onlyPromo ? 'active' : ''}`} onClick={() => { setOnlyPromo((v) => !v); setOnlyExclusive(false); scrollToShelf(); }}>Khuyến mãi</button>
               <button type="button" className={`wm-mm-sublink ${onlyExclusive ? 'active' : ''}`} onClick={() => { setOnlyExclusive((v) => !v); setOnlyPromo(false); scrollToShelf(); }}>Chỉ có tại WinMart ({exclusiveProductsCount})</button>
               <button type="button" className={`wm-mm-sublink ${showPromoBanner ? 'active' : ''}`} onClick={() => setShowPromoBanner((v) => !v)}>Ấn phẩm khuyến mãi ({activePromos.length})</button>
@@ -929,9 +922,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#4B5563' }}>VN</span>
               {typeof onOpenStaffLogin === 'function' && (
-                <button type="button" className="wm-mm-staff-cta" onClick={onOpenStaffLogin}>
-                  <span>Đăng nhập nhân viên</span>
-                </button>
+                <button type="button" className="wm-mm-staff-cta" onClick={onOpenStaffLogin}>Đăng nhập nhân viên</button>
               )}
             </div>
           </div>
@@ -947,7 +938,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           </div>
         )}
 
-        {/* 3. THANH "HÔM NAY MUA GÌ?" */}
         <div className="wm-mm-today-bar">
           <span className="wm-mm-today-label">Hôm nay mua gì?</span>
           {TODAY_BUY_CHIPS.map((chip) => {
@@ -957,14 +947,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 key={chip.label}
                 type="button"
                 className={`wm-mm-today-pill ${isActive ? 'active' : ''}`}
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setOnlyPromo(false);
-                  setOnlyExclusive(false);
-                  setOnlyFavorites(false);
-                  setSearchText(isActive ? '' : chip.keyword);
-                  scrollToShelf();
-                }}
+                onClick={() => { resetFilters(); setSearchText(isActive ? '' : chip.keyword); scrollToShelf(); }}
               >
                 {chip.label}
               </button>
@@ -972,16 +955,15 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           })}
         </div>
 
-        {/* 4. KHỐI BANNER */}
         <div className="wm-mm-banner-grid">
           <div className="wm-mm-banner-card wm-mm-banner-left">
             <div>
               <div style={{ display: 'inline-block', background: '#FFFFFF', color: '#D32F2F', fontWeight: 900, fontSize: '12px', padding: '4px 10px', borderRadius: '6px', marginBottom: '12px' }}>WinMart · ĐẶC QUYỀN HỘI VIÊN WiN</div>
               <h2 style={{ fontSize: '26px', fontWeight: 900, lineHeight: 1.2, marginBottom: '10px' }}>Tươi Ngon Thượng Hạng<br />Rinh Khuyến Mãi Mỗi Ngày</h2>
-              <p style={{ fontSize: '13.5px', opacity: 0.92, lineHeight: 1.5, maxWidth: '420px' }}>X5 điểm tích lũy WinClub · Giảm sốc {promoProductsCount} sản phẩm đang áp dụng ưu đãi tại cửa hàng.</p>
+              <p style={{ fontSize: '13.5px', opacity: 0.92 }}>X5 điểm tích lũy WinClub · Giảm sốc {promoProductsCount} sản phẩm đang áp dụng ưu đãi.</p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
-              <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" onClick={() => { setOnlyPromo(true); setOnlyExclusive(false); setSelectedCategory('ALL'); scrollToShelf(); }}>MUA NGAY</button>
+              <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }}>MUA NGAY</button>
               <span style={{ fontSize: '12px', fontWeight: 700, background: 'rgba(0,0,0,0.22)', padding: '5px 10px', borderRadius: '999px' }}>Click &amp; Get · Giao nhanh 2-4h</span>
             </div>
           </div>
@@ -990,31 +972,27 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             <div className="wm-mm-banner-card wm-mm-banner-mid-top">
               <div>
                 <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#D32F2F', marginBottom: '4px' }}>SĂN ƯU ĐÃI CHĂM SÓC GIA ĐÌNH</div>
-                <div style={{ fontSize: '18px', fontWeight: 900, color: '#B71C1C', lineHeight: 1.25 }}>Hóa Mỹ Phẩm &amp; Giặt Tẩy Giá Tốt</div>
+                <div style={{ fontSize: '18px', fontWeight: 900, color: '#B71C1C' }}>Hóa Mỹ Phẩm &amp; Giặt Tẩy Giá Tốt</div>
               </div>
-              <button type="button" className="wm-mm-buy-now-btn" style={{ marginTop: '10px' }} onClick={() => { setSearchText('Hóa mỹ phẩm'); setSelectedCategory('ALL'); scrollToShelf(); }}>MUA NGAY</button>
+              <button type="button" className="wm-mm-buy-now-btn" onClick={() => { resetFilters(); setSearchText('Hóa mỹ phẩm'); scrollToShelf(); }}>MUA NGAY</button>
             </div>
 
             <div className="wm-mm-banner-card wm-mm-banner-mid-bot">
               <div>
                 <div style={{ fontSize: '11.5px', fontWeight: 800, opacity: 0.9, marginBottom: '4px' }}>CHỈ CÓ TẠI WINMART</div>
-                <div style={{ fontSize: '18px', fontWeight: 900, lineHeight: 1.25 }}>Thịt Sạch MeatDeli &amp; Rau WinEco</div>
+                <div style={{ fontSize: '18px', fontWeight: 900 }}>Thịt Sạch MeatDeli &amp; Rau WinEco</div>
               </div>
-              <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" style={{ marginTop: '10px' }} onClick={() => { setOnlyExclusive(true); setOnlyPromo(false); setSelectedCategory('ALL'); scrollToShelf(); }}>MUA NGAY</button>
+              <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" onClick={() => { resetFilters(); setOnlyExclusive(true); scrollToShelf(); }}>MUA NGAY</button>
             </div>
           </div>
 
           <div className="wm-mm-banner-card wm-mm-banner-right">
             <div>
               <div style={{ display: 'inline-block', background: '#D32F2F', color: '#FFFFFF', fontSize: '11.5px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px', marginBottom: '10px' }}>ẤN PHẨM KHUYẾN MÃI</div>
-              <div style={{ fontSize: '21px', fontWeight: 900, color: '#B71C1C', lineHeight: 1.25, marginBottom: '10px' }}>Săn Deal Nóng<br />Tiết Kiệm Tối Đa</div>
+              <div style={{ fontSize: '21px', fontWeight: 900, color: '#B71C1C', marginBottom: '10px' }}>Săn Deal Nóng<br />Tiết Kiệm Tối Đa</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {activePromos.slice(0, 3).map((km) => (
-                  <div
-                    key={km.MaKM}
-                    onClick={() => setSelectedPromoDetail(km)}
-                    style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '6px' }}
-                  >
+                  <div key={km.MaKM} onClick={() => setSelectedPromoDetail(km)} style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
                     <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{km.TenCTKM}</span>
                     <b style={{ color: '#D32F2F', whiteSpace: 'nowrap' }}>{km.BadgeLabel}</b>
                   </div>
@@ -1025,7 +1003,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           </div>
         </div>
 
-        {/* Thanh danh mục cuộn ngang */}
         <div className="wm-mm-cat-strip">
           <button type="button" className={`wm-mm-cat-chip ${selectedCategory === 'ALL' ? 'active' : ''}`} onClick={() => setSelectedCategory('ALL')}>Tất cả ({publicProducts.length})</button>
           {categories.map((cat) => (
@@ -1035,7 +1012,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           ))}
         </div>
 
-        {/* Ấn phẩm khuyến mãi mở rộng */}
         {(showPromoBanner || onlyPromo) && activePromos.length > 0 && (
           <section className="wm-mm-shelf" style={{ background: '#FFF5F5', borderColor: '#FECACA' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
@@ -1044,138 +1020,66 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               {activePromos.map((km) => (
-                <button
-                  key={km.MaKM}
-                  type="button"
-                  onClick={() => setSelectedPromoDetail(km)}
-                  style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', borderRadius: '8px', padding: '7px 12px', fontSize: '12.5px', fontWeight: 600, color: '#1F2937', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
+                <button key={km.MaKM} type="button" onClick={() => setSelectedPromoDetail(km)} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', borderRadius: '8px', padding: '7px 12px', fontSize: '12.5px', fontWeight: 600, color: '#1F2937', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                   <span style={{ background: '#FEE2E2', color: '#D32F2F', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', fontWeight: 700 }}>{km.BadgeLabel}</span>
                   <span>{km.TenCTKM}</span>
-                  <span style={{ color: '#D32F2F' }}>Chi tiết</span>
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        {/* KỆ SẢN PHẨM 5 CỘT */}
-        <section className="wm-mm-shelf" ref={shelfRef}>
-          <div className="wm-mm-shelf-head">
-            <h2 style={{ fontSize: '17px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>
-              {onlyFavorites
-                ? 'Sản phẩm yêu thích'
-                : onlyExclusive
-                ? 'Chỉ có tại WinMart (MeatDeli & WinEco)'
-                : onlyPromo
-                ? 'Sản phẩm đang khuyến mãi'
-                : selectedCategory === 'ALL'
-                ? 'Gợi ý mua sắm hôm nay'
-                : selectedCategory}
-            </h2>
-            {(selectedCategory !== 'ALL' || onlyPromo || onlyExclusive || onlyFavorites || searchText) && (
-              <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={resetFilters}>Xem tất cả</button>
-            )}
-          </div>
-
+        {/* KỆ THEO TỪNG DANH MỤC (HOẶC KẾT QUẢ LỌC) */}
+        <div ref={shelfRef}>
           {loading ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải sản phẩm...</div>
-          ) : filteredProducts.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</div>
+            <section className="wm-mm-shelf">
+              <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải sản phẩm...</div>
+            </section>
+          ) : sectionsToRender.length === 0 || sectionsToRender.every((s) => s.items.length === 0) ? (
+            <section className="wm-mm-shelf">
+              <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</div>
+            </section>
           ) : (
-            <div className="wm-mm-grid-5">
-              {filteredProducts.map((sp) => {
-                const isFav = favorites.includes(sp.MaSP);
-                const qtyInCart = getCartQty(sp.MaSP);
-                const storageNorm = sp.NhomBaoQuan.toLowerCase();
-                const storageBadge = storageNorm.includes('đông')
-                  ? 'ĐÔNG LẠNH'
-                  : storageNorm.includes('mát') || storageNorm.includes('lạnh')
-                  ? 'HÀNG MÁT'
-                  : '';
+            sectionsToRender.map((sec) => {
+              const isExpanded = sec.isFiltered || Boolean(expandedCategories[sec.key]);
+              const visibleItems = isExpanded ? sec.items : sec.items.slice(0, SHELF_PREVIEW_LIMIT);
+              const hasMore = !sec.isFiltered && sec.items.length > SHELF_PREVIEW_LIMIT;
 
-                return (
-                  <article key={sp.MaSP} className="wm-mm-prod-card">
-                    <div>
-                      <div className="wm-mm-thumb" onClick={() => setSelectedProduct(sp)}>
-                        <img
-                          src={resolveProductImageSrc(sp.HinhAnh)}
-                          alt={sp.TenSP}
-                          loading="lazy"
-                          onError={handleProductImgError}
-                        />
-                        {storageBadge && <span className="wm-mm-storage-tag">{storageBadge}</span>}
-                      </div>
-
-                      <div style={{ marginTop: '10px' }}>
-                        <div style={{ fontSize: '17px', fontWeight: 800, color: '#1F2937', lineHeight: 1.25 }}>
-                          {sp.GiaBan > 0 ? (
-                            <>
-                              {sp.GiaBan.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
-                              <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280' }}>/ {sp.DonVi}</span>
-                            </>
-                          ) : (
-                            <span style={{ fontSize: '14px', color: '#6B7280' }}>Chưa có giá</span>
-                          )}
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', marginTop: '2px' }}>
-                          {sp.DiscountPercent > 0 && sp.GiaGoc > sp.GiaBan && (
-                            <>
-                              <span style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaGoc.toLocaleString()} đ</span>
-                              <span style={{ background: '#FEE2E2', color: '#D32F2F', fontSize: '11px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px' }}>-{sp.DiscountPercent}%</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="wm-mm-prod-title" onClick={() => setSelectedProduct(sp)} title={sp.TenSP}>{sp.TenSP}</div>
-
-                      <div className="wm-mm-member-box">
-                        <div style={{ fontSize: '10.5px', color: '#6B7280', fontWeight: 600 }}>{sp.HasMemberPromo ? 'Đặc quyền Hội viên WiN' : 'Giá thành viên WinMart'}</div>
-                        <div style={{ color: '#D32F2F', fontSize: '14.5px', fontWeight: 800, marginTop: '1px' }}>
-                          {sp.GiaHoiVien > 0 ? (
-                            <>
-                              {sp.GiaHoiVien.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
-                              <span style={{ fontSize: '11.5px', fontWeight: 600 }}>/ {sp.DonVi}</span>
-                            </>
-                          ) : (
-                            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Liên hệ quầy</span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '11px', color: sp.InStock ? '#B71C1C' : '#6B7280', fontWeight: 600 }}>
-                          {sp.InStock ? `Giao hàng tận nơi · Còn ${sp.MaxQty} ${sp.DonVi}` : 'Tạm hết hàng'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <button type="button" className={`wm-mm-fav-btn ${isFav ? 'active' : ''}`} onClick={() => toggleFavorite(sp.MaSP)} title="Yêu thích" aria-label={`Yêu thích ${sp.TenSP}`}>
-                        {isFav ? 'Đã lưu' : 'Lưu'}
-                      </button>
-
-                      {qtyInCart > 0 ? (
-                        <div className="wm-mm-qty-stepper">
-                          <button type="button" onClick={() => addToCart(sp, -1)} aria-label="Giảm số lượng">-</button>
-                          <b style={{ fontSize: '13px', color: '#D32F2F' }}>{qtyInCart}</b>
-                          <button type="button" onClick={() => addToCart(sp, 1)} aria-label="Tăng số lượng">+</button>
-                        </div>
-                      ) : (
-                        <button type="button" className="wm-mm-add-btn" disabled={!sp.InStock} onClick={() => addToCart(sp, 1)}>
-                          {sp.InStock ? 'Thêm vào giỏ' : 'Tạm hết hàng'}
+              return (
+                <section key={sec.key} className="wm-mm-shelf">
+                  <div className="wm-mm-shelf-head">
+                    <h2 style={{ fontSize: '17px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>
+                      {sec.title} ({sec.items.length})
+                    </h2>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {hasMore && (
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }}
+                          onClick={() => setExpandedCategories((prev) => ({ ...prev, [sec.key]: !prev[sec.key] }))}
+                        >
+                          {isExpanded ? 'Thu gọn' : 'Xem tất cả'}
+                        </button>
+                      )}
+                      {hasActiveFilter && (
+                        <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={resetFilters}>
+                          Xem tất cả danh mục
                         </button>
                       )}
                     </div>
-                  </article>
-                );
-              })}
-            </div>
+                  </div>
+                  <div className="wm-mm-grid-5">{visibleItems.map(renderProductCard)}</div>
+                </section>
+              );
+            })
           )}
-        </section>
+        </div>
 
-        {/* 3 CHUYÊN MỤC NGANG */}
-        {categories.length > 0 && (
+        {/* 3 CHUYÊN MỤC NỔI BẬT */}
+        {featuredCategories.length > 0 && (
           <div className="wm-mm-col-3">
-            {categories.slice(0, 3).map((cat) => (
+            {featuredCategories.map((cat) => (
               <div key={cat} className="wm-mm-col-card">
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#D32F2F', textTransform: 'uppercase' }}>{cat}</div>
@@ -1184,7 +1088,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 <button
                   type="button"
                   style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', fontSize: '12px', fontWeight: 700, padding: '6px 14px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap' }}
-                  onClick={() => { setSelectedCategory(cat); setOnlyPromo(false); setOnlyExclusive(false); setOnlyFavorites(false); scrollToShelf(); }}
+                  onClick={() => { resetFilters(); setSelectedCategory(cat); scrollToShelf(); }}
                 >
                   Xem thêm
                 </button>
@@ -1194,60 +1098,47 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         )}
       </div>
 
-      {/* FOOTER 4 CỘT + THANH CAM KẾT GIAO HÀNG */}
+      {/* FOOTER + COMMIT BAR */}
       <footer className="wm-mm-footer">
         <div className="wm-mm-container wm-mm-footer-grid">
           <div>
             <div style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F', marginBottom: '8px' }}>WinMart <span style={{ fontSize: '12px', fontWeight: 700, color: '#B71C1C' }}>CLICK &amp; GET</span></div>
-            <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1F2937', marginBottom: '4px' }}>WinMart Cửa Hàng</div>
-            <div style={{ fontSize: '12.5px', color: '#4B5563', lineHeight: 1.5, marginBottom: '8px' }}>{deliveryAddress}</div>
-            <div style={{ fontSize: '12.5px', color: '#374151', lineHeight: 1.7, marginBottom: '12px' }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, marginBottom: '4px' }}>WinMart Cửa Hàng</div>
+            <div style={{ fontSize: '12.5px', color: '#4B5563', marginBottom: '8px' }}>{deliveryAddress}</div>
+            <div style={{ fontSize: '12.5px', color: '#374151', marginBottom: '12px' }}>
               <div>Hotline: <b>1800 646878</b></div>
               <div>Email: <b>cskh@winmart.vn</b></div>
             </div>
-            <button
-              type="button"
-              onClick={() => { setAddressDraft(deliveryAddress); setEditingAddress(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '7px 14px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-            >
+            <button type="button" onClick={() => { setAddressDraft(deliveryAddress); setEditingAddress(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '7px 14px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
               Đổi địa chỉ giao hàng
             </button>
           </div>
 
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937', marginBottom: '10px' }}>Thông tin cửa hàng</div>
+            <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Thông tin cửa hàng</div>
             {['Giới thiệu WinMart', 'Hệ thống cửa hàng', 'Quản lý chất lượng', 'Quy trình xử lý khiếu nại', 'Chính sách bảo mật', 'Điều khoản sử dụng'].map((label) => (
-              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Thông tin chi tiết về "${label}" tại cửa hàng WinMart.` })}>
-                {label}
-              </button>
+              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Thông tin chi tiết về "${label}" tại cửa hàng WinMart.` })}>{label}</button>
             ))}
           </div>
 
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937', marginBottom: '10px' }}>Hỗ trợ khách hàng</div>
+            <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Hỗ trợ khách hàng</div>
             {['Ấn phẩm khuyến mãi', 'Hướng dẫn mua hàng', 'Chính sách đổi - trả', 'Chính sách giao hàng', 'Câu hỏi thường gặp', 'Cách tích điểm hội viên WiN'].map((label) => (
-              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Hướng dẫn và quy định cho mục "${label}" tại WinMart Click & Get.` })}>
-                {label}
-              </button>
+              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Hướng dẫn và quy định cho mục "${label}" tại WinMart Click & Get.` })}>{label}</button>
             ))}
           </div>
 
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937', marginBottom: '10px' }}>Kết nối với chúng tôi</div>
+            <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Kết nối với chúng tôi</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
               {['YouTube', 'Zalo', 'Facebook', 'TikTok'].map((soc) => (
-                <button key={soc} type="button" onClick={() => setInfoModal({ title: `Kênh ${soc} chính thức WinMart`, content: `Theo dõi ${soc} WinMart để cập nhật cẩm nang ưu đãi và khuyến mãi mới nhất.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#D32F2F', cursor: 'pointer' }}>
-                  {soc}
-                </button>
+                <button key={soc} type="button" onClick={() => setInfoModal({ title: `Kênh ${soc} chính thức WinMart`, content: `Theo dõi ${soc} WinMart để cập nhật ưu đãi mới nhất.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#D32F2F', cursor: 'pointer' }}>{soc}</button>
               ))}
             </div>
-
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#1F2937', marginBottom: '10px' }}>Phương thức thanh toán</div>
+            <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Phương thức thanh toán</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {['VISA', 'MASTERCARD', 'VIETQR', 'VNPAY', 'MOMO', 'TIỀN MẶT'].map((pay) => (
-                <button key={pay} type="button" onClick={() => setInfoModal({ title: `Thanh toán bằng ${pay}`, content: `Cửa hàng hỗ trợ thanh toán tiện lợi, bảo mật qua ${pay}.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#1F2937', cursor: 'pointer' }}>
-                  {pay}
-                </button>
+                <button key={pay} type="button" onClick={() => setInfoModal({ title: `Thanh toán bằng ${pay}`, content: `Hỗ trợ thanh toán qua ${pay}.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#1F2937', cursor: 'pointer' }}>{pay}</button>
               ))}
             </div>
           </div>
@@ -1262,7 +1153,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         </div>
       </div>
 
-      {/* BONG BÓNG TRỢ LÝ, KHUNG WINMART AI & NÚT NỔI HỖ TRỢ GÓC DƯỚI PHẢI */}
+      {/* FLOAT AI */}
       <div className="wm-mm-float-stack">
         {showAiPanel && (
           <div className={`wm-mm-ai-drawer ${aiExpanded ? 'expanded' : ''}`} role="dialog" aria-label="WinMart AI">
@@ -1271,29 +1162,22 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 <span style={{ width: '32px', height: '32px', borderRadius: '999px', background: '#D32F2F', color: '#FFFFFF', fontSize: '12px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>AI</span>
                 <span style={{ fontSize: '16px', fontWeight: 800, color: '#D32F2F' }}>WinMart AI</span>
               </div>
-
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiLang((l) => (l === 'VI' ? 'EN' : 'VI'))} title="Đổi ngôn ngữ trợ lý">{aiLang}</button>
-                <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat} title="Cuộc trò chuyện mới">Mới</button>
-                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)} title="Lịch sử trò chuyện">Lịch sử</button>
-                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)} title={aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
-                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }} title="Đóng">Đóng</button>
+                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiLang((l) => (l === 'VI' ? 'EN' : 'VI'))}>{aiLang}</button>
+                <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
+                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
+                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
+                <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
               </div>
             </div>
 
             {showAiHistory ? (
               <div className="wm-mm-ai-body">
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#D32F2F' }}>Lịch sử hội thoại gần đây</div>
                 {aiHistory.length === 0 ? (
                   <div style={{ fontSize: '13px', color: '#6B7280' }}>Chưa có cuộc trò chuyện nào được lưu.</div>
                 ) : (
                   aiHistory.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => { setAiMessages(item.messages); setShowAiHistory(false); }}
-                      style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, color: '#1F2937', cursor: 'pointer' }}
-                    >
+                    <button key={item.id} type="button" onClick={() => { setAiMessages(item.messages); setShowAiHistory(false); }} style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
                       {item.title}
                     </button>
                   ))
@@ -1304,16 +1188,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 {aiMessages.map((msg, idx) => (
                   <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div className={msg.role === 'user' ? 'wm-mm-ai-user' : 'wm-mm-ai-bot'}>
-                      {msg.previewUrl && (
-                        <img
-                          src={msg.previewUrl}
-                          alt={msg.fileName || 'Ảnh đính kèm'}
-                          style={{ maxWidth: '180px', maxHeight: '120px', borderRadius: '8px', display: 'block', marginBottom: '6px' }}
-                        />
-                      )}
+                      {msg.previewUrl && <img src={msg.previewUrl} alt={msg.fileName || 'Ảnh đính kèm'} style={{ maxWidth: '180px', maxHeight: '120px', borderRadius: '8px', display: 'block', marginBottom: '6px' }} />}
                       {msg.text}
                     </div>
-
                     {idx === 0 && (
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                         {AI_QUICK_CHIPS.map((chip) => (
@@ -1321,7 +1198,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                         ))}
                       </div>
                     )}
-
                     {Array.isArray(msg.suggestions) && msg.suggestions.length > 0 && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         {msg.suggestions.map((sp) => (
@@ -1330,12 +1206,11 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                               <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.TenSP}</b>
                               <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString()}đ / {sp.DonVi}</span>
                             </div>
-                            <button type="button" className="btn-red" disabled={!sp.InStock} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto', whiteSpace: 'nowrap' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
+                            <button type="button" className="btn-red" disabled={!sp.InStock} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
                           </div>
                         ))}
                       </div>
                     )}
-
                     {msg.action && (
                       <button type="button" className="btn-outline" style={{ alignSelf: 'flex-start', padding: '4px 11px', fontSize: '12px', minHeight: 'auto' }} onClick={() => handleAiAction(msg.action)}>
                         {msg.action.label}
@@ -1351,19 +1226,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               {aiAttachment && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', marginBottom: '6px' }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Tệp: {aiAttachment.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (aiAttachment.previewUrl) URL.revokeObjectURL(aiAttachment.previewUrl);
-                      setAiAttachment(null);
-                    }}
-                    style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    Xóa
-                  </button>
+                  <button type="button" onClick={() => { if (aiAttachment.previewUrl) URL.revokeObjectURL(aiAttachment.previewUrl); setAiAttachment(null); }} style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, cursor: 'pointer' }}>Xóa</button>
                 </div>
               )}
-
               <input
                 ref={aiFileInputRef}
                 type="file"
@@ -1372,26 +1237,16 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  if (aiAttachmentRef.current?.previewUrl) {
-                    URL.revokeObjectURL(aiAttachmentRef.current.previewUrl);
-                  }
-                  const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
-                  setAiAttachment({ name: file.name, previewUrl });
+                  if (aiAttachmentRef.current?.previewUrl) URL.revokeObjectURL(aiAttachmentRef.current.previewUrl);
+                  setAiAttachment({ name: file.name, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : '' });
                   e.target.value = '';
                 }}
               />
-
               <div className="wm-mm-ai-inputbox">
-                <button type="button" onClick={() => aiFileInputRef.current?.click()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#374151' }} title="Đính kèm ảnh hoặc tệp">Tệp</button>
+                <button type="button" onClick={() => aiFileInputRef.current?.click()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>Tệp</button>
                 <input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder="Nhập nội dung cần tìm..." />
-                <button type="button" onClick={handleAiVoice} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#374151' }} title="Tìm kiếm bằng giọng nói">Voice</button>
-                <button
-                  type="submit"
-                  aria-label="Gửi tin nhắn"
-                  style={{ background: aiInput.trim() || aiAttachment ? '#D32F2F' : '#CBD5E1', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '0 12px', height: '30px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  Gửi
-                </button>
+                <button type="button" onClick={handleAiVoice} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>Voice</button>
+                <button type="submit" style={{ background: aiInput.trim() || aiAttachment ? '#D32F2F' : '#CBD5E1', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '0 12px', height: '30px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Gửi</button>
               </div>
             </form>
           </div>
@@ -1400,22 +1255,18 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         <div className="wm-mm-assistant-row">
           {showAssistantBubble && !showAiPanel && (
             <div className="wm-mm-bubble" role="status">
-              <button type="button" className="wm-mm-bubble-close" aria-label="Đóng bong bóng trợ lý" onClick={() => setShowAssistantBubble(false)}>x</button>
+              <button type="button" className="wm-mm-bubble-close" onClick={() => setShowAssistantBubble(false)}>x</button>
               <div><b>Xin chào, tôi là WinMart AI.</b></div>
               <div style={{ marginTop: '4px', color: '#4B5563' }}>Bạn có câu hỏi nào không?</div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-                <button type="button" onClick={() => { setOnlyPromo(true); scrollToShelf(); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xem khuyến mãi</button>
+                <button type="button" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xem khuyến mãi</button>
                 <button type="button" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }} style={{ background: '#D32F2F', border: 'none', color: '#FFFFFF', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Chat với AI</button>
               </div>
             </div>
           )}
-
-          <button type="button" className="wm-mm-mascot-btn" aria-label="Mở hoặc đóng WinMart AI" onClick={() => { setShowAiPanel((v) => !v); setShowAssistantBubble(false); }} title="WinMart AI">AI</button>
+          <button type="button" className="wm-mm-mascot-btn" onClick={() => { setShowAiPanel((v) => !v); setShowAssistantBubble(false); }}>AI</button>
         </div>
-
-        <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>
-          <span>Hỗ trợ</span>
-        </button>
+        <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>Hỗ trợ</button>
       </div>
 
       {infoModal && (
@@ -1424,40 +1275,20 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         </DetailModal>
       )}
 
-      {/* PRODUCT DETAIL MODAL */}
       {selectedProduct && (
         <DetailModal title={selectedProduct.TenSP} subtitle={`${selectedProduct.TenLoai} · Mã ${selectedProduct.MaSP}`} width="460px" onClose={() => setSelectedProduct(null)}>
           <div style={{ display: 'flex', justifyContent: 'center', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', marginBottom: '12px' }}>
-            <img
-              src={resolveProductImageSrc(selectedProduct.HinhAnh)}
-              alt={selectedProduct.TenSP}
-              style={{ maxHeight: '180px', objectFit: 'contain' }}
-              onError={handleProductImgError}
-            />
+            <img src={resolveProductImageSrc(selectedProduct.HinhAnh)} alt={selectedProduct.TenSP} style={{ maxHeight: '180px', objectFit: 'contain' }} onError={handleProductImgError} />
           </div>
           <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
             <div>
               Giá bán lẻ:{' '}
-              {selectedProduct.GiaBan > 0 ? (
-                <b style={{ color: '#D32F2F', fontSize: '17px' }}>{selectedProduct.GiaBan.toLocaleString()}đ</b>
-              ) : (
-                <b style={{ color: '#6B7280' }}>Chưa có giá</b>
-              )}{' '}
+              {selectedProduct.GiaBan > 0 ? <b style={{ color: '#D32F2F', fontSize: '17px' }}>{selectedProduct.GiaBan.toLocaleString()}đ</b> : <b style={{ color: '#6B7280' }}>Chưa có giá</b>}{' '}
               / {selectedProduct.DonVi}
-              {selectedProduct.DiscountPercent > 0 && selectedProduct.GiaGoc > selectedProduct.GiaBan && (
-                <span style={{ marginLeft: '8px', color: '#9CA3AF', textDecoration: 'line-through', fontSize: '13px' }}>{selectedProduct.GiaGoc.toLocaleString()}đ</span>
-              )}
             </div>
             <div>Giá thành viên WinMart: <b style={{ color: '#B71C1C' }}>{selectedProduct.GiaHoiVien > 0 ? `${selectedProduct.GiaHoiVien.toLocaleString()}đ` : 'Liên hệ quầy'}</b> / {selectedProduct.DonVi}</div>
             {selectedProduct.NhomBaoQuan && <div>Bảo quản: <b>{selectedProduct.NhomBaoQuan}</b></div>}
-            <div>
-              Tình trạng:{' '}
-              <b>
-                {selectedProduct.InStock
-                  ? `Còn ${selectedProduct.MaxQty} ${selectedProduct.DonVi} · Giao hàng tận nơi`
-                  : 'Tạm hết hàng'}
-              </b>
-            </div>
+            <div>Tình trạng: <b>{selectedProduct.InStock ? `Còn ${selectedProduct.MaxQty} ${selectedProduct.DonVi} · Giao hàng tận nơi` : 'Tạm hết hàng'}</b></div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
             <button type="button" className="btn-red" disabled={!selectedProduct.InStock} onClick={() => { addToCart(selectedProduct, 1); setSelectedProduct(null); }}>
@@ -1467,7 +1298,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         </DetailModal>
       )}
 
-      {/* PROMO DETAIL MODAL */}
       {selectedPromoDetail && (
         <DetailModal title={selectedPromoDetail.TenCTKM} subtitle={`${selectedPromoDetail.MaKM} · ${selectedPromoDetail.DoiTuongApDung}`} width="520px" onClose={() => setSelectedPromoDetail(null)}>
           <div style={{ fontSize: '14px', lineHeight: 1.8, marginBottom: '10px' }}>
@@ -1475,15 +1305,10 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             <div>Mức ưu đãi: <b style={{ color: '#D32F2F' }}>{selectedPromoDetail.MucGiamDisplay}</b></div>
             <div>Thời gian: <b>{formatDateVN(selectedPromoDetail.NgayBD)}</b> đến <b>{formatDateVN(selectedPromoDetail.NgayKT)}</b></div>
           </div>
-          {selectedPromoDetail.Products && selectedPromoDetail.Products.length > 0 && (
+          {selectedPromoDetail.Products?.length > 0 && (
             <div className="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th>Sản phẩm áp dụng</th>
-                    <th>Giá ưu đãi</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Sản phẩm áp dụng</th><th>Giá ưu đãi</th></tr></thead>
                 <tbody>
                   {selectedPromoDetail.Products.map((item) => (
                     <tr key={`${selectedPromoDetail.MaKM}-${item.MaSP}`}>
@@ -1498,7 +1323,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         </DetailModal>
       )}
 
-      {/* CART MODAL */}
       {showCartModal && (
         <DetailModal title={`Giỏ hàng (${totalCartItems} sản phẩm)`} subtitle={`Giao đến: ${deliveryAddress}`} width="560px" onClose={() => setShowCartModal(false)}>
           {orderNotice && (
@@ -1506,19 +1330,13 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               {orderNotice}
             </div>
           )}
-
           {cart.length === 0 ? (
             <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280' }}>Giỏ hàng đang trống.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {cart.map((item) => (
                 <div key={item.MaSP} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px', fontSize: '13.5px' }}>
-                  <img
-                    src={resolveProductImageSrc(item.HinhAnh)}
-                    alt={item.TenSP}
-                    style={{ width: '40px', height: '40px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '2px', flexShrink: 0 }}
-                    onError={handleProductImgError}
-                  />
+                  <img src={resolveProductImageSrc(item.HinhAnh)} alt={item.TenSP} style={{ width: '40px', height: '40px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '2px' }} onError={handleProductImgError} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{item.TenSP}</b>
                     <div style={{ fontSize: '12px', color: '#6B7280' }}>{item.GiaBan.toLocaleString()}đ / {item.DonVi}</div>
@@ -1529,25 +1347,15 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                     <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px', minHeight: 'auto' }} onClick={() => addToCart(item, 1)}>+</button>
                   </div>
                   <b style={{ minWidth: '78px', textAlign: 'right', color: '#D32F2F' }}>{(item.GiaBan * item.qty).toLocaleString()}đ</b>
-                  <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '11.5px', minHeight: 'auto', borderColor: '#E5E7EB', color: '#6B7280' }} onClick={() => removeFromCart(item.MaSP)}>Xóa</button>
+                  <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => removeFromCart(item.MaSP)}>Xóa</button>
                 </div>
               ))}
-
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '16px', paddingTop: '8px' }}>
-                <span>Tạm tính:</span>
-                <b style={{ color: '#D32F2F' }}>{totalCartAmount.toLocaleString()}đ</b>
+                <span>Tạm tính:</span><b style={{ color: '#D32F2F' }}>{totalCartAmount.toLocaleString()}đ</b>
               </div>
-
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
                 <button type="button" className="btn-outline" onClick={() => setCart([])}>Xóa giỏ</button>
-                <button
-                  type="button"
-                  className="btn-red"
-                  onClick={() => {
-                    setOrderNotice(`Đã xác nhận danh sách ${totalCartItems} món (${totalCartAmount.toLocaleString()}đ) giao tới "${deliveryAddress}".`);
-                    setCart([]);
-                  }}
-                >
+                <button type="button" className="btn-red" onClick={() => { setOrderNotice(`Đã xác nhận danh sách ${totalCartItems} món (${totalCartAmount.toLocaleString()}đ) giao tới "${deliveryAddress}".`); setCart([]); }}>
                   Xác nhận danh sách mua
                 </button>
               </div>
