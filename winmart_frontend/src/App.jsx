@@ -1,3 +1,4 @@
+
 ﻿import { useEffect, useRef, useState } from 'react';
 import {
   getPosProductsApi,
@@ -11,6 +12,7 @@ import {
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from './utils/winmartHelpers.js';
+
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
 import WarehousePage from './pages/WarehousePage.jsx';
@@ -36,6 +38,8 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const API_BASE_URL = 'http://localhost:8000';
+
 export default function App() {
   const [user, setUser] = useState(() => {
     const s = localStorage.getItem('winmart_user');
@@ -54,6 +58,15 @@ export default function App() {
   });
 
   const [tab, setTab] = useState('pos');
+  const [brands, setBrands] = useState([]);
+
+  useEffect(() => {
+    if (!user) return;
+    fetch(`${API_BASE_URL}/api/brands`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setBrands(Array.isArray(data) ? data : data.items || []))
+      .catch((err) => console.error('Lỗi tải danh sách nhà cung cấp/thương hiệu:', err));
+  }, [user]);
 
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -180,37 +193,6 @@ export default function App() {
     }, 60);
   };
 
-  if (viewMode === 'LOGIN' && !user) {
-    return (
-      <div style={{ minHeight: '100vh', background: '#F4F6F8' }}>
-        <div
-          style={{
-            padding: '10px 18px',
-            background: '#FFF5F5',
-            borderBottom: '1px solid #FECACA',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '10px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <span style={{ fontSize: '13px', color: '#B71C1C', fontWeight: 700 }}>
-            Đăng nhập hệ thống nội bộ WinMart
-          </span>
-          <button
-            type="button"
-            className="btn-outline"
-            style={{ padding: '5px 12px', fontSize: '12.5px', background: '#FFFFFF', whiteSpace: 'nowrap' }}
-            onClick={() => setViewMode('CUSTOMER')}
-          >
-            Quay lại View Khách hàng
-          </button>
-        </div>
-        <Login onLoginSuccess={handleLoginSuccess} />
-      </div>
-    );
-  }
 
   if (!user || viewMode === 'CUSTOMER') {
     return (
@@ -1143,7 +1125,6 @@ export default function App() {
           </div>
         </div>
       </header>
-
       <main className="wm-shell-main">
         <div className="wm-staff-workspace">
           <aside className="wm-kiot-sidebar" aria-label="Điều hướng phân hệ nhân viên">

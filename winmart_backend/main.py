@@ -6,8 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
-# ==========================================================
+
 # 1. CẤU HÌNH KẾT NỐI TỚI CSDL QuanLyWinMart (WINDOWS AUTH)
 # ==========================================================
 SERVER_NAME = "localhost"
@@ -28,6 +30,11 @@ engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 app = FastAPI(title="WinMart POS & Management API")
+BASE_DIR = Path(__file__).resolve().parent.parent
+BRANDS_DIR = BASE_DIR / "winmart_frontend" / "public" / "images" / "brands"
+if BRANDS_DIR.exists():
+    app.mount("/images/brands", StaticFiles(directory=str(BRANDS_DIR)), name="brands")
+# ==========================================================
 
 # Mở khóa CORS để giao diện ReactJS của Thành viên 2 gọi được API
 app.add_middleware(
