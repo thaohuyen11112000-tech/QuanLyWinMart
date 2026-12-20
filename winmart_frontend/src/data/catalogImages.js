@@ -1,4 +1,4 @@
-// Tự động sinh từ danh sách file trong public/images/products/
+// Danh sách file trong public/images/products/ (đã rà soát phân loại & tương thích POS/Store)
 const RAW_PRODUCT_FILES = [
   'ba-chi-bo-uc-kiaora-cat-lat-375g.jpg',
   'ban-chai-danh-rang-closeup-precision-long-chai-sieu-mem.png',
@@ -239,14 +239,45 @@ const RAW_PRODUCT_FILES = [
 ];
 
 const CATEGORY_RULES = [
-  { test: /(bia-|nuoc-|tra-|ca-phe-|milo|rockstar|pepsi|aquafina|fuzetea|schweppes)/, category: 'Đồ uống' },
-  { test: /(sua-|pho-mai|vang-sua|bo-thuc-vat|creamer)/, category: 'Sữa & chế phẩm' },
-  { test: /(banh-|keo-|snack|snach|so-co-la|socola|ngu-coc|hat-|rong-bien|chan-ga)/, category: 'Bánh kẹo & ăn vặt' },
-  { test: /(mi-|chao-|nui-|gao-|bot-mi|yen-mach|bo-kho|kho-|lap-xuong|salami|thit-hop|thit-ap-chao|la-kim)/, category: 'Thực phẩm khô' },
-  { test: /(meat|ga-|ca-|tom-|ngheu-|cua-|nhong-|suon-non-lua-mach|ba-chi-bo|thit-bo|thit-than-bo)/, category: 'Thịt, cá & hải sản' },
-  { test: /(cai-|bap-cai|buoi-|cam-|chanh-|ca-chua|dua-|ot-|khoai-|mang-|nam-|gia-do|hanh-|mui-|combo-|la-me|cu-nghe|sup-lo|tao-|xoai-)/, category: 'Rau củ & trái cây' },
-  { test: /(bot-giat|nuoc-giat|nuoc-xa|nuoc-lau|nuoc-rua|giay-ve-sinh|xit-con-trung|binh-xit|bo-xong|dung-dich-xong|hygiene)/, category: 'Chăm sóc nhà cửa' },
-  { test: /(dau-goi|kem-danh-rang|ban-chai|closeup|kem-rua-mat|kem-u|mat-na|lan-khu-mui|dao-cao|xit-khu-mui|xit-nuoc-hoa|xit-toc|wax-|thuoc-nhuom|tinh-chat-chong-nang|bao-cao-su)/, category: 'Chăm sóc cá nhân' },
+  // Đặt trước Đồ uống / Rau củ để tránh khớp nhầm tiền tố "nuoc-", "xit-", "dua-"
+  {
+    test: /(?:^|-)(bot-giat|nuoc-giat|nuoc-xa|nuoc-lau|nuoc-rua|xit-vai|giay-ve-sinh|xit-con-trung|binh-xit|bo-xong|dung-dich-xong|hygiene)(?:-|$)/,
+    category: 'Chăm sóc nhà cửa',
+  },
+  {
+    test: /(?:^|-)(dau-goi|kem-danh-rang|nuoc-suc-mieng|ban-chai|closeup|kem-rua-mat|sua-rua-mat|kem-u|mat-na|lan-khu-mui|dao-cao|xit-khu-mui|xit-nuoc-hoa|xit-toc|wax|thuoc-nhuom|tinh-chat-chong-nang|bao-cao-su)(?:-|$)/,
+    category: 'Chăm sóc cá nhân',
+  },
+  {
+    test: /(?:^|-)(bia|nuoc-giai-khat|nuoc-soda|nuoc-uong|nuoc-khoang|nuoc-tang-luc|tra|ca-phe|milo|rockstar|pepsi|aquafina|fuzetea|schweppes|thuc-uong-lua-mach)(?:-|$)/,
+    category: 'Đồ uống',
+  },
+  {
+    test: /(?:^|-)(sua|pho-mai|vang-sua|bo-thuc-vat|creamer)(?:-|$)/,
+    category: 'Sữa & chế phẩm',
+  },
+  {
+    test: /(?:^|-)(banh|keo|snack|snach|so-co-la|socola|ngu-coc|hat|rong-bien|chan-ga)(?:-|$)/,
+    category: 'Bánh kẹo & ăn vặt',
+  },
+  {
+    test: /(?:^|-)(mi|chao|nui|gao|bot-mi|yen-mach|bo-kho|kho|lap-xuong|salami|thit-hop|thit-ap-chao|la-kim|chay-an-nhien)(?:-|$)/,
+    category: 'Thực phẩm khô',
+  },
+  {
+    test: /(?:^|-)(meat|meatdeli|ga|ca|tom|ngheu|cua|nhong|ba-chi-bo|thit-bo|thit-than-bo)(?:-|$)/,
+    category: 'Thịt, cá & hải sản',
+  },
+  {
+    test: /(?:^|-)(cai|bap-cai|buoi|cam|chanh|ca-chua|dua-chuot|dua-luoi|ot|khoai|mang|nam|gia-do|hanh|mui|combo|la-me|cu-nghe|sup-lo|tao|xoai)(?:-|$)/,
+    category: 'Rau củ & trái cây',
+  },
+];
+
+const TITLE_REPLACEMENTS = [
+  ['snach', 'snack'],
+  ['oganic', 'organic'],
+  ['g65gvvvvvvvvvvvv', 'g65g'],
 ];
 
 function inferCategory(slug) {
@@ -256,8 +287,24 @@ function inferCategory(slug) {
   return 'Khác';
 }
 
+function inferUnit(slug) {
+  if (slug.includes('thung-')) return 'Thùng';
+  if (slug.includes('loc-')) return 'Lốc';
+  if (slug.includes('vi-')) return 'Vỉ';
+  if (slug.includes('hop-')) return 'Hộp';
+  if (slug.includes('chai-')) return 'Chai';
+  if (slug.includes('lon-')) return 'Lon';
+  if (slug.includes('can-')) return 'Can';
+  if (slug.includes('tui-') || slug.includes('goi-')) return 'Gói';
+  if (slug.includes('cuon-')) return 'Cuộn';
+  return 'SP';
+}
+
 function slugToTitle(filename) {
-  const base = filename.replace(/\.(jpe?g|png|webp)$/i, '');
+  let base = filename.replace(/\.(jpe?g|png|webp)$/i, '').toLowerCase();
+  for (const [wrong, right] of TITLE_REPLACEMENTS) {
+    base = base.replaceAll(wrong, right);
+  }
   return base
     .split('-')
     .filter(Boolean)
@@ -267,13 +314,15 @@ function slugToTitle(filename) {
 
 export const CATALOG_IMAGE_PRODUCTS = RAW_PRODUCT_FILES.map((file, index) => {
   const code = `SP${String(index + 1).padStart(3, '0')}`;
-  const slug = file.toLowerCase();
+  const slug = file.replace(/\.(jpe?g|png|webp)$/i, '').toLowerCase();
   return {
     MaSP: code,
     TenSP: slugToTitle(file),
     TenLoai: inferCategory(slug),
+    DonVi: inferUnit(slug),
     GiaBan: 0, // Cập nhật giá bán thực tế từ API hoặc bảng giá nội bộ
     SoLuongTon: 0,
+    SoLuongTonKho: 0,
     HinhAnh: `/images/products/${file}`,
     fileName: file,
   };
