@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getWarehouseProductsApi, getPromotionsApi } from '../api';
+import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
@@ -8,6 +9,71 @@ const pick = (obj, ...keys) => {
     if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
   }
   return undefined;
+};
+
+const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
+
+const PRODUCT_SVG_FALLBACK =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" fill="#F3F4F6"/><text x="120" y="96" text-anchor="middle" fill="#6B7280" font-family="Arial,sans-serif" font-size="13">WinMart</text></svg>'
+  );
+
+const resolveProductImageSrc = (rawImage) => {
+  if (!rawImage) return DEFAULT_PRODUCT_IMAGE;
+  const trimmed = String(rawImage).trim();
+  if (!trimmed || trimmed.startsWith('blob:')) return DEFAULT_PRODUCT_IMAGE;
+  if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+  if (trimmed.startsWith('/')) return trimmed;
+  return `/images/products/${trimmed}`;
+};
+
+const handleProductImgError = (e) => {
+  const img = e.currentTarget;
+  const stage = img.dataset.imgStage || '0';
+  if (stage === '0' && !img.src.endsWith(DEFAULT_PRODUCT_IMAGE)) {
+    img.dataset.imgStage = '1';
+    img.src = DEFAULT_PRODUCT_IMAGE;
+    return;
+  }
+  if (stage !== '2') {
+    img.dataset.imgStage = '2';
+    img.src = PRODUCT_SVG_FALLBACK;
+    return;
+  }
+  img.onerror = null;
+};
+
+const normalizeImgKey = (val) =>
+  String(val || '')
+    .trim()
+    .replace(/^\/public/, '')
+    .toLowerCase();
+
+const mergeProductsWithCatalog = (apiProducts) => {
+  const apiList = Array.isArray(apiProducts) ? apiProducts : [];
+  const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
+  if (apiList.length === 0) return catalogList;
+
+  const existingImages = new Set(
+    apiList
+      .map((item) => normalizeImgKey(pick(item, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl')))
+      .filter(Boolean)
+  );
+  const existingCodes = new Set(
+    apiList
+      .map((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+
+  const extras = catalogList.filter((item) => {
+    const imgKey = normalizeImgKey(item.HinhAnh);
+    const codeKey = String(item.MaSP || '').trim().toUpperCase();
+    return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
+  });
+
+  return [...apiList, ...extras];
 };
 
 const formatPromoBadge = (hinhThuc, mucGiam) => {
@@ -151,13 +217,17 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     setLoadError('');
     try {
       const [prods, promos] = await Promise.all([
-        getWarehouseProductsApi(),
+        getWarehouseProductsApi().catch(() => []),
         getPromotionsApi().catch(() => []),
       ]);
-      setProducts(Array.isArray(prods) ? prods : []);
+      setProducts(mergeProductsWithCatalog(prods));
       setPromotions(Array.isArray(promos) ? promos : []);
     } catch (err) {
-      setLoadError(err.message || 'Không thể tải dữ liệu sản phẩm.');
+      setProducts(CATALOG_IMAGE_PRODUCTS);
+      setLoadError(
+        err?.message ||
+          'Không thể tải dữ liệu sản phẩm; đang hiển thị catalog ảnh nội bộ.'
+      );
     } finally {
       setLoading(false);
     }
@@ -266,9 +336,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     };
   }, [promotions, todayStr]);
 
+  const effectiveProducts = useMemo(
+    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS),
+    [products]
+  );
+
   // Lọc bỏ sản phẩm đã hết hạn (SoNgayConLai < 0); ẩn hoàn toàn tồn kho/HSD/giá nhập nội bộ
   const publicProducts = useMemo(() => {
-    return products
+    return effectiveProducts
       .filter((p) => Number(pick(p, 'SoNgayConLai', 'songayconlai') ?? 1) >= 0)
       .map((p) => {
         const maSP = String(pick(p, 'MaSP', 'masp') ?? '');
@@ -281,6 +356,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           promoInfo &&
           promoInfo.publicMin !== null &&
           promoInfo.publicMin > 0 &&
+          giaNiemYet > 0 &&
           promoInfo.publicMin < giaNiemYet;
 
         const giaBanHienThi = hasPublicDiscount ? promoInfo.publicMin : giaNiemYet;
@@ -294,13 +370,17 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           promoInfo &&
           promoInfo.memberMin !== null &&
           promoInfo.memberMin > 0 &&
+          giaBanHienThi > 0 &&
           promoInfo.memberMin < giaBanHienThi;
 
         const giaHoiVien = hasMemberPromo
           ? promoInfo.memberMin
-          : Math.max(1000, Math.round((giaBanHienThi * 0.95) / 100) * 100);
+          : giaBanHienThi > 0
+          ? Math.max(1000, Math.round((giaBanHienThi * 0.95) / 100) * 100)
+          : 0;
 
-        const tonKho = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+        const tonKho = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
+        const rawImage = pick(p, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl', 'image');
         const isWinExclusive =
           matchesAccentInsensitive(tenSP, 'wineco') ||
           matchesAccentInsensitive(tenSP, 'meatdeli') ||
@@ -310,6 +390,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         return {
           MaSP: maSP,
           TenSP: tenSP,
+          HinhAnh: resolveProductImageSrc(rawImage),
           TenLoai: tenLoai,
           GiaBan: giaBanHienThi,
           GiaGoc: giaGoc,
@@ -318,12 +399,12 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           HasMemberPromo: Boolean(hasMemberPromo),
           IsWinExclusive: isWinExclusive,
           DonVi: String(pick(p, 'DonVi', 'donvi') ?? 'Sản phẩm'),
-          InStock: tonKho > 0,
+          InStock: tonKho > 0 && giaBanHienThi > 0,
           MaxQty: Math.max(0, tonKho),
           NhomBaoQuan: String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? ''),
         };
       });
-  }, [products, promoPriceByProduct]);
+  }, [effectiveProducts, promoPriceByProduct]);
 
   const { categories, categoryCounts } = useMemo(() => {
     const counts = {};
@@ -363,7 +444,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         const next = [...prev];
         const nextQty = Math.min(item.MaxQty || 99, Math.max(0, next[idx].qty + delta));
         if (nextQty <= 0) return next.filter((x) => x.MaSP !== item.MaSP);
-        next[idx] = { ...next[idx], qty: nextQty };
+        next[idx] = { ...next[idx], qty: nextQty, HinhAnh: item.HinhAnh || next[idx].HinhAnh };
         return next;
       }
       if (delta <= 0) return prev;
@@ -608,7 +689,8 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         .wm-mm-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
         .wm-mm-prod-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .wm-mm-prod-card:hover { border-color: #FCA5A5; box-shadow: 0 6px 16px rgba(211, 47, 47, 0.08); }
-        .wm-mm-thumb { height: 120px; border-radius: 8px; background: linear-gradient(180deg, #FFF5F5 0%, #FEF2F2 100%); border: 1px solid #FECACA; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; padding: 10px; text-align: center; cursor: pointer; gap: 4px; }
+        .wm-mm-thumb { height: 126px; border-radius: 8px; background: #F9FAFB; border: 1px solid #FECACA; display: flex; align-items: center; justify-content: center; position: relative; padding: 8px; text-align: center; cursor: pointer; overflow: hidden; }
+        .wm-mm-thumb img { width: 100%; height: 100%; object-fit: contain; }
         .wm-mm-storage-tag { position: absolute; bottom: 6px; right: 6px; background: #FEE2E2; color: #B71C1C; border: 1px solid #FECACA; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
         .wm-mm-prod-title { font-size: 13.5px; font-weight: 600; color: #1F2937; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 37px; cursor: pointer; margin-top: 4px; }
         .wm-mm-member-box { background: #FFF5F5; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
@@ -988,15 +1070,25 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                   <article key={sp.MaSP} className="wm-mm-prod-card">
                     <div>
                       <div className="wm-mm-thumb" onClick={() => setSelectedProduct(sp)}>
-                        <div style={{ fontSize: '11px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>{sp.TenLoai}</div>
-                        <div style={{ fontSize: '12.5px', color: '#374151', fontWeight: 700 }}>Mã {sp.MaSP}</div>
+                        <img
+                          src={resolveProductImageSrc(sp.HinhAnh)}
+                          alt={sp.TenSP}
+                          loading="lazy"
+                          onError={handleProductImgError}
+                        />
                         {storageBadge && <span className="wm-mm-storage-tag">{storageBadge}</span>}
                       </div>
 
                       <div style={{ marginTop: '10px' }}>
                         <div style={{ fontSize: '17px', fontWeight: 800, color: '#1F2937', lineHeight: 1.25 }}>
-                          {sp.GiaBan.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280' }}>/ {sp.DonVi}</span>
+                          {sp.GiaBan > 0 ? (
+                            <>
+                              {sp.GiaBan.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                              <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280' }}>/ {sp.DonVi}</span>
+                            </>
+                          ) : (
+                            <span style={{ fontSize: '14px', color: '#6B7280' }}>Chưa có giá</span>
+                          )}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', marginTop: '2px' }}>
                           {sp.DiscountPercent > 0 && sp.GiaGoc > sp.GiaBan && (
@@ -1013,8 +1105,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                       <div className="wm-mm-member-box">
                         <div style={{ fontSize: '10.5px', color: '#6B7280', fontWeight: 600 }}>{sp.HasMemberPromo ? 'Đặc quyền Hội viên WiN' : 'Giá thành viên WinMart'}</div>
                         <div style={{ color: '#D32F2F', fontSize: '14.5px', fontWeight: 800, marginTop: '1px' }}>
-                          {sp.GiaHoiVien.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
-                          <span style={{ fontSize: '11.5px', fontWeight: 600 }}>/ {sp.DonVi}</span>
+                          {sp.GiaHoiVien > 0 ? (
+                            <>
+                              {sp.GiaHoiVien.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                              <span style={{ fontSize: '11.5px', fontWeight: 600 }}>/ {sp.DonVi}</span>
+                            </>
+                          ) : (
+                            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Liên hệ quầy</span>
+                          )}
                         </div>
                         <div style={{ fontSize: '11px', color: sp.InStock ? '#B71C1C' : '#6B7280', fontWeight: 600 }}>{sp.InStock ? 'Giao hàng tận nơi' : 'Tạm hết hàng'}</div>
                       </div>
@@ -1299,14 +1397,28 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       {/* PRODUCT DETAIL MODAL */}
       {selectedProduct && (
         <DetailModal title={selectedProduct.TenSP} subtitle={`${selectedProduct.TenLoai} · Mã ${selectedProduct.MaSP}`} width="460px" onClose={() => setSelectedProduct(null)}>
+          <div style={{ display: 'flex', justifyContent: 'center', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', marginBottom: '12px' }}>
+            <img
+              src={resolveProductImageSrc(selectedProduct.HinhAnh)}
+              alt={selectedProduct.TenSP}
+              style={{ maxHeight: '180px', objectFit: 'contain' }}
+              onError={handleProductImgError}
+            />
+          </div>
           <div style={{ fontSize: '14px', lineHeight: 1.8 }}>
             <div>
-              Giá bán lẻ: <b style={{ color: '#D32F2F', fontSize: '17px' }}>{selectedProduct.GiaBan.toLocaleString()}đ</b> / {selectedProduct.DonVi}
+              Giá bán lẻ:{' '}
+              {selectedProduct.GiaBan > 0 ? (
+                <b style={{ color: '#D32F2F', fontSize: '17px' }}>{selectedProduct.GiaBan.toLocaleString()}đ</b>
+              ) : (
+                <b style={{ color: '#6B7280' }}>Chưa có giá</b>
+              )}{' '}
+              / {selectedProduct.DonVi}
               {selectedProduct.DiscountPercent > 0 && selectedProduct.GiaGoc > selectedProduct.GiaBan && (
                 <span style={{ marginLeft: '8px', color: '#9CA3AF', textDecoration: 'line-through', fontSize: '13px' }}>{selectedProduct.GiaGoc.toLocaleString()}đ</span>
               )}
             </div>
-            <div>Giá thành viên WinMart: <b style={{ color: '#B71C1C' }}>{selectedProduct.GiaHoiVien.toLocaleString()}đ</b> / {selectedProduct.DonVi}</div>
+            <div>Giá thành viên WinMart: <b style={{ color: '#B71C1C' }}>{selectedProduct.GiaHoiVien > 0 ? `${selectedProduct.GiaHoiVien.toLocaleString()}đ` : 'Liên hệ quầy'}</b> / {selectedProduct.DonVi}</div>
             {selectedProduct.NhomBaoQuan && <div>Bảo quản: <b>{selectedProduct.NhomBaoQuan}</b></div>}
             <div>Tình trạng: <b>{selectedProduct.InStock ? 'Còn hàng · Giao hàng tận nơi' : 'Tạm hết hàng'}</b></div>
           </div>
@@ -1364,6 +1476,12 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {cart.map((item) => (
                 <div key={item.MaSP} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px', fontSize: '13.5px' }}>
+                  <img
+                    src={resolveProductImageSrc(item.HinhAnh)}
+                    alt={item.TenSP}
+                    style={{ width: '40px', height: '40px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '2px', flexShrink: 0 }}
+                    onError={handleProductImgError}
+                  />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{item.TenSP}</b>
                     <div style={{ fontSize: '12px', color: '#6B7280' }}>{item.GiaBan.toLocaleString()}đ / {item.DonVi}</div>

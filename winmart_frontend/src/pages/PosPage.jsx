@@ -15,6 +15,7 @@ import {
   getShiftExpectedCashApi,
   closeShiftApi,
 } from '../api';
+import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   POS_TREE,
@@ -114,6 +115,37 @@ const createTwoStageImgErrorHandler = (kind = 'product') => {
 const handleProductImgError = createTwoStageImgErrorHandler('product');
 const handleBrandImgError = createTwoStageImgErrorHandler('brand');
 const handleBannerImgError = createTwoStageImgErrorHandler('banner');
+
+const normalizeImgKey = (val) =>
+  String(val || '')
+    .trim()
+    .replace(/^\/public/, '')
+    .toLowerCase();
+
+const mergeProductsWithCatalog = (apiProducts) => {
+  const apiList = Array.isArray(apiProducts) ? apiProducts : [];
+  const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
+  if (apiList.length === 0) return catalogList;
+
+  const existingImages = new Set(
+    apiList
+      .map((item) => normalizeImgKey(pick(item, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl')))
+      .filter(Boolean)
+  );
+  const existingCodes = new Set(
+    apiList
+      .map((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+
+  const extras = catalogList.filter((item) => {
+    const imgKey = normalizeImgKey(item.HinhAnh);
+    const codeKey = String(item.MaSP || '').trim().toUpperCase();
+    return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
+  });
+
+  return [...apiList, ...extras];
+};
 
 const formatDateInput = (raw) => {
   if (!raw) return '2027-01-01';
@@ -277,7 +309,7 @@ export default function PosPage({
     setProductsError('');
     try {
       const [posData, whData, promoData, catData, suppData] = await Promise.all([
-        getPosProductsApi(),
+        getPosProductsApi().catch(() => []),
         getWarehouseProductsApi().catch(() => []),
         getPromotionsApi().catch(() => []),
         getCategoriesApi().catch(() => []),
@@ -290,13 +322,18 @@ export default function PosPage({
           if (code) whByCode[code] = item;
         });
       }
-      setProducts(Array.isArray(posData) ? posData : []);
+      const merged = mergeProductsWithCatalog(posData);
+      setProducts(merged);
       setWarehouseMap(whByCode);
       setPromotions(Array.isArray(promoData) ? promoData : []);
       setCategories(Array.isArray(catData) ? catData : []);
       setSuppliers(Array.isArray(suppData) ? suppData : []);
     } catch (err) {
-      setProductsError(err.message || 'Không thể tải danh sách sản phẩm bán hàng.');
+      setProducts(CATALOG_IMAGE_PRODUCTS);
+      setProductsError(
+        err?.message ||
+          'Không thể tải danh sách sản phẩm bán hàng; đang hiển thị catalog ảnh nội bộ.'
+      );
     } finally {
       setLoadingProducts(false);
     }
@@ -328,13 +365,18 @@ export default function PosPage({
     }
   }, [invoiceJump]);
 
+  const effectiveProducts = useMemo(
+    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS),
+    [products]
+  );
+
   const normalizedProducts = useMemo(() => {
-    return products.map((sp) => {
+    return effectiveProducts.map((sp) => {
       const maSP = String(pick(sp, 'MaSP', 'masp') ?? '');
       const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
       const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
-      const donVi = String(pick(sp, 'DonVi', 'donvi') ?? '');
-      const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+      const donVi = String(pick(sp, 'DonVi', 'donvi') ?? 'SP');
+      const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
       const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
       const soNgay = computeRemainingDays(hsd, pick(sp, 'SoNgayConLai', 'songayconlai'));
       const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
@@ -379,7 +421,7 @@ export default function PosPage({
       const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
       const isOutOfStock = tonKho <= 0;
       const isLowStock = !isOutOfStock && tonKho <= LOW_STOCK_LIMIT;
-      const canSell = !isExpired && !isOutOfStock;
+      const canSell = !isExpired && !isOutOfStock && giaBan > 0;
       const pathInfo = findPosPathForCategory(tenLoai);
 
       return {
@@ -412,7 +454,7 @@ export default function PosPage({
         Path: pathInfo,
       };
     });
-  }, [products, warehouseMap, customer]);
+  }, [effectiveProducts, warehouseMap, customer]);
 
   const activeLevel1 = POS_TREE.find((g) => g.id === level1Id) || null;
   const activeLevel2 = activeLevel1?.children?.find((c) => c.id === level2Id) || null;
@@ -633,7 +675,9 @@ export default function PosPage({
   const handleAddToCart = (sp, qtyOverride = 1) => {
     if (!sp.CanSell) {
       alert(
-        sp.IsExpired
+        sp.GiaBan <= 0
+          ? `Sản phẩm ${sp.TenSP} chưa có giá bán, vui lòng cập nhật giá trước khi bán.`
+          : sp.IsExpired
           ? `Sản phẩm ${sp.TenSP} đã hết hạn sử dụng, không thể bán.`
           : `Sản phẩm ${sp.TenSP} đã hết tồn kho.`
       );
@@ -712,7 +756,11 @@ export default function PosPage({
       .map((item) => {
         const latest = mapByCode[item.MaSP];
         if (!latest) return item;
-        const clampedQty = Math.min(Number(item.SoLuong || 1), Math.max(0, latest.SoLuongTonKho));
+        if (latest.SoLuongTonKho <= 0) {
+          changed = true;
+          return { ...item, HinhAnh: latest.HinhAnh };
+        }
+        const clampedQty = Math.min(Number(item.SoLuong || 1), latest.SoLuongTonKho);
         if (
           latest.GiaApDung !== item.DonGia ||
           latest.SoLuongTonKho !== item.MaxTonKho ||
@@ -1565,7 +1613,9 @@ export default function PosPage({
                     <div className="sapo-pos-item-name">{sp.TenSP}</div>
                     <div className="sapo-pos-item-bottom">
                       <div>
-                        <span className="sapo-pos-item-price">{sp.GiaApDung.toLocaleString()}đ</span>
+                        <span className="sapo-pos-item-price">
+                          {sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}đ` : 'Chưa có giá'}
+                        </span>
                         {hasDiscount && (
                           <span style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through', marginLeft: '5px' }}>
                             {sp.GiaBan.toLocaleString()}đ
@@ -1944,7 +1994,9 @@ export default function PosPage({
                         {sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}đ` : '-'}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: '#D32F2F' }}>{sp.GiaApDung.toLocaleString()}đ</b>
+                        <b style={{ color: '#D32F2F' }}>
+                          {sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}đ` : 'Chưa có giá'}
+                        </b>
                         {sp.DonVi ? ` / ${sp.DonVi}` : ''}
                         {hasDiscount && (
                           <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>
@@ -1971,13 +2023,15 @@ export default function PosPage({
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', whiteSpace: 'nowrap' }}>
-                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
+                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock || sp.GiaBan <= 0 ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
                             {sp.IsExpired
                               ? 'Hết hạn'
                               : sp.IsNearDate
                               ? 'Cận date'
                               : sp.IsOutOfStock
                               ? 'Hết hàng'
+                              : sp.GiaBan <= 0
+                              ? 'Chưa giá'
                               : sp.IsLowStock
                               ? 'Cần nhập'
                               : 'Đang bán'}
