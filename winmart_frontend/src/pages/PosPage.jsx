@@ -15,8 +15,19 @@ import {
   getShiftExpectedCashApi,
   closeShiftApi,
 } from '../api';
-import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
+import {
+  CATALOG_IMAGE_PRODUCTS,
+  WINMART_CATEGORIES,
+  getProductImageSrc,
+  handleProductImageError,
+} from '../data/catalogImages.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+import ProductInteractiveStage from '../components/ProductInteractiveStage.jsx';
+import {
+  loadSharedCatalog,
+  saveSharedCatalog,
+  subscribeSharedCatalog,
+} from '../utils/catalogSync.js';
 import {
   POS_TREE,
   findPosPathForCategory,
@@ -35,14 +46,6 @@ const pick = (obj, ...keys) => {
   }
   return undefined;
 };
-
-const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
-
-const PRODUCT_SVG_FALLBACK =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" fill="#F3F4F6"/><text x="120" y="96" text-anchor="middle" fill="#6B7280" font-family="Arial,sans-serif" font-size="13">WinMart</text></svg>'
-  );
 
 const BRAND_SVG_FALLBACK =
   'data:image/svg+xml;utf8,' +
@@ -63,7 +66,7 @@ const resolveMediaSrc = (raw, kind = 'product') => {
     ? DEFAULT_BRAND_IMAGE || BRAND_SVG_FALLBACK
     : isBanner
     ? DEFAULT_BANNER_IMAGE || BANNER_SVG_FALLBACK
-    : DEFAULT_PRODUCT_IMAGE;
+    : '';
 
   if (!raw) return fallback;
   const trimmed = String(raw).trim();
@@ -76,21 +79,10 @@ const resolveMediaSrc = (raw, kind = 'product') => {
   return `/images/products/${trimmed}`;
 };
 
-const resolveProductImageSrc = (rawImage) => resolveMediaSrc(rawImage, 'product');
-
-const createTwoStageImgErrorHandler = (kind = 'product') => {
+const createTwoStageImgErrorHandler = (kind = 'brand') => {
   const isBrand = kind === 'brand';
-  const isBanner = kind === 'banner';
-  const fileFallback = isBrand
-    ? DEFAULT_BRAND_IMAGE
-    : isBanner
-    ? DEFAULT_BANNER_IMAGE
-    : DEFAULT_PRODUCT_IMAGE;
-  const svgFallback = isBrand
-    ? BRAND_SVG_FALLBACK
-    : isBanner
-    ? BANNER_SVG_FALLBACK
-    : PRODUCT_SVG_FALLBACK;
+  const fileFallback = isBrand ? DEFAULT_BRAND_IMAGE : DEFAULT_BANNER_IMAGE;
+  const svgFallback = isBrand ? BRAND_SVG_FALLBACK : BANNER_SVG_FALLBACK;
 
   return (e) => {
     const img = e.currentTarget;
@@ -112,7 +104,6 @@ const createTwoStageImgErrorHandler = (kind = 'product') => {
   };
 };
 
-const handleProductImgError = createTwoStageImgErrorHandler('product');
 const handleBrandImgError = createTwoStageImgErrorHandler('brand');
 const handleBannerImgError = createTwoStageImgErrorHandler('banner');
 
@@ -125,7 +116,7 @@ const normalizeImgKey = (val) =>
 const mergeProductsWithCatalog = (apiProducts) => {
   const apiList = Array.isArray(apiProducts) ? apiProducts : [];
   const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
-  if (apiList.length === 0) return catalogList;
+  if (apiList.length === 0) return loadSharedCatalog(catalogList);
 
   const existingImages = new Set(
     apiList
@@ -144,7 +135,7 @@ const mergeProductsWithCatalog = (apiProducts) => {
     return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
   });
 
-  return [...apiList, ...extras];
+  return loadSharedCatalog([...apiList, ...extras]);
 };
 
 const formatDateInput = (raw) => {
@@ -211,15 +202,9 @@ const matchesChildFilter = (child, sp) => {
     const target = child.category || child.id;
     return sp.TenLoai === target || matchesAccentInsensitive(sp.TenLoai, target);
   }
-  if (child.mode === 'PROMO') {
-    return sp.HasPublicPromo || sp.HasMemberOnlyPromo;
-  }
-  if (child.mode === 'MEMBER') {
-    return sp.HasMemberOnlyPromo || sp.HasPublicPromo;
-  }
-  if (child.mode === 'NEAR_DATE') {
-    return sp.IsNearDate || sp.IsExpired;
-  }
+  if (child.mode === 'PROMO') return sp.HasPublicPromo || sp.HasMemberOnlyPromo;
+  if (child.mode === 'MEMBER') return sp.HasMemberOnlyPromo || sp.HasPublicPromo;
+  if (child.mode === 'NEAR_DATE') return sp.IsNearDate || sp.IsExpired;
   return true;
 };
 
@@ -236,8 +221,9 @@ export default function PosPage({
   invoiceJump = null,
 }) {
   const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
+  const actorRole = isManager ? 'manager' : 'staff';
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(() => loadSharedCatalog(CATALOG_IMAGE_PRODUCTS));
   const [warehouseMap, setWarehouseMap] = useState({});
   const [promotions, setPromotions] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -245,8 +231,11 @@ export default function PosPage({
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState('');
 
+  const [selectedWinmartCat, setSelectedWinmartCat] = useState('ALL');
   const [quickChip, setQuickChip] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('DEFAULT');
+
+  const [stageProductCode, setStageProductCode] = useState('');
 
   const [staffModalProduct, setStaffModalProduct] = useState(null);
   const [staffModalMode, setStaffModalMode] = useState('DETAIL');
@@ -304,6 +293,12 @@ export default function PosPage({
   const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
   const [invoiceSearch, setInvoiceSearch] = useState('');
 
+  const syncProductsState = (nextList, role = actorRole) => {
+    const saved = saveSharedCatalog(nextList, role);
+    setProducts(saved);
+    return saved;
+  };
+
   const loadProducts = async () => {
     setLoadingProducts(true);
     setProductsError('');
@@ -323,16 +318,18 @@ export default function PosPage({
         });
       }
       const merged = mergeProductsWithCatalog(posData);
+      saveSharedCatalog(merged, 'pos-sync');
       setProducts(merged);
       setWarehouseMap(whByCode);
       setPromotions(Array.isArray(promoData) ? promoData : []);
       setCategories(Array.isArray(catData) ? catData : []);
       setSuppliers(Array.isArray(suppData) ? suppData : []);
     } catch (err) {
-      setProducts(CATALOG_IMAGE_PRODUCTS);
+      const fallback = loadSharedCatalog(CATALOG_IMAGE_PRODUCTS);
+      setProducts(fallback);
       setProductsError(
         err?.message ||
-          'Không thể tải danh sách sản phẩm bán hàng; đang hiển thị catalog ảnh nội bộ.'
+          'Không thể tải danh sách sản phẩm bán hàng; đang hiển thị catalog đồng bộ nội bộ.'
       );
     } finally {
       setLoadingProducts(false);
@@ -346,13 +343,14 @@ export default function PosPage({
         : await getRecentInvoicesApi();
       setInvoices(Array.isArray(data) ? data : []);
     } catch {
-      // giữ danh sách hiện có nếu lỗi tạm thời
+      // giữ danh sách hiện có
     }
   };
 
   useEffect(() => {
     loadProducts();
     loadInvoices();
+    return subscribeSharedCatalog((nextList) => setProducts(nextList));
   }, []);
 
   useEffect(() => {
@@ -376,6 +374,11 @@ export default function PosPage({
       const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
       const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
       const donVi = String(pick(sp, 'DonVi', 'donvi') ?? 'SP');
+      const quyCach = String(pick(sp, 'QuyCach', 'quycach') ?? 'Tiêu chuẩn');
+      const packCount = Number(pick(sp, 'PackCount', 'packCount') ?? 1);
+      const liquidColor = pick(sp, 'LiquidColor', 'liquidColor') ?? null;
+      const moTa = String(pick(sp, 'MoTa', 'mota') ?? '');
+      const packageType = String(pick(sp, 'PackageType', 'packageType') ?? 'box');
       const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
       const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
       const soNgay = computeRemainingDays(hsd, pick(sp, 'SoNgayConLai', 'songayconlai'));
@@ -404,10 +407,12 @@ export default function PosPage({
       const maNCC = String(pick(sp, 'MaNCC', 'mancc') ?? pick(wh, 'MaNCC', 'mancc') ?? '');
       const tenNCC = String(pick(sp, 'TenNCC', 'tenncc') ?? pick(wh, 'TenNCC', 'tenncc') ?? 'Đang cập nhật');
 
-      const rawImage =
-        pick(sp, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'hinhanhsp', 'imageUrl', 'image') ??
+      const rawLocalImage =
+        pick(sp, 'localImage', 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl', 'image') ??
         pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
-      const hinhAnh = resolveProductImageSrc(rawImage);
+      const localImage = resolveMediaSrc(rawLocalImage, 'product');
+      const sourceImageUrl = String(pick(sp, 'sourceImageUrl', 'source_image_url') ?? '').trim();
+      const sourceUrl = String(pick(sp, 'sourceUrl', 'source_url') ?? '').trim();
 
       const brandMeta = resolveProductBrandAndBanner({
         ...sp,
@@ -424,10 +429,38 @@ export default function PosPage({
       const canSell = !isExpired && !isOutOfStock && giaBan > 0;
       const pathInfo = findPosPathForCategory(tenLoai);
 
-      return {
+      const rawRecord = {
+        ...sp,
         MaSP: maSP,
         TenSP: tenSP,
-        HinhAnh: hinhAnh,
+        TenLoai: tenLoai,
+        DonVi: donVi,
+        QuyCach: quyCach,
+        PackCount: packCount,
+        LiquidColor: liquidColor,
+        MoTa: moTa,
+        PackageType: packageType,
+        NhomBaoQuan: nhomBaoQuan,
+        GiaBan: giaBan,
+        GiaNhap: giaNhap,
+        SoLuongTonKho: tonKho,
+        HSD: hsd,
+        HinhAnh: localImage,
+        localImage,
+        sourceImageUrl,
+        sourceUrl,
+      };
+
+      const resolvedImgSrc = getProductImageSrc(rawRecord);
+
+      return {
+        raw: rawRecord,
+        MaSP: maSP,
+        TenSP: tenSP,
+        HinhAnh: resolvedImgSrc,
+        localImage,
+        sourceImageUrl,
+        sourceUrl,
         BrandId: brandMeta.brandId,
         BrandName: brandMeta.brandName,
         BrandLogo: resolveMediaSrc(brandMeta.brandLogo, 'brand'),
@@ -438,6 +471,11 @@ export default function PosPage({
         HasPublicPromo: Boolean(validKmPublic),
         HasMemberOnlyPromo: Boolean(!validKmPublic && validKmMember),
         DonVi: donVi,
+        QuyCach: quyCach,
+        PackCount: packCount,
+        LiquidColor: liquidColor,
+        MoTa: moTa,
+        PackageType: packageType,
         SoLuongTonKho: tonKho,
         HSD: hsd,
         SoNgayConLai: soNgay,
@@ -469,7 +507,21 @@ export default function PosPage({
         );
         if (!hit) return false;
       } else {
-        if (activeLevel2) {
+        if (selectedWinmartCat && selectedWinmartCat !== 'ALL') {
+          const catObj = WINMART_CATEGORIES.find((c) => c.id === selectedWinmartCat);
+          if (catObj?.kind === 'promo') {
+            if (!(sp.HasPublicPromo || sp.HasMemberOnlyPromo)) return false;
+          } else if (catObj?.kind === 'member') {
+            if (!(sp.HasMemberOnlyPromo || sp.HasPublicPromo)) return false;
+          } else if (catObj?.name) {
+            if (
+              sp.TenLoai !== catObj.name &&
+              !matchesAccentInsensitive(sp.TenLoai, catObj.name)
+            ) {
+              return false;
+            }
+          }
+        } else if (activeLevel2) {
           if (!matchesChildFilter(activeLevel2, sp)) return false;
         } else if (activeLevel1) {
           const children = Array.isArray(activeLevel1.children) ? activeLevel1.children : [];
@@ -495,11 +547,22 @@ export default function PosPage({
     normalizedProducts,
     isSearchActive,
     search,
+    selectedWinmartCat,
     activeLevel2,
     activeLevel1,
     quickChip,
     sortOrder,
   ]);
+
+  const activeStageProduct = useMemo(() => {
+    if (stageProductCode) {
+      const found =
+        catalogProducts.find((p) => p.MaSP === stageProductCode) ||
+        normalizedProducts.find((p) => p.MaSP === stageProductCode);
+      if (found) return found;
+    }
+    return catalogProducts[0] || normalizedProducts[0] || null;
+  }, [stageProductCode, catalogProducts, normalizedProducts]);
 
   const staffMetrics = useMemo(() => {
     const totalProducts = normalizedProducts.length;
@@ -570,7 +633,7 @@ export default function PosPage({
     const { fallbackLoai, fallbackNCC } = resolveProductMeta(staffModalProduct);
     setSavingProduct(true);
     try {
-      await updateProductApi(staffModalProduct.MaSP, {
+      const payload = {
         TenSP: editTenSP.trim(),
         MaLoai: editMaLoai || fallbackLoai,
         MaNCC: editMaNCC || fallbackNCC,
@@ -579,8 +642,15 @@ export default function PosPage({
         GiaBan: gBan,
         DonVi: editDonVi.trim() || staffModalProduct.DonVi || 'SP',
         SoLuongTonKho: ton,
-      });
-      alert(`Đã cập nhật sản phẩm ${staffModalProduct.MaSP}.`);
+      };
+      await updateProductApi(staffModalProduct.MaSP, payload);
+      const nextList = effectiveProducts.map((p) =>
+        String(pick(p, 'MaSP', 'masp') ?? '') === staffModalProduct.MaSP
+          ? { ...p, ...payload, UpdatedAt: Date.now() }
+          : p
+      );
+      syncProductsState(nextList, 'manager');
+      alert(`Đã cập nhật sản phẩm ${staffModalProduct.MaSP} và đồng bộ toàn hệ thống.`);
       setStaffModalProduct(null);
       await loadProducts();
     } catch (err) {
@@ -623,6 +693,18 @@ export default function PosPage({
         TrangThaiKiemTra: impTrangThai,
         HSD: impHSD || null,
       });
+      const nextList = effectiveProducts.map((p) =>
+        String(pick(p, 'MaSP', 'masp') ?? '') === staffModalProduct.MaSP
+          ? {
+              ...p,
+              SoLuongTonKho: Number(p.SoLuongTonKho || 0) + qty,
+              GiaNhap: price,
+              HSD: impHSD || p.HSD,
+              UpdatedAt: Date.now(),
+            }
+          : p
+      );
+      syncProductsState(nextList, 'manager');
       alert(res.message || `Đã nhập thêm ${qty} ${staffModalProduct.DonVi} cho ${staffModalProduct.MaSP}.`);
       setStaffModalProduct(null);
       await loadProducts();
@@ -652,7 +734,7 @@ export default function PosPage({
     const { fallbackLoai, fallbackNCC } = resolveProductMeta(sp);
     setStoppingCode(sp.MaSP);
     try {
-      await updateProductApi(sp.MaSP, {
+      const payload = {
         TenSP: sp.TenSP,
         MaLoai: fallbackLoai,
         MaNCC: fallbackNCC,
@@ -661,7 +743,14 @@ export default function PosPage({
         GiaBan: sp.GiaBan,
         DonVi: sp.DonVi || 'SP',
         SoLuongTonKho: 0,
-      });
+      };
+      await updateProductApi(sp.MaSP, payload);
+      const nextList = effectiveProducts.map((p) =>
+        String(pick(p, 'MaSP', 'masp') ?? '') === sp.MaSP
+          ? { ...p, ...payload, UpdatedAt: Date.now() }
+          : p
+      );
+      syncProductsState(nextList, 'manager');
       alert(`Đã ngừng bán ${sp.MaSP} - ${sp.TenSP} (tồn kho = 0).`);
       if (staffModalProduct?.MaSP === sp.MaSP) setStaffModalProduct(null);
       await loadProducts();
@@ -702,6 +791,8 @@ export default function PosPage({
                 DonGia: sp.GiaApDung,
                 MaxTonKho: sp.SoLuongTonKho,
                 HinhAnh: sp.HinhAnh || item.HinhAnh,
+                localImage: sp.localImage || item.localImage,
+                sourceImageUrl: sp.sourceImageUrl || item.sourceImageUrl,
               }
             : item
         )
@@ -713,6 +804,8 @@ export default function PosPage({
           MaSP: sp.MaSP,
           TenSP: sp.TenSP,
           HinhAnh: sp.HinhAnh,
+          localImage: sp.localImage,
+          sourceImageUrl: sp.sourceImageUrl,
           DonGia: sp.GiaApDung,
           GiaGoc: sp.GiaBan,
           DonVi: sp.DonVi,
@@ -758,14 +851,20 @@ export default function PosPage({
         if (!latest) return item;
         if (latest.SoLuongTonKho <= 0) {
           changed = true;
-          return { ...item, HinhAnh: latest.HinhAnh };
+          return {
+            ...item,
+            HinhAnh: latest.HinhAnh,
+            localImage: latest.localImage || item.localImage,
+            sourceImageUrl: latest.sourceImageUrl || item.sourceImageUrl,
+          };
         }
         const clampedQty = Math.min(Number(item.SoLuong || 1), latest.SoLuongTonKho);
         if (
           latest.GiaApDung !== item.DonGia ||
           latest.SoLuongTonKho !== item.MaxTonKho ||
           clampedQty !== item.SoLuong ||
-          latest.HinhAnh !== item.HinhAnh
+          latest.HinhAnh !== item.HinhAnh ||
+          (latest.sourceImageUrl && latest.sourceImageUrl !== item.sourceImageUrl)
         ) {
           changed = true;
           if (clampedQty <= 0) return null;
@@ -776,6 +875,8 @@ export default function PosPage({
             GiaGoc: latest.GiaBan,
             MaxTonKho: latest.SoLuongTonKho,
             HinhAnh: latest.HinhAnh,
+            localImage: latest.localImage || item.localImage,
+            sourceImageUrl: latest.sourceImageUrl || item.sourceImageUrl,
           };
         }
         return item;
@@ -989,7 +1090,7 @@ export default function PosPage({
         setActualCash(String(Number(info.TienMatHeThong || 0)));
       }
     } catch {
-      // bỏ qua nếu API chốt ca chưa có dữ liệu hôm nay
+      // bỏ qua
     }
   };
 
@@ -1049,6 +1150,7 @@ export default function PosPage({
     {
       label: 'Trang chủ',
       onClick: () => {
+        setSelectedWinmartCat('ALL');
         setLevel1Id('');
         setLevel2Id('');
         setQuickChip('ALL');
@@ -1056,15 +1158,25 @@ export default function PosPage({
       },
     },
   ];
-  if (activeLevel1) {
-    breadcrumbItems.push({ label: activeLevel1.title, onClick: () => setLevel2Id('') });
+  if (selectedWinmartCat !== 'ALL') {
+    const catObj = WINMART_CATEGORIES.find((c) => c.id === selectedWinmartCat);
+    if (catObj) breadcrumbItems.push({ label: catObj.name });
+  } else {
+    if (activeLevel1) {
+      breadcrumbItems.push({ label: activeLevel1.title, onClick: () => setLevel2Id('') });
+    }
+    if (activeLevel2) breadcrumbItems.push({ label: activeLevel2.title });
   }
-  if (activeLevel2) breadcrumbItems.push({ label: activeLevel2.title });
   if (isSearchActive) breadcrumbItems.push({ label: `Tìm kiếm: "${search}"` });
+
+  const activeWinmartCatObj =
+    selectedWinmartCat !== 'ALL'
+      ? WINMART_CATEGORIES.find((c) => c.id === selectedWinmartCat)
+      : null;
 
   const pageHeading = isSearchActive
     ? `Kết quả cho "${search}"`
-    : activeLevel2?.title || activeLevel1?.title || 'Bán hàng tại quầy (POS)';
+    : activeWinmartCatObj?.name || activeLevel2?.title || activeLevel1?.title || 'Bán hàng tại quầy (POS)';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1081,6 +1193,21 @@ export default function PosPage({
           border-radius: 12px;
           padding: 16px;
         }
+        .wm-live-stage-banner {
+          border: 1px solid #FECACA;
+          background: #FFF5F5;
+          border-radius: 12px;
+          padding: 14px;
+          margin-bottom: 16px;
+        }
+        .wm-live-stage-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          flex-wrap: wrap;
+          margin-bottom: 10px;
+        }
         .sapo-pos-search-row {
           display: flex;
           gap: 8px;
@@ -1094,9 +1221,6 @@ export default function PosPage({
           border: 1px solid #D1D5DB;
           border-radius: 8px;
           font-size: 13.5px;
-        }
-        .sapo-pos-search-input:focus {
-          border-color: #D32F2F;
         }
         .sapo-chip-row {
           display: flex;
@@ -1130,13 +1254,13 @@ export default function PosPage({
         .sapo-pos-cards {
           display: grid;
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
+          gap: 12px;
         }
         .sapo-pos-item {
           background: #FFFFFF;
           border: 1px solid #E5E7EB;
           border-radius: 10px;
-          padding: 10px;
+          padding: 12px;
           text-align: left;
           cursor: pointer;
           display: flex;
@@ -1145,26 +1269,22 @@ export default function PosPage({
           gap: 8px;
           transition: border-color 0.15s, background-color 0.15s;
         }
-        .sapo-pos-item:hover:not(:disabled) {
+        .sapo-pos-item.selected,
+        .sapo-pos-item:hover {
           border-color: #D32F2F;
           background: #FFF5F5;
         }
-        .sapo-pos-item:disabled {
-          opacity: 0.55;
-          cursor: not-allowed;
-          background: #F9FAFB;
-        }
         .sapo-pos-item-thumb {
           width: 100%;
-          height: 112px;
-          border-radius: 8px;
+          height: 176px;
+          border-radius: 10px;
           background: #F9FAFB;
           border: 1px solid #F3F4F6;
           display: flex;
           align-items: center;
           justify-content: center;
           overflow: hidden;
-          padding: 6px;
+          padding: 10px;
         }
         .sapo-pos-item-thumb img {
           width: 100%;
@@ -1172,7 +1292,7 @@ export default function PosPage({
           object-fit: contain;
         }
         .sapo-pos-item-name {
-          font-size: 13.5px;
+          font-size: 14px;
           font-weight: 700;
           color: #1F2937;
           line-height: 1.35;
@@ -1180,7 +1300,7 @@ export default function PosPage({
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          min-height: 36px;
+          min-height: 38px;
         }
         .sapo-pos-item-bottom {
           display: flex;
@@ -1190,7 +1310,7 @@ export default function PosPage({
           flex-wrap: wrap;
         }
         .sapo-pos-item-price {
-          font-size: 14.5px;
+          font-size: 15px;
           font-weight: 800;
           color: #D32F2F;
         }
@@ -1199,9 +1319,14 @@ export default function PosPage({
           color: #6B7280;
           white-space: nowrap;
         }
+        .sapo-pos-item-actions {
+          display: flex;
+          gap: 6px;
+          margin-top: 2px;
+        }
         .wm-table-thumb {
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           border-radius: 6px;
           object-fit: contain;
           background: #F9FAFB;
@@ -1218,16 +1343,6 @@ export default function PosPage({
           border: 1px solid #E5E7EB;
           padding: 2px;
           flex-shrink: 0;
-        }
-        .wm-modal-product-img {
-          width: 100%;
-          max-height: 190px;
-          object-fit: contain;
-          background: #F9FAFB;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          padding: 10px;
-          margin-bottom: 12px;
         }
         .wm-modal-brand-box {
           display: flex;
@@ -1311,10 +1426,6 @@ export default function PosPage({
           cursor: pointer;
           padding: 0;
         }
-        .sapo-qty-btn:hover {
-          background: #FEE2E2;
-          color: #B71C1C;
-        }
         .sapo-total-highlight {
           display: flex;
           justify-content: space-between;
@@ -1348,8 +1459,8 @@ export default function PosPage({
           cursor: pointer;
           text-align: left;
         }
-        .sapo-alert-pill:hover,
-        .sapo-alert-pill.active {
+        .sapo-alert-pill.active,
+        .sapo-alert-pill:hover {
           background: #FFF5F5;
           border-color: #D32F2F;
         }
@@ -1406,10 +1517,6 @@ export default function PosPage({
           border-color: #FECACA;
           background: #FFF5F5;
         }
-        .wm-text-btn.danger:hover:not(:disabled) {
-          background: #FEE2E2;
-          border-color: #B71C1C;
-        }
         .wm-badge {
           display: inline-block;
           white-space: nowrap;
@@ -1451,12 +1558,6 @@ export default function PosPage({
           font-size: 12.5px;
           font-weight: 700;
           cursor: pointer;
-          white-space: nowrap;
-        }
-        .wm-member-tab:hover:not(.active) {
-          background: #FFF5F5;
-          border-color: #FECACA;
-          color: #B71C1C;
         }
         .wm-member-tab.active {
           background: #D32F2F;
@@ -1471,31 +1572,12 @@ export default function PosPage({
           font-size: 13px;
         }
         @media (max-width: 1024px) {
-          .sapo-pos-grid {
-            grid-template-columns: 1fr;
-          }
-          .sapo-invoice-card {
-            position: static;
-          }
+          .sapo-pos-grid { grid-template-columns: 1fr; }
+          .sapo-invoice-card { position: static; }
         }
         @media (max-width: 720px) {
-          .sapo-pos-cards {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-          .sapo-alert-3col {
-            grid-template-columns: 1fr;
-          }
-        }
-        @media (max-width: 480px) {
-          .sapo-pos-cards {
-            grid-template-columns: 1fr;
-          }
-          .sapo-panel,
-          .sapo-invoice-card,
-          .sapo-alert-strip,
-          .wm-invoice-card {
-            padding: 12px;
-          }
+          .sapo-pos-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .sapo-alert-3col { grid-template-columns: 1fr; }
         }
       `}</style>
 
@@ -1508,18 +1590,86 @@ export default function PosPage({
         </div>
       )}
 
-      {/* KHU VỰC 1: BÁN HÀNG (POS) 2 CỘT */}
       <section className="sapo-pos-grid" aria-label="Bán hàng tại quầy POS">
         <div className="sapo-panel">
-          {(activeLevel1 || activeLevel2 || isSearchActive) && (
+          {(selectedWinmartCat !== 'ALL' || activeLevel1 || activeLevel2 || isSearchActive) && (
             <BreadcrumbBar
               items={breadcrumbItems}
               onBack={() => {
                 if (isSearchActive) setSearch('');
+                else if (selectedWinmartCat !== 'ALL') setSelectedWinmartCat('ALL');
                 else if (level2Id) setLevel2Id('');
                 else if (level1Id) setLevel1Id('');
               }}
             />
+          )}
+
+          {/* THANH 20 DANH MỤC WINMART */}
+          <div className="sapo-chip-row" aria-label="Danh mục WinMart">
+            <button
+              type="button"
+              className={`sapo-chip ${selectedWinmartCat === 'ALL' ? 'active' : ''}`}
+              onClick={() => setSelectedWinmartCat('ALL')}
+            >
+              Tất cả danh mục
+            </button>
+            {WINMART_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                className={`sapo-chip ${selectedWinmartCat === cat.id ? 'active' : ''}`}
+                onClick={() =>
+                  setSelectedWinmartCat((prev) => (prev === cat.id ? 'ALL' : cat.id))
+                }
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          {/* KHUNG TƯƠNG TÁC ĐÓNG GÓI HIỆN RÕ NGAY NGOÀI TRANG */}
+          {activeStageProduct && (
+            <div className="wm-live-stage-banner">
+              <div className="wm-live-stage-head">
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#991B1B' }}>
+                    {activeStageProduct.MaSP} — {activeStageProduct.TenSP}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#4B5563' }}>
+                    {activeStageProduct.TenLoai} · Quy cách: <b>{activeStageProduct.QuyCach}</b> ·{' '}
+                    {activeStageProduct.PackCount > 1 ? `${activeStageProduct.PackCount} phần/quy cách · ` : ''}
+                    Giá áp dụng:{' '}
+                    <b style={{ color: '#D32F2F' }}>{activeStageProduct.GiaApDung.toLocaleString()}đ</b> · Tồn:{' '}
+                    <b>{activeStageProduct.SoLuongTonKho}</b> {activeStageProduct.DonVi}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn-red"
+                    style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                    disabled={!activeStageProduct.CanSell}
+                    onClick={() => handleAddToCart(activeStageProduct, 1)}
+                  >
+                    + Thêm vào hóa đơn
+                  </button>
+                  <button
+                    type="button"
+                    className="wm-text-btn"
+                    onClick={() => openStaffModal(activeStageProduct, 'DETAIL')}
+                  >
+                    Quản lý / Sửa / Nhập
+                  </button>
+                </div>
+              </div>
+              <div style={{ width: '100%', minHeight: '320px' }}>
+                <ProductInteractiveStage
+                  product={activeStageProduct.raw}
+                  imageSrc={getProductImageSrc(activeStageProduct.raw)}
+                  expanded
+                />
+              </div>
+            </div>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
@@ -1527,7 +1677,7 @@ export default function PosPage({
               {pageHeading}
             </h2>
             <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
-              {catalogProducts.length} sản phẩm · Bấm thẻ để thêm vào hóa đơn
+              {catalogProducts.length} sản phẩm · Bấm thẻ để đổi khung tương tác · Nút "+ Giỏ" để thêm hóa đơn
             </span>
           </div>
 
@@ -1540,52 +1690,29 @@ export default function PosPage({
               placeholder="Tìm nhanh theo tên hoặc mã sản phẩm..."
             />
             {search.trim() && (
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ padding: '7px 11px', fontSize: '12.5px' }}
-                onClick={() => setSearch('')}
-              >
+              <button type="button" className="btn-outline" style={{ padding: '7px 11px', fontSize: '12.5px' }} onClick={() => setSearch('')}>
                 x
               </button>
             )}
           </div>
 
           <div className="sapo-chip-row">
-            <button
-              type="button"
-              className={`sapo-chip ${quickChip === 'ALL' ? 'active' : ''}`}
-              onClick={() => setQuickChip('ALL')}
-            >
+            <button type="button" className={`sapo-chip ${quickChip === 'ALL' ? 'active' : ''}`} onClick={() => setQuickChip('ALL')}>
               Tất cả ({staffMetrics.totalProducts})
             </button>
-            <button
-              type="button"
-              className={`sapo-chip ${quickChip === 'PROMO' ? 'active' : ''}`}
-              onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}
-            >
+            <button type="button" className={`sapo-chip ${quickChip === 'PROMO' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}>
               Khuyến mãi ({staffMetrics.promoProductCount})
             </button>
-            <button
-              type="button"
-              className={`sapo-chip ${quickChip === 'NEAR_DATE' ? 'active' : ''}`}
-              onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}
-            >
+            <button type="button" className={`sapo-chip ${quickChip === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}>
               Cận date ({staffMetrics.nearExpiryCount})
             </button>
-            <button
-              type="button"
-              className={`sapo-chip ${quickChip === 'LOW_STOCK' ? 'active' : ''}`}
-              onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}
-            >
+            <button type="button" className={`sapo-chip ${quickChip === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}>
               Cần nhập ({staffMetrics.lowStockCount})
             </button>
           </div>
 
           {loadingProducts && normalizedProducts.length === 0 ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>
-              Đang tải danh sách sản phẩm...
-            </div>
+            <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải danh sách sản phẩm...</div>
           ) : catalogProducts.length === 0 ? (
             <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>
               Không tìm thấy sản phẩm phù hợp.
@@ -1594,20 +1721,28 @@ export default function PosPage({
             <div className="sapo-pos-cards">
               {catalogProducts.map((sp) => {
                 const hasDiscount = sp.GiaApDung < sp.GiaBan;
+                const isSelected = activeStageProduct?.MaSP === sp.MaSP;
                 return (
-                  <button
+                  <div
                     key={sp.MaSP}
-                    type="button"
-                    className="sapo-pos-item"
-                    disabled={!sp.CanSell}
-                    onClick={() => handleAddToCart(sp, 1)}
+                    role="button"
+                    tabIndex={0}
+                    className={`sapo-pos-item ${isSelected ? 'selected' : ''}`}
+                    onClick={() => setStageProductCode(sp.MaSP)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setStageProductCode(sp.MaSP);
+                      }
+                    }}
                   >
                     <div className="sapo-pos-item-thumb">
                       <img
-                        src={resolveProductImageSrc(sp.HinhAnh)}
+                        src={getProductImageSrc(sp.raw)}
                         alt={sp.TenSP}
                         loading="lazy"
-                        onError={handleProductImgError}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => handleProductImageError(e, sp.raw)}
                       />
                     </div>
                     <div className="sapo-pos-item-name">{sp.TenSP}</div>
@@ -1626,27 +1761,45 @@ export default function PosPage({
                         className="sapo-pos-item-stock"
                         style={{ color: !sp.CanSell ? '#B71C1C' : sp.IsLowStock ? '#B45309' : '#6B7280' }}
                       >
-                        {sp.IsExpired
-                          ? 'Hết hạn'
-                          : sp.IsOutOfStock
-                          ? 'Hết hàng'
-                          : `Tồn: ${sp.SoLuongTonKho}`}
+                        {sp.IsExpired ? 'Hết hạn' : sp.IsOutOfStock ? 'Hết hàng' : `Tồn: ${sp.SoLuongTonKho}`}
                       </span>
                     </div>
-                  </button>
+                    <div className="sapo-pos-item-actions">
+                      <button
+                        type="button"
+                        className="btn-red"
+                        style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
+                        disabled={!sp.CanSell}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(sp, 1);
+                        }}
+                      >
+                        + Giỏ
+                      </button>
+                      <button
+                        type="button"
+                        className="wm-text-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openStaffModal(sp, 'DETAIL');
+                        }}
+                      >
+                        Chi tiết
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
           )}
         </div>
 
-        {/* CỘT PHẢI: THẺ HÓA ĐƠN THANH TOÁN CỐ ĐỊNH */}
+        {/* CỘT PHẢI: HÓA ĐƠN */}
         <aside id="pos-cart-panel" className="sapo-invoice-card" aria-label="Hóa đơn thanh toán">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px' }}>
             <div>
-              <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#111827', margin: 0 }}>
-                Hóa đơn thanh toán
-              </h3>
+              <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#111827', margin: 0 }}>Hóa đơn thanh toán</h3>
               <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
                 Thu ngân: {user?.HoTen || user?.TenNhanVien || user?.MaNV || '-'}
               </div>
@@ -1656,9 +1809,7 @@ export default function PosPage({
 
           <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-              <label htmlFor="pos-member-phone" style={{ fontSize: '12px', marginBottom: 0 }}>
-                SĐT hội viên (WinClub)
-              </label>
+              <label htmlFor="pos-member-phone" style={{ fontSize: '12px', marginBottom: 0 }}>SĐT hội viên (WinClub)</label>
               <button
                 type="button"
                 className="wm-text-btn"
@@ -1672,19 +1823,8 @@ export default function PosPage({
               </button>
             </div>
             <form onSubmit={handleLookupCustomer} style={{ display: 'flex', gap: '6px' }}>
-              <input
-                id="pos-member-phone"
-                value={sdt}
-                onChange={(e) => setSdt(e.target.value)}
-                placeholder="Nhập SĐT khách hàng..."
-                style={{ flex: 1, minWidth: 0, fontSize: '13px', padding: '6px 9px' }}
-              />
-              <button
-                type="submit"
-                className="btn-outline"
-                style={{ padding: '6px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
-                disabled={lookingUpCustomer}
-              >
+              <input id="pos-member-phone" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="Nhập SĐT khách hàng..." style={{ flex: 1, minWidth: 0, fontSize: '13px', padding: '6px 9px' }} />
+              <button type="submit" className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px', whiteSpace: 'nowrap' }} disabled={lookingUpCustomer}>
                 {lookingUpCustomer ? '...' : 'Kiểm tra'}
               </button>
             </form>
@@ -1712,12 +1852,7 @@ export default function PosPage({
             {customerMsg && !customer && (
               <div style={{ marginTop: '6px', fontSize: '12px', color: '#991B1B', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                 <span>{customerMsg}</span>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  style={{ padding: '3px 8px', fontSize: '11.5px', whiteSpace: 'nowrap' }}
-                  onClick={openRegisterModal}
-                >
+                <button type="button" className="btn-outline" style={{ padding: '3px 8px', fontSize: '11.5px', whiteSpace: 'nowrap' }} onClick={openRegisterModal}>
                   Đăng ký
                 </button>
               </div>
@@ -1747,21 +1882,16 @@ export default function PosPage({
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <img
                             className="wm-cart-thumb"
-                            src={resolveProductImageSrc(item.HinhAnh)}
+                            src={getProductImageSrc(item)}
                             alt={item.TenSP}
-                            onError={handleProductImgError}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => handleProductImageError(e, item)}
                           />
                           <div>
-                            <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>
-                              {item.TenSP}
-                            </div>
+                            <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>{item.TenSP}</div>
                             <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
                               <span>{Number(item.DonGia).toLocaleString()}đ</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveFromCart(item.MaSP)}
-                                style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
-                              >
+                              <button type="button" onClick={() => handleRemoveFromCart(item.MaSP)} style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
                                 x Xóa
                               </button>
                             </div>
@@ -1770,21 +1900,9 @@ export default function PosPage({
                       </td>
                       <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <div className="sapo-qty-box">
-                          <button
-                            type="button"
-                            className="sapo-qty-btn"
-                            onClick={() => handleUpdateCartQty(item.MaSP, -1)}
-                          >
-                            -
-                          </button>
+                          <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, -1)}>-</button>
                           <span style={{ padding: '0 6px', fontWeight: 700 }}>{item.SoLuong}</span>
-                          <button
-                            type="button"
-                            className="sapo-qty-btn"
-                            onClick={() => handleUpdateCartQty(item.MaSP, 1)}
-                          >
-                            +
-                          </button>
+                          <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, 1)}>+</button>
                         </div>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: '#111827' }}>
@@ -1807,15 +1925,8 @@ export default function PosPage({
               <b>-{giamGiaHoiVien.toLocaleString()}đ</b>
             </div>
             <div>
-              <label htmlFor="pos-payment-method" style={{ fontSize: '12px', marginBottom: '3px' }}>
-                Hình thức thanh toán
-              </label>
-              <select
-                id="pos-payment-method"
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }}
-              >
+              <label htmlFor="pos-payment-method" style={{ fontSize: '12px', marginBottom: '3px' }}>Hình thức thanh toán</label>
+              <select id="pos-payment-method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }}>
                 <option value="Tiền mặt">Tiền mặt</option>
                 <option value="Mã QR">Mã QR</option>
                 <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
@@ -1825,91 +1936,54 @@ export default function PosPage({
 
           <div className="sapo-total-highlight">
             <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#7F1D1D' }}>Tổng thanh toán</span>
-            <b style={{ fontSize: '21px', fontWeight: 900, color: '#D32F2F' }}>
-              {tongThanhToan.toLocaleString()}đ
-            </b>
+            <b style={{ fontSize: '21px', fontWeight: 900, color: '#D32F2F' }}>{tongThanhToan.toLocaleString()}đ</b>
           </div>
 
           <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              type="button"
-              className="btn-red"
-              style={{ flex: 1, padding: '10px 12px', fontSize: '13.5px', whiteSpace: 'nowrap' }}
-              disabled={checkingOut || cart.length === 0}
-              onClick={handleCheckout}
-            >
+            <button type="button" className="btn-red" style={{ flex: 1, padding: '10px 12px', fontSize: '13.5px', whiteSpace: 'nowrap' }} disabled={checkingOut || cart.length === 0} onClick={handleCheckout}>
               {checkingOut ? 'Đang xử lý...' : 'Thanh toán'}
             </button>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ padding: '10px 12px', fontSize: '13px', whiteSpace: 'nowrap' }}
-              onClick={handleOpenCloseShift}
-            >
+            <button type="button" className="btn-outline" style={{ padding: '10px 12px', fontSize: '13px', whiteSpace: 'nowrap' }} onClick={handleOpenCloseShift}>
               Chốt ca
             </button>
           </div>
         </aside>
       </section>
 
-      {/* KHU VỰC 2: KHO & CẢNH BÁO */}
+      {/* KHU VỰC 2: CẢNH BÁO & BẢNG TỒN KHO */}
       <section className="sapo-alert-strip" aria-label="Cảnh báo kho và bảng tồn kho">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>
-            Cảnh báo kho &amp; khuyến mãi
-          </div>
+          <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>Cảnh báo kho &amp; khuyến mãi</div>
           {quickChip !== 'ALL' && (
-            <button
-              type="button"
-              className="wm-text-btn"
-              onClick={() => setQuickChip('ALL')}
-            >
+            <button type="button" className="wm-text-btn" onClick={() => setQuickChip('ALL')}>
               Hiện tất cả ({staffMetrics.totalProducts})
             </button>
           )}
         </div>
 
         <div className="sapo-alert-3col">
-          <button
-            type="button"
-            className={`sapo-alert-pill ${quickChip === 'LOW_STOCK' ? 'active' : ''}`}
-            onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}
-          >
+          <button type="button" className={`sapo-alert-pill ${quickChip === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}>
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Cần nhập</div>
               <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Tồn &lt;= {LOW_STOCK_LIMIT}</div>
             </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.lowStockCount > 0 ? '#D32F2F' : '#111827' }}>
-              {staffMetrics.lowStockCount}
-            </b>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.lowStockCount > 0 ? '#D32F2F' : '#111827' }}>{staffMetrics.lowStockCount}</b>
           </button>
 
-          <button
-            type="button"
-            className={`sapo-alert-pill ${quickChip === 'NEAR_DATE' ? 'active' : ''}`}
-            onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}
-          >
+          <button type="button" className={`sapo-alert-pill ${quickChip === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}>
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Sắp hết hạn</div>
               <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Cận date / quá hạn</div>
             </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.nearExpiryCount > 0 ? '#B45309' : '#111827' }}>
-              {staffMetrics.nearExpiryCount}
-            </b>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.nearExpiryCount > 0 ? '#B45309' : '#111827' }}>{staffMetrics.nearExpiryCount}</b>
           </button>
 
-          <button
-            type="button"
-            className={`sapo-alert-pill ${quickChip === 'PROMO' ? 'active' : ''}`}
-            onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}
-          >
+          <button type="button" className={`sapo-alert-pill ${quickChip === 'PROMO' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}>
             <div>
               <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Đang khuyến mãi</div>
               <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{staffMetrics.activePromoCount} CT hiệu lực</div>
             </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F' }}>
-              {staffMetrics.promoProductCount}
-            </b>
+            <b style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F' }}>{staffMetrics.promoProductCount}</b>
           </button>
         </div>
 
@@ -1919,12 +1993,7 @@ export default function PosPage({
           </div>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Sắp xếp</span>
-            <select
-              aria-label="Sắp xếp bảng tồn kho"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              style={{ fontSize: '13px', padding: '6px 10px' }}
-            >
+            <select aria-label="Sắp xếp bảng tồn kho" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} style={{ fontSize: '13px', padding: '6px 10px' }}>
               <option value="DEFAULT">Mặc định</option>
               <option value="PRICE_ASC">Giá: Thấp đến cao</option>
               <option value="PRICE_DESC">Giá: Cao đến thấp</option>
@@ -1934,13 +2003,9 @@ export default function PosPage({
         </div>
 
         {loadingProducts && normalizedProducts.length === 0 ? (
-          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280' }}>
-            Đang tải bảng tồn kho...
-          </div>
+          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280' }}>Đang tải bảng tồn kho...</div>
         ) : catalogProducts.length === 0 ? (
-          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>
-            Không có mặt hàng nào phù hợp.
-          </div>
+          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>Không có mặt hàng nào phù hợp.</div>
         ) : (
           <div className="wm-pos-table-wrap">
             <table>
@@ -1960,109 +2025,55 @@ export default function PosPage({
                   const hasDiscount = sp.GiaApDung < sp.GiaBan;
                   const belowCost = sp.GiaNhap > 0 && sp.GiaApDung < sp.GiaNhap;
                   return (
-                    <tr
-                      key={sp.MaSP}
-                      style={
-                        sp.IsExpired
-                          ? { backgroundColor: '#FEF2F2' }
-                          : sp.IsNearDate
-                          ? { backgroundColor: '#FFFBEB' }
-                          : undefined
-                      }
-                    >
+                    <tr key={sp.MaSP} style={sp.IsExpired ? { backgroundColor: '#FEF2F2' } : sp.IsNearDate ? { backgroundColor: '#FFFBEB' } : undefined}>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img
                             className="wm-table-thumb"
-                            src={resolveProductImageSrc(sp.HinhAnh)}
+                            src={getProductImageSrc(sp.raw)}
                             alt={sp.TenSP}
                             loading="lazy"
-                            onError={handleProductImgError}
+                            referrerPolicy="no-referrer"
+                            onError={(e) => handleProductImageError(e, sp.raw)}
                           />
                           <div>
                             <div style={{ fontWeight: 700, color: '#111827' }}>
                               <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
                               {sp.TenSP}
                             </div>
-                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                              {sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}
-                            </div>
+                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}</div>
                           </div>
                         </div>
                       </td>
-                      <td style={{ whiteSpace: 'nowrap', color: '#4B5563' }}>
-                        {sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}đ` : '-'}
-                      </td>
+                      <td style={{ whiteSpace: 'nowrap', color: '#4B5563' }}>{sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}đ` : '-'}</td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: '#D32F2F' }}>
-                          {sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}đ` : 'Chưa có giá'}
-                        </b>
+                        <b style={{ color: '#D32F2F' }}>{sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}đ` : 'Chưa có giá'}</b>
                         {sp.DonVi ? ` / ${sp.DonVi}` : ''}
-                        {hasDiscount && (
-                          <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>
-                            {sp.GiaBan.toLocaleString()}đ
-                          </div>
-                        )}
-                        {belowCost && (
-                          <div style={{ fontSize: '11px', color: '#B45309', fontWeight: 600 }}>
-                            Dưới giá nhập
-                          </div>
-                        )}
+                        {hasDiscount && <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaBan.toLocaleString()}đ</div>}
+                        {belowCost && <div style={{ fontSize: '11px', color: '#B45309', fontWeight: 600 }}>Dưới giá nhập</div>}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: sp.IsOutOfStock ? '#991B1B' : sp.IsLowStock ? '#B45309' : '#111827' }}>
-                          {sp.SoLuongTonKho}
-                        </b>{' '}
-                        {sp.DonVi}
+                        <b style={{ color: sp.IsOutOfStock ? '#991B1B' : sp.IsLowStock ? '#B45309' : '#111827' }}>{sp.SoLuongTonKho}</b> {sp.DonVi}
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div>{formatDateVN(sp.HSD)}</div>
-                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                          {formatExpiryHint(sp.HSD, sp.SoNgayConLai)}
-                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{formatExpiryHint(sp.HSD, sp.SoNgayConLai)}</div>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', whiteSpace: 'nowrap' }}>
                           <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock || sp.GiaBan <= 0 ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
-                            {sp.IsExpired
-                              ? 'Hết hạn'
-                              : sp.IsNearDate
-                              ? 'Cận date'
-                              : sp.IsOutOfStock
-                              ? 'Hết hàng'
-                              : sp.GiaBan <= 0
-                              ? 'Chưa giá'
-                              : sp.IsLowStock
-                              ? 'Cần nhập'
-                              : 'Đang bán'}
+                            {sp.IsExpired ? 'Hết hạn' : sp.IsNearDate ? 'Cận date' : sp.IsOutOfStock ? 'Hết hàng' : sp.GiaBan <= 0 ? 'Chưa giá' : sp.IsLowStock ? 'Cần nhập' : 'Đang bán'}
                           </span>
-                          {hasDiscount && !sp.IsExpired && (
-                            <span className="wm-badge wm-badge-ok">Đang KM</span>
-                          )}
+                          {hasDiscount && !sp.IsExpired && <span className="wm-badge wm-badge-ok">Đang KM</span>}
                         </div>
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
                         <div className="wm-staff-actions">
-                          <button type="button" className="wm-text-btn" onClick={() => openStaffModal(sp, 'DETAIL')}>
-                            Chi tiết
-                          </button>
-                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'EDIT')}>
-                            Sửa
-                          </button>
-                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'IMPORT')}>
-                            Nhập
-                          </button>
-                          <button
-                            type="button"
-                            className="wm-text-btn danger"
-                            disabled={!isManager || sp.SoLuongTonKho <= 0 || stoppingCode === sp.MaSP}
-                            onClick={() => handleQuickStopSelling(sp)}
-                          >
-                            {stoppingCode === sp.MaSP
-                              ? 'Đang xử lý...'
-                              : sp.SoLuongTonKho <= 0
-                              ? 'Đã ngừng'
-                              : 'Ngừng bán'}
+                          <button type="button" className="wm-text-btn" onClick={() => openStaffModal(sp, 'DETAIL')}>Chi tiết</button>
+                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'EDIT')}>Sửa</button>
+                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'IMPORT')}>Nhập</button>
+                          <button type="button" className="wm-text-btn danger" disabled={!isManager || sp.SoLuongTonKho <= 0 || stoppingCode === sp.MaSP} onClick={() => handleQuickStopSelling(sp)}>
+                            {stoppingCode === sp.MaSP ? 'Đang xử lý...' : sp.SoLuongTonKho <= 0 ? 'Đã ngừng' : 'Ngừng bán'}
                           </button>
                         </div>
                       </td>
@@ -2077,11 +2088,7 @@ export default function PosPage({
 
       <section id="pos-invoice-section" className="wm-invoice-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <SectionHeader
-            title="Hóa đơn bán hàng (HOADON)"
-            description="Tra cứu theo mã hóa đơn hoặc mã khách hàng, hoặc bấm nhóm để xem danh sách"
-            badge={`${invoices.length} HĐ gần đây`}
-          />
+          <SectionHeader title="Hóa đơn bán hàng (HOADON)" description="Tra cứu theo mã hóa đơn hoặc mã khách hàng, hoặc bấm nhóm để xem danh sách" badge={`${invoices.length} HĐ gần đây`} />
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <button type="button" className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('PAYMENT'); setSelectedInvoiceGroup(''); }}>Theo hình thức TT</button>
             <button type="button" className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('CUSTOMER'); setSelectedInvoiceGroup(''); }}>Theo khách hàng</button>
@@ -2094,15 +2101,7 @@ export default function PosPage({
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
           {invoices.length > 0 && (
-            <button
-              type="button"
-              className={selectedInvoiceGroup === '__ALL__' && !invoiceSearch.trim() ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '12.5px' }}
-              onClick={() => {
-                setInvoiceSearch('');
-                setSelectedInvoiceGroup((prev) => (prev === '__ALL__' ? '' : '__ALL__'));
-              }}
-            >
+            <button type="button" className={selectedInvoiceGroup === '__ALL__' && !invoiceSearch.trim() ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup((prev) => (prev === '__ALL__' ? '' : '__ALL__')); }}>
               Tất cả ({invoices.length} HĐ)
             </button>
           )}
@@ -2149,16 +2148,7 @@ export default function PosPage({
       </section>
 
       {showMemberModal && (
-        <DetailModal
-          title="Quản lý Khách hàng & Hội viên WinClub"
-          subtitle={
-            customer
-              ? `Đang chọn: ${pick(customer, 'TenKH', 'tenkh')} (${pick(customer, 'MaKH', 'makh')}) · ${customerPoints} điểm · ${customerTier?.name}`
-              : 'Tra cứu hội viên, thiết lập hạng chiết khấu, tích điểm và đổi điểm giảm giá POS'
-          }
-          width="760px"
-          onClose={() => setShowMemberModal(false)}
-        >
+        <DetailModal title="Quản lý Khách hàng & Hội viên WinClub" subtitle={customer ? `Đang chọn: ${pick(customer, 'TenKH', 'tenkh')} (${pick(customer, 'MaKH', 'makh')}) · ${customerPoints} điểm · ${customerTier?.name}` : 'Tra cứu hội viên, thiết lập hạng chiết khấu, tích điểm và đổi điểm giảm giá POS'} width="760px" onClose={() => setShowMemberModal(false)}>
           <div className="wm-member-tabs" role="tablist" aria-label="Phân mục hội viên">
             {[
               { id: 'TIER', label: 'Hạng thành viên' },
@@ -2166,14 +2156,7 @@ export default function PosPage({
               { id: 'REDEEM', label: 'Đổi điểm' },
               { id: 'LOOKUP', label: 'Tra cứu & nhóm' },
             ].map((tabItem) => (
-              <button
-                key={tabItem.id}
-                type="button"
-                role="tab"
-                aria-selected={memberTab === tabItem.id}
-                className={`wm-member-tab ${memberTab === tabItem.id ? 'active' : ''}`}
-                onClick={() => setMemberTab(tabItem.id)}
-              >
+              <button key={tabItem.id} type="button" role="tab" aria-selected={memberTab === tabItem.id} className={`wm-member-tab ${memberTab === tabItem.id ? 'active' : ''}`} onClick={() => setMemberTab(tabItem.id)}>
                 {tabItem.label}
               </button>
             ))}
@@ -2184,9 +2167,7 @@ export default function PosPage({
               <div className="wm-member-box">
                 {customer ? (
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <span>
-                      Hội viên hiện tại: <b>{pick(customer, 'TenKH', 'tenkh')}</b> · Điểm: <b>{customerPoints}</b> · Phân hạng: <b style={{ color: '#D32F2F' }}>{customerTier?.name}</b>
-                    </span>
+                    <span>Hội viên hiện tại: <b>{pick(customer, 'TenKH', 'tenkh')}</b> · Điểm: <b>{customerPoints}</b> · Phân hạng: <b style={{ color: '#D32F2F' }}>{customerTier?.name}</b></span>
                     <span className="wm-badge wm-badge-ok">Đang áp dụng: -{effectiveDiscountPct}%</span>
                   </div>
                 ) : (
@@ -2210,31 +2191,11 @@ export default function PosPage({
                       const isApplied = customer && effectiveDiscountPct === tier.discountPct;
                       return (
                         <tr key={tier.id} style={isCurrentTier ? { backgroundColor: '#FFF5F5' } : undefined}>
-                          <td>
-                            <b>{tier.name}</b>
-                            {isCurrentTier && (
-                              <span className="wm-badge wm-badge-ok" style={{ marginLeft: '8px' }}>
-                                Hạng hiện tại
-                              </span>
-                            )}
-                          </td>
+                          <td><b>{tier.name}</b>{isCurrentTier && <span className="wm-badge wm-badge-ok" style={{ marginLeft: '8px' }}>Hạng hiện tại</span>}</td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{tier.minSpend > 0 ? `Từ ${tier.minSpend.toLocaleString()}đ` : 'Mặc định'} · &gt;= {tier.minPoints} điểm</td>
+                          <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#D32F2F' }}>{tier.discountPct}%</b></td>
                           <td style={{ whiteSpace: 'nowrap' }}>
-                            {tier.minSpend > 0 ? `Từ ${tier.minSpend.toLocaleString()}đ` : 'Mặc định'} · &gt;= {tier.minPoints} điểm
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            <b style={{ color: '#D32F2F' }}>{tier.discountPct}%</b>
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            <button
-                              type="button"
-                              className={isApplied ? 'btn-red' : 'btn-outline'}
-                              style={{ padding: '5px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
-                              disabled={!customer}
-                              onClick={() => {
-                                setAppliedDiscountPct(tier.discountPct);
-                                setShowMemberModal(false);
-                              }}
-                            >
+                            <button type="button" className={isApplied ? 'btn-red' : 'btn-outline'} style={{ padding: '5px 10px', fontSize: '12px', whiteSpace: 'nowrap' }} disabled={!customer} onClick={() => { setAppliedDiscountPct(tier.discountPct); setShowMemberModal(false); }}>
                               {isApplied ? 'Đang áp dụng' : 'Áp dụng vào giỏ POS'}
                             </button>
                           </td>
@@ -2252,18 +2213,7 @@ export default function PosPage({
               <div className="wm-member-box" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                 <div>
                   <label htmlFor="earn-rate-input">Quy tắc tích điểm (VND / 1 điểm)</label>
-                  <input
-                    id="earn-rate-input"
-                    type="number"
-                    min="1000"
-                    step="1000"
-                    value={earnSpendPerPoint}
-                    onChange={(e) => setEarnSpendPerPoint(Math.max(1000, Number(e.target.value) || 10000))}
-                    style={{ width: '100%' }}
-                  />
-                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
-                    Mỗi {Number(earnSpendPerPoint || 10000).toLocaleString()}đ thanh toán tích lũy +1 điểm WinClub.
-                  </div>
+                  <input id="earn-rate-input" type="number" min="1000" step="1000" value={earnSpendPerPoint} onChange={(e) => setEarnSpendPerPoint(Math.max(1000, Number(e.target.value) || 10000))} style={{ width: '100%' }} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '4px' }}>
                   <div>Tạm tính giỏ POS: <b>{tamTinh.toLocaleString()}đ</b></div>
@@ -2271,20 +2221,8 @@ export default function PosPage({
                   <div>Điểm dự kiến cộng: <b style={{ color: '#B71C1C' }}>+{estimatedEarnedPoints} điểm</b></div>
                 </div>
               </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <span style={{ fontSize: '12.5px', color: '#4B5563' }}>
-                  Hệ thống tự động ghi nhận khách hàng và lưu MaKH khi nhấn Thanh toán.
-                </span>
-                <button
-                  type="button"
-                  className="btn-red"
-                  disabled={!customer}
-                  onClick={() => {
-                    setAppliedDiscountPct(customerTier?.discountPct || 5);
-                    setShowMemberModal(false);
-                  }}
-                >
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn-red" disabled={!customer} onClick={() => { setAppliedDiscountPct(customerTier?.discountPct || 5); setShowMemberModal(false); }}>
                   Áp dụng ưu đãi hội viên vào giỏ POS
                 </button>
               </div>
@@ -2296,77 +2234,15 @@ export default function PosPage({
               <div className="wm-member-box" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
                 <div>
                   <label htmlFor="redeem-value-input">Quy tắc đổi thưởng (1 điểm = VND)</label>
-                  <input
-                    id="redeem-value-input"
-                    type="number"
-                    min="100"
-                    step="100"
-                    value={pointValueVnd}
-                    onChange={(e) => setPointValueVnd(Math.max(100, Number(e.target.value) || 100))}
-                    style={{ width: '100%' }}
-                  />
-                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
-                    Ví dụ: 1 điểm = {Number(pointValueVnd || 100).toLocaleString()}đ trừ trực tiếp vào hóa đơn.
-                  </div>
+                  <input id="redeem-value-input" type="number" min="100" step="100" value={pointValueVnd} onChange={(e) => setPointValueVnd(Math.max(100, Number(e.target.value) || 100))} style={{ width: '100%' }} />
                 </div>
                 <div>
                   <label htmlFor="redeem-pts-input">Số điểm muốn đổi cho giỏ hàng</label>
-                  <input
-                    id="redeem-pts-input"
-                    type="number"
-                    min="0"
-                    max={Math.max(0, customerPoints)}
-                    value={redeemInputPoints}
-                    onChange={(e) => setRedeemInputPoints(e.target.value)}
-                    disabled={!customer}
-                    style={{ width: '100%' }}
-                  />
-                  <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '4px' }}>
-                    Khả dụng: <b>{customerPoints} điểm</b> · Quy đổi:{' '}
-                    <b style={{ color: '#D32F2F' }}>
-                      {(Math.min(customerPoints, Math.max(0, Number(redeemInputPoints) || 0)) * (Number(pointValueVnd) || 100)).toLocaleString()}đ
-                    </b>
-                  </div>
+                  <input id="redeem-pts-input" type="number" min="0" max={Math.max(0, customerPoints)} value={redeemInputPoints} onChange={(e) => setRedeemInputPoints(e.target.value)} disabled={!customer} style={{ width: '100%' }} />
                 </div>
               </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  {[50, 100, customerPoints].filter((v, idx, arr) => v > 0 && arr.indexOf(v) === idx).map((pts) => (
-                    <button
-                      key={pts}
-                      type="button"
-                      className="wm-text-btn"
-                      disabled={!customer || customerPoints < pts}
-                      onClick={() => setRedeemInputPoints(String(pts))}
-                    >
-                      Dùng {pts} điểm
-                    </button>
-                  ))}
-                  {redeemPointsUsed > 0 && (
-                    <button
-                      type="button"
-                      className="wm-text-btn danger"
-                      onClick={() => {
-                        setRedeemPointsUsed(0);
-                        setRedeemInputPoints('0');
-                      }}
-                    >
-                      Hủy đổi điểm
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="btn-red"
-                  disabled={!customer || customerPoints <= 0}
-                  onClick={() => {
-                    const cleanPts = Math.min(customerPoints, Math.max(0, Math.floor(Number(redeemInputPoints) || 0)));
-                    setRedeemPointsUsed(cleanPts);
-                    setShowMemberModal(false);
-                  }}
-                >
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" className="btn-red" disabled={!customer || customerPoints <= 0} onClick={() => { const cleanPts = Math.min(customerPoints, Math.max(0, Math.floor(Number(redeemInputPoints) || 0))); setRedeemPointsUsed(cleanPts); setShowMemberModal(false); }}>
                   Áp dụng giảm giá vào giỏ POS
                 </button>
               </div>
@@ -2376,53 +2252,14 @@ export default function PosPage({
           {memberTab === 'LOOKUP' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <input
-                  value={memberSearchQuery}
-                  onChange={(e) => setMemberSearchQuery(e.target.value)}
-                  placeholder="Nhập SĐT hoặc tên khách hàng..."
-                  style={{ flex: 1, minWidth: '200px', fontSize: '13px', padding: '7px 10px' }}
-                />
-                <button
-                  type="button"
-                  className="btn-outline"
-                  style={{ padding: '7px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
-                  disabled={lookingUpCustomer || !memberSearchQuery.trim()}
-                  onClick={() => lookupAndSelectCustomer(memberSearchQuery)}
-                >
+                <input value={memberSearchQuery} onChange={(e) => setMemberSearchQuery(e.target.value)} placeholder="Nhập SĐT hoặc tên khách hàng..." style={{ flex: 1, minWidth: '200px', fontSize: '13px', padding: '7px 10px' }} />
+                <button type="button" className="btn-outline" style={{ padding: '7px 12px', fontSize: '12.5px' }} disabled={lookingUpCustomer || !memberSearchQuery.trim()} onClick={() => lookupAndSelectCustomer(memberSearchQuery)}>
                   {lookingUpCustomer ? 'Đang tìm...' : 'Tra cứu API theo SĐT'}
                 </button>
-                <button
-                  type="button"
-                  className="btn-red"
-                  style={{ padding: '7px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
-                  onClick={() => {
-                    setRegSdt(memberSearchQuery.trim());
-                    setShowMemberModal(false);
-                    setShowRegisterModal(true);
-                  }}
-                >
+                <button type="button" className="btn-red" style={{ padding: '7px 12px', fontSize: '12.5px' }} onClick={() => { setRegSdt(memberSearchQuery.trim()); setShowMemberModal(false); setShowRegisterModal(true); }}>
                   + Đăng ký hội viên
                 </button>
               </div>
-
-              <div className="wm-query-chips" style={{ alignItems: 'center' }}>
-                {[
-                  { id: 'ALL', label: `Tất cả (${customerSummaries.length})` },
-                  { id: 'VIP', label: 'Hội viên VIP' },
-                  { id: 'REGULAR', label: 'Khách quen' },
-                  { id: 'GUEST', label: 'Khách lẻ' },
-                ].map((grp) => (
-                  <button
-                    key={grp.id}
-                    type="button"
-                    className={`sapo-chip ${memberGroupFilter === grp.id ? 'active' : ''}`}
-                    onClick={() => setMemberGroupFilter(grp.id)}
-                  >
-                    {grp.label}
-                  </button>
-                ))}
-              </div>
-
               <div className="wm-pos-table-wrap">
                 <table>
                   <thead>
@@ -2435,45 +2272,21 @@ export default function PosPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredCustomerSummaries.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', color: '#6B7280' }}>
-                          Chưa có dữ liệu khách hàng phù hợp. Hãy nhập SĐT và bấm &ldquo;Tra cứu API theo SĐT&rdquo;.
+                    {filteredCustomerSummaries.map((row) => (
+                      <tr key={row.key}>
+                        <td><b>{row.name}</b></td>
+                        <td>{row.phone}</td>
+                        <td><b>{row.orderCount}</b></td>
+                        <td><b style={{ color: '#D32F2F' }}>{row.totalSpend.toLocaleString()}đ</b></td>
+                        <td>
+                          {row.isMember ? (
+                            <button type="button" className="wm-text-btn" onClick={async () => { const found = await lookupAndSelectCustomer(row.maKH); if (found) setShowMemberModal(false); }}>
+                              Chọn vào giỏ POS
+                            </button>
+                          ) : '-'}
                         </td>
                       </tr>
-                    ) : (
-                      filteredCustomerSummaries.map((row) => (
-                        <tr key={row.key}>
-                          <td>
-                            <div style={{ fontWeight: 700, color: '#111827' }}>{row.name}</div>
-                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                              {row.isMember ? (row.tier?.name || 'Hội viên WiN') : 'Khách mua trực tiếp'}
-                            </div>
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>{row.phone}</td>
-                          <td style={{ whiteSpace: 'nowrap' }}><b>{row.orderCount}</b></td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            <b style={{ color: '#D32F2F' }}>{row.totalSpend.toLocaleString()}đ</b>
-                          </td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            {row.isMember ? (
-                              <button
-                                type="button"
-                                className="wm-text-btn"
-                                onClick={async () => {
-                                  const found = await lookupAndSelectCustomer(row.maKH);
-                                  if (found) setShowMemberModal(false);
-                                }}
-                              >
-                                Chọn vào giỏ POS
-                              </button>
-                            ) : (
-                              <span style={{ fontSize: '11.5px', color: '#9CA3AF' }}>-</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    )}
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -2516,31 +2329,15 @@ export default function PosPage({
       )}
 
       {staffModalProduct && (
-        <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sản phẩm'} · ${staffModalProduct.NhomBaoQuan || 'Thường'}`} width="620px" onClose={() => setStaffModalProduct(null)}>
-          <img
-            className="wm-modal-product-img"
-            src={resolveProductImageSrc(staffModalProduct.HinhAnh)}
-            alt={staffModalProduct.TenSP}
-            onError={handleProductImgError}
-          />
+        <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sản phẩm'} · ${staffModalProduct.NhomBaoQuan || 'Thường'}`} width="680px" onClose={() => setStaffModalProduct(null)}>
           <div className="wm-modal-brand-box">
-            <img
-              className="wm-modal-brand-logo"
-              src={resolveMediaSrc(staffModalProduct.BrandLogo, 'brand')}
-              alt={staffModalProduct.BrandName || staffModalProduct.TenNCC || 'Thương hiệu'}
-              onError={handleBrandImgError}
-            />
+            <img className="wm-modal-brand-logo" src={resolveMediaSrc(staffModalProduct.BrandLogo, 'brand')} alt={staffModalProduct.BrandName || staffModalProduct.TenNCC || 'Thương hiệu'} onError={handleBrandImgError} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: '12px', fontWeight: 800, color: '#991B1B' }}>
                 {staffModalProduct.BrandName || staffModalProduct.TenNCC || 'WinMart'}
                 {staffModalProduct.BrandId ? ` (${staffModalProduct.BrandId})` : ''}
               </div>
-              <img
-                className="wm-modal-brand-banner"
-                src={resolveMediaSrc(staffModalProduct.BannerUrl, 'banner')}
-                alt={`Banner ${staffModalProduct.BrandName || 'WinMart'}`}
-                onError={handleBannerImgError}
-              />
+              <img className="wm-modal-brand-banner" src={resolveMediaSrc(staffModalProduct.BannerUrl, 'banner')} alt={`Banner ${staffModalProduct.BrandName || 'WinMart'}`} onError={handleBannerImgError} />
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
@@ -2553,18 +2350,11 @@ export default function PosPage({
           </div>
 
           {staffModalMode === 'DETAIL' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px' }}>
-              <div className="wm-staff-meta-box" style={{ padding: '12px', fontSize: '13.5px', lineHeight: 1.75 }}>
-                <div>Nhà cung cấp: <b>{staffModalProduct.TenNCC}</b> {staffModalProduct.MaNCC ? `(${staffModalProduct.MaNCC})` : ''}</div>
-                <div>Giá nhập: <b>{staffModalProduct.GiaNhap > 0 ? `${staffModalProduct.GiaNhap.toLocaleString()}đ` : '-'}</b> · Giá bán niêm yết: <b>{staffModalProduct.GiaBan.toLocaleString()}đ</b> · Giá áp dụng: <b style={{ color: '#D32F2F' }}>{staffModalProduct.GiaApDung.toLocaleString()}đ</b></div>
-                <div>Lợi nhuận gộp tạm tính: <b>{(staffModalProduct.GiaApDung - staffModalProduct.GiaNhap).toLocaleString()}đ / {staffModalProduct.DonVi || 'SP'}</b></div>
-                <div>Tồn kho hiện tại: <b>{staffModalProduct.SoLuongTonKho} {staffModalProduct.DonVi}</b> · HSD: <b>{formatDateVN(staffModalProduct.HSD)}</b> ({formatExpiryHint(staffModalProduct.HSD, staffModalProduct.SoNgayConLai)})</div>
-              </div>
-              {!isManager && (
-                <div style={{ fontSize: '12.5px', color: '#6B7280' }}>
-                  Tài khoản Thu ngân có thể xem đầy đủ dữ liệu nội bộ; thao tác Sửa, Nhập thêm và Ngừng bán dành cho Cửa hàng trưởng.
-                </div>
-              )}
+            <div className="wm-staff-meta-box" style={{ padding: '12px', fontSize: '13.5px', lineHeight: 1.75 }}>
+              <div>Mô tả: <b>{staffModalProduct.MoTa || '-'}</b></div>
+              <div>Nhà cung cấp: <b>{staffModalProduct.TenNCC}</b> {staffModalProduct.MaNCC ? `(${staffModalProduct.MaNCC})` : ''}</div>
+              <div>Giá nhập: <b>{staffModalProduct.GiaNhap > 0 ? `${staffModalProduct.GiaNhap.toLocaleString()}đ` : '-'}</b> · Giá bán niêm yết: <b>{staffModalProduct.GiaBan.toLocaleString()}đ</b> · Giá áp dụng: <b style={{ color: '#D32F2F' }}>{staffModalProduct.GiaApDung.toLocaleString()}đ</b></div>
+              <div>Tồn kho hiện tại: <b>{staffModalProduct.SoLuongTonKho} {staffModalProduct.DonVi}</b> · HSD: <b>{formatDateVN(staffModalProduct.HSD)}</b> ({formatExpiryHint(staffModalProduct.HSD, staffModalProduct.SoNgayConLai)})</div>
             </div>
           )}
 

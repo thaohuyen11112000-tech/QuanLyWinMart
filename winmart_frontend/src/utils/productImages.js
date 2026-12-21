@@ -1,8 +1,7 @@
-// Map MaSP -> tên file (hoặc đường dẫn) thật trong public/images/products/
+import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
+
 export const PRODUCT_IMAGE_MAP = {
   // 'SP001': 'thung-30-goi-pho-ga-an-lien-vifon-65g.jpg',
-  // 'SP002': 'tra-sua-go-thai-son-330ml.jpg',
-  // 'SP003': 'xoai-cat-chu-chu-chin.jpg',
 };
 
 export const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
@@ -17,6 +16,20 @@ export function slugifyVietnamese(text = '') {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }
+
+const CATALOG_BY_CODE = new Map(
+  (Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : []).map((item) => [
+    String(item.MaSP || '').trim().toUpperCase(),
+    item.HinhAnh,
+  ])
+);
+
+const CATALOG_BY_SLUG = new Map(
+  (Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : []).map((item) => [
+    slugifyVietnamese(item.TenSP),
+    item.HinhAnh,
+  ])
+);
 
 export function resolveProductImage(product) {
   if (!product) return DEFAULT_PRODUCT_IMAGE;
@@ -36,15 +49,22 @@ export function resolveProductImage(product) {
     return `/images/products/${trimmed}`;
   }
 
-  const maSP = String(product.MaSP ?? product.masp ?? '').trim();
+  const maSP = String(product.MaSP ?? product.masp ?? '').trim().toUpperCase();
   if (maSP && PRODUCT_IMAGE_MAP[maSP]) {
     const mapped = PRODUCT_IMAGE_MAP[maSP];
     return mapped.startsWith('/') ? mapped : `/images/products/${mapped}`;
   }
+  if (maSP && CATALOG_BY_CODE.has(maSP)) {
+    return CATALOG_BY_CODE.get(maSP);
+  }
 
   const tenSP = String(product.TenSP ?? product.tensp ?? '').trim();
   if (tenSP) {
-    return `/images/products/${slugifyVietnamese(tenSP)}.jpg`;
+    const slug = slugifyVietnamese(tenSP);
+    if (CATALOG_BY_SLUG.has(slug)) {
+      return CATALOG_BY_SLUG.get(slug);
+    }
+    return `/images/products/${slug}.jpg`;
   }
 
   return DEFAULT_PRODUCT_IMAGE;

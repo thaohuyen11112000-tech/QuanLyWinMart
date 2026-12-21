@@ -23,9 +23,17 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const toLocalIsoDate = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 const escapeCsvCell = (val) => {
-  const s = String(val ?? '').replace(/"/g, '""');
-  return `"${s}"`;
+  const raw = String(val ?? '');
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 };
 
 const PERMISSION_ITEMS = [
@@ -86,8 +94,9 @@ export default function StaffShiftPage({ intent }) {
   const [warehouseHistory, setWarehouseHistory] = useState({ imports: [], disposals: [] });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState({ type: '', text: '' });
 
-  const [hrSection, setHrSection] = useState('DIRECTORY'); // DIRECTORY | PERMISSIONS | SALES_TOP | ACTIVITY
+  const [hrSection, setHrSection] = useState('DIRECTORY');
   const [selectedDeptId, setSelectedDeptId] = useState('');
   const [selectedSubGroupId, setSelectedSubGroupId] = useState('');
   const [staffSearch, setStaffSearch] = useState('');
@@ -119,6 +128,8 @@ export default function StaffShiftPage({ intent }) {
   const [shiftTienKet, setShiftTienKet] = useState('500000');
   const [shiftDoanhThu, setShiftDoanhThu] = useState('0');
   const [assigningShift, setAssigningShift] = useState(false);
+
+  const showNotice = (type, text) => setNotice({ type, text });
 
   const loadAll = async () => {
     setLoading(true);
@@ -213,10 +224,7 @@ export default function StaffShiftPage({ intent }) {
     invoices.forEach((hd) => {
       const ma = String(pick(hd, 'MaNV', 'manv') ?? '').trim();
       const ten = String(pick(hd, 'TenNhanVien', 'tennhanvien') ?? '').trim();
-      const key =
-        ma ||
-        normalizedStaff.find((nv) => nv.HoTen === ten)?.MaNV ||
-        'OTHER';
+      const key = ma || normalizedStaff.find((nv) => nv.HoTen === ten)?.MaNV || 'OTHER';
       if (!map[key]) {
         map[key] = {
           MaNV: key,
@@ -264,10 +272,12 @@ export default function StaffShiftPage({ intent }) {
       const tenCa = String(pick(ca, 'TenCa', 'tenca') ?? '');
       const actor = String(pick(ca, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') ?? 'Nhân viên');
       const dt = Number(pick(ca, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0);
+      const rawShiftTime = pick(ca, 'NgayCapNhat', 'ngaycapnhat', 'NgayChotCa', 'ngaychotca', 'NgayBatDau', 'ngaybatdau') || '';
+      const shiftTs = rawShiftTime ? new Date(rawShiftTime).getTime() : 0;
       items.push({
         id: `shift-${maCa}-${idx}`,
-        ts: 0,
-        timeLabel: maCa || 'Phân ca',
+        ts: Number.isFinite(shiftTs) ? shiftTs : 0,
+        timeLabel: rawShiftTime ? new Date(rawShiftTime).toLocaleString('vi-VN') : maCa || 'Phân ca',
         module: 'Phân ca / Chốt ca',
         actor,
         detail: `${tenCa} · Doanh thu tiền mặt ${dt.toLocaleString()}đ`,
@@ -332,7 +342,7 @@ export default function StaffShiftPage({ intent }) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `winmart-doanh-so-nhan-vien-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `winmart-doanh-so-nhan-vien-${toLocalIsoDate()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -343,12 +353,8 @@ export default function StaffShiftPage({ intent }) {
     if (!groupId || groupId === 'ALL') return true;
     if (groupId === 'HAS_ACCOUNT') return Boolean(nv.TenTK);
     if (groupId === 'NO_ACCOUNT') return !nv.TenTK;
-    if (groupId === 'SHIFT_1') {
-      return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 1'));
-    }
-    if (groupId === 'SHIFT_2') {
-      return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 2'));
-    }
+    if (groupId === 'SHIFT_1') return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 1'));
+    if (groupId === 'SHIFT_2') return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 2'));
     return true;
   };
 
@@ -386,12 +392,12 @@ export default function StaffShiftPage({ intent }) {
     e.preventDefault();
     if (savingStaff) return;
     if (!maNV.trim() || !hoTen.trim()) {
-      alert('Vui lòng nhập đầy đủ mã nhân viên và họ tên.');
+      showNotice('error', 'Vui lòng nhập đầy đủ mã nhân viên và họ tên.');
       return;
     }
     const cleanCCCD = soCCCD.trim();
     if (cleanCCCD && !/^\d{9,12}$/.test(cleanCCCD)) {
-      alert('Số CCCD phải gồm 9 đến 12 chữ số.');
+      showNotice('error', 'Số CCCD phải gồm 9 đến 12 chữ số.');
       return;
     }
     setSavingStaff(true);
@@ -409,7 +415,7 @@ export default function StaffShiftPage({ intent }) {
         TenTK: showAccountFields ? tenTK.trim() : '',
         HopDongLaoDong: hopDong.trim(),
       });
-      alert(res.message || 'Thêm nhân viên thành công.');
+      showNotice('success', res.message || 'Thêm nhân viên thành công.');
       setMaNV('');
       setHoTen('');
       setSoCCCD('');
@@ -419,7 +425,7 @@ export default function StaffShiftPage({ intent }) {
       setShowCreateModal(false);
       await loadAll();
     } catch (err) {
-      alert('Lỗi thêm nhân viên: ' + err.message);
+      showNotice('error', 'Lỗi thêm nhân viên: ' + err.message);
     } finally {
       setSavingStaff(false);
     }
@@ -429,7 +435,7 @@ export default function StaffShiftPage({ intent }) {
     e.preventDefault();
     if (!activeStaff || assigningShift) return;
     if (!shiftTenCa.trim()) {
-      alert('Vui lòng nhập tên ca làm việc.');
+      showNotice('error', 'Vui lòng nhập tên ca làm việc.');
       return;
     }
     setAssigningShift(true);
@@ -440,11 +446,11 @@ export default function StaffShiftPage({ intent }) {
         TienKetDauCa: Math.max(0, Number(shiftTienKet) || 0),
         DoanhThuTienMatThucTe: Math.max(0, Number(shiftDoanhThu) || 0),
       });
-      alert(res.message || `Đã phân ca cho ${activeStaff.HoTen}.`);
+      showNotice('success', res.message || `Đã phân ca cho ${activeStaff.HoTen}.`);
       setShiftDoanhThu('0');
       await loadAll();
     } catch (err) {
-      alert('Lỗi phân ca: ' + err.message);
+      showNotice('error', 'Lỗi phân ca: ' + err.message);
     } finally {
       setAssigningShift(false);
     }
@@ -457,293 +463,97 @@ export default function StaffShiftPage({ intent }) {
   const breadcrumbItems = [
     {
       label: 'Tất cả khối bộ phận',
-      onClick: () => {
-        setSelectedDeptId('');
-        setSelectedSubGroupId('');
-        setStaffSearch('');
-      },
+      onClick: () => { setSelectedDeptId(''); setSelectedSubGroupId(''); setStaffSearch(''); },
     },
   ];
-  if (activeDept) {
-    breadcrumbItems.push({
-      label: activeDept.title,
-      onClick: () => setSelectedSubGroupId(''),
-    });
-  }
-  if (activeSubGroup) {
-    breadcrumbItems.push({ label: activeSubGroup.title });
-  } else if (isSearchMode) {
-    breadcrumbItems.push({ label: `Tìm kiếm: "${staffSearch}"` });
-  }
+  if (activeDept) breadcrumbItems.push({ label: activeDept.title, onClick: () => setSelectedSubGroupId('') });
+  if (activeSubGroup) breadcrumbItems.push({ label: activeSubGroup.title });
+  else if (isSearchMode) breadcrumbItems.push({ label: `Tìm kiếm: "${staffSearch}"` });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .st-sidebar-layout {
-          display: grid;
-          grid-template-columns: 240px minmax(0, 1fr);
-          gap: 14px;
-          align-items: start;
-        }
-        .st-side-item {
-          width: 100%;
-          text-align: left;
-          background: transparent;
-          border: 1px solid transparent;
-          border-radius: 8px;
-          padding: 8px 11px;
-          font-size: 13px;
-          color: #1F2937;
-          cursor: pointer;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 8px;
-          margin-bottom: 3px;
-        }
-        .st-side-item:hover {
-          background: #FFF5F5;
-          color: #B71C1C;
-        }
-        .st-side-item.active {
-          background: #FFF5F5;
-          border-color: #FECACA;
-          color: #D32F2F;
-          font-weight: 700;
-        }
-        .staff-tier-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-          gap: 14px;
-        }
-        .staff-tier-card {
-          background: #FFFFFF;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          padding: 16px 18px;
-          text-align: left;
-          cursor: pointer;
-          transition: border-color 0.15s, background-color 0.15s;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          gap: 12px;
-        }
-        .staff-tier-card:hover {
-          border-color: #D32F2F;
-          background: #FFF5F5;
-        }
-        .st-quick-chips .wm-query-chip.active {
-          background: #FFF5F5;
-          border-color: #FECACA;
-          color: #D32F2F;
-          font-weight: 700;
-        }
-        .st-quick-chips .wm-query-chip:hover {
-          background: #FFF5F5;
-          border-color: #FECACA;
-          color: #B71C1C;
-        }
-        .st-table-wrap {
-          width: 100%;
-          overflow-x: auto;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          background: #FFFFFF;
-        }
-        .st-table-wrap table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 0;
-        }
-        .st-table-wrap th {
-          background: #FFF5F5;
-          color: #991B1B;
-          border-bottom: 1px solid #FECACA;
-          padding: 12px 15px;
-          font-size: 12.5px;
-          font-weight: 700;
-          white-space: nowrap;
-        }
-        .st-table-wrap td {
-          padding: 13px 15px;
-          border-bottom: 1px solid #F3F4F6;
-          font-size: 13px;
-          line-height: 1.5;
-          vertical-align: middle;
-        }
-        .st-table-wrap tbody tr:hover {
-          background: #FFF5F5;
-        }
-        .st-table-wrap .badge-ok,
-        .st-table-wrap .badge-warning,
-        .st-table-wrap .badge-danger {
-          white-space: nowrap;
-        }
-        .st-hr-tabs {
-          display: flex;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin-bottom: 14px;
-          padding-bottom: 10px;
-          border-bottom: 1px solid #E5E7EB;
-        }
-        .st-hr-tab {
-          background: #F4F6F8;
-          color: #1F2937;
-          border: 1px solid #E5E7EB;
-          border-radius: 999px;
-          padding: 6px 14px;
-          font-size: 12.5px;
-          font-weight: 700;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-        .st-hr-tab:hover:not(.active) {
-          background: #FFF5F5;
-          border-color: #FECACA;
-          color: #B71C1C;
-        }
-        .st-hr-tab.active {
-          background: #D32F2F;
-          border-color: #B71C1C;
-          color: #FFFFFF;
-        }
-        .st-perm-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-          gap: 10px;
-          margin-top: 10px;
-        }
-        .st-perm-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          background: #FFFFFF;
-          border: 1px solid #E5E7EB;
-          border-radius: 8px;
-          padding: 9px 12px;
-          font-size: 13px;
-          color: #1F2937;
-          cursor: pointer;
-        }
-        .st-perm-item input[type="checkbox"] {
-          width: 15px;
-          height: 15px;
-          accent-color: #D32F2F;
-        }
-        .st-timeline {
-          position: relative;
-          padding-left: 20px;
-          border-left: 2px dotted #FCA5A5;
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-        .st-timeline-item {
-          position: relative;
-          background: #FFFFFF;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          padding: 10px 14px;
-        }
-        .st-timeline-dot {
-          position: absolute;
-          left: -26px;
-          top: 14px;
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          background: #D32F2F;
-          border: 2px solid #FFFFFF;
-        }
-        .staff-form-2col {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-        }
-        @media (max-width: 960px) {
-          .st-sidebar-layout {
-            grid-template-columns: 1fr;
-          }
-        }
-        @media (max-width: 768px) {
-          .staff-form-2col {
-            grid-template-columns: 1fr;
-          }
-        }
+        .st-sidebar-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+        .st-side-item { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px 11px; font-size: 13px; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; }
+        .st-side-item:hover { background: #FFF5F5; color: #B71C1C; }
+        .st-side-item.active { background: #FFF5F5; border-color: #FECACA; color: #D32F2F; font-weight: 700; }
+        .staff-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+        .staff-tier-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 16px 18px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+        .staff-tier-card:hover { border-color: #D32F2F; background: #FFF5F5; }
+        .st-quick-chips .wm-query-chip.active { background: #FFF5F5; border-color: #FECACA; color: #D32F2F; font-weight: 700; }
+        .st-quick-chips .wm-query-chip:hover { background: #FFF5F5; border-color: #FECACA; color: #B71C1C; }
+        .st-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E5E7EB; border-radius: 10px; background: #FFFFFF; }
+        .st-table-wrap table { width: 100%; border-collapse: collapse; margin-top: 0; }
+        .st-table-wrap th { background: #FFF5F5; color: #991B1B; border-bottom: 1px solid #FECACA; padding: 12px 15px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+        .st-table-wrap td { padding: 13px 15px; border-bottom: 1px solid #F3F4F6; font-size: 13px; line-height: 1.5; vertical-align: middle; }
+        .st-table-wrap tbody tr:hover { background: #FFF5F5; }
+        .st-table-wrap .badge-ok, .st-table-wrap .badge-warning, .st-table-wrap .badge-danger { white-space: nowrap; }
+        .st-hr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #E5E7EB; }
+        .st-hr-tab { background: #F4F6F8; color: #1F2937; border: 1px solid #E5E7EB; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .st-hr-tab:hover:not(.active) { background: #FFF5F5; border-color: #FECACA; color: #B71C1C; }
+        .st-hr-tab.active { background: #D32F2F; border-color: #B71C1C; color: #FFFFFF; }
+        .st-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
+        .st-perm-item { display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #1F2937; cursor: pointer; }
+        .st-perm-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: #D32F2F; }
+        .st-timeline { position: relative; padding-left: 20px; border-left: 2px dotted #FCA5A5; display: flex; flex-direction: column; gap: 12px; }
+        .st-timeline-item { position: relative; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; }
+        .st-timeline-dot { position: absolute; left: -26px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: #D32F2F; border: 2px solid #FFFFFF; }
+        .staff-form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 960px) { .st-sidebar-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) { .staff-form-2col { grid-template-columns: 1fr; } }
       `}</style>
+
+      {notice.text && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '13px',
+            fontWeight: 600,
+            background: notice.type === 'error' ? '#FEF2F2' : '#F0FDF4',
+            border: `1px solid ${notice.type === 'error' ? '#FECACA' : '#86EFAC'}`,
+            color: notice.type === 'error' ? '#991B1B' : '#166534',
+          }}
+        >
+          <span>{notice.text}</span>
+          <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => setNotice({ type: '', text: '' })}>Đóng</button>
+        </div>
+      )}
 
       {loadError && (
         <div className="alert-error" role="alert">
           <span>{loadError}</span>
-          <button type="button" className="btn-outline" onClick={loadAll}>
-            Thử tải lại
-          </button>
+          <button type="button" className="btn-outline" onClick={loadAll}>Thử tải lại</button>
         </div>
       )}
 
       <div className="st-sidebar-layout">
         <aside className="card" style={{ padding: '12px' }}>
-          <div
-            style={{
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#D32F2F',
-              textTransform: 'uppercase',
-              padding: '4px 8px 8px 8px',
-              borderBottom: '1px solid #e5e7eb',
-              marginBottom: '8px',
-            }}
-          >
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F', textTransform: 'uppercase', padding: '4px 8px 8px 8px', borderBottom: '1px solid #e5e7eb', marginBottom: '8px' }}>
             Khối bộ phận
           </div>
 
-          <button
-            type="button"
-            className={`st-side-item ${!selectedDeptId && !selectedSubGroupId && !isSearchMode ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedDeptId('');
-              setSelectedSubGroupId('');
-              setStaffSearch('');
-            }}
-          >
+          <button type="button" className={`st-side-item ${!selectedDeptId && !selectedSubGroupId && !isSearchMode ? 'active' : ''}`} onClick={() => { setSelectedDeptId(''); setSelectedSubGroupId(''); setStaffSearch(''); }}>
             <span>Tất cả nhân sự</span>
             <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalizedStaff.length}</span>
           </button>
 
           {deptGroups.map((d) => (
-            <button
-              key={d.id}
-              type="button"
-              className={`st-side-item ${selectedDeptId === d.id && !selectedSubGroupId ? 'active' : ''}`}
-              onClick={() => {
-                setStaffSearch('');
-                setSelectedDeptId(selectedDeptId === d.id ? '' : d.id);
-                setSelectedSubGroupId('');
-              }}
-            >
+            <button key={d.id} type="button" className={`st-side-item ${selectedDeptId === d.id && !selectedSubGroupId ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId(selectedDeptId === d.id ? '' : d.id); setSelectedSubGroupId(''); }}>
               <span>{d.title}</span>
               <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{d.members.length}</span>
             </button>
           ))}
 
           <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>
-              Trạng thái &amp; Ca làm
-            </div>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>Trạng thái &amp; Ca làm</div>
             {SUB_GROUPS.map((grp) => (
-              <button
-                key={grp.id}
-                type="button"
-                className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`}
-                style={{ padding: '5px 8px', fontSize: '12px' }}
-                onClick={() => {
-                  setStaffSearch('');
-                  if (!selectedDeptId) setSelectedDeptId('CASHIER_CS');
-                  setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id);
-                }}
-              >
+              <button key={grp.id} type="button" className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: '12px' }} onClick={() => { setStaffSearch(''); if (!selectedDeptId) setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id); }}>
                 <span>{grp.title}</span>
               </button>
             ))}
@@ -754,21 +564,9 @@ export default function StaffShiftPage({ intent }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
             <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý nhân sự &amp; phân ca</h3>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                value={staffSearch}
-                onChange={(e) => {
-                  setStaffSearch(e.target.value);
-                  setHrSection('DIRECTORY');
-                }}
-                placeholder="Tìm mã NV, tên, SĐT, tài khoản..."
-                style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }}
-              />
-              <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportStaffReportCsv}>
-                Xuất báo cáo (.CSV)
-              </button>
-              <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreateModal(true)}>
-                + Thêm nhân viên
-              </button>
+              <input value={staffSearch} onChange={(e) => { setStaffSearch(e.target.value); setHrSection('DIRECTORY'); }} placeholder="Tìm mã NV, tên, SĐT, tài khoản..." style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }} />
+              <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportStaffReportCsv}>Xuất báo cáo (.CSV)</button>
+              <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreateModal(true)}>+ Thêm nhân viên</button>
             </div>
           </div>
 
@@ -779,14 +577,7 @@ export default function StaffShiftPage({ intent }) {
               { id: 'SALES_TOP', label: 'Doanh số & Top nhân viên' },
               { id: 'ACTIVITY', label: `Nhật ký hoạt động (${activityLogs.length})` },
             ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={hrSection === item.id}
-                className={`st-hr-tab ${hrSection === item.id ? 'active' : ''}`}
-                onClick={() => setHrSection(item.id)}
-              >
+              <button key={item.id} type="button" role="tab" aria-selected={hrSection === item.id} className={`st-hr-tab ${hrSection === item.id ? 'active' : ''}`} onClick={() => setHrSection(item.id)}>
                 {item.label}
               </button>
             ))}
@@ -794,30 +585,20 @@ export default function StaffShiftPage({ intent }) {
 
           {hrSection === 'PERMISSIONS' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <SectionHeader
-                title="Phân quyền nhân viên theo vai trò"
-                description="Cấu hình checklist quyền thao tác phù hợp cho từng vai trò trong cửa hàng"
-                badge={selectedRoleKey}
-              />
+              <SectionHeader title="Phân quyền nhân viên theo vai trò" description="Cấu hình checklist quyền thao tác phù hợp cho từng vai trò trong cửa hàng" badge={selectedRoleKey} />
 
               <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px' }}>
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <div>
                     <label htmlFor="st-role-select">Chọn vai trò áp dụng</label>
-                    <select
-                      id="st-role-select"
-                      value={selectedRoleKey}
-                      onChange={(e) => setSelectedRoleKey(e.target.value)}
-                      style={{ display: 'block', minWidth: '240px' }}
-                    >
+                    <select id="st-role-select" value={selectedRoleKey} onChange={(e) => setSelectedRoleKey(e.target.value)} style={{ display: 'block', minWidth: '240px' }}>
                       <option value="Cửa hàng trưởng">Cửa hàng trưởng (Quản lý)</option>
                       <option value="Thu ngân">Thu ngân (Bán hàng POS)</option>
                       <option value="Nhân viên kho">Nhân viên kho &amp; tiếp nhận</option>
                     </select>
                   </div>
                   <div style={{ fontSize: '12.5px', color: '#4B5563' }}>
-                    Nhân sự thuộc vai trò này:{' '}
-                    <b>{normalizedStaff.filter((nv) => nv.RoleGroup === selectedRoleKey).length}</b> người
+                    Nhân sự thuộc vai trò này: <b>{normalizedStaff.filter((nv) => nv.RoleGroup === selectedRoleKey).length}</b> người
                   </div>
                 </div>
 
@@ -829,15 +610,7 @@ export default function StaffShiftPage({ intent }) {
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() =>
-                            setRolePermsMap((prev) => ({
-                              ...prev,
-                              [selectedRoleKey]: {
-                                ...(prev[selectedRoleKey] || {}),
-                                [perm.id]: !checked,
-                              },
-                            }))
-                          }
+                          onChange={() => setRolePermsMap((prev) => ({ ...prev, [selectedRoleKey]: { ...(prev[selectedRoleKey] || {}), [perm.id]: !checked } }))}
                         />
                         <span>{perm.label}</span>
                       </label>
@@ -849,44 +622,20 @@ export default function StaffShiftPage({ intent }) {
               <div className="st-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Nhân viên</th>
-                      <th>Vai trò</th>
-                      <th>Tài khoản</th>
-                      <th>Trạng thái</th>
-                      <th>Thao tác tài khoản</th>
-                    </tr>
+                    <tr><th>Nhân viên</th><th>Vai trò</th><th>Tài khoản</th><th>Trạng thái</th><th>Thao tác tài khoản</th></tr>
                   </thead>
                   <tbody>
                     {normalizedStaff.map((nv) => {
                       const isHidden = Boolean(hiddenAccountMap[nv.MaNV]);
                       return (
                         <tr key={nv.MaNV}>
-                          <td>
-                            <b>{nv.HoTen}</b>
-                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{nv.MaNV} · {nv.SDT || '-'}</div>
-                          </td>
+                          <td><b>{nv.HoTen}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{nv.MaNV} · {nv.SDT || '-'}</div></td>
                           <td>{nv.RoleGroup}</td>
                           <td>{nv.TenTK || <span style={{ color: '#9CA3AF' }}>Chưa cấp TK</span>}</td>
-                          <td>
-                            {!nv.TenTK ? (
-                              <span className="badge-warning">Chưa cấp TK</span>
-                            ) : isHidden ? (
-                              <span className="badge-danger">Đã ẩn tài khoản</span>
-                            ) : (
-                              <span className="badge-ok">Đang kích hoạt</span>
-                            )}
-                          </td>
+                          <td>{!nv.TenTK ? <span className="badge-warning">Chưa cấp TK</span> : isHidden ? <span className="badge-danger">Đã ẩn tài khoản</span> : <span className="badge-ok">Đang kích hoạt</span>}</td>
                           <td style={{ whiteSpace: 'nowrap' }}>
                             {nv.TenTK && (
-                              <button
-                                type="button"
-                                className="btn-outline"
-                                style={{ padding: '4px 10px', fontSize: '12px' }}
-                                onClick={() =>
-                                  setHiddenAccountMap((prev) => ({ ...prev, [nv.MaNV]: !isHidden }))
-                                }
-                              >
+                              <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => setHiddenAccountMap((prev) => ({ ...prev, [nv.MaNV]: !isHidden }))}>
                                 {isHidden ? 'Kích hoạt lại' : 'Ẩn tài khoản'}
                               </button>
                             )}
@@ -901,26 +650,14 @@ export default function StaffShiftPage({ intent }) {
           ) : hrSection === 'SALES_TOP' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <SectionHeader
-                  title="Doanh số bán hàng & Top nhân viên"
-                  description="Tổng hợp số đơn hàng, doanh thu thuần và xếp hạng nhân viên từ dữ liệu hóa đơn và phân ca"
-                  badge={`${staffSalesStats.length} nhân sự`}
-                />
-                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={handleExportStaffReportCsv}>
-                  Xuất báo cáo (.CSV)
-                </button>
+                <SectionHeader title="Doanh số bán hàng & Top nhân viên" description="Tổng hợp số đơn hàng, doanh thu thuần và xếp hạng nhân viên từ dữ liệu hóa đơn và phân ca" badge={`${staffSalesStats.length} nhân sự`} />
+                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={handleExportStaffReportCsv}>Xuất báo cáo (.CSV)</button>
               </div>
 
               <div className="st-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Nhân viên</th>
-                      <th>Chức vụ</th>
-                      <th>SL đơn</th>
-                      <th>Doanh thu thuần</th>
-                      <th>Tổng doanh thu</th>
-                    </tr>
+                    <tr><th>Nhân viên</th><th>Chức vụ</th><th>SL đơn</th><th>Doanh thu thuần</th><th>Tổng doanh thu</th></tr>
                   </thead>
                   <tbody>
                     <tr style={{ background: '#FFF5F5' }}>
@@ -931,10 +668,7 @@ export default function StaffShiftPage({ intent }) {
                     </tr>
                     {staffSalesStats.map((row) => (
                       <tr key={row.MaNV}>
-                        <td>
-                          <b>{row.HoTen}</b>
-                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{row.MaNV}</div>
-                        </td>
+                        <td><b>{row.HoTen}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{row.MaNV}</div></td>
                         <td>{row.ChucVu}</td>
                         <td><b>{row.orderCount}</b></td>
                         <td><b style={{ color: '#D32F2F' }}>{row.netRevenue.toLocaleString()}đ</b></td>
@@ -946,9 +680,7 @@ export default function StaffShiftPage({ intent }) {
               </div>
 
               <div>
-                <b style={{ fontSize: '14px', color: '#111827', display: 'block', marginBottom: '8px' }}>
-                  Top nhân viên bán hàng
-                </b>
+                <b style={{ fontSize: '14px', color: '#111827', display: 'block', marginBottom: '8px' }}>Top nhân viên bán hàng</b>
                 <div className="staff-tier-grid">
                   {staffSalesStats.slice(0, 3).map((top, index) => (
                     <div key={top.MaNV} className="staff-tier-card" style={{ cursor: 'default' }}>
@@ -971,23 +703,12 @@ export default function StaffShiftPage({ intent }) {
           ) : hrSection === 'ACTIVITY' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <SectionHeader
-                  title="Nhật ký hoạt động nhân viên"
-                  description="Theo dõi lịch sử tạo đơn POS, chốt ca và phiếu nhập/xuất hủy kho"
-                  badge={`${activityLogs.length} hoạt động`}
-                />
-                <input
-                  value={activitySearch}
-                  onChange={(e) => setActivitySearch(e.target.value)}
-                  placeholder="Tìm theo nhân viên, mã HĐ, phiếu..."
-                  style={{ minWidth: '220px', fontSize: '13px', padding: '6px 10px' }}
-                />
+                <SectionHeader title="Nhật ký hoạt động nhân viên" description="Theo dõi lịch sử tạo đơn POS, chốt ca và phiếu nhập/xuất hủy kho" badge={`${activityLogs.length} hoạt động`} />
+                <input value={activitySearch} onChange={(e) => setActivitySearch(e.target.value)} placeholder="Tìm theo nhân viên, mã HĐ, phiếu..." style={{ minWidth: '220px', fontSize: '13px', padding: '6px 10px' }} />
               </div>
 
               {activityLogs.length === 0 ? (
-                <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>
-                  Chưa có nhật ký hoạt động nào phù hợp.
-                </div>
+                <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>Chưa có nhật ký hoạt động nào phù hợp.</div>
               ) : (
                 <div className="st-timeline">
                   {activityLogs.slice(0, 20).map((log) => (
@@ -997,12 +718,8 @@ export default function StaffShiftPage({ intent }) {
                         <span style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F' }}>{log.module}</span>
                         <span style={{ fontSize: '11.5px', color: '#6B7280' }}>{log.timeLabel}</span>
                       </div>
-                      <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#111827', marginTop: '3px' }}>
-                        {log.actor}
-                      </div>
-                      <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '2px' }}>
-                        {log.detail}
-                      </div>
+                      <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#111827', marginTop: '3px' }}>{log.actor}</div>
+                      <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '2px' }}>{log.detail}</div>
                     </div>
                   ))}
                 </div>
@@ -1010,261 +727,111 @@ export default function StaffShiftPage({ intent }) {
             </div>
           ) : (
             <>
+              <div className="wm-query-chips st-quick-chips" style={{ marginBottom: '12px', alignItems: 'center' }}>
+                <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', marginRight: '2px' }}>Lọc nhanh:</span>
+                <button type="button" className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('SHIFT_1'); }}>Nhân viên Ca 1</button>
+                <button type="button" className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('SHIFT_2'); }}>Nhân viên Ca 2</button>
+                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('NO_ACCOUNT'); }}>Chưa cấp tài khoản</button>
+                <button type="button" className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('MANAGEMENT'); setSelectedSubGroupId(''); }}>Ban quản lý</button>
+              </div>
 
-          <div className="wm-query-chips st-quick-chips" style={{ marginBottom: '12px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', marginRight: '2px' }}>
-              Lọc nhanh:
-            </span>
-            <button
-              type="button"
-              className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`}
-              onClick={() => {
-                setStaffSearch('');
-                setSelectedDeptId('CASHIER_CS');
-                setSelectedSubGroupId('SHIFT_1');
-              }}
-            >
-              Nhân viên Ca 1
-            </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`}
-              onClick={() => {
-                setStaffSearch('');
-                setSelectedDeptId('CASHIER_CS');
-                setSelectedSubGroupId('SHIFT_2');
-              }}
-            >
-              Nhân viên Ca 2
-            </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`}
-              onClick={() => {
-                setStaffSearch('');
-                setSelectedDeptId('CASHIER_CS');
-                setSelectedSubGroupId('NO_ACCOUNT');
-              }}
-            >
-              Chưa cấp tài khoản
-            </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`}
-              onClick={() => {
-                setStaffSearch('');
-                setSelectedDeptId('MANAGEMENT');
-                setSelectedSubGroupId('');
-              }}
-            >
-              Ban quản lý
-            </button>
-          </div>
-
-          <BreadcrumbBar
-            items={breadcrumbItems}
-            onBack={() => {
-              if (isSearchMode) setStaffSearch('');
-              else if (selectedSubGroupId) setSelectedSubGroupId('');
-              else if (selectedDeptId) setSelectedDeptId('');
-            }}
-          />
-
-          {loading && normalizedStaff.length === 0 ? (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>
-              Đang tải danh sách nhân sự...
-            </div>
-          ) : !activeDept && !isSearchMode ? (
-            <div>
-              <SectionHeader
-                title="Cơ cấu tổ chức cửa hàng"
-                description="Chọn khối bộ phận để xem trạng thái tài khoản và lịch phân ca"
-                badge={`${normalizedStaff.length} nhân sự`}
+              <BreadcrumbBar
+                items={breadcrumbItems}
+                onBack={() => {
+                  if (isSearchMode) setStaffSearch('');
+                  else if (selectedSubGroupId) setSelectedSubGroupId('');
+                  else if (selectedDeptId) setSelectedDeptId('');
+                }}
               />
-              <div className="staff-tier-grid">
-                {deptGroups.map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    className="staff-tier-card"
-                    onClick={() => {
-                      setSelectedDeptId(d.id);
-                      setSelectedSubGroupId('');
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
-                        <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>
-                          {d.title}
+
+              {loading && normalizedStaff.length === 0 ? (
+                <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>Đang tải danh sách nhân sự...</div>
+              ) : !activeDept && !isSearchMode ? (
+                <div>
+                  <SectionHeader title="Cơ cấu tổ chức cửa hàng" description="Chọn khối bộ phận để xem trạng thái tài khoản và lịch phân ca" badge={`${normalizedStaff.length} nhân sự`} />
+                  <div className="staff-tier-grid">
+                    {deptGroups.map((d) => (
+                      <button key={d.id} type="button" className="staff-tier-card" onClick={() => { setSelectedDeptId(d.id); setSelectedSubGroupId(''); }}>
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
+                            <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{d.title}</div>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#D32F2F', whiteSpace: 'nowrap' }}>Xem chi tiết</span>
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#6b7280', lineHeight: 1.4 }}>{d.subtitle}</div>
                         </div>
-                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#D32F2F', whiteSpace: 'nowrap' }}>
-                          Xem chi tiết
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#6b7280', lineHeight: 1.4 }}>{d.subtitle}</div>
-                    </div>
-                    <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #f3f4f6', paddingTop: '8px', lineHeight: 1.65 }}>
-                      <div>Tổng nhân sự: <b>{d.members.length}</b> người</div>
-                      <div>Đã cấp tài khoản: <b>{d.withAccount}</b> / {d.members.length}</div>
-                      <div>Số ca đang phụ trách: <b>{d.totalShifts}</b> ca</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : activeDept && !activeSubGroup && !isSearchMode ? (
-            <div>
-              <SectionHeader
-                title={`Nhóm nhân sự — ${activeDept.title}`}
-                description="Chọn trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên"
-                badge={`${activeDept.members.length} người`}
-              />
-              <div className="staff-tier-grid">
-                {SUB_GROUPS.map((grp) => {
-                  const count = activeDept.members.filter((nv) => matchesSubGroup(nv, grp.id)).length;
-                  return (
-                    <button
-                      key={grp.id}
-                      type="button"
-                      className="staff-tier-card"
-                      onClick={() => setSelectedSubGroupId(grp.id)}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                        <b style={{ fontSize: '14px', color: '#111827' }}>{grp.title}</b>
-                        <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 600, whiteSpace: 'nowrap' }}>Xem chi tiết</span>
-                      </div>
-                      <div style={{ fontSize: '12.5px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>
-                        Số nhân viên: <b>{count}</b>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div>
-              <SectionHeader
-                title={
-                  activeSubGroup
-                    ? `${activeDept ? activeDept.title : 'Tất cả khối'} · ${activeSubGroup.title}`
-                    : 'Kết quả tìm kiếm nhân sự'
-                }
-                description="Bấm vào từng nhân viên để xem hồ sơ chi tiết, quyền truy cập và phân ca"
-                badge={`${displayedStaff.length} nhân viên`}
-              />
-              <div className="st-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mã NV</th>
-                      <th>Họ tên</th>
-                      {isSearchMode && <th>Bộ phận</th>}
-                      <th>Chức vụ</th>
-                      <th>Tài khoản</th>
-                      <th>Số ca phụ trách</th>
-                      <th>Hồ sơ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {displayedStaff.length === 0 ? (
-                      <tr>
-                        <td colSpan={isSearchMode ? 7 : 6} style={{ textAlign: 'center', color: '#6b7280' }}>
-                          Không có nhân viên nào trong nhóm này.
-                        </td>
-                      </tr>
-                    ) : (
-                      displayedStaff.map((nv) => (
-                        <tr
-                          key={nv.MaNV}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            setActiveStaff(nv);
-                            setProfileTab('INFO');
-                          }}
-                        >
-                          <td><b>{nv.MaNV}</b></td>
-                          <td><b>{nv.HoTen}</b></td>
-                          {isSearchMode && <td style={{ fontSize: '12px', color: '#4b5563' }}>{nv.DeptTitle}</td>}
-                          <td>{nv.ChucVu}</td>
-                          <td>
-                            {nv.TenTK ? (
-                              <span className="badge-ok">{nv.TenTK}</span>
-                            ) : (
-                              <span className="badge-warning">Chưa cấp TK</span>
-                            )}
-                          </td>
-                          <td><b>{nv.Shifts.length}</b> ca</td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: '5px 11px', fontSize: '12px', whiteSpace: 'nowrap' }}
-                              onClick={() => {
-                                setActiveStaff(nv);
-                                setProfileTab('INFO');
-                              }}
-                            >
-                              Mở hồ sơ
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+                        <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #f3f4f6', paddingTop: '8px', lineHeight: 1.65 }}>
+                          <div>Tổng nhân sự: <b>{d.members.length}</b> người</div>
+                          <div>Đã cấp tài khoản: <b>{d.withAccount}</b> / {d.members.length}</div>
+                          <div>Số ca đang phụ trách: <b>{d.totalShifts}</b> ca</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : activeDept && !activeSubGroup && !isSearchMode ? (
+                <div>
+                  <SectionHeader title={`Nhóm nhân sự — ${activeDept.title}`} description="Chọn trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên" badge={`${activeDept.members.length} người`} />
+                  <div className="staff-tier-grid">
+                    {SUB_GROUPS.map((grp) => {
+                      const count = activeDept.members.filter((nv) => matchesSubGroup(nv, grp.id)).length;
+                      return (
+                        <button key={grp.id} type="button" className="staff-tier-card" onClick={() => setSelectedSubGroupId(grp.id)}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                            <b style={{ fontSize: '14px', color: '#111827' }}>{grp.title}</b>
+                            <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 600, whiteSpace: 'nowrap' }}>Xem chi tiết</span>
+                          </div>
+                          <div style={{ fontSize: '12.5px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>Số nhân viên: <b>{count}</b></div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <SectionHeader title={activeSubGroup ? `${activeDept ? activeDept.title : 'Tất cả khối'} · ${activeSubGroup.title}` : 'Kết quả tìm kiếm nhân sự'} description="Bấm vào từng nhân viên để xem hồ sơ chi tiết, quyền truy cập và phân ca" badge={`${displayedStaff.length} nhân viên`} />
+                  <div className="st-table-wrap">
+                    <table>
+                      <thead>
+                        <tr><th>Mã NV</th><th>Họ tên</th>{isSearchMode && <th>Bộ phận</th>}<th>Chức vụ</th><th>Tài khoản</th><th>Số ca phụ trách</th><th>Hồ sơ</th></tr>
+                      </thead>
+                      <tbody>
+                        {displayedStaff.length === 0 ? (
+                          <tr><td colSpan={isSearchMode ? 7 : 6} style={{ textAlign: 'center', color: '#6b7280' }}>Không có nhân viên nào trong nhóm này.</td></tr>
+                        ) : (
+                          displayedStaff.map((nv) => (
+                            <tr key={nv.MaNV} style={{ cursor: 'pointer' }} onClick={() => { setActiveStaff(nv); setProfileTab('INFO'); }}>
+                              <td><b>{nv.MaNV}</b></td>
+                              <td><b>{nv.HoTen}</b></td>
+                              {isSearchMode && <td style={{ fontSize: '12px', color: '#4b5563' }}>{nv.DeptTitle}</td>}
+                              <td>{nv.ChucVu}</td>
+                              <td>{nv.TenTK ? <span className="badge-ok">{nv.TenTK}</span> : <span className="badge-warning">Chưa cấp TK</span>}</td>
+                              <td><b>{nv.Shifts.length}</b> ca</td>
+                              <td onClick={(e) => e.stopPropagation()}>
+                                <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px', whiteSpace: 'nowrap' }} onClick={() => { setActiveStaff(nv); setProfileTab('INFO'); }}>Mở hồ sơ</button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </section>
       </div>
 
       {syncedActiveStaff && (
-        <DetailModal
-          title={`${syncedActiveStaff.MaNV} — ${syncedActiveStaff.HoTen}`}
-          subtitle={`${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`}
-          width="660px"
-          onClose={() => setActiveStaff(null)}
-        >
+        <DetailModal title={`${syncedActiveStaff.MaNV} — ${syncedActiveStaff.HoTen}`} subtitle={`${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`} width="660px" onClose={() => setActiveStaff(null)}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
-            <button
-              type="button"
-              className={profileTab === 'INFO' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => setProfileTab('INFO')}
-            >
-              1. Thông tin &amp; hợp đồng
-            </button>
-            <button
-              type="button"
-              className={profileTab === 'ACCOUNT' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => setProfileTab('ACCOUNT')}
-            >
-              2. Tài khoản &amp; phân quyền
-            </button>
-            <button
-              type="button"
-              className={profileTab === 'SHIFTS' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => setProfileTab('SHIFTS')}
-            >
-              3. Lịch sử phân ca ({syncedActiveStaff.Shifts.length})
-            </button>
+            <button type="button" className={profileTab === 'INFO' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setProfileTab('INFO')}>1. Thông tin &amp; hợp đồng</button>
+            <button type="button" className={profileTab === 'ACCOUNT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setProfileTab('ACCOUNT')}>2. Tài khoản &amp; phân quyền</button>
+            <button type="button" className={profileTab === 'SHIFTS' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setProfileTab('SHIFTS')}>3. Lịch sử phân ca ({syncedActiveStaff.Shifts.length})</button>
           </div>
 
           {profileTab === 'INFO' && (
-            <div
-              style={{
-                background: '#f9fafb',
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-                padding: '14px',
-                fontSize: '14px',
-                lineHeight: 1.8,
-              }}
-            >
+            <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px', fontSize: '14px', lineHeight: 1.8 }}>
               <div>Mã nhân viên: <b>{syncedActiveStaff.MaNV}</b></div>
               <div>Họ và tên: <b>{syncedActiveStaff.HoTen}</b></div>
               <div>Ngày sinh: <b>{formatDateVN(syncedActiveStaff.NgaySinh)}</b></div>
@@ -1278,57 +845,23 @@ export default function StaffShiftPage({ intent }) {
 
           {profileTab === 'ACCOUNT' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div
-                style={{
-                  background: '#f9fafb',
-                  border: '1px solid #e5e7eb',
-                  borderRadius: '8px',
-                  padding: '14px',
-                  fontSize: '14px',
-                  lineHeight: 1.8,
-                }}
-              >
+              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px', fontSize: '14px', lineHeight: 1.8 }}>
                 <div>Mã tài khoản (MaTK): <b>{syncedActiveStaff.MaTK || 'Chưa cấp'}</b></div>
                 <div>Tên đăng nhập (TenTK): <b>{syncedActiveStaff.TenTK || 'Chưa có tài khoản'}</b></div>
-                <div>
-                  Trạng thái hiển thị:{' '}
-                  <b>
-                    {!syncedActiveStaff.TenTK
-                      ? 'Chưa cấp tài khoản'
-                      : hiddenAccountMap[syncedActiveStaff.MaNV]
-                      ? 'Đã ẩn tài khoản'
-                      : 'Đang kích hoạt'}
-                  </b>
-                </div>
+                <div>Trạng thái hiển thị: <b>{!syncedActiveStaff.TenTK ? 'Chưa cấp tài khoản' : hiddenAccountMap[syncedActiveStaff.MaNV] ? 'Đã ẩn tài khoản' : 'Đang kích hoạt'}</b></div>
                 {syncedActiveStaff.TenTK && (
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ marginTop: '8px', padding: '5px 11px', fontSize: '12px' }}
-                    onClick={() =>
-                      setHiddenAccountMap((prev) => ({
-                        ...prev,
-                        [syncedActiveStaff.MaNV]: !prev[syncedActiveStaff.MaNV],
-                      }))
-                    }
-                  >
+                  <button type="button" className="btn-outline" style={{ marginTop: '8px', padding: '5px 11px', fontSize: '12px' }} onClick={() => setHiddenAccountMap((prev) => ({ ...prev, [syncedActiveStaff.MaNV]: !prev[syncedActiveStaff.MaNV] }))}>
                     {hiddenAccountMap[syncedActiveStaff.MaNV] ? 'Hiển thị lại tài khoản' : 'Ẩn tài khoản'}
                   </button>
                 )}
               </div>
 
               <div>
-                <b style={{ fontSize: '13px', color: '#111827' }}>
-                  Checklist phân quyền ({syncedActiveStaff.RoleGroup})
-                </b>
+                <b style={{ fontSize: '13px', color: '#111827' }}>Checklist phân quyền ({syncedActiveStaff.RoleGroup})</b>
                 <div className="st-perm-grid">
                   {PERMISSION_ITEMS.map((perm) => (
                     <div key={perm.id} className="st-perm-item" style={{ cursor: 'default' }}>
-                      <input
-                        type="checkbox"
-                        readOnly
-                        checked={Boolean(rolePermsMap[syncedActiveStaff.RoleGroup]?.[perm.id])}
-                      />
+                      <input type="checkbox" readOnly checked={Boolean(rolePermsMap[syncedActiveStaff.RoleGroup]?.[perm.id])} />
                       <span>{perm.label}</span>
                     </div>
                   ))}
@@ -1342,20 +875,11 @@ export default function StaffShiftPage({ intent }) {
               <div className="st-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Mã ca</th>
-                      <th>Tên ca</th>
-                      <th>Tiền két đầu ca</th>
-                      <th>Doanh thu thực tế</th>
-                    </tr>
+                    <tr><th>Mã ca</th><th>Tên ca</th><th>Tiền két đầu ca</th><th>Doanh thu thực tế</th></tr>
                   </thead>
                   <tbody>
                     {syncedActiveStaff.Shifts.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>
-                          Nhân viên này chưa được phân ca nào.
-                        </td>
-                      </tr>
+                      <tr><td colSpan={4} style={{ textAlign: 'center', color: '#6b7280' }}>Nhân viên này chưa được phân ca nào.</td></tr>
                     ) : (
                       syncedActiveStaff.Shifts.map((ca, idx) => (
                         <tr key={`${pick(ca, 'MaCa', 'maca') ?? 'ca'}-${idx}`}>
@@ -1370,56 +894,14 @@ export default function StaffShiftPage({ intent }) {
                 </table>
               </div>
 
-              <form
-                onSubmit={handleAssignShiftForActiveStaff}
-                style={{
-                  borderTop: '1px solid #e5e7eb',
-                  paddingTop: '12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
+              <form onSubmit={handleAssignShiftForActiveStaff} style={{ borderTop: '1px solid #e5e7eb', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <h4 style={{ color: '#D32F2F', margin: 0 }}>Phân ca mới cho {syncedActiveStaff.HoTen}</h4>
-                <div>
-                  <label htmlFor="st-direct-tenca">Tên ca làm việc</label>
-                  <input
-                    id="st-direct-tenca"
-                    value={shiftTenCa}
-                    onChange={(e) => setShiftTenCa(e.target.value)}
-                    placeholder="VD: Ca 1 (06:00 - 14:00)"
-                    required
-                    style={{ width: '100%' }}
-                  />
-                </div>
+                <div><label htmlFor="st-direct-tenca">Tên ca làm việc</label><input id="st-direct-tenca" value={shiftTenCa} onChange={(e) => setShiftTenCa(e.target.value)} placeholder="VD: Ca 1 (06:00 - 14:00)" required style={{ width: '100%' }} /></div>
                 <div className="staff-form-2col">
-                  <div>
-                    <label htmlFor="st-direct-ket">Tiền két đầu ca (đ)</label>
-                    <input
-                      id="st-direct-ket"
-                      type="number"
-                      min="0"
-                      value={shiftTienKet}
-                      onChange={(e) => setShiftTienKet(e.target.value)}
-                      required
-                      style={{ width: '100%' }}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="st-direct-dt">Doanh thu thực tế (nếu có)</label>
-                    <input
-                      id="st-direct-dt"
-                      type="number"
-                      min="0"
-                      value={shiftDoanhThu}
-                      onChange={(e) => setShiftDoanhThu(e.target.value)}
-                      style={{ width: '100%' }}
-                    />
-                  </div>
+                  <div><label htmlFor="st-direct-ket">Tiền két đầu ca (đ)</label><input id="st-direct-ket" type="number" min="0" value={shiftTienKet} onChange={(e) => setShiftTienKet(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="st-direct-dt">Doanh thu thực tế (nếu có)</label><input id="st-direct-dt" type="number" min="0" value={shiftDoanhThu} onChange={(e) => setShiftDoanhThu(e.target.value)} style={{ width: '100%' }} /></div>
                 </div>
-                <button type="submit" className="btn-red" disabled={assigningShift}>
-                  {assigningShift ? 'Đang lưu phân ca...' : 'Xác nhận phân ca mới'}
-                </button>
+                <button type="submit" className="btn-red" disabled={assigningShift}>{assigningShift ? 'Đang lưu phân ca...' : 'Xác nhận phân ca mới'}</button>
               </form>
             </div>
           )}
@@ -1430,30 +912,12 @@ export default function StaffShiftPage({ intent }) {
         <DetailModal title="Thêm nhân viên & tài khoản mới" width="620px" onClose={() => setShowCreateModal(false)}>
           <form onSubmit={handleAddStaff}>
             <div className="staff-form-2col">
-              <div>
-                <label htmlFor="st-manv">Mã NV</label>
-                <input id="st-manv" value={maNV} onChange={(e) => setMaNV(e.target.value)} placeholder="VD: NV13" required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-hoten">Họ và tên</label>
-                <input id="st-hoten" value={hoTen} onChange={(e) => setHoTen(e.target.value)} placeholder="Họ và tên" required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-ngaysinh">Ngày sinh</label>
-                <input id="st-ngaysinh" type="date" value={ngaySinh} onChange={(e) => setNgaySinh(e.target.value)} required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-cccd">Số CCCD</label>
-                <input id="st-cccd" value={soCCCD} onChange={(e) => setSoCCCD(e.target.value)} placeholder="Số CCCD (12 số)" required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-sdt">Số điện thoại</label>
-                <input id="st-sdt" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="Số điện thoại" required style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-diachi">Địa chỉ</label>
-                <input id="st-diachi" value={diaChi} onChange={(e) => setDiaChi(e.target.value)} placeholder="Địa chỉ" style={{ width: '100%' }} />
-              </div>
+              <div><label htmlFor="st-manv">Mã NV</label><input id="st-manv" value={maNV} onChange={(e) => setMaNV(e.target.value)} placeholder="VD: NV13" required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-hoten">Họ và tên</label><input id="st-hoten" value={hoTen} onChange={(e) => setHoTen(e.target.value)} placeholder="Họ và tên" required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-ngaysinh">Ngày sinh</label><input id="st-ngaysinh" type="date" value={ngaySinh} onChange={(e) => setNgaySinh(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-cccd">Số CCCD</label><input id="st-cccd" value={soCCCD} onChange={(e) => setSoCCCD(e.target.value)} placeholder="Số CCCD (12 số)" required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-sdt">Số điện thoại</label><input id="st-sdt" value={sdt} onChange={(e) => setSdt(e.target.value)} placeholder="Số điện thoại" required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-diachi">Địa chỉ</label><input id="st-diachi" value={diaChi} onChange={(e) => setDiaChi(e.target.value)} placeholder="Địa chỉ" style={{ width: '100%' }} /></div>
               <div>
                 <label htmlFor="st-chucvu">Chức vụ / Khối bộ phận</label>
                 <select id="st-chucvu" value={chucVu} onChange={(e) => setChucVu(e.target.value)} style={{ width: '100%' }}>
@@ -1463,41 +927,22 @@ export default function StaffShiftPage({ intent }) {
                   <option value="Cửa hàng trưởng">Cửa hàng trưởng</option>
                 </select>
               </div>
-              <div>
-                <label htmlFor="st-tknh">Số TK ngân hàng</label>
-                <input id="st-tknh" value={soTKNH} onChange={(e) => setSoTKNH(e.target.value)} placeholder="Tùy chọn" style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="st-ngaybd">Ngày bắt đầu</label>
-                <input id="st-ngaybd" type="date" value={ngayBatDau} onChange={(e) => setNgayBatDau(e.target.value)} required style={{ width: '100%' }} />
-              </div>
+              <div><label htmlFor="st-tknh">Số TK ngân hàng</label><input id="st-tknh" value={soTKNH} onChange={(e) => setSoTKNH(e.target.value)} placeholder="Tùy chọn" style={{ width: '100%' }} /></div>
+              <div><label htmlFor="st-ngaybd">Ngày bắt đầu</label><input id="st-ngaybd" type="date" value={ngayBatDau} onChange={(e) => setNgayBatDau(e.target.value)} required style={{ width: '100%' }} /></div>
               <div style={{ display: 'flex', alignItems: 'center', paddingTop: '20px' }}>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginBottom: 0 }}>
-                  <input
-                    type="checkbox"
-                    checked={showAccountFields}
-                    onChange={(e) => setShowAccountFields(e.target.checked)}
-                    style={{ accentColor: '#D32F2F' }}
-                  />
+                  <input type="checkbox" checked={showAccountFields} onChange={(e) => setShowAccountFields(e.target.checked)} style={{ accentColor: '#D32F2F' }} />
                   <span>Cấp tài khoản đăng nhập (bỏ chọn để ẩn)</span>
                 </label>
               </div>
               {showAccountFields && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <label htmlFor="st-tentk">Tên tài khoản đăng nhập</label>
-                  <input id="st-tentk" value={tenTK} onChange={(e) => setTenTK(e.target.value)} placeholder="VD: an.nv_pt" style={{ width: '100%' }} />
-                </div>
+                <div style={{ gridColumn: '1 / -1' }}><label htmlFor="st-tentk">Tên tài khoản đăng nhập</label><input id="st-tentk" value={tenTK} onChange={(e) => setTenTK(e.target.value)} placeholder="VD: an.nv_pt" style={{ width: '100%' }} /></div>
               )}
-              <div style={{ gridColumn: '1 / -1' }}>
-                <label htmlFor="st-hopdong">Mã hợp đồng lao động</label>
-                <input id="st-hopdong" value={hopDong} onChange={(e) => setHopDong(e.target.value)} style={{ width: '100%' }} />
-              </div>
+              <div style={{ gridColumn: '1 / -1' }}><label htmlFor="st-hopdong">Mã hợp đồng lao động</label><input id="st-hopdong" value={hopDong} onChange={(e) => setHopDong(e.target.value)} style={{ width: '100%' }} /></div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
               <button type="button" className="btn-outline" onClick={() => setShowCreateModal(false)}>Hủy</button>
-              <button type="submit" className="btn-red" disabled={savingStaff}>
-                {savingStaff ? 'Đang lưu...' : 'Lưu nhân viên'}
-              </button>
+              <button type="submit" className="btn-red" disabled={savingStaff}>{savingStaff ? 'Đang lưu...' : 'Lưu nhân viên'}</button>
             </div>
           </form>
         </DetailModal>

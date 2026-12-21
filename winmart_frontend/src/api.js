@@ -1,16 +1,55 @@
-﻿const BASE_URL = 'https://quanlywinmart.onrender.com';
+﻿const RAW_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) ||
+  'https://quanlywinmart.onrender.com';
+
+const BASE_URL = String(RAW_BASE_URL).replace(/\/+$/, '');
 const DEFAULT_TIMEOUT_MS = 20000;
+const AUTH_TOKEN_KEY = 'winmart_auth_token';
+
+export function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAuthToken(token) {
+  try {
+    if (token) localStorage.setItem(AUTH_TOKEN_KEY, token);
+    else localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // Bỏ qua nếu môi trường chặn localStorage
+  }
+}
+
+export function clearAuthToken() {
+  setAuthToken('');
+}
 
 async function request(endpoint, options = {}) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || DEFAULT_TIMEOUT_MS);
 
+  const method = String(options.method || 'GET').toUpperCase();
+  const token = getAuthToken();
+  const hasBody = options.body !== undefined && options.body !== null;
+
+  const headers = {
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
   let res;
   try {
-    res = await fetch(`${BASE_URL}${endpoint}`, {
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-      signal: options.signal || controller.signal,
+    res = await fetch(`${BASE_URL}${normalizedEndpoint}`, {
       ...options,
+      method,
+      headers,
+      signal: options.signal || controller.signal,
     });
   } catch (err) {
     clearTimeout(timeoutId);

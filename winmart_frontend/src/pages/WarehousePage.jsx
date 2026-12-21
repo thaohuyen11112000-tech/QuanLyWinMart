@@ -25,6 +25,13 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const toLocalIsoDate = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 const formatDateInput = (raw) => {
   if (!raw) return '2027-01-01';
   const s = String(raw);
@@ -32,7 +39,12 @@ const formatDateInput = (raw) => {
 };
 
 const computeRemainingDays = (hsdRaw, rawDays) => {
-  if (rawDays !== undefined && rawDays !== null && !Number.isNaN(Number(rawDays))) {
+  if (
+    rawDays !== undefined &&
+    rawDays !== null &&
+    String(rawDays).trim() !== '' &&
+    Number.isFinite(Number(rawDays))
+  ) {
     return Number(rawDays);
   }
   if (!hsdRaw) return 999;
@@ -61,11 +73,12 @@ export default function WarehousePage({ user, intent }) {
   const [history, setHistory] = useState({ imports: [], disposals: [] });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [notice, setNotice] = useState({ type: '', text: '' });
 
   const [selectedStorageId, setSelectedStorageId] = useState('');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState('');
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
-  const [quickSection, setQuickSection] = useState('INVENTORY'); // PRODUCTS | INVENTORY | IMPORT | SUPPLIERS
+  const [quickSection, setQuickSection] = useState('INVENTORY');
   const [alertFilterMode, setAlertFilterMode] = useState('');
   const [lowStockThreshold, setLowStockThreshold] = useState(20);
   const [searchText, setSearchText] = useState('');
@@ -101,6 +114,8 @@ export default function WarehousePage({ user, intent }) {
   const [disposeLyDo, setDisposeLyDo] = useState('Hết hạn sử dụng');
   const [disposeHinhThuc, setDisposeHinhThuc] = useState('Tiêu hủy tại chỗ');
   const [disposing, setDisposing] = useState(false);
+
+  const showNotice = (type, text) => setNotice({ type, text });
 
   const loadAll = async () => {
     setLoading(true);
@@ -349,7 +364,7 @@ export default function WarehousePage({ user, intent }) {
   const handleSaveProduct = async (e, isEditMode) => {
     e.preventDefault();
     if (!isManager || savingProduct) {
-      if (!isManager) alert('Chỉ Cửa hàng trưởng mới có quyền thêm hoặc cập nhật sản phẩm.');
+      if (!isManager) showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền thêm hoặc cập nhật sản phẩm.');
       return;
     }
     const payload = {
@@ -365,24 +380,24 @@ export default function WarehousePage({ user, intent }) {
     };
 
     if (!payload.MaSP || !payload.TenSP) {
-      alert('Vui lòng nhập đầy đủ mã và tên sản phẩm.');
+      showNotice('error', 'Vui lòng nhập đầy đủ mã và tên sản phẩm.');
       return;
     }
     if (payload.GiaNhap < 0 || payload.SoLuongTonKho < 0) {
-      alert('Giá nhập và số lượng tồn kho không được âm.');
+      showNotice('error', 'Giá nhập và số lượng tồn kho không được âm.');
       return;
     }
     if (payload.GiaBan <= 0) {
-      alert('Giá bán phải lớn hơn 0đ.');
+      showNotice('error', 'Giá bán phải lớn hơn 0đ.');
       return;
     }
     if (payload.GiaBan < payload.GiaNhap) {
-      alert('Giá bán không được nhỏ hơn giá nhập.');
+      showNotice('error', 'Giá bán không được nhỏ hơn giá nhập.');
       return;
     }
-    const todayIso = new Date().toISOString().slice(0, 10);
-    if (!isEditMode && payload.HSD < todayIso) {
-      alert('Hạn sử dụng của sản phẩm mới không được nằm trong quá khứ.');
+    const todayLocalIso = toLocalIsoDate();
+    if (!isEditMode && payload.HSD < todayLocalIso) {
+      showNotice('error', 'Hạn sử dụng của sản phẩm mới không được nằm trong quá khứ.');
       return;
     }
 
@@ -390,16 +405,16 @@ export default function WarehousePage({ user, intent }) {
     try {
       if (isEditMode) {
         await updateProductApi(activeProduct.MaSP, payload);
-        alert(`Đã cập nhật sản phẩm ${activeProduct.MaSP}.`);
+        showNotice('success', `Đã cập nhật sản phẩm ${activeProduct.MaSP}.`);
         setActiveProduct(null);
       } else {
         await createProductApi(payload);
-        alert(`Đã thêm sản phẩm ${payload.MaSP}.`);
+        showNotice('success', `Đã thêm sản phẩm ${payload.MaSP}.`);
         setShowCreateModal(false);
       }
       await loadAll();
     } catch (err) {
-      alert('Lỗi lưu sản phẩm: ' + err.message);
+      showNotice('error', 'Lỗi lưu sản phẩm: ' + err.message);
     } finally {
       setSavingProduct(false);
     }
@@ -407,18 +422,18 @@ export default function WarehousePage({ user, intent }) {
 
   const handleDeleteProduct = async (sp) => {
     if (!isManager || deletingProduct) {
-      if (!isManager) alert('Chỉ Cửa hàng trưởng mới có quyền xóa sản phẩm.');
+      if (!isManager) showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền xóa sản phẩm.');
       return;
     }
     if (!window.confirm(`Bạn chắc chắn muốn xóa sản phẩm ${sp.MaSP} - ${sp.TenSP}?`)) return;
     setDeletingProduct(true);
     try {
       const res = await deleteProductApi(sp.MaSP);
-      alert(res.message || `Đã xóa sản phẩm ${sp.MaSP}.`);
+      showNotice('success', res.message || `Đã xóa sản phẩm ${sp.MaSP}.`);
       setActiveProduct(null);
       await loadAll();
     } catch (err) {
-      alert('Không thể xóa sản phẩm: ' + err.message);
+      showNotice('error', 'Không thể xóa sản phẩm: ' + err.message);
     } finally {
       setDeletingProduct(false);
     }
@@ -428,21 +443,22 @@ export default function WarehousePage({ user, intent }) {
     e.preventDefault();
     if (!activeProduct || importing) return;
     if (!isManager) {
-      alert('Chỉ Cửa hàng trưởng mới có quyền lập phiếu nhập kho.');
+      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền lập phiếu nhập kho.');
       return;
     }
     const qty = Number(importSL);
     const price = Number(importGia);
     if (!importMaNCC || !Number.isFinite(qty) || qty <= 0) {
-      alert('Vui lòng chọn nhà cung cấp và số lượng nhập lớn hơn 0.');
+      showNotice('error', 'Vui lòng chọn nhà cung cấp và số lượng nhập lớn hơn 0.');
       return;
     }
     if (!Number.isFinite(price) || price < 0) {
-      alert('Đơn giá nhập không hợp lệ.');
+      showNotice('error', 'Đơn giá nhập không hợp lệ.');
       return;
     }
     if (importTrangThai !== 'Lỗi đổi trả' && price > activeProduct.GiaBan) {
-      alert(
+      showNotice(
+        'error',
         `Đơn giá nhập (${price.toLocaleString()}đ) không được lớn hơn giá bán hiện tại (${activeProduct.GiaBan.toLocaleString()}đ).`
       );
       return;
@@ -457,11 +473,11 @@ export default function WarehousePage({ user, intent }) {
         TrangThaiKiemTra: importTrangThai,
         HSD: importHSD || null,
       });
-      alert(res.message || 'Lập phiếu nhập kho thành công.');
+      showNotice('success', res.message || 'Lập phiếu nhập kho thành công.');
       setActiveProduct(null);
       await loadAll();
     } catch (err) {
-      alert('Lỗi nhập kho: ' + err.message);
+      showNotice('error', 'Lỗi nhập kho: ' + err.message);
     } finally {
       setImporting(false);
     }
@@ -471,16 +487,16 @@ export default function WarehousePage({ user, intent }) {
     e.preventDefault();
     if (!activeProduct || disposing) return;
     if (!isManager) {
-      alert('Chỉ Cửa hàng trưởng mới có quyền lập phiếu xuất hủy.');
+      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền lập phiếu xuất hủy.');
       return;
     }
     const qty = Number(disposeSL);
     if (!Number.isFinite(qty) || qty <= 0) {
-      alert('Số lượng xuất hủy phải lớn hơn 0.');
+      showNotice('error', 'Số lượng xuất hủy phải lớn hơn 0.');
       return;
     }
     if (qty > activeProduct.SoLuongTonKho) {
-      alert(`Số lượng hủy (${qty}) không thể lớn hơn tồn kho hiện tại (${activeProduct.SoLuongTonKho}).`);
+      showNotice('error', `Số lượng hủy (${qty}) không thể lớn hơn tồn kho hiện tại (${activeProduct.SoLuongTonKho}).`);
       return;
     }
     setDisposing(true);
@@ -491,11 +507,11 @@ export default function WarehousePage({ user, intent }) {
         LyDoHuy: disposeLyDo,
         HinhThucXuLy: disposeHinhThuc,
       });
-      alert(res.message || 'Lập phiếu xuất hủy thành công.');
+      showNotice('success', res.message || 'Lập phiếu xuất hủy thành công.');
       setActiveProduct(null);
       await loadAll();
     } catch (err) {
-      alert('Lỗi xuất hủy: ' + err.message);
+      showNotice('error', 'Lỗi xuất hủy: ' + err.message);
     } finally {
       setDisposing(false);
     }
@@ -584,190 +600,58 @@ export default function WarehousePage({ user, intent }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .wh-sidebar-layout {
-          display: grid;
-          grid-template-columns: 240px minmax(0, 1fr);
-          gap: 14px;
-          align-items: start;
-        }
-        .wh-side-item {
-          width: 100%;
-          text-align: left;
-          background: transparent;
-          border: none;
-          border-radius: 6px;
-          padding: 7px 10px;
-          font-size: 13px;
-          color: #1f2937;
-          cursor: pointer;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 6px;
-        }
-        .wh-side-item:hover {
-          background: #f9fafb;
-        }
-        .wh-side-item.active {
-          background: #FFF5F5;
-          border: 1px solid #FECACA;
-          color: #D32F2F;
-          font-weight: 700;
-        }
-        .wh-entry-strip {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 10px;
-          margin-bottom: 14px;
-        }
-        .wh-entry-btn {
-          background: #FFFFFF;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          padding: 11px 14px;
-          text-align: left;
-          cursor: pointer;
-          transition: border-color 0.15s, background-color 0.15s;
-        }
-        .wh-entry-btn:hover {
-          background: #FFF5F5;
-          border-color: #FECACA;
-        }
-        .wh-entry-btn.active {
-          background: #FFF5F5;
-          border-color: #D32F2F;
-          box-shadow: inset 3px 0 0 #D32F2F;
-        }
-        .wh-entry-title {
-          font-size: 13.5px;
-          font-weight: 800;
-          color: #1F2937;
-        }
-        .wh-entry-btn.active .wh-entry-title {
-          color: #B71C1C;
-        }
-        .wh-entry-sub {
-          font-size: 11.5px;
-          color: #6B7280;
-          margin-top: 2px;
-        }
-        .wh-active-tags {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 6px;
-          margin-bottom: 12px;
-        }
-        .wh-filter-tag {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          background: #FFF5F5;
-          color: #B71C1C;
-          border: 1px solid #FECACA;
-          border-radius: 999px;
-          padding: 4px 10px;
-          font-size: 12px;
-          font-weight: 600;
-        }
-        .wh-filter-tag button {
-          background: transparent;
-          border: none;
-          color: #B71C1C;
-          font-weight: 800;
-          cursor: pointer;
-          padding: 0 2px;
-          line-height: 1;
-        }
-        .wh-table-wrap {
-          width: 100%;
-          overflow-x: auto;
-          border: 1px solid #E5E7EB;
-          border-radius: 10px;
-          background: #FFFFFF;
-        }
-        .wh-table-wrap table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 0;
-        }
-        .wh-table-wrap th {
-          background: #FFF5F5;
-          color: #991B1B;
-          border-bottom: 1px solid #FECACA;
-          padding: 11px 14px;
-          font-size: 12.5px;
-          font-weight: 700;
-          white-space: nowrap;
-        }
-        .wh-table-wrap td {
-          padding: 12px 14px;
-          border-bottom: 1px solid #F3F4F6;
-          font-size: 13px;
-          vertical-align: middle;
-        }
-        .wh-table-wrap tbody tr:hover {
-          background: #FFF5F5;
-        }
-        .wh-action-group {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          flex-wrap: nowrap;
-          white-space: nowrap;
-        }
-        .wh-action-btn {
-          background: #FFFFFF;
-          color: #374151;
-          border: 1px solid #D1D5DB;
-          border-radius: 6px;
-          padding: 4px 8px;
-          font-size: 12px;
-          font-weight: 600;
-          cursor: pointer;
-          white-space: nowrap;
-        }
-        .wh-action-btn:hover:not(:disabled) {
-          border-color: #D32F2F;
-          color: #D32F2F;
-          background: #FFF5F5;
-        }
-        .wh-tier-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-          gap: 12px;
-        }
-        .wh-tier-card {
-          background: #ffffff;
-          border: 1px solid #e5e7eb;
-          border-radius: 10px;
-          padding: 14px 16px;
-          text-align: left;
-          cursor: pointer;
-          transition: border-color 0.15s, background-color 0.15s;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          gap: 10px;
-        }
-        .wh-tier-card:hover {
-          border-color: #D32F2F;
-          background: #FFF5F5;
-        }
-        @media (max-width: 960px) {
-          .wh-sidebar-layout {
-            grid-template-columns: 1fr;
-          }
-          .wh-entry-strip {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-        }
-        @media (max-width: 520px) {
-          .wh-entry-strip {
-            grid-template-columns: 1fr;
-          }
-        }
+        .wh-sidebar-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+        .wh-side-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 6px; padding: 7px 10px; font-size: 13px; color: #1f2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .wh-side-item:hover { background: #f9fafb; }
+        .wh-side-item.active { background: #FFF5F5; border: 1px solid #FECACA; color: #D32F2F; font-weight: 700; }
+        .wh-entry-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .wh-entry-btn { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 11px 14px; text-align: left; cursor: pointer; }
+        .wh-entry-btn:hover { background: #FFF5F5; border-color: #FECACA; }
+        .wh-entry-btn.active { background: #FFF5F5; border-color: #D32F2F; box-shadow: inset 3px 0 0 #D32F2F; }
+        .wh-entry-title { font-size: 13.5px; font-weight: 800; color: #1F2937; }
+        .wh-entry-btn.active .wh-entry-title { color: #B71C1C; }
+        .wh-entry-sub { font-size: 11.5px; color: #6B7280; margin-top: 2px; }
+        .wh-active-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+        .wh-filter-tag { display: inline-flex; align-items: center; gap: 6px; background: #FFF5F5; color: #B71C1C; border: 1px solid #FECACA; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+        .wh-filter-tag button { background: transparent; border: none; color: #B71C1C; font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1; }
+        .wh-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E5E7EB; border-radius: 10px; background: #FFFFFF; }
+        .wh-table-wrap table { width: 100%; border-collapse: collapse; margin-top: 0; }
+        .wh-table-wrap th { background: #FFF5F5; color: #991B1B; border-bottom: 1px solid #FECACA; padding: 11px 14px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+        .wh-table-wrap td { padding: 12px 14px; border-bottom: 1px solid #F3F4F6; font-size: 13px; vertical-align: middle; }
+        .wh-table-wrap tbody tr:hover { background: #FFF5F5; }
+        .wh-action-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; white-space: nowrap; }
+        .wh-action-btn { background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .wh-action-btn:hover:not(:disabled) { border-color: #D32F2F; color: #D32F2F; background: #FFF5F5; }
+        .wh-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+        .wh-tier-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+        .wh-tier-card:hover { border-color: #D32F2F; background: #FFF5F5; }
+        @media (max-width: 960px) { .wh-sidebar-layout { grid-template-columns: 1fr; } .wh-entry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 520px) { .wh-entry-strip { grid-template-columns: 1fr; } }
       `}</style>
+
+      {notice.text && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '13px',
+            fontWeight: 600,
+            background: notice.type === 'error' ? '#FEF2F2' : '#F0FDF4',
+            border: `1px solid ${notice.type === 'error' ? '#FECACA' : '#86EFAC'}`,
+            color: notice.type === 'error' ? '#991B1B' : '#166534',
+          }}
+        >
+          <span>{notice.text}</span>
+          <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => setNotice({ type: '', text: '' })}>
+            Đóng
+          </button>
+        </div>
+      )}
 
       {loadError && (
         <div className="alert-error" role="alert">
@@ -780,29 +664,14 @@ export default function WarehousePage({ user, intent }) {
 
       <div className="wh-sidebar-layout">
         <aside className="card" style={{ padding: '12px' }}>
-          <div
-            style={{
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#D32F2F',
-              textTransform: 'uppercase',
-              padding: '4px 8px 8px 8px',
-              borderBottom: '1px solid #e5e7eb',
-              marginBottom: '8px',
-            }}
-          >
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F', textTransform: 'uppercase', padding: '4px 8px 8px 8px', borderBottom: '1px solid #e5e7eb', marginBottom: '8px' }}>
             Nhóm kho &amp; Cảnh báo
           </div>
 
           <button
             type="button"
             className={`wh-side-item ${!selectedStorageId && !selectedCategoryKey && !alertFilterMode && !isSearchMode ? 'active' : ''}`}
-            onClick={() => {
-              setSelectedStorageId('');
-              setSelectedCategoryKey('');
-              setAlertFilterMode('');
-              setSearchText('');
-            }}
+            onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(''); setSearchText(''); }}
           >
             <span>Tất cả nhóm bảo quản</span>
             <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalized.length}</span>
@@ -813,11 +682,7 @@ export default function WarehousePage({ user, intent }) {
               key={g.id}
               type="button"
               className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
-              onClick={() => {
-                setAlertFilterMode('');
-                setSelectedStorageId(selectedStorageId === g.id ? '' : g.id);
-                setSelectedCategoryKey('');
-              }}
+              onClick={() => { setAlertFilterMode(''); setSelectedStorageId(selectedStorageId === g.id ? '' : g.id); setSelectedCategoryKey(''); }}
             >
               <span>{g.shortTitle}</span>
               <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
@@ -831,11 +696,7 @@ export default function WarehousePage({ user, intent }) {
             <button
               type="button"
               className={`wh-side-item ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedStorageId('');
-                setSelectedCategoryKey('');
-                setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED');
-              }}
+              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED'); }}
             >
               <span>Đã quá hạn (&lt; 0n)</span>
               <span style={{ fontSize: '11.5px', color: '#b91c1c', fontWeight: 700 }}>{expiredList.length}</span>
@@ -843,11 +704,7 @@ export default function WarehousePage({ user, intent }) {
             <button
               type="button"
               className={`wh-side-item ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedStorageId('');
-                setSelectedCategoryKey('');
-                setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE');
-              }}
+              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE'); }}
             >
               <span>Cận date (0–3n)</span>
               <span style={{ fontSize: '11.5px', color: '#b45309', fontWeight: 700 }}>{nearDateList.length}</span>
@@ -855,22 +712,8 @@ export default function WarehousePage({ user, intent }) {
             <div className={`wh-side-item ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`} style={{ paddingRight: '6px' }}>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedStorageId('');
-                  setSelectedCategoryKey('');
-                  setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK');
-                }}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'inherit',
-                  fontWeight: 'inherit',
-                  fontSize: 'inherit',
-                  cursor: 'pointer',
-                  padding: 0,
-                  textAlign: 'left',
-                  flex: 1,
-                }}
+                onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
+                style={{ background: 'transparent', border: 'none', color: 'inherit', fontWeight: 'inherit', fontSize: 'inherit', cursor: 'pointer', padding: 0, textAlign: 'left', flex: 1 }}
               >
                 Tồn thấp (&le; {thresholdNum})
               </button>
@@ -897,10 +740,7 @@ export default function WarehousePage({ user, intent }) {
                     type="button"
                     className={`wh-side-item ${selectedCategoryKey === cat.key ? 'active' : ''}`}
                     style={{ padding: '5px 8px', fontSize: '12px' }}
-                    onClick={() => {
-                      setAlertFilterMode('');
-                      setSelectedCategoryKey(selectedCategoryKey === cat.key ? '' : cat.key);
-                    }}
+                    onClick={() => { setAlertFilterMode(''); setSelectedCategoryKey(selectedCategoryKey === cat.key ? '' : cat.key); }}
                   >
                     <span>{cat.tenLoai}</span>
                     <span style={{ fontSize: '11px', color: '#6b7280' }}>{cat.items.length}</span>
@@ -912,68 +752,29 @@ export default function WarehousePage({ user, intent }) {
         </aside>
 
         <section className="card">
-          {/* THANH LỐI VÀO NHANH KIỂU SAPO */}
           <div className="wh-entry-strip" role="tablist" aria-label="Lối vào nhanh quản lý kho">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={quickSection === 'PRODUCTS'}
-              className={`wh-entry-btn ${quickSection === 'PRODUCTS' ? 'active' : ''}`}
-              onClick={() => setQuickSection('PRODUCTS')}
-            >
+            <button type="button" role="tab" aria-selected={quickSection === 'PRODUCTS'} className={`wh-entry-btn ${quickSection === 'PRODUCTS' ? 'active' : ''}`} onClick={() => setQuickSection('PRODUCTS')}>
               <div className="wh-entry-title">Danh sách sản phẩm</div>
               <div className="wh-entry-sub">{normalized.length} mặt hàng</div>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={quickSection === 'INVENTORY'}
-              className={`wh-entry-btn ${quickSection === 'INVENTORY' ? 'active' : ''}`}
-              onClick={() => setQuickSection('INVENTORY')}
-            >
+            <button type="button" role="tab" aria-selected={quickSection === 'INVENTORY'} className={`wh-entry-btn ${quickSection === 'INVENTORY' ? 'active' : ''}`} onClick={() => setQuickSection('INVENTORY')}>
               <div className="wh-entry-title">Tồn kho</div>
               <div className="wh-entry-sub">Cận date: {nearDateList.length} · Quá hạn: {expiredList.length}</div>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={quickSection === 'IMPORT'}
-              className={`wh-entry-btn ${quickSection === 'IMPORT' ? 'active' : ''}`}
-              onClick={() => setQuickSection('IMPORT')}
-            >
+            <button type="button" role="tab" aria-selected={quickSection === 'IMPORT'} className={`wh-entry-btn ${quickSection === 'IMPORT' ? 'active' : ''}`} onClick={() => setQuickSection('IMPORT')}>
               <div className="wh-entry-title">Nhập hàng</div>
               <div className="wh-entry-sub">{history.imports.length} phiếu nhập · Tồn thấp: {lowStockList.length}</div>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={quickSection === 'SUPPLIERS'}
-              className={`wh-entry-btn ${quickSection === 'SUPPLIERS' ? 'active' : ''}`}
-              onClick={() => setQuickSection('SUPPLIERS')}
-            >
+            <button type="button" role="tab" aria-selected={quickSection === 'SUPPLIERS'} className={`wh-entry-btn ${quickSection === 'SUPPLIERS' ? 'active' : ''}`} onClick={() => setQuickSection('SUPPLIERS')}>
               <div className="wh-entry-title">Nhà cung cấp</div>
               <div className="wh-entry-sub">{supplierSummaryList.length} đối tác cung ứng</div>
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '10px',
-              flexWrap: 'wrap',
-              marginBottom: '10px',
-            }}
-          >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
             <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý kho &amp; hạn sử dụng</h3>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Tìm mã, tên SP, loại, NCC..."
-                style={{ minWidth: '190px', fontSize: '13px', padding: '6px 9px' }}
-              />
+              <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Tìm mã, tên SP, loại, NCC..." style={{ minWidth: '190px', fontSize: '13px', padding: '6px 9px' }} />
               <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowHistoryModal(true)}>
                 Nhật ký Nhập / Hủy ({history.imports.length + history.disposals.length})
               </button>
@@ -986,88 +787,31 @@ export default function WarehousePage({ user, intent }) {
           </div>
 
           <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280', marginRight: '2px' }}>
-              Lọc nhanh:
-            </span>
-            <button
-              type="button"
-              className={`wm-query-chip ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedStorageId('');
-                setSelectedCategoryKey('');
-                setQuickSection('INVENTORY');
-                setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED');
-              }}
-            >
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280', marginRight: '2px' }}>Lọc nhanh:</span>
+            <button type="button" className={`wm-query-chip ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED'); }}>
               Quá hạn ({expiredList.length})
             </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedStorageId('');
-                setSelectedCategoryKey('');
-                setQuickSection('INVENTORY');
-                setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE');
-              }}
-            >
+            <button type="button" className={`wm-query-chip ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE'); }}>
               Cận date 0–3 ngày ({nearDateList.length})
             </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`}
-              onClick={() => {
-                setSelectedStorageId('');
-                setSelectedCategoryKey('');
-                setQuickSection('INVENTORY');
-                setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK');
-              }}
-            >
+            <button type="button" className={`wm-query-chip ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}>
               Sắp hết tồn ({lowStockList.length})
             </button>
-            <button
-              type="button"
-              className={`wm-query-chip ${selectedStorageId === 'COOL' && !selectedCategoryKey ? 'active' : ''}`}
-              onClick={() => {
-                setAlertFilterMode('');
-                setQuickSection('INVENTORY');
-                setSelectedStorageId(selectedStorageId === 'COOL' ? '' : 'COOL');
-                setSelectedCategoryKey('');
-              }}
-            >
+            <button type="button" className={`wm-query-chip ${selectedStorageId === 'COOL' && !selectedCategoryKey ? 'active' : ''}`} onClick={() => { setAlertFilterMode(''); setQuickSection('INVENTORY'); setSelectedStorageId(selectedStorageId === 'COOL' ? '' : 'COOL'); setSelectedCategoryKey(''); }}>
               Hàng mát
             </button>
           </div>
 
-          {/* TAG BỘ LỌC ĐANG ÁP DỤNG CÓ NÚT XÓA */}
           {activeFilterTags.length > 0 && (
             <div className="wh-active-tags" aria-label="Bộ lọc đang áp dụng">
               {activeFilterTags.map((tag) => (
                 <span key={tag.key} className="wh-filter-tag">
                   <span>{tag.label}</span>
-                  <button
-                    type="button"
-                    aria-label={`Xóa lọc ${tag.label}`}
-                    onClick={tag.onRemove}
-                  >
-                    x
-                  </button>
+                  <button type="button" aria-label={`Xóa lọc ${tag.label}`} onClick={tag.onRemove}>x</button>
                 </span>
               ))}
               {activeFilterTags.length > 1 && (
-                <button
-                  type="button"
-                  onClick={clearAllFilters}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#6B7280',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    padding: '2px 6px',
-                  }}
-                >
+                <button type="button" onClick={clearAllFilters} style={{ background: 'transparent', border: 'none', color: '#6B7280', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: '2px 6px' }}>
                   Xóa tất cả
                 </button>
               )}
@@ -1086,27 +830,13 @@ export default function WarehousePage({ user, intent }) {
           />
 
           {loading && normalized.length === 0 ? (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>
-              Đang tải dữ liệu kho hàng...
-            </div>
+            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>Đang tải dữ liệu kho hàng...</div>
           ) : quickSection === 'SUPPLIERS' && !selectedSupplierId ? (
             <div>
-              <SectionHeader
-                title="Danh sách nhà cung cấp"
-                description="Chọn nhà cung cấp để lọc nhanh danh sách sản phẩm và lập phiếu nhập"
-                badge={`${supplierSummaryList.length} nhà cung cấp`}
-              />
+              <SectionHeader title="Danh sách nhà cung cấp" description="Chọn nhà cung cấp để lọc nhanh danh sách sản phẩm và lập phiếu nhập" badge={`${supplierSummaryList.length} nhà cung cấp`} />
               <div className="wh-tier-grid">
                 {supplierSummaryList.map((s) => (
-                  <button
-                    key={s.MaNCC}
-                    type="button"
-                    className="wh-tier-card"
-                    onClick={() => {
-                      setSelectedSupplierId(s.MaNCC);
-                      setQuickSection('INVENTORY');
-                    }}
-                  >
+                  <button key={s.MaNCC} type="button" className="wh-tier-card" onClick={() => { setSelectedSupplierId(s.MaNCC); setQuickSection('INVENTORY'); }}>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
                         <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>{s.TenNCC}</div>
@@ -1124,31 +854,15 @@ export default function WarehousePage({ user, intent }) {
             </div>
           ) : quickSection === 'IMPORT' && !isSearchMode && !alertFilterMode && !selectedCategoryKey && !selectedStorageId && !selectedSupplierId ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <SectionHeader
-                title="Nhập hàng & Lịch sử nhập kho"
-                description="Chọn mặt hàng cần nhập thêm hoặc theo dõi các phiếu nhập gần đây"
-                badge={`${history.imports.length} phiếu nhập`}
-              />
+              <SectionHeader title="Nhập hàng & Lịch sử nhập kho" description="Chọn mặt hàng cần nhập thêm hoặc theo dõi các phiếu nhập gần đây" badge={`${history.imports.length} phiếu nhập`} />
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Mã phiếu</th>
-                      <th>Ngày giao</th>
-                      <th>Sản phẩm</th>
-                      <th>Nhà cung cấp</th>
-                      <th>SL nhập</th>
-                      <th>Đơn giá nhập</th>
-                      <th>Kiểm tra</th>
-                    </tr>
+                    <tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>Nhà cung cấp</th><th>SL nhập</th><th>Đơn giá nhập</th><th>Kiểm tra</th></tr>
                   </thead>
                   <tbody>
                     {history.imports.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} style={{ textAlign: 'center', color: '#6B7280' }}>
-                          Chưa có phiếu nhập kho nào.
-                        </td>
-                      </tr>
+                      <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu nhập kho nào.</td></tr>
                     ) : (
                       history.imports.map((row, idx) => (
                         <tr key={`${pick(row, 'MaPhieu', 'maphieu')}-${idx}`}>
@@ -1158,9 +872,7 @@ export default function WarehousePage({ user, intent }) {
                           <td>{pick(row, 'TenNCC', 'tenncc') || pick(row, 'MaNCC', 'mancc')}</td>
                           <td><b>{Number(pick(row, 'SoLuongNhap', 'soluongnhap') ?? 0)}</b></td>
                           <td style={{ whiteSpace: 'nowrap' }}>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            <span className="badge-ok">{pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra')}</span>
-                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}><span className="badge-ok">{pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra')}</span></td>
                         </tr>
                       ))
                     )}
@@ -1170,25 +882,12 @@ export default function WarehousePage({ user, intent }) {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <b style={{ fontSize: '14px', color: '#111827' }}>Sản phẩm cần chú ý nhập hàng ({lowStockList.length})</b>
-                <button
-                  type="button"
-                  className="btn-outline"
-                  style={{ padding: '5px 11px', fontSize: '12px' }}
-                  onClick={() => setQuickSection('INVENTORY')}
-                >
-                  Xem toàn bộ tồn kho
-                </button>
+                <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => setQuickSection('INVENTORY')}>Xem toàn bộ tồn kho</button>
               </div>
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Sản phẩm</th>
-                      <th>Có thể bán</th>
-                      <th>Tồn kho</th>
-                      <th>Hạn dùng</th>
-                      <th>Thao tác</th>
-                    </tr>
+                    <tr><th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th></tr>
                   </thead>
                   <tbody>
                     {(lowStockList.length > 0 ? lowStockList : normalized.slice(0, 8)).map((sp) => {
@@ -1205,13 +904,9 @@ export default function WarehousePage({ user, intent }) {
                           <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(sp.HSD)}</td>
                           <td style={{ whiteSpace: 'nowrap' }}>
                             <div className="wh-action-group">
-                              <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>
-                                Chi tiết
-                              </button>
+                              <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
                               {isManager && (
-                                <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>
-                                  Nhập thêm
-                                </button>
+                                <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập thêm</button>
                               )}
                             </div>
                           </td>
@@ -1226,13 +921,7 @@ export default function WarehousePage({ user, intent }) {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 <SectionHeader
-                  title={
-                    quickSection === 'PRODUCTS'
-                      ? 'Danh sách sản phẩm'
-                      : activeCategoryObj
-                      ? activeCategoryObj.tenLoai
-                      : 'Bảng tồn kho'
-                  }
+                  title={quickSection === 'PRODUCTS' ? 'Danh sách sản phẩm' : activeCategoryObj ? activeCategoryObj.tenLoai : 'Bảng tồn kho'}
                   description="Theo dõi số lượng có thể bán, tồn kho, hạn sử dụng và thao tác nhanh"
                   badge={`${filteredProducts.length} mặt hàng`}
                 />
@@ -1246,137 +935,50 @@ export default function WarehousePage({ user, intent }) {
                 </select>
               </div>
 
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '10px',
-                  marginBottom: '12px',
-                  padding: '10px 14px',
-                  background: '#FFF5F5',
-                  border: '1px solid #FECACA',
-                  borderRadius: '10px',
-                  fontSize: '13px',
-                }}
-                aria-label="Tổng hợp giá trị tồn kho"
-              >
-                <div>
-                  <span style={{ color: '#6B7280' }}>Tổng tồn kho đang lọc: </span>
-                  <b style={{ color: '#111827' }}>
-                    {filteredProducts.reduce((s, p) => s + p.SoLuongTonKho, 0).toLocaleString()} sản phẩm
-                  </b>
-                </div>
-                <div>
-                  <span style={{ color: '#6B7280' }}>Có thể bán: </span>
-                  <b style={{ color: '#111827' }}>
-                    {filteredProducts
-                      .reduce((s, p) => s + (!(Boolean(p.HSD) && p.SoNgayConLai < 0) && p.SoLuongTonKho > 0 ? p.SoLuongTonKho : 0), 0)
-                      .toLocaleString()}
-                  </b>
-                </div>
-                <div>
-                  <span style={{ color: '#6B7280' }}>Tổng giá trị tồn kho: </span>
-                  <b style={{ color: '#D32F2F' }}>
-                    {filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ
-                  </b>
-                </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '12px', padding: '10px 14px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', fontSize: '13px' }}>
+                <div><span style={{ color: '#6B7280' }}>Tổng tồn kho đang lọc: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho, 0).toLocaleString()} sản phẩm</b></div>
+                <div><span style={{ color: '#6B7280' }}>Có thể bán: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + (!(Boolean(p.HSD) && p.SoNgayConLai < 0) && p.SoLuongTonKho > 0 ? p.SoLuongTonKho : 0), 0).toLocaleString()}</b></div>
+                <div><span style={{ color: '#6B7280' }}>Tổng giá trị tồn kho: </span><b style={{ color: '#D32F2F' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ</b></div>
               </div>
 
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr>
-                      <th>Sản phẩm</th>
-                      <th>Có thể bán</th>
-                      <th>Tồn kho</th>
-                      <th>Hạn dùng</th>
-                      <th>Thao tác</th>
-                    </tr>
+                    <tr><th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th></tr>
                   </thead>
                   <tbody>
                     {filteredProducts.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} style={{ textAlign: 'center', color: '#6B7280' }}>
-                          Không có sản phẩm nào phù hợp.
-                        </td>
-                      </tr>
+                      <tr><td colSpan={5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
                     ) : (
                       filteredProducts.map((sp) => {
                         const isExpired = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
                         const isNearDate = !isExpired && Boolean(sp.HSD) && sp.SoNgayConLai <= 3;
                         const sellableQty = !isExpired && sp.SoLuongTonKho > 0 ? sp.SoLuongTonKho : 0;
                         return (
-                          <tr
-                            key={sp.MaSP}
-                            className={isNearDate ? 'row-warning' : undefined}
-                            style={{ cursor: 'pointer', ...(isExpired ? { backgroundColor: '#FEF2F2' } : {}) }}
-                            onClick={() => openProductPanel(sp, 'PROFILE')}
-                          >
+                          <tr key={sp.MaSP} className={isNearDate ? 'row-warning' : undefined} style={{ cursor: 'pointer', ...(isExpired ? { backgroundColor: '#FEF2F2' } : {}) }} onClick={() => openProductPanel(sp, 'PROFILE')}>
                             <td>
-                              <div style={{ fontWeight: 700, color: '#111827' }}>
-                                <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
-                                {sp.TenSP}
-                              </div>
-                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                                {sp.TenLoai || sp.StorageTitle} · Nhập {sp.GiaNhap.toLocaleString()}đ / Bán{' '}
-                                <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b>
-                              </div>
+                              <div style={{ fontWeight: 700, color: '#111827' }}><span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>{sp.TenSP}</div>
+                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || sp.StorageTitle} · Nhập {sp.GiaNhap.toLocaleString()}đ / Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b></div>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                                 <b>{sellableQty}</b>
-                                {isExpired ? (
-                                  <span className="badge-danger">Hết hạn</span>
-                                ) : sp.SoLuongTonKho <= 0 ? (
-                                  <span className="badge-danger">Hết hàng</span>
-                                ) : isNearDate ? (
-                                  <span className="badge-warning">Cận date</span>
-                                ) : (
-                                  <span className="badge-ok">Có thể bán</span>
-                                )}
+                                {isExpired ? <span className="badge-danger">Hết hạn</span> : sp.SoLuongTonKho <= 0 ? <span className="badge-danger">Hết hàng</span> : isNearDate ? <span className="badge-warning">Cận date</span> : <span className="badge-ok">Có thể bán</span>}
                               </div>
                             </td>
-                            <td style={{ whiteSpace: 'nowrap' }}>
-                              <b>{sp.SoLuongTonKho}</b> {sp.DonVi}
-                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}><b>{sp.SoLuongTonKho}</b> {sp.DonVi}</td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <div>{formatDateVN(sp.HSD)}</div>
-                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                                {formatExpiryText(sp.HSD, sp.SoNgayConLai)}
-                              </div>
+                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{formatExpiryText(sp.HSD, sp.SoNgayConLai)}</div>
                             </td>
                             <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
                               <div className="wh-action-group">
-                                <button
-                                  type="button"
-                                  className="wh-action-btn"
-                                  onClick={() => openProductPanel(sp, 'PROFILE')}
-                                >
-                                  Chi tiết
-                                </button>
+                                <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
                                 {isManager && (
                                   <>
-                                    <button
-                                      type="button"
-                                      className="wh-action-btn"
-                                      onClick={() => openProductPanel(sp, 'PROFILE')}
-                                    >
-                                      Sửa
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="wh-action-btn"
-                                      onClick={() => openProductPanel(sp, 'IMPORT')}
-                                    >
-                                      Nhập
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="wh-action-btn"
-                                      onClick={() => openProductPanel(sp, 'DISPOSE')}
-                                    >
-                                      Hủy
-                                    </button>
+                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Sửa</button>
+                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập</button>
+                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'DISPOSE')}>Hủy</button>
                                   </>
                                 )}
                               </div>
@@ -1394,39 +996,13 @@ export default function WarehousePage({ user, intent }) {
       </div>
 
       {activeProduct && (
-        <DetailModal
-          title={`${activeProduct.MaSP} — ${activeProduct.TenSP}`}
-          subtitle={`${activeProduct.StorageTitle} / ${activeProduct.TenLoai}`}
-          width="660px"
-          onClose={() => setActiveProduct(null)}
-        >
+        <DetailModal title={`${activeProduct.MaSP} — ${activeProduct.TenSP}`} subtitle={`${activeProduct.StorageTitle} / ${activeProduct.TenLoai}`} width="660px" onClose={() => setActiveProduct(null)}>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
-            <button
-              type="button"
-              className={panelTab === 'PROFILE' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
-              onClick={() => setPanelTab('PROFILE')}
-            >
-              Thông tin &amp; Sửa SP
-            </button>
+            <button type="button" className={panelTab === 'PROFILE' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setPanelTab('PROFILE')}>Thông tin &amp; Sửa SP</button>
             {isManager && (
               <>
-                <button
-                  type="button"
-                  className={panelTab === 'IMPORT' ? 'btn-red' : 'btn-outline'}
-                  style={{ padding: '6px 12px', fontSize: '13px' }}
-                  onClick={() => setPanelTab('IMPORT')}
-                >
-                  Phiếu nhập kho
-                </button>
-                <button
-                  type="button"
-                  className={panelTab === 'DISPOSE' ? 'btn-red' : 'btn-outline'}
-                  style={{ padding: '6px 12px', fontSize: '13px' }}
-                  onClick={() => setPanelTab('DISPOSE')}
-                >
-                  Phiếu xuất hủy
-                </button>
+                <button type="button" className={panelTab === 'IMPORT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setPanelTab('IMPORT')}>Phiếu nhập kho</button>
+                <button type="button" className={panelTab === 'DISPOSE' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '13px' }} onClick={() => setPanelTab('DISPOSE')}>Phiếu xuất hủy</button>
               </>
             )}
           </div>
@@ -1435,53 +1011,25 @@ export default function WarehousePage({ user, intent }) {
             <div>
               {(() => {
                 const loiNhuan = activeProduct.GiaBan - activeProduct.GiaNhap;
-                const bienLN =
-                  activeProduct.GiaBan > 0 ? Math.round((loiNhuan / activeProduct.GiaBan) * 100) : 0;
+                const bienLN = activeProduct.GiaBan > 0 ? Math.round((loiNhuan / activeProduct.GiaBan) * 100) : 0;
                 return (
-                  <div
-                    style={{
-                      background: '#f9fafb',
-                      border: '1px solid #e5e7eb',
-                      borderRadius: '8px',
-                      padding: '12px',
-                      fontSize: '13.5px',
-                      lineHeight: 1.7,
-                      marginBottom: '14px',
-                    }}
-                  >
+                  <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', fontSize: '13.5px', lineHeight: 1.7, marginBottom: '14px' }}>
                     <div>Nhà cung cấp: <b>{activeProduct.TenNCC}</b> ({activeProduct.MaNCC})</div>
-                    <div>
-                      Giá nhập: <b>{activeProduct.GiaNhap.toLocaleString()}đ</b> · Giá bán:{' '}
-                      <b style={{ color: '#D32F2F' }}>{activeProduct.GiaBan.toLocaleString()}đ</b> · Lợi nhuận:{' '}
-                      <b>+{loiNhuan.toLocaleString()}đ ({bienLN}%)</b>
-                    </div>
-                    <div>
-                      Tồn kho: <b>{activeProduct.SoLuongTonKho} {activeProduct.DonVi}</b> · HSD:{' '}
-                      <b>{formatDateVN(activeProduct.HSD)}</b> ({formatExpiryText(activeProduct.HSD, activeProduct.SoNgayConLai)})
-                    </div>
+                    <div>Giá nhập: <b>{activeProduct.GiaNhap.toLocaleString()}đ</b> · Giá bán: <b style={{ color: '#D32F2F' }}>{activeProduct.GiaBan.toLocaleString()}đ</b> · Lợi nhuận: <b>+{loiNhuan.toLocaleString()}đ ({bienLN}%)</b></div>
+                    <div>Tồn kho: <b>{activeProduct.SoLuongTonKho} {activeProduct.DonVi}</b> · HSD: <b>{formatDateVN(activeProduct.HSD)}</b> ({formatExpiryText(activeProduct.HSD, activeProduct.SoNgayConLai)})</div>
                   </div>
                 );
               })()}
 
               {isManager ? (
-                <form
-                  onSubmit={(e) => handleSaveProduct(e, true)}
-                  style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}
-                >
-                  <div>
-                    <label htmlFor="edit-tensp">Tên sản phẩm</label>
-                    <input id="edit-tensp" value={tenSP} onChange={(e) => setTenSP(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
+                <form onSubmit={(e) => handleSaveProduct(e, true)} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
+                  <div><label htmlFor="edit-tensp">Tên sản phẩm</label><input id="edit-tensp" value={tenSP} onChange={(e) => setTenSP(e.target.value)} required style={{ width: '100%' }} /></div>
                   <div>
                     <label htmlFor="edit-maloai">Loại / Bảo quản</label>
                     <select id="edit-maloai" value={maLoai} onChange={(e) => setMaLoai(e.target.value)} style={{ width: '100%' }}>
                       {categories.map((c) => {
                         const code = String(pick(c, 'MaLoai', 'maloai') ?? '');
-                        return (
-                          <option key={code} value={code}>
-                            {code} - {pick(c, 'TenLoai', 'tenloai')} ({pick(c, 'NhomBaoQuan', 'nhombaoquan')})
-                          </option>
-                        );
+                        return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')} ({pick(c, 'NhomBaoQuan', 'nhombaoquan')})</option>;
                       })}
                     </select>
                   </div>
@@ -1490,53 +1038,22 @@ export default function WarehousePage({ user, intent }) {
                     <select id="edit-mancc" value={maNCC} onChange={(e) => setMaNCC(e.target.value)} style={{ width: '100%' }}>
                       {suppliers.map((s) => {
                         const code = String(pick(s, 'MaNCC', 'mancc') ?? '');
-                        return (
-                          <option key={code} value={code}>
-                            {code} - {pick(s, 'TenNCC', 'tenncc')}
-                          </option>
-                        );
+                        return <option key={code} value={code}>{code} - {pick(s, 'TenNCC', 'tenncc')}</option>;
                       })}
                     </select>
                   </div>
-                  <div>
-                    <label htmlFor="edit-gianhap">Giá nhập (đ)</label>
-                    <input id="edit-gianhap" type="number" min="0" value={giaNhap} onChange={(e) => setGiaNhap(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-giaban">Giá bán (đ)</label>
-                    <input id="edit-giaban" type="number" min="0" value={giaBan} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-donvi">Đơn vị tính</label>
-                    <input id="edit-donvi" value={donVi} onChange={(e) => setDonVi(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-tonkho">Số lượng tồn</label>
-                    <input id="edit-tonkho" type="number" min="0" value={tonKho} onChange={(e) => setTonKho(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
-                  <div>
-                    <label htmlFor="edit-hsd">Hạn sử dụng</label>
-                    <input id="edit-hsd" type="date" value={hsd} onChange={(e) => setHsd(e.target.value)} required style={{ width: '100%' }} />
-                  </div>
+                  <div><label htmlFor="edit-gianhap">Giá nhập (đ)</label><input id="edit-gianhap" type="number" min="0" value={giaNhap} onChange={(e) => setGiaNhap(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="edit-giaban">Giá bán (đ)</label><input id="edit-giaban" type="number" min="0" value={giaBan} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="edit-donvi">Đơn vị tính</label><input id="edit-donvi" value={donVi} onChange={(e) => setDonVi(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="edit-tonkho">Số lượng tồn</label><input id="edit-tonkho" type="number" min="0" value={tonKho} onChange={(e) => setTonKho(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="edit-hsd">Hạn sử dụng</label><input id="edit-hsd" type="date" value={hsd} onChange={(e) => setHsd(e.target.value)} required style={{ width: '100%' }} /></div>
                   <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
-                    <button type="submit" className="btn-red" disabled={savingProduct || deletingProduct}>
-                      {savingProduct ? 'Đang lưu...' : 'Lưu cập nhật'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      style={{ borderColor: '#991b1b', color: '#991b1b' }}
-                      disabled={savingProduct || deletingProduct}
-                      onClick={() => handleDeleteProduct(activeProduct)}
-                    >
-                      {deletingProduct ? 'Đang xóa...' : 'Xóa sản phẩm'}
-                    </button>
+                    <button type="submit" className="btn-red" disabled={savingProduct || deletingProduct}>{savingProduct ? 'Đang lưu...' : 'Lưu cập nhật'}</button>
+                    <button type="button" className="btn-outline" style={{ borderColor: '#991b1b', color: '#991b1b' }} disabled={savingProduct || deletingProduct} onClick={() => handleDeleteProduct(activeProduct)}>{deletingProduct ? 'Đang xóa...' : 'Xóa sản phẩm'}</button>
                   </div>
                 </form>
               ) : (
-                <p style={{ fontSize: '13.5px', color: '#6b7280' }}>
-                  Tài khoản Thu ngân chỉ có quyền xem thông tin tồn kho. Chỉnh sửa, nhập và hủy hàng dành cho Cửa hàng trưởng.
-                </p>
+                <p style={{ fontSize: '13.5px', color: '#6b7280' }}>Tài khoản Thu ngân chỉ có quyền xem thông tin tồn kho. Chỉnh sửa, nhập và hủy hàng dành cho Cửa hàng trưởng.</p>
               )}
             </div>
           )}
@@ -1546,25 +1063,12 @@ export default function WarehousePage({ user, intent }) {
               <div>
                 <label htmlFor="p-imp-ncc">Nhà cung cấp</label>
                 <select id="p-imp-ncc" value={importMaNCC} onChange={(e) => setImportMaNCC(e.target.value)} style={{ width: '100%' }}>
-                  {suppliers.map((s) => (
-                    <option key={pick(s, 'MaNCC', 'mancc')} value={pick(s, 'MaNCC', 'mancc')}>
-                      {pick(s, 'MaNCC', 'mancc')} - {pick(s, 'TenNCC', 'tenncc')}
-                    </option>
-                  ))}
+                  {suppliers.map((s) => <option key={pick(s, 'MaNCC', 'mancc')} value={pick(s, 'MaNCC', 'mancc')}>{pick(s, 'MaNCC', 'mancc')} - {pick(s, 'TenNCC', 'tenncc')}</option>)}
                 </select>
               </div>
-              <div>
-                <label htmlFor="p-imp-sl">Số lượng nhập</label>
-                <input id="p-imp-sl" type="number" min="1" required value={importSL} onChange={(e) => setImportSL(e.target.value)} style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="p-imp-gia">Đơn giá nhập (đ)</label>
-                <input id="p-imp-gia" type="number" min="0" required value={importGia} onChange={(e) => setImportGia(e.target.value)} style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="p-imp-hsd">Hạn sử dụng lô nhập (tùy chọn)</label>
-                <input id="p-imp-hsd" type="date" value={importHSD} onChange={(e) => setImportHSD(e.target.value)} style={{ width: '100%' }} />
-              </div>
+              <div><label htmlFor="p-imp-sl">Số lượng nhập</label><input id="p-imp-sl" type="number" min="1" required value={importSL} onChange={(e) => setImportSL(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="p-imp-gia">Đơn giá nhập (đ)</label><input id="p-imp-gia" type="number" min="0" required value={importGia} onChange={(e) => setImportGia(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="p-imp-hsd">Hạn sử dụng lô nhập (tùy chọn)</label><input id="p-imp-hsd" type="date" value={importHSD} onChange={(e) => setImportHSD(e.target.value)} style={{ width: '100%' }} /></div>
               <div>
                 <label htmlFor="p-imp-status">Trạng thái kiểm tra</label>
                 <select id="p-imp-status" value={importTrangThai} onChange={(e) => setImportTrangThai(e.target.value)} style={{ width: '100%' }}>
@@ -1572,31 +1076,16 @@ export default function WarehousePage({ user, intent }) {
                   <option value="Lỗi đổi trả">Lỗi đổi trả</option>
                   <option value="Ghi nợ">Ghi nợ</option>
                 </select>
-                {importTrangThai === 'Lỗi đổi trả' && (
-                  <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '4px' }}>
-                    Phiếu &ldquo;Lỗi đổi trả&rdquo; chỉ lưu chứng từ, không cộng vào tồn kho bán hàng.
-                  </div>
-                )}
               </div>
-              <button type="submit" className="btn-red" disabled={importing}>
-                {importing ? 'Đang nhập...' : 'Xác nhận nhập kho'}
-              </button>
+              <button type="submit" className="btn-red" disabled={importing}>{importing ? 'Đang nhập...' : 'Xác nhận nhập kho'}</button>
             </form>
           )}
 
           {panelTab === 'DISPOSE' && isManager && (
             <form onSubmit={handleDisposeForProduct} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ fontSize: '13.5px', color: '#374151' }}>
-                Tồn kho khả dụng hiện tại: <b>{activeProduct.SoLuongTonKho} {activeProduct.DonVi}</b>
-              </div>
-              <div>
-                <label htmlFor="p-disp-sl">Số lượng hủy</label>
-                <input id="p-disp-sl" type="number" min="1" required value={disposeSL} onChange={(e) => setDisposeSL(e.target.value)} style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label htmlFor="p-disp-reason">Lý do hủy</label>
-                <input id="p-disp-reason" required value={disposeLyDo} onChange={(e) => setDisposeLyDo(e.target.value)} style={{ width: '100%' }} />
-              </div>
+              <div style={{ fontSize: '13.5px', color: '#374151' }}>Tồn kho khả dụng hiện tại: <b>{activeProduct.SoLuongTonKho} {activeProduct.DonVi}</b></div>
+              <div><label htmlFor="p-disp-sl">Số lượng hủy</label><input id="p-disp-sl" type="number" min="1" required value={disposeSL} onChange={(e) => setDisposeSL(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="p-disp-reason">Lý do hủy</label><input id="p-disp-reason" required value={disposeLyDo} onChange={(e) => setDisposeLyDo(e.target.value)} style={{ width: '100%' }} /></div>
               <div>
                 <label htmlFor="p-disp-method">Hình thức xử lý</label>
                 <select id="p-disp-method" value={disposeHinhThuc} onChange={(e) => setDisposeHinhThuc(e.target.value)} style={{ width: '100%' }}>
@@ -1604,9 +1093,7 @@ export default function WarehousePage({ user, intent }) {
                   <option value="Trả về nhà cung cấp">Trả về nhà cung cấp</option>
                 </select>
               </div>
-              <button type="submit" className="btn-red" disabled={disposing}>
-                {disposing ? 'Đang xử lý...' : 'Xác nhận xuất hủy'}
-              </button>
+              <button type="submit" className="btn-red" disabled={disposing}>{disposing ? 'Đang xử lý...' : 'Xác nhận xuất hủy'}</button>
             </form>
           )}
         </DetailModal>
@@ -1614,28 +1101,15 @@ export default function WarehousePage({ user, intent }) {
 
       {showCreateModal && isManager && (
         <DetailModal title="Thêm sản phẩm mới vào kho" width="640px" onClose={() => setShowCreateModal(false)}>
-          <form
-            onSubmit={(e) => handleSaveProduct(e, false)}
-            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}
-          >
-            <div>
-              <label htmlFor="new-masp">Mã SP</label>
-              <input id="new-masp" value={maSP} onChange={(e) => setMaSP(e.target.value)} placeholder="VD: SP13" required style={{ width: '100%' }} />
-            </div>
-            <div>
-              <label htmlFor="new-tensp">Tên sản phẩm</label>
-              <input id="new-tensp" value={tenSP} onChange={(e) => setTenSP(e.target.value)} placeholder="Tên sản phẩm..." required style={{ width: '100%' }} />
-            </div>
+          <form onSubmit={(e) => handleSaveProduct(e, false)} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
+            <div><label htmlFor="new-masp">Mã SP</label><input id="new-masp" value={maSP} onChange={(e) => setMaSP(e.target.value)} placeholder="VD: SP13" required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="new-tensp">Tên sản phẩm</label><input id="new-tensp" value={tenSP} onChange={(e) => setTenSP(e.target.value)} placeholder="Tên sản phẩm..." required style={{ width: '100%' }} /></div>
             <div>
               <label htmlFor="new-maloai">Loại / Bảo quản</label>
               <select id="new-maloai" value={maLoai} onChange={(e) => setMaLoai(e.target.value)} required style={{ width: '100%' }}>
                 {categories.map((c) => {
                   const code = String(pick(c, 'MaLoai', 'maloai') ?? '');
-                  return (
-                    <option key={code} value={code}>
-                      {code} - {pick(c, 'TenLoai', 'tenloai')} ({pick(c, 'NhomBaoQuan', 'nhombaoquan')})
-                    </option>
-                  );
+                  return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')} ({pick(c, 'NhomBaoQuan', 'nhombaoquan')})</option>;
                 })}
               </select>
             </div>
@@ -1644,39 +1118,18 @@ export default function WarehousePage({ user, intent }) {
               <select id="new-mancc" value={maNCC} onChange={(e) => setMaNCC(e.target.value)} required style={{ width: '100%' }}>
                 {suppliers.map((s) => {
                   const code = String(pick(s, 'MaNCC', 'mancc') ?? '');
-                  return (
-                    <option key={code} value={code}>
-                      {code} - {pick(s, 'TenNCC', 'tenncc')}
-                    </option>
-                  );
+                  return <option key={code} value={code}>{code} - {pick(s, 'TenNCC', 'tenncc')}</option>;
                 })}
               </select>
             </div>
-            <div>
-              <label htmlFor="new-gianhap">Giá nhập (đ)</label>
-              <input id="new-gianhap" type="number" min="0" value={giaNhap} onChange={(e) => setGiaNhap(e.target.value)} required style={{ width: '100%' }} />
-            </div>
-            <div>
-              <label htmlFor="new-giaban">Giá bán (đ)</label>
-              <input id="new-giaban" type="number" min="0" value={giaBan} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} />
-            </div>
-            <div>
-              <label htmlFor="new-donvi">Đơn vị tính</label>
-              <input id="new-donvi" value={donVi} onChange={(e) => setDonVi(e.target.value)} required style={{ width: '100%' }} />
-            </div>
-            <div>
-              <label htmlFor="new-tonkho">Số lượng tồn ban đầu</label>
-              <input id="new-tonkho" type="number" min="0" value={tonKho} onChange={(e) => setTonKho(e.target.value)} required style={{ width: '100%' }} />
-            </div>
-            <div>
-              <label htmlFor="new-hsd">Hạn sử dụng</label>
-              <input id="new-hsd" type="date" value={hsd} onChange={(e) => setHsd(e.target.value)} required style={{ width: '100%' }} />
-            </div>
+            <div><label htmlFor="new-gianhap">Giá nhập (đ)</label><input id="new-gianhap" type="number" min="0" value={giaNhap} onChange={(e) => setGiaNhap(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="new-giaban">Giá bán (đ)</label><input id="new-giaban" type="number" min="0" value={giaBan} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="new-donvi">Đơn vị tính</label><input id="new-donvi" value={donVi} onChange={(e) => setDonVi(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="new-tonkho">Số lượng tồn ban đầu</label><input id="new-tonkho" type="number" min="0" value={tonKho} onChange={(e) => setTonKho(e.target.value)} required style={{ width: '100%' }} /></div>
+            <div><label htmlFor="new-hsd">Hạn sử dụng</label><input id="new-hsd" type="date" value={hsd} onChange={(e) => setHsd(e.target.value)} required style={{ width: '100%' }} /></div>
             <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
               <button type="button" className="btn-outline" onClick={() => setShowCreateModal(false)}>Hủy</button>
-              <button type="submit" className="btn-red" disabled={savingProduct}>
-                {savingProduct ? 'Đang lưu...' : 'Thêm sản phẩm'}
-              </button>
+              <button type="submit" className="btn-red" disabled={savingProduct}>{savingProduct ? 'Đang lưu...' : 'Thêm sản phẩm'}</button>
             </div>
           </form>
         </DetailModal>
@@ -1685,35 +1138,13 @@ export default function WarehousePage({ user, intent }) {
       {showHistoryModal && (
         <DetailModal title="Nhật ký nhập kho & xuất hủy" width="760px" onClose={() => setShowHistoryModal(false)}>
           <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-            <button
-              type="button"
-              className={historyTab === 'imports' ? 'btn-red' : 'btn-outline'}
-              onClick={() => setHistoryTab('imports')}
-            >
-              Phiếu nhập ({history.imports.length})
-            </button>
-            <button
-              type="button"
-              className={historyTab === 'disposals' ? 'btn-red' : 'btn-outline'}
-              onClick={() => setHistoryTab('disposals')}
-            >
-              Phiếu xuất hủy ({history.disposals.length})
-            </button>
+            <button type="button" className={historyTab === 'imports' ? 'btn-red' : 'btn-outline'} onClick={() => setHistoryTab('imports')}>Phiếu nhập ({history.imports.length})</button>
+            <button type="button" className={historyTab === 'disposals' ? 'btn-red' : 'btn-outline'} onClick={() => setHistoryTab('disposals')}>Phiếu xuất hủy ({history.disposals.length})</button>
           </div>
-          <div className="table-wrap">
+          <div className="wh-table-wrap">
             {historyTab === 'imports' ? (
               <table>
-                <thead>
-                  <tr>
-                    <th>Mã phiếu</th>
-                    <th>Ngày giao</th>
-                    <th>Sản phẩm</th>
-                    <th>NCC</th>
-                    <th>SL</th>
-                    <th>Đơn giá</th>
-                    <th>Kiểm tra</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>NCC</th><th>SL</th><th>Đơn giá</th><th>Kiểm tra</th></tr></thead>
                 <tbody>
                   {history.imports.length === 0 ? (
                     <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có phiếu nhập kho.</td></tr>
@@ -1734,16 +1165,7 @@ export default function WarehousePage({ user, intent }) {
               </table>
             ) : (
               <table>
-                <thead>
-                  <tr>
-                    <th>Mã phiếu hủy</th>
-                    <th>Ngày hủy</th>
-                    <th>Sản phẩm</th>
-                    <th>SL hủy</th>
-                    <th>Lý do</th>
-                    <th>Hình thức</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Mã phiếu hủy</th><th>Ngày hủy</th><th>Sản phẩm</th><th>SL hủy</th><th>Lý do</th><th>Hình thức</th></tr></thead>
                 <tbody>
                   {history.disposals.length === 0 ? (
                     <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có phiếu xuất hủy.</td></tr>

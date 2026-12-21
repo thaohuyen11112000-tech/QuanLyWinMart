@@ -10,6 +10,13 @@ import {
   syncPricingRowsWithCatalog,
 } from '../data/catalogPricingStore.js';
 
+const getLocalDateStamp = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+};
+
 export default function CatalogPricingEditor({
   catalog = CATALOG_IMAGE_PRODUCTS,
   title = 'Quản lý bảng giá & tồn kho Catalog (Nội bộ)',
@@ -17,7 +24,7 @@ export default function CatalogPricingEditor({
   const [rows, setRows] = useState(() => syncPricingRowsWithCatalog(catalog));
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('ALL');
-  const [stockFilter, setStockFilter] = useState('ALL'); // ALL | LOW | OUT
+  const [stockFilter, setStockFilter] = useState('ALL');
   const [bulkPercent, setBulkPercent] = useState('0');
   const [status, setStatus] = useState({ type: '', text: '' });
 
@@ -80,22 +87,20 @@ export default function CatalogPricingEditor({
   }, [visibleRows]);
 
   const updateRow = (key, field, rawValue) => {
-    setRows((prev) => {
-      const next = prev.map((r) => {
-        if (r.key !== key) return r;
-        if (field === 'GiaBan') {
-          const val = Math.max(0, Math.round(Number(rawValue) || 0));
-          return { ...r, GiaBan: val };
-        }
-        if (field === 'SoLuongTonKho') {
-          const val = Math.max(0, Math.floor(Number(rawValue) || 0));
-          return { ...r, SoLuongTonKho: val, SoLuongTon: val };
-        }
-        return { ...r, [field]: rawValue };
-      });
-      savePricingRows(next);
-      return next;
+    const next = rows.map((r) => {
+      if (r.key !== key) return r;
+      if (field === 'GiaBan') {
+        const val = Math.max(0, Math.round(Number(rawValue) || 0));
+        return { ...r, GiaBan: val };
+      }
+      if (field === 'SoLuongTonKho') {
+        const val = Math.max(0, Math.floor(Number(rawValue) || 0));
+        return { ...r, SoLuongTonKho: val, SoLuongTon: val };
+      }
+      return { ...r, [field]: rawValue };
     });
+    setRows(next);
+    savePricingRows(next);
     setStatus({ type: 'ok', text: 'Đã lưu vào localStorage.' });
   };
 
@@ -125,9 +130,8 @@ export default function CatalogPricingEditor({
     const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `winmart-catalog-pricing-${stamp}.json`;
+    a.download = `winmart-catalog-pricing-${getLocalDateStamp()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setStatus({ type: 'ok', text: `Đã xuất ${rows.length} sản phẩm ra JSON.` });

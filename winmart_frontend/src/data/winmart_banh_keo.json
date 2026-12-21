@@ -1,0 +1,902 @@
+﻿[
+  {
+    "Link": "https://winmart.vn/products/lays-stax-k.tay-muc-cay-90g-lon--s10016331?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-45%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10016331_lon_1_20261214102358-thumb-1.jpg",
+    "Title": "Bánh snack khoai tây miếng vị mực cay Lay's Stax lon 100g",
+    "Text": "Lon",
+    "Text 2": "19.000 ₫",
+    "Old price": "34.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/snickers-keo-socola-240g--s10014581?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-38%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-socola-snickers-240g-thumb-1.jpg",
+    "Title": "Kẹo socola Snickers 240g",
+    "Text": "Gói",
+    "Text 2": "79.900 ₫",
+    "Old price": "129.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/afc-banh-tao-bien-200g172gt16--s10013621?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-36%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013621-20231213072251-thumb-1.png",
+    "Title": "Bánh cracker AFC vị tảo biển hộp 200g",
+    "Text": "Hộp",
+    "Text 2": "19.900 ₫",
+    "Old price": "31.200 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/afc-tpbs-banh-lua-mi-172g-t16--s10013618?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-36%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013618-20231213072101-thumb-1.png",
+    "Title": "Bánh cracker dinh dưỡng AFC vị lúa mì hộp 200g",
+    "Text": "Hộp",
+    "Text 2": "19.900 ₫",
+    "Old price": "31.200 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/afc-tpbs-banh-rau-cai-172g-t16--s10013619?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-36%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013619-20231213072132-thumb-1.png",
+    "Title": "Bánh cracker dinh dưỡng AFC vị rau hộp 200g",
+    "Text": "Hộp",
+    "Text 2": "19.900 ₫",
+    "Old price": "31.200 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/sugus-keo-mem-huong-trai-cay-210g--s10014797?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-36%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427342833810014797-g1-keo-myt-huong-troi-coy-sukususu-72g-og-thumb-1.jpg",
+    "Title": "Kẹo mềm hương trái cây Sugus gói 210g",
+    "Text": "Gói",
+    "Text 2": "35.900 ₫",
+    "Old price": "56.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/kinder-joy-socola-cho-be-gai-20g--s10060963?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-31%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-girl-_11zon-20230822044706-thumb-1.jpeg",
+    "Title": "Socola trứng Kinder Joy bé gái hộp 20g",
+    "Text": "Qủa",
+    "Text 2": "23.500 ₫",
+    "Old price": "33.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/kinder-joy-socola-cho-be-trai-20g--s10081368?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-31%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-boy-_11zon-20230822044409-thumb-1.jpeg",
+    "Title": "Socola trứng Kinder Joy bé trai hộp 20g",
+    "Text": "Qủa",
+    "Text 2": "23.500 ₫",
+    "Old price": "33.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/pringles-snack-k.tay-kem-sot-107g-102g--s10015827?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-31%",
+    "Image": "",
+    "Title": "Snack khoai tây Pringles kem chua sốt hành 107g",
+    "Text": "Hộp",
+    "Text 2": "30.500 ₫",
+    "Old price": "44.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/pringles-snack-k.tay-pho-mai-107g102g--s10015828?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-31%",
+    "Image": "",
+    "Title": "Snack khoai tây Pringles vị phô mai 110g",
+    "Text": "Hộp",
+    "Text 2": "30.500 ₫",
+    "Old price": "44.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/pringles-snack-k.tay-tu-nhien-107g102g--s10015826?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-31%",
+    "Image": "",
+    "Title": "Khoai tây vị tự nhiên Pringles lon 110g",
+    "Text": "Hộp",
+    "Text 2": "30.500 ₫",
+    "Old price": "44.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/richy-banh-kenju-kem-deo-goi-186g--s10195893?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-25%",
+    "Image": "",
+    "Title": "Bánh Kenju kem dẻo Richy túi 186g",
+    "Text": "Gói",
+    "Text 2": "37.200 ₫",
+    "Old price": "49.500 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/alpenliebe-keo-sua-caramen-115.5g--s10014733?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-25%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428592113210014733-g1-bonh-trong-nuong-tum-cay-an-nhion-gui-60g-og-thumb-1.jpg",
+    "Title": "Kẹo sữa caramen Alpenliebe gói 120g",
+    "Text": "Gói",
+    "Text 2": "12.500 ₫",
+    "Old price": "16.700 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/kitkat-banh-socola-nestle-150g170g--s10014832?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-25%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2025/12/10014832-20251204034311-thumb-1.png",
+    "Title": "Bánh sô cô la KitKat Nestlé gói 12 thanh x 17g",
+    "Text": "Cái",
+    "Text 2": "66.000 ₫",
+    "Old price": "88.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/alpenliebe-keo-mem-h.trai-cay-85.5g--s10015340?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-25%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-mem-alpenliebe-huong-trai-cay-875g-20221014063335-og-thumb-1.jpg",
+    "Title": "Kẹo mềm Alpenliebe hương trái cây 87,5g",
+    "Text": "Gói",
+    "Text 2": "12.500 ₫",
+    "Old price": "16.700 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/oneone-banh-gao-vi-p.mai-ngo-118g--s10303026?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-24%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427591229510303026-g1-vion-gia-vi-pho-bu-eng-cha-va-gold-hop-96g-2-vion-x-16g-x-3-tyi-og1-thumb-1.jpg",
+    "Title": "Bánh gạo ngọt vị phô mai bắp One One gói 118g",
+    "Text": "Gói",
+    "Text 2": "30.500 ₫",
+    "Old price": "40.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/chupa-chups-keo-deo-bites-90g--s10193139?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-23%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-deo-chupa-chups-bites-goi-90g-20221007081300-og-thumb-1.jpg",
+    "Title": "Kẹo dẻo chupa chups bites gói 90g",
+    "Text": "Gói",
+    "Text 2": "18.900 ₫",
+    "Old price": "24.400 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/kitkat-socola-chunky-38g--s10013845?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-22%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/15027570016286-og-thumb-1.jpg",
+    "Title": "Sô cô la KitKat Chunky gói 38g",
+    "Text": "Cái",
+    "Text 2": "19.500 ₫",
+    "Old price": "25.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ostar-snack-vi-kim-chi-h.quoc-90g--s10013932?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-21%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-kimchi-90_39caa853-4716-4ee9-b088-ad90c95d8cc7-og-thumb-1.png",
+    "Title": "Bánh snack vị kim chi Hàn Quốc O'Star gói 90g",
+    "Text": "Gói",
+    "Text 2": "17.000 ₫",
+    "Old price": "21.600 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/oneone-banh-gao-vi-bo-nuong-150g--s10013531?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427591358510013531-g1-oneone-bonh-gao-xop-tum-nuong-150g-og-thumb-1.jpg",
+    "Title": "Bánh gạo vị bò nướng One-One gói 150g",
+    "Text": "Gói",
+    "Text 2": "26.500 ₫",
+    "Old price": "33.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/yukilove-b.-mochi-nhan-tong-hop-450g--s10014047?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/3b48a508bcc8b02a38c15c6e3c9ba484-thumb-1.jpg",
+    "Title": "Bánh Mochi nhân tổng hợp Yuki& Love 450g",
+    "Text": "Hộp",
+    "Text 2": "132.900 ₫",
+    "Old price": "165.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/yukilove-b.-mochi-h.hop-sanshugong-300g--s10014048?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-thumb-1.png",
+    "Title": "Bánh Mochi hỗn hợp SanShuGong 300g",
+    "Text": "Hộp",
+    "Text 2": "134.000 ₫",
+    "Old price": "168.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ichi-banh-gao-nhat-vi-m.ong-kameda-180g--s10014231?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10014231-20241108092211-thumb-1.jpg",
+    "Title": "Bánh gạo Nhật Ichi vị mật ong Kameda gói 180g",
+    "Text": "Gói",
+    "Text 2": "35.000 ₫",
+    "Old price": "43.700 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/yukilove-banh-bao-chi-tong-hop-300g--s10607316?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/yuki-love-banh-bao-chi-tong-hop300g-t12-.webp",
+    "Title": "Bánh bao chỉ tổng hợp 300g",
+    "Text": "Hộp",
+    "Text 2": "127.000 ₫",
+    "Old price": "159.600 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/jinju-banh-gao-vi-com-sua-145g--s10194776?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10194776-20230914075453-thumb-1.png",
+    "Title": "Bánh gạo Jinju cốm sữa",
+    "Text": "Gói",
+    "Text 2": "23.200 ₫",
+    "Old price": "28.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/xylitol-keo-gum-blueberry-137.8g130.5g--s10014530?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171977010014530-hop-keo-gum-khung-duong-huong-viet-quat-xylitol-hop-145g-og-thumb-1.jpg",
+    "Title": "Kẹo gum không đường hương Việt Quất Xylitol hộp 145g",
+    "Text": "Hộp",
+    "Text 2": "50.500 ₫",
+    "Old price": "62.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/xylitol-keo-gum-limemint-137.8g130.5g--s10014529?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014529-20230928085852-thumb-1.png",
+    "Title": "Kẹo gum không đường hương Chanh Bạc Hà Xylitol hộp 145g",
+    "Text": "Hộp",
+    "Text 2": "50.500 ₫",
+    "Old price": "62.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/xylitol-keo-gum-fresh-mint-137.8g130.5g--s10014976?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014976-20230911032559-thumb-1.png",
+    "Title": "Kẹo gum không đường hương Bạc Hà Xylitol hộp 145g",
+    "Text": "Hộp",
+    "Text 2": "50.500 ₫",
+    "Old price": "62.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/xylitol-keo-gum-cool-137.8g130.5g--s10015373?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171937410015373-hop-keo-gum-khung-duong-xylitol-cool-lotte-hop-145g-og-thumb-1.jpg",
+    "Title": "Kẹo gum không đường Xylitol Cool Lotte hộp 145g",
+    "Text": "Hộp",
+    "Text 2": "50.500 ₫",
+    "Old price": "62.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/marsmallows-keo-mega-120g--s10325538?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428211720210325538-g1-bonh-ngot-maruto-cheese-cake-210g-og-thumb-1.jpg",
+    "Title": "Kẹo Mega Marshmallows CorNichE 120g",
+    "Text": "Gói",
+    "Text 2": "26.800 ₫",
+    "Old price": "33.500 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/marsmallows-keo-snow-white-mega-m120g--s10325539?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10325539-min-20230915101418-thumb-1.png",
+    "Title": "Kẹo Marsmallows snow white mega 120g",
+    "Text": "Gói",
+    "Text 2": "27.600 ₫",
+    "Old price": "34.500 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ostar-snack-k.tay-vi-tao-bien-90g--s10013935?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-seaweed-90_78cae6b9-fb20-444f-909a-92d1b96348ac-og-thumb-1.png",
+    "Title": "Bánh snack khoai tây tươi vị tảo biển O'Star gói 90g",
+    "Text": "Gói",
+    "Text 2": "17.300 ₫",
+    "Old price": "21.600 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ostar-snack-khoai-tay-tu-nhien-90g--s10194725?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-20%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-ostar-khoai-tay-tu-nhien-108g-20221014063122-og-thumb-1.jpg",
+    "Title": "Snack O'star khoai tây tự nhiên 108g",
+    "Text": "Gói",
+    "Text 2": "17.300 ₫",
+    "Old price": "21.600 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/kobuk-snack-chip-vi-bap-bo-hq-50g--s10197480?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-19%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10197480-1--20241119114424-thumb-1.jpg",
+    "Title": "Snack Masita vị bắp bơ kiểu Hàn Quốc 60g",
+    "Text": "Gói",
+    "Text 2": "9.600 ₫",
+    "Old price": "11.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/vinamit-mit-say-goi-150g--s10015643?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-18%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/mit-say-vinamit-goi-150g-thumb-1.jpg",
+    "Title": "Mít sấy Vinamit gói 150g",
+    "Text": "Gói",
+    "Text 2": "58.200 ₫",
+    "Old price": "70.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/mms-keo-socola-sua-37g--s10014574?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-17%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/m-m-1-_11zon-20230822061239-thumb-1.jpeg",
+    "Title": "Socola Sữa M&M'S gói 40g/37g",
+    "Text": "Gói",
+    "Text 2": "19.900 ₫",
+    "Old price": "23.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/tpbs-cosy-banh-quy-marie-136g120g-t24--s10013635?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-16%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013635-20231213072325-thumb-1.png",
+    "Title": "Bánh quy Marie Cosy Kinh Đô gói 144g",
+    "Text": "Gói",
+    "Text 2": "16.200 ₫",
+    "Old price": "19.400 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ricola-keo-t.moc-chanh-bac-ha-40g--s10324077?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-16%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-chanh-bac-ha-40g-thumb-1.jpg",
+    "Title": "Kẹo thảo mộc Ricola Chanh & Bạc Hà 40g",
+    "Text": "Hộp",
+    "Text 2": "36.500 ₫",
+    "Old price": "43.300 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/mms-keo-socola-dau-phong-90g--s10014578?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-15%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10014578-20230831102047-thumb-1.jpeg",
+    "Title": "Kẹo socola nhân đậu phộng M&M's gói 100g",
+    "Text": "Gói",
+    "Text 2": "53.500 ₫",
+    "Old price": "63.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/ricola-keo-t.moc-t.cay-cranberry-40g--s10324080?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-15%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-trai-cay-cranberry-40g-thumb-1.jpg",
+    "Title": "Kẹo thảo mộc Ricola trái cây Cranberry 40g",
+    "Text": "Hộp",
+    "Text 2": "36.500 ₫",
+    "Old price": "42.900 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/snickers-keo-socola-tui-3-thanh-51g--s10192468?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-15%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427355737810192468-hop-sua-hanh-nhon-huong-vani-so-good-hop-1l-og-thumb-1.jpg",
+    "Title": "Kẹo Socola Snickers Túi 3 thanh 51g",
+    "Text": "Hộp",
+    "Text 2": "63.900 ₫",
+    "Old price": "75.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/lay-stax-snack-k.tay-suon-bbq-145g--s10193134?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-15%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-khoai-tay-vi-suon-nuong-bbq-lays-stax-lon-160g-202206181547118798-thumb-1.jpg",
+    "Title": "Snack Lay Stax khoai tây sườn BBQ 160g",
+    "Text": "Lon",
+    "Text 2": "40.800 ₫",
+    "Old price": "48.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/tuan-dat-hat-dieu-lua-hop-450g--s10230548?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-15%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-dieu-lua-tuan-dat-hop-450g-thumb-1.jpg",
+    "Title": "Hạt điều lụa Tuấn Đạt hộp 450g",
+    "Text": "Hộp",
+    "Text 2": "205.700 ₫",
+    "Old price": "242.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/poca-snack-vi-bo-luc-lac-75g--s10195058?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-13%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/poca-snack-vi-bo-luc-lac-75g-t40_aa2c0465-9638-4469-9e14-3c5a21da0ae4-og-thumb-1.jpg",
+    "Title": "Snack vị bò lúc lắc Poca gói 75g",
+    "Text": "Gói",
+    "Text 2": "9.100 ₫",
+    "Old price": "10.500 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/lays-khoai-tay-vi-tu-nhien-classic-150g--s10194182?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-10%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/lay-s-khoai-tay-vi-tu-nhien-classic-150g_1509bae8-0a9a-4621-92f2-ff9cd5b8cf3d-og-thumb-1.jpg",
+    "Title": "Khoai tây LAY'S vị tự nhiên classic 150g",
+    "Text": "Gói",
+    "Text 2": "29.700 ₫",
+    "Old price": "33.000 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/lays-snack-vi-tao-bien-nori-95g--s10313111?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-8%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10313111-20230814104118-thumb-1.png",
+    "Title": "Snack Lay's vị tảo biển Nori 95g",
+    "Text": "Gói",
+    "Text 2": "19.800 ₫",
+    "Old price": "21.600 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/pepero-banh-que-toppo-socola-vani-132g--s10013979?storeGroupCode=1998&storeCode=1535",
+    "Discount": "-6%",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427299299810013979-g1-bonh-xop-torrone-milk-gui-126g-og-thumb-1.jpg",
+    "Title": "Bánh que nhân socola Toppo gói 132g",
+    "Text": "Gói",
+    "Text 2": "53.900 ₫",
+    "Old price": "57.100 ₫"
+  },
+  {
+    "Link": "https://winmart.vn/products/diy-banh-tu-lam-khu-vuon-nam-46g--s10270025?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-tu-diy-lam-khu-vuon-nam-46g-thumb-1.jpg",
+    "Title": "Bánh tự DIY làm khu vườn nấm 46g",
+    "Text": "Hộp",
+    "Text 2": "43.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/pep-farm-banh-quy-bo-chessmen-206g--s10013412?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-bo-pep-farm-chessmen-206g-20221014063005-og-thumb-1.jpg",
+    "Title": "Bánh quy bơ Pep Farm Chessmen 206g",
+    "Text": "Gói",
+    "Text 2": "144.100 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/loacker-banh-socola-quadratini-125g--s10013438?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/07/loacker-banh-socola-quadratini-125g-20230727064656-thumb-1.jpg",
+    "Title": "Bánh Loacker Socola Quadratini 125g",
+    "Text": "Gói",
+    "Text 2": "72.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/danisa-banh-quy-bo-hop-908g--s10013472?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/danisa-banh-quy-bo-hop-908g-thumb-1.jpg",
+    "Title": "Bánh quy bơ Danisa hộp 908g",
+    "Text": "Hộp",
+    "Text 2": "306.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/marine-boy-vi-tom-nuong-moi-do-35g--s10013462?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/mb4_mockup_tom_sacko-removebg-preview_b2abc834-8c76-4a74-8aa8-98eef4dc9179-og-thumb-1.png",
+    "Title": "Bánh quy Marine Boy vị tôm nướng môi đỏ Orion hộp 32g",
+    "Text": "Hộp",
+    "Text 2": "14.100 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/chocopie-banh-orion-hop-396g435.6g--s10013500?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013500-20241108072000-thumb-1.jpg",
+    "Title": "Bánh Choco-Pie Orion hộp 396g",
+    "Text": "Hộp",
+    "Text 2": "60.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/chocopie-banh-orion-hop-198g217.8g--s10013501?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013501-20241119115424-thumb-1.jpg",
+    "Title": "Bánh Choco-Pie Orion hộp 198g",
+    "Text": "Hộp",
+    "Text 2": "32.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/custas-banh-cao-cap-orion-hop-138g--s10013504?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013504-20241108075139-thumb-1.jpg",
+    "Title": "Bánh cao cấp Orion CUSTAS hộp 138g",
+    "Text": "Hộp",
+    "Text 2": "34.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/leibniz-banh-qui-bo-it-duong-200g--s10013549?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428241184610013549-g1-bonh-quy-minis-leibniz-gui-100g-og-thumb-1.jpg",
+    "Title": "Bánh quy bơ Diet Leibniz gói 200g",
+    "Text": "Gói",
+    "Text 2": "90.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/solite-banh-bl-vi-bo-sua-378g324g--s10013613?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013613-20231213071837-thumb-1.png",
+    "Title": "Bánh bông lan vị bơ sữa Solite khay 360g",
+    "Text": "Khay",
+    "Text 2": "53.100 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/solite-banh-bl-cuon-vi-dau-378g324g--s10013614?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013614-20231213071925-thumb-1.png",
+    "Title": "Bánh bông lan cuốn vị dâu Solite hộp 360g",
+    "Text": "Khay",
+    "Text 2": "52.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/solite-banh-bl-cuon-la-dua-378g324g--s10013615?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013615-20231213071958-thumb-1.png",
+    "Title": "Bánh bông lan cuốn kem vị lá dứa Solite hộp 360g",
+    "Text": "Khay",
+    "Text 2": "52.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/goute-banh-vi-me-gion-tan-hop-148g--s10013456?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/goute_4p_2103_b_dd471f96-1ef4-42f5-91eb-e2b8bfcfb0b5-og-thumb-1.png",
+    "Title": "Bánh mè giòn tan Orion Gouté hộp 144g",
+    "Text": "Hộp",
+    "Text 2": "30.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/custas-banh-cao-cap-orion-hop-282g--s10013503?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/custas12p_b49a0c2a-0101-4a6d-b79b-6abfd745eee3-og-thumb-1.png",
+    "Title": "Bánh Custas kem trứng Orion hộp 276g",
+    "Text": "Hộp",
+    "Text 2": "62.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/danisa-banh-qui-bo-454g--s10013471?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428485398810013471-hop-kem-donh-rang-darlie-double-action-225g-og-thumb-1.jpg",
+    "Title": "Bánh quy bơ Danisa hộp 454g",
+    "Text": "Hộp",
+    "Text 2": "161.400 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/cosy-banh-quy-marie-408g480g--s10013638?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013638-20231213072352-thumb-1.png",
+    "Title": "Bánh quy Marie Cosy Kinh Đô gói 450g",
+    "Text": "Gói",
+    "Text 2": "46.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/cosy-banh-que-vi-dau-126g1176gt24--s10013649?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013649-20231213072528-thumb-1.png",
+    "Title": "Bánh quế vị kem dâu Cosy gói 132g",
+    "Text": "Gói",
+    "Text 2": "15.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/cosy-banh-que-vi-socola-1261176g--s10013652?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013652-20231213072630-thumb-1.png",
+    "Title": "Bánh quế vị kem socola Cosy Kinh Đô gói 132g",
+    "Text": "Gói",
+    "Text 2": "15.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/yan-yan-banh-que-vani-50g--s10013656?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-huong-vani-50g-20221014063447-20230815050202-thumb-1.jpg",
+    "Title": "Bánh que Yan Yan hương vani 50g",
+    "Text": "Cái",
+    "Text 2": "25.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/yan-yan-banh-que-vi-dau-50g--s10013657?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-vi-dau-50-20230815050229-thumb-1.jpg",
+    "Title": "Bánh que Yan Yan vị dâu 50g",
+    "Text": "Cái",
+    "Text 2": "25.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/lucky-stick-banh-que-huong-socola-45g--s10013667?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-socola-45g-20230727064513-thumb-1.jpeg",
+    "Title": "Bánh que Lucky Stick hương socola 45g",
+    "Text": "Hộp",
+    "Text 2": "25.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/lucky-stick-banh-que-huong-dau-45g--s10013668?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-dau-45g-20230727064517-thumb-1.jpg",
+    "Title": "Bánh que hương dâu Lucky Stick 45g",
+    "Text": "Hộp",
+    "Text 2": "25.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/maria-banh-quy-khong-duong-400g--s10013678?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-maria-khong-duong-400g-thumb-1.jpg",
+    "Title": "Bánh quy Maria không đường 400g",
+    "Text": "Hộp",
+    "Text 2": "113.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/gullon-banh-qui-k.dg-shortbread-330g--s10013680?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-gullon-doradas-al-horno-330g-thumb-1.jpg",
+    "Title": "Bánh qui Gullon Doradas al Horno 330g",
+    "Text": "Hộp",
+    "Text 2": "128.600 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/gullon-banh-xop-0-dg-nhan-vani-180g--s10013679?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/180g-thumb-1.jpg",
+    "Title": "Bánh xốp Gullon ăn kiêng không đường 210g/180g",
+    "Text": "Gói",
+    "Text 2": "112.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/gullon-banh-qui-0-dg-hat-scl-125g--s10013681?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/17064852815902-og-thumb-1.jpg",
+    "Title": "Bánh ăn kiêng Gullon Cookíe Socola gói 125g",
+    "Text": "Gói",
+    "Text 2": "79.700 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/gullon-banh-qui-0-dg-chat-xo-170g--s10013682?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-gullon-an-kieng-khong-duong-nhieu-chat-xo-170g-thumb-1.jpg",
+    "Title": "Bánh Gullon ăn kiêng không đường nhiều chất xơ 170g",
+    "Text": "Gói",
+    "Text 2": "72.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/pepero-banh-que-toppo-socola-40g--s10013811?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/toppo-banh-que-socola-hop-40g_d6b58dc1-60ca-4ab3-bbc6-4d048879f1fb-og-thumb-1.jpg",
+    "Title": "Bánh que sô cô la Toppo hộp 40g",
+    "Text": "Hộp",
+    "Text 2": "18.800 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/richy-banh-gao-vi-ngot-292.5g--s10013857?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427537624210013857-g1-keo-thao-moc-khung-duong-ricola-mountain-mint-hop-40g-og-thumb-1.jpg",
+    "Title": "Bánh gạo vị ngọt Richy gói 315g",
+    "Text": "Gói",
+    "Text 2": "44.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/richy-banh-karo-bo-trung-gion-270g--s10013858?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2024/04/banh-bo-trung-richy-karo-goi-270g-202311161346355236-20240405072626-thumb-1.jpg",
+    "Title": "Bánh bơ trứng Richy gói 270g",
+    "Text": "Gói",
+    "Text 2": "40.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/royal-family-banh-mochi-dau-do-120g--s10013863?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-dau-do-royal-family-120g-thumb-1.jpg",
+    "Title": "Bánh Mochi đậu đỏ Royal Family 120g",
+    "Text": "Gói",
+    "Text 2": "57.600 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-vani-9x27.6g9x26.25g--s10013883?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013883-20231213073043-thumb-1.png",
+    "Title": "Bánh quy kem vani Oreo gói 264.6g",
+    "Text": "Gói",
+    "Text 2": "34.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-156g--s10013920?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428510234910013920-hop-bo-2-b%C3%A0n-chai-donh-rang-colgate-360-charcoal-gold-og-thumb-1.jpg",
+    "Title": "Bánh cà phê Mayora hộp 180g",
+    "Text": "Hộp",
+    "Text 2": "27.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/ichi-banh-gao-nhat-kameda-100g--s10013881?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013881-20230825090219-thumb-1.png",
+    "Title": "Bánh gạo Nhật Ichi Kameda gói 100g",
+    "Text": "Gói",
+    "Text 2": "26.500 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-142g--s10013919?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162428510273310013919-g1-b%C3%A0n-chai-donh-rang-colgate-360-charcoal-gold-og-thumb-1.jpg",
+    "Title": "Bánh quy cà phê Roma gói 142g",
+    "Text": "Gói",
+    "Text 2": "20.300 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/leibniz-banh-qui-cacao-zoo-animals-100g--s10013954?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cacao-leibniz-zoo-animals-100g-thumb-1.jpg",
+    "Title": "Bánh qui cacao Leibniz Zoo Animals 100g",
+    "Text": "Gói",
+    "Text 2": "63.100 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/royal-family-banh-mochi-dau-do-180g--s10013977?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427526742010013977-hop-bonh-mochi-tong-hop-royal-family-250g-og-thumb-1.jpg",
+    "Title": "Bánh Royal Family Mochi Đậu đỏ 180g",
+    "Text": "Hộp",
+    "Text 2": "73.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/royal-family-banh-mochi-tra-xanh-152g--s10013973?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/162427526571210013973-hop-snack-tum-ruay-puan-gui-20g-og-thumb-1.jpg",
+    "Title": "Bánh mochi vị trà xanh Royal Family hộp 152g",
+    "Text": "Hộp",
+    "Text 2": "55.400 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/royal-family-banh-mochi-txanh-kem180g--s10013976?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-tra-xanh-kem-royal-family-hop-180g-20221007081021-og-thumb-1.jpg",
+    "Title": "Bánh mochi trà xanh kem Royal Family hộp 180g",
+    "Text": "Hộp",
+    "Text 2": "73.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/nabati-banh-k.xop-richeese-p.mai320300g--s10013962?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ib-nabati-wafer-rce-15g-vn-d2--20260908071933-thumb-1.png",
+    "Title": "Bánh kem xốp phômai Richeese Nabati cheese wafer 320g (16gr x20)",
+    "Text": "Hộp",
+    "Text 2": "51.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-312g--s10014042?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/360g-thumb-1.jpg",
+    "Title": "Bánh Qui Coffê Joy Vị Cà Phê 312/360g",
+    "Text": "Hộp",
+    "Text 2": "51.300 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/danisa-banh-qui-bo-200g--s10013980?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10013980-20230928091036-thumb-1.png",
+    "Title": "Bánh qui bơ Danisa hộp 200g",
+    "Text": "Hộp",
+    "Text 2": "67.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/cremon-banh-qui-16-loai-ngu-coc-190g--s10014089?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cremon-16-loai-ngu-coc-190g-thumb-1.jpg",
+    "Title": "Bánh qui Cremon 16 loại ngũ cốc 190g",
+    "Text": "Gói",
+    "Text 2": "97.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/akiko-banh-que-nhan-cafe-moka-140g--s10014110?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014110-min-20230915063649-thumb-1.png",
+    "Title": "Bánh snack que nhân cà phê moka Akiko gói 160g",
+    "Text": "Gói",
+    "Text 2": "21.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/akiko-banh-que-nhan-sua-140g--s10014111?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014111-min-20230915100827-thumb-1.png",
+    "Title": "Snack que nhân sữa Akiko gói 160g",
+    "Text": "Gói",
+    "Text 2": "21.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/goute-banh-vi-me-gion-tan-444g--s10014262?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10014262_goute-12p-20260104115522-thumb-1.png",
+    "Title": "Bánh Gouté mè giòn tan Orion hộp 475.2g",
+    "Text": "Hộp",
+    "Text 2": "165.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/nabati-banh-k.xop-richeese-p.mai-50g--s10014286?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ip-nabati-wafer-rce-50g-vn-d2--20260908072158-thumb-1.png",
+    "Title": "Bánh xốp nhân phô mai Nabati gói 52g",
+    "Text": "Gói",
+    "Text 2": "7.900 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/cosy-banh-que-vi-dua-126g1176gt24--s10013650?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013650-20231213072557-thumb-1.png",
+    "Title": "Bánh quế vị kem lá dứa Cosy gói 132g",
+    "Text": "Gói",
+    "Text 2": "15.200 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-vani-64.4g61.25g--s10014782?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014782-20231213073331-thumb-1.png",
+    "Title": "Bánh quy nhân kem vani Oreo gói 66.5g/ 68.5g",
+    "Text": "Cái",
+    "Text 2": "10.100 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-vani-110.4g105g--s10014784?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014784-20231213073435-thumb-1.png",
+    "Title": "Bánh quy nhân kem vani Oreo gói 137g",
+    "Text": "Cái",
+    "Text 2": "18.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-socola-110.4g105g--s10014785?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014785-20231213073526-thumb-1.png",
+    "Title": "Bánh quy nhân kem sô cô la Oreo gói 133g",
+    "Text": "Cái",
+    "Text 2": "18.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-dau-110.4g105g--s10014787?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014787-20231213073557-thumb-1.png",
+    "Title": "Bánh quy kem dâu Oreo gói 133g",
+    "Text": "Cái",
+    "Text 2": "18.000 ₫",
+    "Old price": ""
+  },
+  {
+    "Link": "https://winmart.vn/products/oreo-banh-quy-kem-lanh-110.4g105g--s10014788?storeGroupCode=1998&storeCode=1535",
+    "Discount": "",
+    "Image": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014788-20231213073632-thumb-1.png",
+    "Title": "Bánh quy kem lạnh Oreo gói 123.5g/ 119.6g",
+    "Text": "Cái",
+    "Text 2": "17.900 ₫",
+    "Old price": ""
+  }
+]

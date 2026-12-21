@@ -9,6 +9,20 @@ export const BRAND_PROFILES = {
     banner: '/images/banners/banner-omachi.jpg',
     keywords: ['hao hao', 'mi goi', 'pho ga', 'bun', 'hu tieu', 'acecook'],
   },
+  VINAMILK: {
+    brandId: 'VINAMILK',
+    name: 'Vinamilk',
+    logo: '/images/brands/default-brand.png',
+    banner: DEFAULT_BANNER_IMAGE,
+    keywords: ['vinamilk', 'sua tuoi', 'sua chua', 'sua dac'],
+  },
+  WINECO: {
+    brandId: 'WINECO',
+    name: 'WinEco',
+    logo: '/images/brands/default-brand.png',
+    banner: DEFAULT_BANNER_IMAGE,
+    keywords: ['wineco', 'rau', 'cai', 'cu', 'qua', 'trai cay'],
+  },
   MEATDELI: {
     brandId: 'MEATDELI',
     name: 'MeatDeli',
