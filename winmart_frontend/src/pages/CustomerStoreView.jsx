@@ -31,6 +31,8 @@ const toLocalIsoDate = (date = new Date()) => {
 
 const CATEGORY_ALIAS_MAP = [
   { canonical: 'Bánh Kẹo', keys: ['banh keo', 'an vat', 'snack'] },
+  { canonical: 'Chăm Sóc Bé', keys: ['cham soc be', 'me va be', 'ta bim', 'sua bot'] },
+  { canonical: 'Giá Siêu Rẻ', keys: ['gia sieu re', 'sieu re', 'xa kho', 'gia soc'] },
   { canonical: 'Đồ Uống - Giải Khát', keys: ['do uong', 'giai khat', 'nuoc ngot', 'tra', 'ca phe'] },
   { canonical: 'Đồ Uống Có Cồn', keys: ['bia', 'ruou', 'co con'] },
   { canonical: 'Sữa & Chế Phẩm Sữa', keys: ['sua', 'sua chua', 'phomai', 'bo'] },
@@ -107,6 +109,21 @@ const canonicalStoreCategory = (rawCategory) => {
     }
   }
   return normalized;
+};
+
+const inferBrandFromName = (name) => {
+  const n = toFoldedKey(name);
+  if (n.includes('th true') || n.startsWith('th ')) return 'TH true MILK';
+  if (n.includes('vinamilk')) return 'Vinamilk';
+  if (n.includes('dalat')) return 'DalatMilk';
+  if (n.includes('anchor')) return 'Anchor';
+  if (n.includes('dutch lady') || n.includes('co gai ha lan')) return 'Dutch Lady';
+  if (n.includes('nutimilk')) return 'NutiMilk';
+  if (n.includes('meatdeli')) return 'MEATDeli';
+  if (n.includes('wineco')) return 'WinEco';
+  if (n.includes('orion')) return 'Orion';
+  if (n.includes('kameda') || n.includes('ichi')) return 'Kameda';
+  return '';
 };
 
 const normalizeImgKey = (val) =>
@@ -230,7 +247,88 @@ const createWelcomeMessage = () => ({
 
 const SHELF_PREVIEW_LIMIT = 10;
 
-export default function CustomerStoreView({ onOpenStaffLogin }) {
+const readStoredPricingMap = () => {
+  try {
+    const raw = window.localStorage.getItem(PRICING_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeStoredPricingEntry = (maSP, patch) => {
+  const code = normalizeMaSP(maSP);
+  if (!code) return;
+  const map = readStoredPricingMap();
+  map[code] = { ...(map[code] || {}), ...patch, updatedAt: Date.now() };
+  try {
+    window.localStorage.setItem(PRICING_STORAGE_KEY, JSON.stringify(map));
+    window.dispatchEvent(new Event(PRICING_UPDATED_EVENT));
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
+function WinMartAiMascotIcon() {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (!imgFailed) {
+    return (
+      <img
+        src="/images/winmart-ai-mascot.png"
+        alt="WinMart AI"
+        onError={() => setImgFailed(true)}
+        className="wm-mm-mascot-img"
+      />
+    );
+  }
+
+  return (
+    <svg width="96" height="96" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="wmAiHeadGrad" x1="10" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#FEE2E2" />
+        </linearGradient>
+        <linearGradient id="wmAiBodyGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#EF4444" />
+          <stop offset="1" stopColor="#991B1B" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="30" fill="url(#wmAiBodyGrad)" stroke="#FFFFFF" strokeWidth="3" />
+      <line x1="32" y1="10" x2="32" y2="17" stroke="#FEF08A" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="32" cy="9" r="3.5" fill="#FDE047" />
+      <rect x="11" y="28" width="6" height="12" rx="3" fill="#FCA5A5" />
+      <rect x="47" y="28" width="6" height="12" rx="3" fill="#FCA5A5" />
+      <rect x="16" y="18" width="32" height="28" rx="12" fill="url(#wmAiHeadGrad)" />
+      <rect x="21" y="24" width="22" height="14" rx="7" fill="#1F2937" />
+      <circle cx="27" cy="31" r="2.8" fill="#38BDF8" />
+      <circle cx="37" cy="31" r="2.8" fill="#38BDF8" />
+      <path d="M27 41.5C29 43.2 35 43.2 37 41.5" stroke="#B91C1C" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function CustomerStoreView({
+  role = 'customer',
+  staffUser = null,
+  onOpenStaffLogin,
+  onExitStaffMode,
+  onOpenModule,
+  onQuickUpdatePricing,
+}) {
+  const isManager = role === 'manager';
+  const isStaff = role === 'staff' || isManager;
+  const roleLabel = isManager ? 'Cửa hàng trưởng' : isStaff ? 'Nhân viên' : 'Khách hàng';
+  const accountLabel =
+    staffUser?.HoTen ||
+    staffUser?.TenNhanVien ||
+    staffUser?.TenTK ||
+    staffUser?.MaNV ||
+    '';
+
   const [products, setProducts] = useState([]);
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -241,19 +339,32 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const [addressDraft, setAddressDraft] = useState('Cửa hàng WinMart — Giao nhanh nội đô');
 
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [selectedBrand, setSelectedBrand] = useState('ALL');
+  const [sortBy, setSortBy] = useState('featured');
   const [expandedCategories, setExpandedCategories] = useState({});
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyExclusive, setOnlyExclusive] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [showSuggestDropdown, setShowSuggestDropdown] = useState(false);
-  const [favorites, setFavorites] = useState([]);
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
+  const [hoveredCategory, setHoveredCategory] = useState('');
+
+  const [openSidebarGroups, setOpenSidebarGroups] = useState({
+    categories: true,
+    brands: true,
+  });
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedPromoDetail, setSelectedPromoDetail] = useState(null);
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
+
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editMode, setEditMode] = useState('stock');
+  const [draftStock, setDraftStock] = useState('0');
+  const [draftPrice, setDraftPrice] = useState('0');
+  const [staffToast, setStaffToast] = useState('');
 
   const [showAssistantBubble, setShowAssistantBubble] = useState(true);
   const [showAiPanel, setShowAiPanel] = useState(false);
@@ -268,6 +379,8 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const [cart, setCart] = useState([]);
   const [showCartModal, setShowCartModal] = useState(false);
   const [orderNotice, setOrderNotice] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
+  const [memberPhone, setMemberPhone] = useState('');
 
   const catMenuRef = useRef(null);
   const searchWrapRef = useRef(null);
@@ -491,6 +604,10 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           matchesAccentInsensitive(tenLoai, 'wineco') ||
           matchesAccentInsensitive(tenLoai, 'meatdeli');
 
+        const brand =
+          String(pick(p, 'ThuongHieu', 'Brand', 'thuonghieu') ?? '').trim() ||
+          inferBrandFromName(tenSP);
+
         const rawRecord = {
           ...p,
           MaSP: maSP,
@@ -507,7 +624,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           raw: rawRecord,
           MaSP: maSP,
           Barcode: String(pick(p, 'Barcode', 'MaVach', 'barcode') ?? ''),
-          ThuongHieu: String(pick(p, 'ThuongHieu', 'Brand', 'thuonghieu') ?? ''),
+          ThuongHieu: brand,
           QuyCach: String(pick(p, 'QuyCach', 'quycach') ?? ''),
           Source: source,
           Verified: Boolean(pick(p, 'Verified', 'verified') ?? !isOffItem),
@@ -566,53 +683,97 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, [publicProducts]);
 
-  const { categories, categoryCounts, featuredCategories } = useMemo(() => {
+  const { categories, categoryCounts, featuredCategories, brandsByCategory } = useMemo(() => {
     const counts = {};
+    const bByCat = {};
     publicProducts.forEach((p) => {
       const cat = p.TenLoai || 'Khác';
       counts[cat] = (counts[cat] || 0) + 1;
+      if (p.ThuongHieu) {
+        if (!bByCat[cat]) bByCat[cat] = {};
+        bByCat[cat][p.ThuongHieu] = (bByCat[cat][p.ThuongHieu] || 0) + 1;
+      }
     });
     const list = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'vi'));
     const top3 = [...list].sort((a, b) => (counts[b] || 0) - (counts[a] || 0)).slice(0, 3);
-    return { categories: list, categoryCounts: counts, featuredCategories: top3 };
+    return { categories: list, categoryCounts: counts, featuredCategories: top3, brandsByCategory: bByCat };
   }, [publicProducts]);
 
+  const currentCategoryBrands = useMemo(() => {
+    if (selectedCategory === 'ALL') return [];
+    const map = brandsByCategory[selectedCategory] || {};
+    return Object.entries(map)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'))
+      .map(([name, count]) => ({ name, count }));
+  }, [brandsByCategory, selectedCategory]);
+
+  const activeMenuCat = hoveredCategory || categories[0] || '';
+  const activeMenuProducts = useMemo(
+    () => publicProducts.filter((p) => p.TenLoai === activeMenuCat),
+    [publicProducts, activeMenuCat]
+  );
+  const activeMenuPreviewProduct = activeMenuProducts[0] || null;
+  const activeMenuBrands = useMemo(() => {
+    const map = brandsByCategory[activeMenuCat] || {};
+    return Object.entries(map)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 7)
+      .map(([name]) => name);
+  }, [brandsByCategory, activeMenuCat]);
+
+  const showCategorySidebar = selectedCategory !== 'ALL';
+
   const filteredProducts = useMemo(() => {
-    return publicProducts.filter((p) => {
+    const list = publicProducts.filter((p) => {
       if (selectedCategory !== 'ALL' && p.TenLoai !== selectedCategory) return false;
+      if (selectedBrand !== 'ALL' && p.ThuongHieu !== selectedBrand) return false;
       if (onlyPromo && p.DiscountPercent <= 0 && !p.HasMemberPromo) return false;
       if (onlyExclusive && !p.IsWinExclusive) return false;
-      if (onlyFavorites && !favorites.includes(p.MaSP)) return false;
       if (searchText.trim()) {
         return matchesAccentInsensitive(
-          `${p.MaSP} ${p.TenSP} ${p.TenLoai} ${p.RawTenLoai}`,
+          `${p.MaSP} ${p.TenSP} ${p.TenLoai} ${p.RawTenLoai} ${p.ThuongHieu}`,
           searchText
         );
       }
       return true;
     });
-  }, [publicProducts, selectedCategory, onlyPromo, onlyExclusive, onlyFavorites, favorites, searchText]);
+
+    if (sortBy === 'price_asc') {
+      return [...list].sort((a, b) => (a.GiaBan || Infinity) - (b.GiaBan || Infinity));
+    }
+    if (sortBy === 'price_desc') {
+      return [...list].sort((a, b) => (b.GiaBan || 0) - (a.GiaBan || 0));
+    }
+    if (sortBy === 'discount_desc') {
+      return [...list].sort((a, b) => (b.DiscountPercent || 0) - (a.DiscountPercent || 0));
+    }
+    return list;
+  }, [publicProducts, selectedCategory, selectedBrand, onlyPromo, onlyExclusive, searchText, sortBy]);
 
   const hasActiveFilter =
     selectedCategory !== 'ALL' ||
+    selectedBrand !== 'ALL' ||
     onlyPromo ||
     onlyExclusive ||
-    onlyFavorites ||
     Boolean(searchText.trim());
 
   const sectionsToRender = useMemo(() => {
     if (hasActiveFilter) {
-      const title = onlyFavorites
-        ? 'Sản phẩm yêu thích'
-        : onlyExclusive
-        ? 'Chỉ có tại WinMart (MeatDeli & WinEco)'
-        : onlyPromo
-        ? 'Sản phẩm đang khuyến mãi'
-        : selectedCategory === 'ALL'
-        ? `Kết quả tìm kiếm: "${searchText.trim()}"`
-        : selectedCategory;
+      const parts = [];
+      if (selectedCategory !== 'ALL') parts.push(selectedCategory);
+      if (selectedBrand !== 'ALL') parts.push(`Thương hiệu ${selectedBrand}`);
+      if (onlyExclusive) parts.push('Chỉ có tại WinMart');
+      if (onlyPromo) parts.push('Đang khuyến mãi');
+      if (searchText.trim()) parts.push(`"${searchText.trim()}"`);
 
-      return [{ key: 'FILTERED', title, items: filteredProducts, isFiltered: true }];
+      return [
+        {
+          key: 'FILTERED',
+          title: parts.length > 0 ? parts.join(' · ') : 'Kết quả lọc',
+          items: filteredProducts,
+          isFiltered: true,
+        },
+      ];
     }
 
     return categories
@@ -628,16 +789,21 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     filteredProducts,
     hasActiveFilter,
     onlyExclusive,
-    onlyFavorites,
     onlyPromo,
     publicProducts,
     searchText,
+    selectedBrand,
     selectedCategory,
   ]);
 
-  const toggleFavorite = (maSP) => {
-    const code = normalizeMaSP(maSP);
-    setFavorites((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]));
+  const selectSpecificCategory = (cat, brand = 'ALL') => {
+    closeProductDetail();
+    setSelectedCategory(cat);
+    setSelectedBrand(brand);
+    setOnlyPromo(false);
+    setOnlyExclusive(false);
+    setShowCategoryMenu(false);
+    scrollToShelf();
   };
 
   const addToCart = (item, delta = 1) => {
@@ -669,10 +835,59 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
   const resetFilters = () => {
     setSelectedCategory('ALL');
+    setSelectedBrand('ALL');
+    setSortBy('featured');
     setOnlyPromo(false);
     setOnlyExclusive(false);
-    setOnlyFavorites(false);
     setSearchText('');
+  };
+
+  const openQuickEditModal = (sp, mode) => {
+    if (!isStaff) return;
+    if (mode === 'price' && !isManager) return;
+    setEditingProduct(sp);
+    setEditMode(mode);
+    setDraftStock(String(sp.MaxQty ?? 0));
+    setDraftPrice(String(sp.GiaGoc > 0 ? sp.GiaGoc : sp.GiaBan || 0));
+  };
+
+  const handleSaveQuickEdit = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    const code = normalizeMaSP(editingProduct.MaSP);
+    const nextStock = Math.max(0, Math.floor(Number(draftStock) || 0));
+    const nextPrice = Math.max(0, Math.round(Number(draftPrice) || 0));
+
+    const patch =
+      editMode === 'price' && isManager
+        ? { GiaBan: nextPrice, giaban: nextPrice }
+        : { SoLuongTonKho: nextStock, soluongtonkho: nextStock, MaxQty: nextStock };
+
+    writeStoredPricingEntry(code, patch);
+
+    setProducts((prev) =>
+      prev.map((item) => {
+        const itemCode = normalizeMaSP(pick(item, 'MaSP', 'masp'));
+        if (itemCode !== code) return item;
+        return { ...item, ...patch };
+      })
+    );
+
+    if (typeof onQuickUpdatePricing === 'function') {
+      try {
+        await onQuickUpdatePricing({ maSP: code, mode: editMode, stock: nextStock, price: nextPrice });
+      } catch {
+        // local fallback already applied
+      }
+    }
+
+    setStaffToast(
+      editMode === 'price' && isManager
+        ? `Đã cập nhật giá ${code} -> ${nextPrice.toLocaleString()}đ`
+        : `Đã cập nhật tồn kho ${code} -> ${nextStock} ${editingProduct.DonVi}`
+    );
+    setEditingProduct(null);
+    setTimeout(() => setStaffToast(''), 3500);
   };
 
   const buildAiReply = (rawQuery, fileName) => {
@@ -810,7 +1025,6 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
   const exclusiveProductsCount = publicProducts.filter((p) => p.IsWinExclusive).length;
 
   const renderProductCard = (sp) => {
-    const isFav = favorites.includes(sp.MaSP);
     const qtyInCart = getCartQty(sp.MaSP);
     const storageNorm = sp.NhomBaoQuan.toLowerCase();
     const storageBadge = storageNorm.includes('đông')
@@ -875,21 +1089,34 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button type="button" className={`wm-mm-fav-btn ${isFav ? 'active' : ''}`} onClick={() => toggleFavorite(sp.MaSP)}>
-            {isFav ? 'Đã lưu' : 'Lưu'}
-          </button>
-
-          {qtyInCart > 0 ? (
-            <div className="wm-mm-qty-stepper">
-              <button type="button" onClick={() => addToCart(sp, -1)}>-</button>
-              <b style={{ fontSize: '13px', color: '#D32F2F' }}>{qtyInCart}</b>
-              <button type="button" onClick={() => addToCart(sp, 1)}>+</button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {!isStaff && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {qtyInCart > 0 ? (
+                <div className="wm-mm-qty-stepper">
+                  <button type="button" onClick={() => addToCart(sp, -1)}>-</button>
+                  <b style={{ fontSize: '13px', color: '#D32F2F' }}>{qtyInCart}</b>
+                  <button type="button" onClick={() => addToCart(sp, 1)}>+</button>
+                </div>
+              ) : (
+                <button type="button" className="wm-mm-add-btn" disabled={!canAddToCart} onClick={() => addToCart(sp, 1)}>
+                  {canAddToCart ? 'Thêm vào giỏ' : sp.GiaBan <= 0 ? 'Chưa có giá' : 'Tạm hết hàng'}
+                </button>
+              )}
             </div>
-          ) : (
-            <button type="button" className="wm-mm-add-btn" disabled={!canAddToCart} onClick={() => addToCart(sp, 1)}>
-              {canAddToCart ? 'Thêm vào giỏ' : sp.GiaBan <= 0 ? 'Chưa có giá' : 'Tạm hết hàng'}
-            </button>
+          )}
+
+          {isStaff && (
+            <div className="wm-mm-staff-actions">
+              <button type="button" className="wm-mm-staff-mini-btn" onClick={() => openQuickEditModal(sp, 'stock')}>
+                Sửa tồn
+              </button>
+              {isManager && (
+                <button type="button" className="wm-mm-staff-mini-btn manager" onClick={() => openQuickEditModal(sp, 'price')}>
+                  Sửa giá
+                </button>
+              )}
+            </div>
           )}
         </div>
       </article>
@@ -900,63 +1127,96 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
     <div className="wm-mm-root">
       <style>{`
         .wm-mm-root { min-height: 100vh; background: #F4F6F8; color: #1F2937; display: flex; flex-direction: column; }
-        .wm-mm-container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+        .wm-mm-container { width: 100%; max-width: 1320px; margin: 0 auto; padding: 0 16px; }
         .wm-mm-sticky { position: sticky; top: 0; z-index: 900; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
-        .wm-mm-topbar { background: linear-gradient(90deg, #B71C1C 0%, #D32F2F 55%, #E53935 100%); color: #FFFFFF; padding: 10px 0; }
-        .wm-mm-toprow { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-        .wm-mm-brand { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: none; color: #FFFFFF; cursor: pointer; text-align: left; }
-        .wm-mm-logo { background: #FFFFFF; color: #D32F2F; font-weight: 900; font-size: 16px; padding: 6px 10px; border-radius: 8px; }
-        .wm-mm-addr-pill { background: rgba(127, 29, 29, 0.55); border: 1px solid rgba(255, 255, 255, 0.25); color: #FFFFFF; border-radius: 999px; padding: 6px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; max-width: 280px; }
-        .wm-mm-search-wrap { position: relative; flex: 1 1 320px; max-width: 540px; }
-        .wm-mm-search-box { height: 42px; background: #FFFFFF; border-radius: 999px; padding: 0 6px 0 16px; display: flex; align-items: center; gap: 8px; }
-        .wm-mm-search-box input { border: none !important; outline: none !important; background: transparent !important; flex: 1; min-width: 0; font-size: 13.5px; color: #1F2937; }
-        .wm-mm-ai-pill { background: #FFF5F5; color: #D32F2F; border: 1px solid #FCA5A5; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .wm-mm-topbar { background: #E3181F; color: #FFFFFF; padding: 12px 0; }
+        .wm-mm-toprow { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: nowrap; }
+        .wm-mm-brand { display: inline-flex; align-items: center; background: transparent; border: none; color: #FFFFFF; cursor: pointer; padding: 0; flex-shrink: 0; }
+        .wm-mm-search-wrap { position: relative; flex: 1 1 360px; max-width: 480px; }
+        .wm-mm-search-box { height: 44px; background: #FFFFFF; border-radius: 999px; padding: 0 18px; display: flex; align-items: center; gap: 10px; }
+        .wm-mm-search-box input { border: none !important; outline: none !important; background: transparent !important; flex: 1; min-width: 0; font-size: 14px; color: #1F2937; }
+        .wm-mm-search-box input::placeholder { color: #6B7280; }
         .wm-mm-suggest-pop { position: absolute; top: calc(100% + 8px); left: 0; right: 0; background: #FFFFFF; color: #1F2937; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px; z-index: 980; }
-        .wm-mm-top-actions { display: flex; align-items: center; gap: 8px; }
-        .wm-mm-icon-btn { background: transparent; border: none; color: #FFFFFF; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; position: relative; min-width: 72px; }
-        .wm-mm-count-badge { position: absolute; top: 2px; right: 6px; background: #FFFFFF; color: #D32F2F; font-size: 10px; font-weight: 800; min-width: 17px; height: 17px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
-        .wm-mm-subnav { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; padding: 8px 0; }
+        .wm-mm-right-group { display: flex; align-items: center; gap: 20px; flex-shrink: 0; }
+        .wm-mm-delivery-pill { height: 44px; background: #FFFFFF; border: none; border-radius: 999px; padding: 0 22px 0 16px; color: #E3181F; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+        .wm-mm-delivery-pill:hover { background: #FFF5F5; }
+        .wm-mm-inline-btn { background: transparent; border: none; color: #FFFFFF; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; padding: 4px 2px; white-space: nowrap; }
+        .wm-mm-inline-btn:hover { opacity: 0.9; }
+        .wm-mm-user-avatar { width: 34px; height: 34px; border-radius: 999px; border: 2px solid #FFFFFF; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .wm-mm-subnav { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; padding: 8px 0; position: relative; }
         .wm-mm-subrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .wm-mm-subleft { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; position: relative; }
-        .wm-mm-cat-btn { background: transparent; border: none; color: #1F2937; font-size: 13.5px; font-weight: 700; cursor: pointer; }
-        .wm-mm-cat-dropdown { position: absolute; top: calc(100% + 8px); left: 0; width: min(320px, calc(100vw - 32px)); background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px; z-index: 970; max-height: 360px; overflow-y: auto; }
-        .wm-mm-cat-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; }
-        .wm-mm-cat-item.active { background: #FEF2F2; color: #D32F2F; font-weight: 700; }
-        .wm-mm-sublink { background: transparent; border: none; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; }
-        .wm-mm-sublink.active { color: #D32F2F; }
-        .wm-mm-staff-cta { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-        .wm-mm-today-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 0 4px; }
-        .wm-mm-today-label { font-size: 14px; font-weight: 700; color: #B71C1C; }
-        .wm-mm-today-pill { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .wm-mm-subleft { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .wm-mm-cat-btn { background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C; border-radius: 8px; padding: 6px 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+        .wm-mm-cat-btn.open { background: #D32F2F; border-color: #D32F2F; color: #FFFFFF; }
+        .wm-mm-sublink { background: transparent; border: none; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; white-space: nowrap; }
+        .wm-mm-sublink.active { color: #D32F2F; font-weight: 700; }
+        .wm-mm-staff-cta { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .wm-mm-megamenu { position: absolute; top: 100%; left: 0; right: 0; z-index: 990; display: flex; justify-content: center; pointer-events: none; }
+        .wm-mm-megamenu-inner { pointer-events: auto; width: min(1288px, calc(100vw - 32px)); background: #FFFFFF; border: 1px solid #E5E7EB; border-top: none; border-radius: 0 0 14px 14px; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16); display: grid; grid-template-columns: 260px 1fr 340px; min-height: 440px; max-height: calc(100vh - 140px); overflow: hidden; }
+        .wm-mm-mega-left { border-right: 1px solid #F1F5F9; overflow-y: auto; padding: 6px 0; background: #FFFFFF; }
+        .wm-mm-mega-parent { width: 100%; border: none; background: transparent; padding: 10px 16px; font-size: 13.5px; font-weight: 600; color: #1F2937; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+        .wm-mm-mega-parent:hover, .wm-mm-mega-parent.active { background: #E3181F; color: #FFFFFF; }
+        .wm-mm-mega-mid { padding: 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .wm-mm-mega-sublink { background: transparent; border: none; padding: 6px 0; font-size: 14px; font-weight: 600; color: #1F2937; cursor: pointer; text-align: left; }
+        .wm-mm-mega-sublink:hover { color: #D32F2F; }
+        .wm-mm-mega-right { display: flex; align-items: center; justify-content: center; padding: 24px; background: #FFFFFF; }
+        .wm-mm-mega-circle { width: 260px; height: 260px; border-radius: 999px; background: #F5F5F5; display: flex; align-items: center; justify-content: center; padding: 28px; overflow: hidden; }
+        .wm-mm-mega-circle img { width: 100%; height: 100%; object-fit: contain; }
+        .wm-mm-body-shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+        .wm-mm-sidebar { position: sticky; top: 112px; max-height: calc(100vh - 128px); overflow-y: auto; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+        .wm-mm-sidebar-section { border-bottom: 1px solid #F3F4F6; padding-bottom: 10px; }
+        .wm-mm-sidebar-section:last-child { border-bottom: none; padding-bottom: 0; }
+        .wm-mm-sidebar-head { width: 100%; background: transparent; border: none; padding: 6px 4px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 800; color: #111827; cursor: pointer; }
+        .wm-mm-sidebar-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+        .wm-mm-sidebar-item { width: 100%; text-align: left; background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 9px 11px; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; transition: all 0.14s ease; }
+        .wm-mm-sidebar-item:hover { border-color: #FCA5A5; background: #FFF5F5; color: #B91C1C; }
+        .wm-mm-sidebar-item.active { background: #FEF2F2; border-color: #D32F2F; color: #B91C1C; font-weight: 700; }
+        .wm-mm-sidebar-count { font-size: 11.5px; color: #6B7280; background: #FFFFFF; padding: 1px 6px; border-radius: 999px; border: 1px solid #E5E7EB; }
+        .wm-mm-brand-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+        .wm-mm-brand-tile { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 8px 6px; font-size: 11.5px; font-weight: 800; color: #1F2937; cursor: pointer; text-align: center; line-height: 1.25; }
+        .wm-mm-brand-tile:hover { border-color: #FCA5A5; background: #FFF5F5; }
+        .wm-mm-brand-tile.active { border-color: #D32F2F; background: #FEF2F2; color: #B91C1C; }
+        .wm-mm-clear-filter-btn { width: 100%; background: #FFF5F5; border: 1px solid #FCA5A5; color: #B91C1C; border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .wm-mm-today-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 0 6px; }
+        .wm-mm-today-label { font-size: 13.5px; font-weight: 700; color: #B71C1C; }
+        .wm-mm-today-pill { background: #D32F2F; color: #FFFFFF; border: none; border-radius: 999px; padding: 5px 13px; font-size: 12px; font-weight: 600; cursor: pointer; }
         .wm-mm-today-pill.active { background: #991B1B; }
-        .wm-mm-banner-grid { display: grid; grid-template-columns: 1.38fr 1fr 0.92fr; gap: 12px; margin-top: 10px; }
-        .wm-mm-banner-card { border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; min-height: 155px; }
-        .wm-mm-banner-left { min-height: 324px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 62%, #7F1D1D 100%); color: #FFFFFF; }
+        .wm-mm-banner-grid { display: grid; grid-template-columns: 1.38fr 1fr 0.92fr; gap: 12px; margin-top: 6px; }
+        .wm-mm-banner-card { border-radius: 12px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; min-height: 145px; overflow: hidden; }
+        .wm-mm-banner-left { min-height: 298px; background: linear-gradient(90deg, rgba(127, 29, 29, 0.72) 0%, rgba(183, 28, 28, 0.28) 48%, rgba(183, 28, 28, 0) 80%), url('/images/banners/promo-01-tuoi-song.jpg') center / cover no-repeat; color: #FFFFFF; }
         .wm-mm-banner-mid-col { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
-        .wm-mm-banner-mid-top { background: linear-gradient(135deg, #FFF5F5 0%, #FEE2E2 100%); border: 1px solid #FECACA; }
-        .wm-mm-banner-mid-bot { background: linear-gradient(135deg, #991B1B 0%, #DC2626 100%); color: #FFFFFF; }
-        .wm-mm-banner-right { min-height: 324px; background: linear-gradient(180deg, #FEF2F2 0%, #FEE2E2 60%, #FECACA 100%); border: 1px solid #FCA5A5; }
-        .wm-mm-buy-now-btn { background: #B71C1C; color: #FFFFFF; border: none; border-radius: 999px; padding: 9px 20px; font-size: 13px; font-weight: 800; cursor: pointer; align-self: flex-start; }
+        .wm-mm-banner-mid-top { background: linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.25) 45%, rgba(255, 255, 255, 0) 78%), url('/images/banners/promo-02-hoa-my-pham.jpg') center / cover no-repeat; border: 1px solid #FECACA; }
+        .wm-mm-banner-mid-bot { background: linear-gradient(90deg, rgba(127, 29, 29, 0.72) 0%, rgba(183, 28, 28, 0.25) 48%, rgba(183, 28, 28, 0) 80%), url('/images/banners/promo-03-meatdeli-wineco.jpg') center / cover no-repeat; color: #FFFFFF; }
+        .wm-mm-banner-right { min-height: 298px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0) 75%), url('/images/banners/promo-04-combo-tet.jpg') center / cover no-repeat; border: 1px solid #FCA5A5; }
+        .wm-mm-banner-text-dark { text-shadow: 0 1px 4px rgba(255, 255, 255, 0.92); }
+        .wm-mm-banner-text-light { text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55); }
+        .wm-mm-buy-now-btn { background: #B71C1C; color: #FFFFFF; border: none; border-radius: 999px; padding: 8px 18px; font-size: 12.5px; font-weight: 800; cursor: pointer; align-self: flex-start; }
         .wm-mm-buy-now-white { background: #FFFFFF; color: #D32F2F; }
-        .wm-mm-cat-strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 6px; }
+        .wm-mm-cat-strip { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0 4px; }
         .wm-mm-cat-chip { background: #FFFFFF; border: 1px solid #FECACA; color: #B71C1C; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .wm-mm-cat-chip.active { background: #D32F2F; border-color: #D32F2F; color: #FFFFFF; }
-        .wm-mm-shelf { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; margin-top: 14px; }
+        .wm-mm-sort-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; }
+        .wm-mm-sort-tabs { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .wm-mm-sort-btn { background: #F9FAFB; border: 1px solid #E5E7EB; color: #374151; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+        .wm-mm-sort-btn.active { background: #FEF2F2; border-color: #D32F2F; color: #B91C1C; font-weight: 700; }
+        .wm-mm-shelf { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px; margin-top: 12px; }
         .wm-mm-shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #F3F4F6; }
         .wm-mm-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+        .wm-mm-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
         .wm-mm-prod-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
         .wm-mm-thumb { height: 126px; border-radius: 8px; background: #F9FAFB; border: 1px solid #FECACA; display: flex; align-items: center; justify-content: center; position: relative; padding: 8px; cursor: pointer; overflow: hidden; }
         .wm-mm-thumb img { width: 100%; height: 100%; object-fit: contain; }
         .wm-mm-storage-tag { position: absolute; bottom: 6px; right: 6px; background: #FEE2E2; color: #B71C1C; border: 1px solid #FECACA; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
         .wm-mm-prod-title { font-size: 13.5px; font-weight: 600; color: #1F2937; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 37px; cursor: pointer; margin-top: 4px; }
         .wm-mm-member-box { background: #FFF5F5; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
-        .wm-mm-fav-btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #E5E7EB; background: #FFFFFF; color: #4B5563; cursor: pointer; font-size: 12px; font-weight: 700; }
-        .wm-mm-fav-btn.active { border-color: #FCA5A5; color: #D32F2F; background: #FEF2F2; }
         .wm-mm-add-btn { flex: 1; height: 36px; border-radius: 8px; border: 1px solid #D32F2F; background: #FEF2F2; color: #D32F2F; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .wm-mm-add-btn:hover:not(:disabled) { background: #D32F2F; color: #FFFFFF; }
         .wm-mm-add-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .wm-mm-qty-stepper { flex: 1; height: 36px; border-radius: 8px; border: 1px solid #D32F2F; background: #FFF5F5; display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
         .wm-mm-qty-stepper button { width: 28px; height: 28px; border: none; border-radius: 6px; background: #FFFFFF; color: #D32F2F; font-weight: 800; cursor: pointer; }
+        .wm-mm-staff-actions { display: flex; gap: 6px; }
+        .wm-mm-staff-mini-btn { flex: 1; height: 30px; border-radius: 6px; border: 1px solid #FECACA; background: #FFF5F5; color: #991B1B; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+        .wm-mm-staff-mini-btn.manager { border-color: #B71C1C; background: #FEE2E2; color: #7F1D1D; }
         .wm-mm-col-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
         .wm-mm-col-card { background: #FFF5F5; border: 1px solid #FECACA; border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .wm-mm-footer { background: #FEF2F2; border-top: 1px solid #FECACA; padding: 26px 0; margin-top: 24px; }
@@ -964,26 +1224,30 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         .wm-mm-footer-link { display: block; background: transparent; border: none; padding: 4px 0; text-align: left; font-size: 13px; color: #374151; cursor: pointer; }
         .wm-mm-commit-bar { background: #FFFFFF; border-top: 1px solid #FECACA; padding: 14px 0; }
         .wm-mm-commit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 960; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-        .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: 530px; background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; }
-        .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(680px, calc(100vh - 110px)); }
-        .wm-mm-ai-head { background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 1200; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100vh - 24px); }
+        .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: min(480px, calc(100vh - 180px)); background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22); }
+        .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(640px, calc(100vh - 180px)); }
+        .wm-mm-ai-head { background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
         .wm-mm-ai-toolbtn { background: #FFFFFF; border: 1px solid #FECACA; color: #374151; border-radius: 7px; padding: 4px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-        .wm-mm-ai-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FCFDFE; }
+        .wm-mm-ai-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FCFDFE; }
         .wm-mm-ai-bot { background: #F1F5F9; color: #0F172A; padding: 10px 13px; border-radius: 14px; font-size: 13.5px; white-space: pre-line; }
         .wm-mm-ai-user { align-self: flex-end; background: #D32F2F; color: #FFFFFF; padding: 9px 13px; border-radius: 14px; font-size: 13.5px; max-width: 82%; }
         .wm-mm-ai-chip { background: #FFFFFF; border: 1px solid #FCA5A5; color: #1F2937; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
-        .wm-mm-ai-footer { padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; }
+        .wm-mm-ai-footer { padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; flex-shrink: 0; }
         .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; }
         .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; }
-        .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 10px; }
-        .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; }
+        .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 12px; }
+        .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; box-shadow: 0 6px 18px rgba(185, 28, 28, 0.12); margin-bottom: 10px; }
         .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; cursor: pointer; }
-        .wm-mm-mascot-btn { height: 44px; padding: 0 16px; border-radius: 999px; background: linear-gradient(135deg, #D32F2F 0%, #B71C1C 100%); border: 2px solid #FFFFFF; color: #FFFFFF; font-size: 12.5px; font-weight: 800; cursor: pointer; }
-        .wm-mm-support-fab { background: #D32F2F; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; padding: 9px 14px; min-width: 72px; cursor: pointer; font-size: 12px; font-weight: 700; }
-        @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; } .wm-mm-bubble { display: none; } }
-        @media (max-width: 440px) { .wm-mm-grid-5 { grid-template-columns: 1fr; } }
+        .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; }
+        .wm-mm-mascot-btn:hover { transform: translateY(-4px) scale(1.05); }
+        .wm-mm-mascot-img { width: 112px; height: 112px; object-fit: contain; background: transparent; display: block; flex-shrink: 0; filter: drop-shadow(0 8px 16px rgba(185, 28, 28, 0.28)); }
+        .wm-mm-support-fab { background: #D32F2F; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; padding: 8px 14px; min-width: 72px; cursor: pointer; font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(185, 28, 28, 0.2); }
+        @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-megamenu-inner { grid-template-columns: 220px 1fr; } .wm-mm-mega-right { display: none; } }
+        @media (max-width: 960px) { .wm-mm-body-shell { grid-template-columns: minmax(0, 1fr); } .wm-mm-sidebar { position: static; max-height: 300px; } }
+        @media (max-width: 900px) { .wm-mm-toprow { flex-wrap: wrap; gap: 12px; } .wm-mm-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; } .wm-mm-right-group { gap: 12px; } .wm-mm-delivery-pill { padding: 0 14px; font-size: 13px; } }
+        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-bubble { display: none; } .wm-mm-mascot-img { width: 88px; height: 88px; } .wm-mm-megamenu-inner { grid-template-columns: 1fr; } .wm-mm-mega-mid { display: none; } }
+        @media (max-width: 440px) { .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: 1fr; } }
       `}</style>
 
       <div className="wm-mm-sticky">
@@ -992,41 +1256,20 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
             <button
               type="button"
               className="wm-mm-brand"
+              aria-label="Trang chủ WinMart"
               onClick={() => {
                 closeProductDetail();
                 resetFilters();
+                setShowCategoryMenu(false);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <span className="wm-mm-logo">WinMart</span>
-              <span>
-                <div style={{ fontSize: '13.5px', fontWeight: 800 }}>WinMart</div>
-                <div style={{ fontSize: '11px', opacity: 0.92 }}>Click &amp; Get</div>
-              </span>
+              <svg width="138" height="36" viewBox="0 0 156 40" fill="none" aria-hidden="true">
+                <text x="0" y="30" fill="#FFFFFF" fontSize="30" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="-0.5">
+                  WinMart
+                </text>
+              </svg>
             </button>
-
-            {editingAddress ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (addressDraft.trim()) setDeliveryAddress(addressDraft.trim());
-                  setEditingAddress(false);
-                }}
-                style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
-              >
-                <input value={addressDraft} onChange={(e) => setAddressDraft(e.target.value)} style={{ fontSize: '12px', padding: '6px 12px', borderRadius: '999px', width: '220px' }} />
-                <button type="submit" style={{ background: '#FFFFFF', color: '#D32F2F', border: 'none', borderRadius: '999px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Lưu</button>
-                <button type="button" onClick={() => setEditingAddress(false)} style={{ background: 'rgba(255,255,255,0.2)', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '6px 10px', fontSize: '12px', cursor: 'pointer' }}>Hủy</button>
-              </form>
-            ) : (
-              <button type="button" className="wm-mm-addr-pill" onClick={() => { setAddressDraft(deliveryAddress); setEditingAddress(true); }}>
-                <span style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '10.5px', opacity: 0.9 }}>Giao đến địa chỉ</div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{deliveryAddress}</div>
-                </span>
-                <span style={{ fontSize: '11px', fontWeight: 700 }}>Đổi</span>
-              </button>
-            )}
 
             <div className="wm-mm-search-wrap" ref={searchWrapRef}>
               <form
@@ -1038,16 +1281,28 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                   scrollToShelf();
                 }}
               >
-                <input value={searchText} onFocus={() => setShowSuggestDropdown(true)} onChange={(e) => setSearchText(e.target.value)} placeholder="Bạn cần tìm sản phẩm gì?" />
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="16.5" y1="16.5" x2="21" y2="21" />
+                </svg>
+                <input
+                  value={searchText}
+                  onFocus={() => setShowSuggestDropdown(true)}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Tích điểm 20% Rau WinEco & Thịt MeatDeli"
+                />
                 {searchText && (
-                  <button type="button" onClick={() => setSearchText('')} style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>Xóa</button>
+                  <button type="button" onClick={() => setSearchText('')} style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
+                    Xóa
+                  </button>
                 )}
-                <button type="button" className="wm-mm-ai-pill" onClick={() => setShowAiPanel(true)}>WinMart AI</button>
               </form>
 
               {showSuggestDropdown && (
                 <div className="wm-mm-suggest-pop">
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', marginBottom: '8px' }}>GỢI Ý TÌM KIẾM NHANH TẠI WINMART</div>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', marginBottom: '8px' }}>
+                    GỢI Ý TÌM KIẾM NHANH TẠI WINMART
+                  </div>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     {TODAY_BUY_CHIPS.map((chip) => (
                       <button
@@ -1058,6 +1313,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                           closeProductDetail();
                           setSearchText(chip.keyword);
                           setSelectedCategory('ALL');
+                          setSelectedBrand('ALL');
                           setShowSuggestDropdown(false);
                           scrollToShelf();
                         }}
@@ -1070,70 +1326,107 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               )}
             </div>
 
-            <div className="wm-mm-top-actions">
-              <button
-                type="button"
-                className="wm-mm-icon-btn"
-                onClick={() => {
-                  closeProductDetail();
-                  setOnlyFavorites((v) => !v);
-                  scrollToShelf();
-                }}
-              >
-                <span>Yêu thích</span>
-                {favorites.length > 0 && <span className="wm-mm-count-badge">{favorites.length}</span>}
-              </button>
-              {typeof onOpenStaffLogin === 'function' && (
-                <button type="button" className="wm-mm-icon-btn" onClick={onOpenStaffLogin}><span>Tài khoản</span></button>
+            <div className="wm-mm-right-group">
+              {editingAddress ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (addressDraft.trim()) setDeliveryAddress(addressDraft.trim());
+                    setEditingAddress(false);
+                  }}
+                  style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
+                >
+                  <input
+                    value={addressDraft}
+                    onChange={(e) => setAddressDraft(e.target.value)}
+                    placeholder="Nhập địa chỉ giao hàng..."
+                    style={{ fontSize: '12.5px', padding: '8px 14px', borderRadius: '999px', border: 'none', width: '210px', outline: 'none' }}
+                  />
+                  <button type="submit" style={{ background: '#FFFFFF', color: '#E3181F', border: 'none', borderRadius: '999px', padding: '8px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Lưu</button>
+                  <button type="button" onClick={() => setEditingAddress(false)} style={{ background: 'rgba(255,255,255,0.22)', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '8px 10px', fontSize: '12px', cursor: 'pointer' }}>Hủy</button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  className="wm-mm-delivery-pill"
+                  title={deliveryAddress}
+                  onClick={() => {
+                    setAddressDraft(deliveryAddress);
+                    setEditingAddress(true);
+                  }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
+                    <circle cx="12" cy="11" r="2.2" />
+                  </svg>
+                  <span>Giao Hàng</span>
+                </button>
               )}
-              <button type="button" className="wm-mm-icon-btn" onClick={() => setShowCartModal(true)}>
-                <span>Giỏ hàng</span>
-                {totalCartItems > 0 && <span className="wm-mm-count-badge">{totalCartItems}</span>}
+
+              <button type="button" className="wm-mm-inline-btn" onClick={() => setShowCartModal(true)}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="20" r="1.4" fill="#FFFFFF" stroke="none" />
+                  <circle cx="18" cy="20" r="1.4" fill="#FFFFFF" stroke="none" />
+                  <path d="M3 4h2l2.2 10.5a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L20.5 7H6.2" />
+                </svg>
+                <span>{isStaff ? `Hóa đơn (${totalCartItems})` : `Giỏ hàng (${totalCartItems})`}</span>
               </button>
+
+              {isStaff ? (
+                <button
+                  type="button"
+                  className="wm-mm-inline-btn"
+                  onClick={() => typeof onOpenModule === 'function' && onOpenModule('pos')}
+                  title={accountLabel ? `${roleLabel} · ${accountLabel}` : roleLabel}
+                >
+                  <span className="wm-mm-user-avatar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                      <circle cx="12" cy="8.5" r="4" />
+                      <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+                    </svg>
+                  </span>
+                  <span>{accountLabel || roleLabel}</span>
+                </button>
+              ) : (
+                typeof onOpenStaffLogin === 'function' && (
+                  <button type="button" className="wm-mm-inline-btn" onClick={onOpenStaffLogin}>
+                    <span className="wm-mm-user-avatar">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                        <circle cx="12" cy="8.5" r="4" />
+                        <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+                      </svg>
+                    </span>
+                    <span>{accountLabel || 'Tài khoản'}</span>
+                  </button>
+                )
+              )}
             </div>
           </div>
         </div>
 
-        <div className="wm-mm-subnav">
+        <div className="wm-mm-subnav" ref={catMenuRef}>
           <div className="wm-mm-container wm-mm-subrow">
-            <div className="wm-mm-subleft" ref={catMenuRef}>
-              <button type="button" className="wm-mm-cat-btn" onClick={() => setShowCategoryMenu((v) => !v)}>Danh mục sản phẩm</button>
-              {showCategoryMenu && (
-                <div className="wm-mm-cat-dropdown" role="menu">
-                  <button
-                    type="button"
-                    className={`wm-mm-cat-item ${selectedCategory === 'ALL' ? 'active' : ''}`}
-                    onClick={() => {
-                      closeProductDetail();
-                      setSelectedCategory('ALL');
-                      setShowCategoryMenu(false);
-                      scrollToShelf();
-                    }}
-                  >
-                    <span>Tất cả sản phẩm</span><span>({publicProducts.length})</span>
-                  </button>
-                  {categories.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      className={`wm-mm-cat-item ${selectedCategory === cat ? 'active' : ''}`}
-                      onClick={() => {
-                        closeProductDetail();
-                        setSelectedCategory(cat);
-                        setShowCategoryMenu(false);
-                        scrollToShelf();
-                      }}
-                    >
-                      <span>{cat}</span><span>({categoryCounts[cat] || 0})</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="wm-mm-subleft">
+              <button
+                type="button"
+                className={`wm-mm-cat-btn ${showCategoryMenu ? 'open' : ''}`}
+                aria-expanded={showCategoryMenu}
+                onClick={() => {
+                  setHoveredCategory((prev) => prev || (selectedCategory !== 'ALL' ? selectedCategory : categories[0] || ''));
+                  setShowCategoryMenu((v) => !v);
+                }}
+              >
+                <span aria-hidden="true">☰</span>
+                <span>Danh mục sản phẩm</span>
+              </button>
+
               <button
                 type="button"
                 className={`wm-mm-sublink ${onlyPromo ? 'active' : ''}`}
                 onClick={() => {
                   closeProductDetail();
+                  setSelectedCategory('ALL');
+                  setSelectedBrand('ALL');
                   setOnlyPromo((v) => !v);
                   setOnlyExclusive(false);
                   scrollToShelf();
@@ -1146,6 +1439,8 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                 className={`wm-mm-sublink ${onlyExclusive ? 'active' : ''}`}
                 onClick={() => {
                   closeProductDetail();
+                  setSelectedCategory('ALL');
+                  setSelectedBrand('ALL');
                   setOnlyExclusive((v) => !v);
                   setOnlyPromo(false);
                   scrollToShelf();
@@ -1153,20 +1448,120 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               >
                 Chỉ có tại WinMart ({exclusiveProductsCount})
               </button>
-              <button type="button" className={`wm-mm-sublink ${showPromoBanner ? 'active' : ''}`} onClick={() => setShowPromoBanner((v) => !v)}>Ấn phẩm khuyến mãi ({activePromos.length})</button>
+              <button type="button" className={`wm-mm-sublink ${showPromoBanner ? 'active' : ''}`} onClick={() => setShowPromoBanner((v) => !v)}>
+                Ấn phẩm khuyến mãi ({activePromos.length})
+              </button>
+
+              {isStaff && typeof onOpenModule === 'function' && (
+                <>
+                  <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('warehouse')}>Kho &amp; Hạn SD</button>
+                  <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('pos')}>Hóa đơn &amp; Chốt ca</button>
+                  {isManager && (
+                    <>
+                      <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('staff')}>Nhân sự &amp; Phân ca</button>
+                      <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('promo_report')}>Khuyến mãi &amp; Báo cáo</button>
+                    </>
+                  )}
+                </>
+              )}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#4B5563' }}>VN</span>
-              {typeof onOpenStaffLogin === 'function' && (
+              {isStaff && typeof onExitStaffMode === 'function' ? (
+                <button
+                  type="button"
+                  className="wm-mm-staff-cta"
+                  onClick={onExitStaffMode}
+                  title={accountLabel ? `${roleLabel} · ${accountLabel}` : roleLabel}
+                >
+                  Thoát chế độ {roleLabel}
+                </button>
+              ) : typeof onOpenStaffLogin === 'function' ? (
                 <button type="button" className="wm-mm-staff-cta" onClick={onOpenStaffLogin}>Đăng nhập nhân viên</button>
-              )}
+              ) : null}
             </div>
           </div>
+
+          {showCategoryMenu && (
+            <div className="wm-mm-megamenu" role="menu">
+              <div className="wm-mm-megamenu-inner">
+                <div className="wm-mm-mega-left">
+                  <button
+                    type="button"
+                    className={`wm-mm-mega-parent ${selectedCategory === 'ALL' && onlyPromo ? 'active' : ''}`}
+                    onClick={() => { resetFilters(); setOnlyPromo(true); setShowCategoryMenu(false); scrollToShelf(); }}
+                  >
+                    <span>Giá Siêu Rẻ</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`wm-mm-mega-parent ${selectedCategory === 'ALL' && onlyExclusive ? 'active' : ''}`}
+                    onClick={() => { resetFilters(); setOnlyExclusive(true); setShowCategoryMenu(false); scrollToShelf(); }}
+                  >
+                    <span>Ưu Đãi Hội Viên</span>
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`wm-mm-mega-parent ${activeMenuCat === cat ? 'active' : ''}`}
+                      onMouseEnter={() => setHoveredCategory(cat)}
+                      onFocus={() => setHoveredCategory(cat)}
+                      onClick={() => selectSpecificCategory(cat)}
+                    >
+                      <span>{cat}</span>
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="wm-mm-mega-mid">
+                  <button
+                    type="button"
+                    className="wm-mm-mega-sublink"
+                    style={{ color: '#D32F2F', fontWeight: 800, fontSize: '15px' }}
+                    onClick={() => selectSpecificCategory(activeMenuCat)}
+                  >
+                    Xem tất cả {activeMenuCat} ({categoryCounts[activeMenuCat] || 0})
+                  </button>
+                  {activeMenuBrands.map((brand) => (
+                    <button key={brand} type="button" className="wm-mm-mega-sublink" onClick={() => selectSpecificCategory(activeMenuCat, brand)}>
+                      {brand}
+                    </button>
+                  ))}
+                  {activeMenuBrands.length === 0 &&
+                    activeMenuProducts.slice(0, 7).map((sp) => (
+                      <button key={sp.MaSP} type="button" className="wm-mm-mega-sublink" onClick={() => { setShowCategoryMenu(false); openProductDetail(sp); }}>
+                        {sp.TenSP}
+                      </button>
+                    ))}
+                </div>
+
+                <div className="wm-mm-mega-right">
+                  {activeMenuPreviewProduct && (
+                    <div className="wm-mm-mega-circle">
+                      <img
+                        src={getProductImageSrc(activeMenuPreviewProduct.raw)}
+                        alt={activeMenuCat}
+                        referrerPolicy="no-referrer"
+                        onError={(e) => handleProductImageError(e, activeMenuPreviewProduct.raw)}
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       <div className="wm-mm-container" style={{ flex: 1, paddingBottom: '20px' }}>
+        {staffToast && (
+          <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '10px 14px', fontSize: '13px', fontWeight: 700, marginTop: '12px' }}>
+            {staffToast}
+          </div>
+        )}
         {loadError && (
           <div className="alert-error" role="alert" style={{ marginTop: '12px' }}>
             <span>{loadError}</span>
@@ -1177,30 +1572,95 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
         {selectedProduct ? (
           <ProductDetailView
             product={selectedProduct}
-            relatedProducts={publicProducts
-              .filter((p) => p.TenLoai === selectedProduct.TenLoai && p.MaSP !== selectedProduct.MaSP)
-              .slice(0, 5)}
+            relatedProducts={publicProducts.filter((p) => p.TenLoai === selectedProduct.TenLoai && p.MaSP !== selectedProduct.MaSP).slice(0, 4)}
             onBack={closeProductDetail}
             onSelectProduct={openProductDetail}
             onAddToCart={addToCart}
-            onToggleFavorite={toggleFavorite}
-            isFavorite={favorites.includes(selectedProduct.MaSP)}
             resolveProductImageSrc={getProductImageSrc}
             handleProductImgError={handleProductImageError}
           />
+        ) : showCategorySidebar ? (
+          <div className="wm-mm-body-shell">
+            <aside className="wm-mm-sidebar" aria-label="Thanh bên danh mục sản phẩm">
+              <div className="wm-mm-sidebar-section">
+                <button type="button" className="wm-mm-sidebar-head" onClick={() => setOpenSidebarGroups((g) => ({ ...g, categories: !g.categories }))}>
+                  <span>{selectedCategory}</span>
+                  <span>{openSidebarGroups.categories ? '⌄' : '›'}</span>
+                </button>
+                {openSidebarGroups.categories && (
+                  <div className="wm-mm-sidebar-list">
+                    <button type="button" className="wm-mm-sidebar-item" onClick={() => resetFilters()}><span>← Về trang chủ</span></button>
+                    {categories.map((cat) => (
+                      <button key={cat} type="button" className={`wm-mm-sidebar-item ${selectedCategory === cat ? 'active' : ''}`} onClick={() => selectSpecificCategory(cat)}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat}</span>
+                        <span className="wm-mm-sidebar-count">{categoryCounts[cat] || 0}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {currentCategoryBrands.length > 0 && (
+                <div className="wm-mm-sidebar-section">
+                  <button type="button" className="wm-mm-sidebar-head" onClick={() => setOpenSidebarGroups((g) => ({ ...g, brands: !g.brands }))}>
+                    <span>Thương hiệu</span>
+                    <span>{openSidebarGroups.brands ? '⌄' : '›'}</span>
+                  </button>
+                  {openSidebarGroups.brands && (
+                    <div className="wm-mm-brand-grid">
+                      {currentCategoryBrands.map((b) => (
+                        <button key={b.name} type="button" className={`wm-mm-brand-tile ${selectedBrand === b.name ? 'active' : ''}`} onClick={() => { setSelectedBrand((prev) => (prev === b.name ? 'ALL' : b.name)); scrollToShelf(); }}>
+                          <div>{b.name}</div>
+                          <div style={{ fontSize: '10px', fontWeight: 600, color: '#6B7280', marginTop: '2px' }}>{b.count} SP</div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              <button type="button" className="wm-mm-clear-filter-btn" onClick={resetFilters}>Xem tất cả danh mục</button>
+            </aside>
+
+            <main style={{ minWidth: 0 }} ref={shelfRef}>
+              <div className="wm-mm-sort-bar">
+                <div className="wm-mm-sort-tabs">
+                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'featured' ? 'active' : ''}`} onClick={() => setSortBy('featured')}>Nổi bật</button>
+                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'discount_desc' ? 'active' : ''}`} onClick={() => setSortBy('discount_desc')}>Khuyến mãi tốt nhất</button>
+                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_asc' ? 'active' : ''}`} onClick={() => setSortBy('price_asc')}>Giá tăng dần</button>
+                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_desc' ? 'active' : ''}`} onClick={() => setSortBy('price_desc')}>Giá giảm dần</button>
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#6B7280', fontWeight: 600 }}>
+                  <button type="button" onClick={resetFilters} style={{ background: 'transparent', border: 'none', color: '#374151', fontWeight: 600, cursor: 'pointer', padding: 0 }}>Trang chủ</button>
+                  {' / '}
+                  <span style={{ color: '#D32F2F' }}>{selectedCategory}</span>
+                  {selectedBrand !== 'ALL' ? ` / ${selectedBrand}` : ''}
+                </div>
+              </div>
+
+              {sectionsToRender.map((sec) => (
+                <section key={sec.key} className="wm-mm-shelf">
+                  <div className="wm-mm-shelf-head">
+                    <h2 style={{ fontSize: '16.5px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>{sec.title} ({sec.items.length})</h2>
+                    {selectedBrand !== 'ALL' && (
+                      <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={() => setSelectedBrand('ALL')}>Bỏ lọc {selectedBrand}</button>
+                    )}
+                  </div>
+                  {sec.items.length === 0 ? (
+                    <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</div>
+                  ) : (
+                    <div className="wm-mm-grid-4">{sec.items.map(renderProductCard)}</div>
+                  )}
+                </section>
+              ))}
+            </main>
+          </div>
         ) : (
-          <>
+          <main>
             <div className="wm-mm-today-bar">
               <span className="wm-mm-today-label">Hôm nay mua gì?</span>
               {TODAY_BUY_CHIPS.map((chip) => {
                 const isActive = searchText.toLowerCase() === chip.keyword.toLowerCase();
                 return (
-                  <button
-                    key={chip.label}
-                    type="button"
-                    className={`wm-mm-today-pill ${isActive ? 'active' : ''}`}
-                    onClick={() => { resetFilters(); setSearchText(isActive ? '' : chip.keyword); scrollToShelf(); }}
-                  >
+                  <button key={chip.label} type="button" className={`wm-mm-today-pill ${isActive ? 'active' : ''}`} onClick={() => { resetFilters(); setSearchText(isActive ? '' : chip.keyword); scrollToShelf(); }}>
                     {chip.label}
                   </button>
                 );
@@ -1209,29 +1669,29 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
             <div className="wm-mm-banner-grid">
               <div className="wm-mm-banner-card wm-mm-banner-left">
-                <div>
-                  <div style={{ display: 'inline-block', background: '#FFFFFF', color: '#D32F2F', fontWeight: 900, fontSize: '12px', padding: '4px 10px', borderRadius: '6px', marginBottom: '12px' }}>WinMart · ĐẶC QUYỀN HỘI VIÊN WiN</div>
-                  <h2 style={{ fontSize: '26px', fontWeight: 900, lineHeight: 1.2, marginBottom: '10px' }}>Tươi Ngon Thượng Hạng<br />Rinh Khuyến Mãi Mỗi Ngày</h2>
-                  <p style={{ fontSize: '13.5px', opacity: 0.92 }}>X5 điểm tích lũy WinClub · Giảm sốc {promoProductsCount} sản phẩm đang áp dụng ưu đãi.</p>
+                <div className="wm-mm-banner-text-light">
+                  <div style={{ display: 'inline-block', background: '#FFFFFF', color: '#D32F2F', fontWeight: 900, fontSize: '11.5px', padding: '4px 10px', borderRadius: '6px', marginBottom: '10px', textShadow: 'none' }}>WinMart · ĐẶC QUYỀN HỘI VIÊN WiN</div>
+                  <h2 style={{ fontSize: '26px', fontWeight: 900, lineHeight: 1.2, marginBottom: '8px' }}>Tươi Ngon Thượng Hạng<br />Rinh Khuyến Mãi Mỗi Ngày</h2>
+                  <p style={{ fontSize: '13.5px', opacity: 0.96 }}>X5 điểm tích lũy WinClub · Giảm sốc {promoProductsCount} sản phẩm đang áp dụng ưu đãi.</p>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '12px' }}>
                   <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }}>MUA NGAY</button>
-                  <span style={{ fontSize: '12px', fontWeight: 700, background: 'rgba(0,0,0,0.22)', padding: '5px 10px', borderRadius: '999px' }}>Click &amp; Get · Giao nhanh 2-4h</span>
+                  <span style={{ fontSize: '11.5px', fontWeight: 700, background: 'rgba(0,0,0,0.38)', padding: '5px 10px', borderRadius: '999px' }}>Click &amp; Get · Giao nhanh 2-4h</span>
                 </div>
               </div>
 
               <div className="wm-mm-banner-mid-col">
                 <div className="wm-mm-banner-card wm-mm-banner-mid-top">
-                  <div>
-                    <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#D32F2F', marginBottom: '4px' }}>SĂN ƯU ĐÃI CHĂM SÓC GIA ĐÌNH</div>
-                    <div style={{ fontSize: '18px', fontWeight: 900, color: '#B71C1C' }}>Hóa Mỹ Phẩm &amp; Giặt Tẩy Giá Tốt</div>
+                  <div className="wm-mm-banner-text-dark">
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#D32F2F', marginBottom: '4px' }}>SĂN ƯU ĐÃI CHĂM SÓC GIA ĐÌNH</div>
+                    <div style={{ fontSize: '18px', fontWeight: 900, color: '#991B1B' }}>Hóa Mỹ Phẩm &amp; Giặt Tẩy Giá Tốt</div>
                   </div>
                   <button type="button" className="wm-mm-buy-now-btn" onClick={() => { resetFilters(); setSearchText('Hóa mỹ phẩm'); scrollToShelf(); }}>MUA NGAY</button>
                 </div>
 
                 <div className="wm-mm-banner-card wm-mm-banner-mid-bot">
-                  <div>
-                    <div style={{ fontSize: '11.5px', fontWeight: 800, opacity: 0.9, marginBottom: '4px' }}>CHỈ CÓ TẠI WINMART</div>
+                  <div className="wm-mm-banner-text-light">
+                    <div style={{ fontSize: '11px', fontWeight: 800, opacity: 0.95, marginBottom: '4px' }}>CHỈ CÓ TẠI WINMART</div>
                     <div style={{ fontSize: '18px', fontWeight: 900 }}>Thịt Sạch MeatDeli &amp; Rau WinEco</div>
                   </div>
                   <button type="button" className="wm-mm-buy-now-btn wm-mm-buy-now-white" onClick={() => { resetFilters(); setOnlyExclusive(true); scrollToShelf(); }}>MUA NGAY</button>
@@ -1239,26 +1699,26 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               </div>
 
               <div className="wm-mm-banner-card wm-mm-banner-right">
-                <div>
-                  <div style={{ display: 'inline-block', background: '#D32F2F', color: '#FFFFFF', fontSize: '11.5px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px', marginBottom: '10px' }}>ẤN PHẨM KHUYẾN MÃI</div>
-                  <div style={{ fontSize: '21px', fontWeight: 900, color: '#B71C1C', marginBottom: '10px' }}>Săn Deal Nóng<br />Tiết Kiệm Tối Đa</div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="wm-mm-banner-text-dark">
+                  <div style={{ display: 'inline-block', background: '#D32F2F', color: '#FFFFFF', fontSize: '11px', fontWeight: 800, padding: '4px 10px', borderRadius: '999px', marginBottom: '8px', textShadow: 'none' }}>ẤN PHẨM KHUYẾN MÃI</div>
+                  <div style={{ fontSize: '21px', fontWeight: 900, color: '#991B1B', marginBottom: '8px' }}>Săn Deal Nóng<br />Tiết Kiệm Tối Đa</div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', textShadow: 'none' }}>
                     {activePromos.slice(0, 3).map((km) => (
-                      <div key={km.MaKM} onClick={() => setSelectedPromoDetail(km)} style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                      <div key={km.MaKM} onClick={() => setSelectedPromoDetail(km)} style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid #FECACA', borderRadius: '8px', padding: '6px 9px', fontSize: '11.5px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
                         <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{km.TenCTKM}</span>
                         <b style={{ color: '#D32F2F', whiteSpace: 'nowrap' }}>{km.BadgeLabel}</b>
                       </div>
                     ))}
                   </div>
                 </div>
-                <button type="button" className="wm-mm-buy-now-btn" style={{ alignSelf: 'center', marginTop: '12px' }} onClick={() => { setShowPromoBanner(true); setOnlyPromo(true); scrollToShelf(); }}>MUA NGAY</button>
+                <button type="button" className="wm-mm-buy-now-btn" style={{ alignSelf: 'center', marginTop: '10px' }} onClick={() => { setShowPromoBanner(true); setOnlyPromo(true); scrollToShelf(); }}>MUA NGAY</button>
               </div>
             </div>
 
             <div className="wm-mm-cat-strip">
-              <button type="button" className={`wm-mm-cat-chip ${selectedCategory === 'ALL' ? 'active' : ''}`} onClick={() => setSelectedCategory('ALL')}>Tất cả ({publicProducts.length})</button>
+              <button type="button" className="wm-mm-cat-chip active" onClick={resetFilters}>Tất cả ({publicProducts.length})</button>
               {categories.map((cat) => (
-                <button key={cat} type="button" className={`wm-mm-cat-chip ${selectedCategory === cat ? 'active' : ''}`} onClick={() => setSelectedCategory(cat)}>
+                <button key={cat} type="button" className="wm-mm-cat-chip" onClick={() => selectSpecificCategory(cat)}>
                   {cat} ({categoryCounts[cat] || 0})
                 </button>
               ))}
@@ -1283,13 +1743,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
 
             <div ref={shelfRef}>
               {loading ? (
-                <section className="wm-mm-shelf">
-                  <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải sản phẩm...</div>
-                </section>
+                <section className="wm-mm-shelf"><div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải sản phẩm...</div></section>
               ) : sectionsToRender.length === 0 || sectionsToRender.every((s) => s.items.length === 0) ? (
-                <section className="wm-mm-shelf">
-                  <div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</div>
-                </section>
+                <section className="wm-mm-shelf"><div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</div></section>
               ) : (
                 sectionsToRender.map((sec) => {
                   const isExpanded = sec.isFiltered || Boolean(expandedCategories[sec.key]);
@@ -1299,24 +1755,18 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                   return (
                     <section key={sec.key} className="wm-mm-shelf">
                       <div className="wm-mm-shelf-head">
-                        <h2 style={{ fontSize: '17px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>
-                          {sec.title} ({sec.items.length})
-                        </h2>
+                        <h2 style={{ fontSize: '16.5px', fontWeight: 800, color: '#D32F2F', textTransform: 'uppercase' }}>{sec.title} ({sec.items.length})</h2>
                         <div style={{ display: 'flex', gap: '8px' }}>
+                          {!sec.isFiltered && (
+                            <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={() => selectSpecificCategory(sec.key)}>Mở danh mục</button>
+                          )}
                           {hasMore && (
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }}
-                              onClick={() => setExpandedCategories((prev) => ({ ...prev, [sec.key]: !prev[sec.key] }))}
-                            >
+                            <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={() => setExpandedCategories((prev) => ({ ...prev, [sec.key]: !prev[sec.key] }))}>
                               {isExpanded ? 'Thu gọn' : 'Xem tất cả'}
                             </button>
                           )}
                           {hasActiveFilter && (
-                            <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={resetFilters}>
-                              Xem tất cả danh mục
-                            </button>
+                            <button type="button" className="btn-outline" style={{ padding: '4px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={resetFilters}>Xem tất cả danh mục</button>
                           )}
                         </div>
                       </div>
@@ -1335,18 +1785,14 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                       <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#D32F2F', textTransform: 'uppercase' }}>{cat}</div>
                       <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px' }}>{categoryCounts[cat] || 0} sản phẩm</div>
                     </div>
-                    <button
-                      type="button"
-                      style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', fontSize: '12px', fontWeight: 700, padding: '6px 14px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap' }}
-                      onClick={() => { resetFilters(); setSelectedCategory(cat); scrollToShelf(); }}
-                    >
+                    <button type="button" style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', fontSize: '12px', fontWeight: 700, padding: '6px 14px', borderRadius: '999px', cursor: 'pointer', whiteSpace: 'nowrap' }} onClick={() => selectSpecificCategory(cat)}>
                       Xem thêm
                     </button>
                   </div>
                 ))}
               </div>
             )}
-          </>
+          </main>
         )}
       </div>
 
@@ -1364,21 +1810,18 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               Đổi địa chỉ giao hàng
             </button>
           </div>
-
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Thông tin cửa hàng</div>
             {['Giới thiệu WinMart', 'Hệ thống cửa hàng', 'Quản lý chất lượng', 'Quy trình xử lý khiếu nại', 'Chính sách bảo mật', 'Điều khoản sử dụng'].map((label) => (
               <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Thông tin chi tiết về "${label}" tại cửa hàng WinMart.` })}>{label}</button>
             ))}
           </div>
-
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Hỗ trợ khách hàng</div>
             {['Ấn phẩm khuyến mãi', 'Hướng dẫn mua hàng', 'Chính sách đổi - trả', 'Chính sách giao hàng', 'Câu hỏi thường gặp', 'Cách tích điểm hội viên WiN'].map((label) => (
               <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Hướng dẫn và quy định cho mục "${label}" tại WinMart Click & Get.` })}>{label}</button>
             ))}
           </div>
-
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Kết nối với chúng tôi</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
@@ -1427,15 +1870,7 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                   <div style={{ fontSize: '13px', color: '#6B7280' }}>Chưa có cuộc trò chuyện nào được lưu.</div>
                 ) : (
                   aiHistory.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setAiMessages(item.messages.map((m) => ({ ...m, previewUrl: undefined })));
-                        setShowAiHistory(false);
-                      }}
-                      style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-                    >
+                    <button key={item.id} type="button" onClick={() => { setAiMessages(item.messages.map((m) => ({ ...m, previewUrl: undefined }))); setShowAiHistory(false); }} style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
                       {item.title}
                     </button>
                   ))
@@ -1464,7 +1899,9 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
                               <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.TenSP}</b>
                               <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString()}đ / {sp.DonVi}</span>
                             </div>
-                            <button type="button" className="btn-red" disabled={!sp.InStock || sp.GiaBan <= 0} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
+                            {!isStaff && (
+                              <button type="button" className="btn-red" disabled={!sp.InStock || sp.GiaBan <= 0} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1522,10 +1959,48 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
               </div>
             </div>
           )}
-          <button type="button" className="wm-mm-mascot-btn" onClick={() => { setShowAiPanel((v) => !v); setShowAssistantBubble(false); }}>AI</button>
+          <button
+            type="button"
+            className="wm-mm-mascot-btn"
+            aria-label="Mở WinMart AI"
+            title="WinMart AI - Trợ lý mua sắm"
+            onClick={() => {
+              setShowAiPanel((v) => !v);
+              setShowAssistantBubble(false);
+            }}
+          >
+            <WinMartAiMascotIcon />
+          </button>
         </div>
         <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>Hỗ trợ</button>
       </div>
+
+      {editingProduct && isStaff && (
+        <DetailModal
+          title={editMode === 'price' && isManager ? `Sửa giá bán · ${editingProduct.MaSP}` : `Sửa tồn kho · ${editingProduct.MaSP}`}
+          subtitle={editingProduct.TenSP}
+          width="420px"
+          onClose={() => setEditingProduct(null)}
+        >
+          <form onSubmit={handleSaveQuickEdit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {editMode === 'price' && isManager ? (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 700 }}>
+                <span>Giá niêm yết mới (VNĐ)</span>
+                <input type="number" min="0" step="100" value={draftPrice} onChange={(e) => setDraftPrice(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '14px' }} />
+              </label>
+            ) : (
+              <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', fontWeight: 700 }}>
+                <span>Số lượng tồn kho ({editingProduct.DonVi})</span>
+                <input type="number" min="0" step="1" value={draftStock} onChange={(e) => setDraftStock(e.target.value)} style={{ padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '14px' }} />
+              </label>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="btn-outline" onClick={() => setEditingProduct(null)}>Hủy</button>
+              <button type="submit" className="btn-red">Lưu thay đổi</button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
 
       {infoModal && (
         <DetailModal title={infoModal.title} width="440px" onClose={() => setInfoModal(null)}>
@@ -1559,45 +2034,48 @@ export default function CustomerStoreView({ onOpenStaffLogin }) {
       )}
 
       {showCartModal && (
-        <DetailModal title={`Giỏ hàng (${totalCartItems} sản phẩm)`} subtitle={`Giao đến: ${deliveryAddress}`} width="560px" onClose={() => setShowCartModal(false)}>
-          {orderNotice && (
-            <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
-              {orderNotice}
-            </div>
-          )}
+        <DetailModal
+          title={isStaff ? `Hóa đơn POS (${totalCartItems} sản phẩm)` : `Giỏ hàng (${totalCartItems} sản phẩm)`}
+          subtitle={isStaff ? `Thu ngân: ${accountLabel || roleLabel} · ${deliveryAddress}` : `Giao đến: ${deliveryAddress}`}
+          width="560px"
+          onClose={() => setShowCartModal(false)}
+        >
+          {orderNotice && <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>{orderNotice}</div>}
           {cart.length === 0 ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280' }}>Giỏ hàng đang trống.</div>
+            <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280' }}>Chưa có món nào.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {cart.map((item) => (
                 <div key={item.MaSP} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px', fontSize: '13.5px' }}>
-                  <img
-                    src={getProductImageSrc(item)}
-                    alt={item.TenSP}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => handleProductImageError(e, item)}
-                    style={{ width: '40px', height: '40px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #E5E7EB', padding: '2px' }}
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <b>{item.TenSP}</b>
-                    <div style={{ fontSize: '12px', color: '#6B7280' }}>{item.GiaBan.toLocaleString()}đ / {item.DonVi}</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px', minHeight: 'auto' }} onClick={() => addToCart(item, -1)}>-</button>
-                    <b style={{ minWidth: '20px', textAlign: 'center' }}>{item.qty}</b>
-                    <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px', minHeight: 'auto' }} onClick={() => addToCart(item, 1)}>+</button>
-                  </div>
-                  <b style={{ minWidth: '78px', textAlign: 'right', color: '#D32F2F' }}>{(item.GiaBan * item.qty).toLocaleString()}đ</b>
-                  <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => removeFromCart(item.MaSP)}>Xóa</button>
+                  <div style={{ flex: 1 }}><b>{item.TenSP}</b><div style={{ fontSize: '12px', color: '#6B7280' }}>{item.GiaBan.toLocaleString()}đ / {item.DonVi}</div></div>
+                  <b>{item.qty}</b>
+                  <b style={{ color: '#D32F2F' }}>{(item.GiaBan * item.qty).toLocaleString()}đ</b>
+                  <button type="button" className="btn-outline" onClick={() => removeFromCart(item.MaSP)}>Xóa</button>
                 </div>
               ))}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '16px', paddingTop: '8px' }}>
+              {isStaff && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                    SĐT hội viên WinClub
+                    <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Tùy chọn..." style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }} />
+                  </label>
+                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                    Hình thức thanh toán
+                    <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
+                      <option value="Tiền mặt">Tiền mặt</option>
+                      <option value="Mã QR">Mã QR</option>
+                      <option value="Chuyển khoản">Chuyển khoản</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '16px', paddingTop: '8px' }}>
                 <span>Tạm tính:</span><b style={{ color: '#D32F2F' }}>{totalCartAmount.toLocaleString()}đ</b>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-                <button type="button" className="btn-outline" onClick={() => setCart([])}>Xóa giỏ</button>
-                <button type="button" className="btn-red" onClick={() => { setOrderNotice(`Đã xác nhận danh sách ${totalCartItems} món (${totalCartAmount.toLocaleString()}đ) giao tới "${deliveryAddress}".`); setCart([]); }}>
-                  Xác nhận danh sách mua
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" className="btn-outline" onClick={() => setCart([])}>Xóa</button>
+                <button type="button" className="btn-red" onClick={() => { setOrderNotice(`Đã xuất hóa đơn (${paymentMethod}) ${totalCartItems} món · ${totalCartAmount.toLocaleString()}đ.`); setCart([]); setMemberPhone(''); }}>
+                  {isStaff ? 'Thanh toán & Xuất hóa đơn' : 'Xác nhận'}
                 </button>
               </div>
             </div>

@@ -56,6 +56,13 @@ export default function StaffStoreView({
   const [memberPhone, setMemberPhone] = useState('');
   const [showCartModal, setShowCartModal] = useState(false);
 
+  const accountLabel =
+    staffInfo?.HoTen ||
+    staffInfo?.TenNhanVien ||
+    staffInfo?.TenTK ||
+    staffInfo?.MaNV ||
+    'Tài khoản';
+
   const promoProductSet = useMemo(() => {
     const set = new Set();
     promotions.forEach((row) => {
@@ -189,6 +196,8 @@ export default function StaffStoreView({
         .wm-staff-mini-btn { white-space: nowrap; background: #FFFFFF; border: 1px solid #D1D5DB; color: #1F2937; border-radius: 7px; padding: 5px 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
         .wm-staff-mini-btn:hover { border-color: #D32F2F; color: #D32F2F; background: #FFF5F5; }
         .wm-staff-shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .wm-staff-user-chip { display: inline-flex; align-items: center; gap: 8px; color: #FFFFFF; font-weight: 700; font-size: 13px; white-space: nowrap; }
+        .wm-staff-user-avatar { width: 30px; height: 30px; border-radius: 999px; border: 2px solid #FFFFFF; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         @media (max-width: 1080px) {
           .wm-staff-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .wm-staff-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -203,7 +212,7 @@ export default function StaffStoreView({
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ background: '#D32F2F', color: '#FFFFFF', fontWeight: 800, padding: '2px 8px', borderRadius: '6px', fontSize: '11px' }}>CHE DO NHAN VIEN</span>
             <span>
-              Đang thao tác nội bộ: <b>{staffInfo?.HoTen || 'Nhân viên cửa hàng'}</b>
+              Đang thao tác nội bộ: <b>{accountLabel}</b>
               {staffInfo?.ChucVu ? ` · ${staffInfo.ChucVu}` : ''}
               {staffInfo?.MaNV ? ` (${staffInfo.MaNV})` : ''}
             </span>
@@ -235,9 +244,23 @@ export default function StaffStoreView({
             {typeof onReload === 'function' && <button type="button" className="wm-staff-mini-btn" onClick={onReload}>Làm mới</button>}
           </div>
 
-          <button type="button" style={{ background: '#FFFFFF', color: '#D32F2F', border: 'none', borderRadius: '8px', padding: '8px 14px', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }} onClick={() => setShowCartModal(true)}>
-            Giỏ hàng ({stats.cartItems})
+          <button
+            type="button"
+            style={{ background: '#FFFFFF', color: '#D32F2F', border: 'none', borderRadius: '8px', padding: '8px 14px', fontWeight: 800, fontSize: '12.5px', cursor: 'pointer' }}
+            onClick={() => setShowCartModal(true)}
+          >
+            Hóa đơn ({stats.cartItems})
           </button>
+
+          <div className="wm-staff-user-chip" title={staffInfo?.ChucVu ? `${accountLabel} · ${staffInfo.ChucVu}` : accountLabel}>
+            <span className="wm-staff-user-avatar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                <circle cx="12" cy="8.5" r="4" />
+                <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+              </svg>
+            </span>
+            <span>{accountLabel}</span>
+          </div>
         </div>
       </header>
 
@@ -261,7 +284,7 @@ export default function StaffStoreView({
                 { id: 'LOW_STOCK', label: 'SẮP HẾT HÀNG', val: `${stats.lowStock}`, sub: 'Tồn kho <= 20' },
                 { id: 'EXPIRING', label: 'SẮP HẾT HẠN', val: `${stats.expiring}`, sub: 'Còn <= 3 ngày' },
                 { id: 'PROMO', label: 'KHUYẾN MÃI', val: `${stats.activePromoPrograms} CT`, sub: `${stats.promoCount} sản phẩm` },
-                { id: 'CART', label: 'GIỎ CHỜ XỬ LÝ', val: `${stats.cartItems} món`, sub: `${stats.cartTotal.toLocaleString()}đ` },
+                { id: 'CART', label: 'HÓA ĐƠN CHỜ', val: `${stats.cartItems} món`, sub: `${stats.cartTotal.toLocaleString()}đ` },
               ].map((kpi) => (
                 <button key={kpi.id} type="button" className={`wm-staff-kpi ${kpiFilter === kpi.id ? 'active' : ''}`} onClick={() => (kpi.id === 'CART' ? setShowCartModal(true) : setKpiFilter(kpi.id))}>
                   <div style={{ fontSize: '11px', fontWeight: 700, color: '#6B7280' }}>{kpi.label}</div>
@@ -298,7 +321,7 @@ export default function StaffStoreView({
                       </div>
                       <div className="wm-staff-actions">
                         <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12px' }} disabled={activeStageProduct.TonKho <= 0} onClick={() => updatePosQty(activeStageProduct, 1)}>
-                          + Giỏ
+                          + Hóa đơn
                         </button>
                         {typeof onOpenEditModal === 'function' && (
                           <button type="button" className="wm-staff-mini-btn" onClick={() => onOpenEditModal(activeStageProduct.raw)}>Sửa</button>
@@ -324,7 +347,7 @@ export default function StaffStoreView({
                   </h2>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     {typeof onCloseShift === 'function' && <button type="button" className="wm-staff-mini-btn" onClick={onCloseShift}>Chốt ca thu ngân</button>}
-                    <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setShowCartModal(true)}>Giỏ hàng &amp; Thanh toán ({stats.cartItems})</button>
+                    <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setShowCartModal(true)}>Hóa đơn &amp; Thanh toán ({stats.cartItems})</button>
                     <button type="button" className={viewMode === 'TABLE' ? 'btn-red' : 'wm-staff-mini-btn'} style={{ padding: '6px 10px', fontSize: '12px' }} onClick={() => setViewMode('TABLE')}>Bảng chi tiết</button>
                     <button type="button" className={viewMode === 'SHELF' ? 'btn-red' : 'wm-staff-mini-btn'} style={{ padding: '6px 10px', fontSize: '12px' }} onClick={() => setViewMode('SHELF')}>Kệ sản phẩm</button>
                     <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ fontSize: '12.5px', padding: '5px 8px', borderRadius: '7px' }}>
@@ -379,7 +402,7 @@ export default function StaffStoreView({
                                       <button type="button" className="wm-staff-mini-btn" onClick={(e) => { e.stopPropagation(); updatePosQty(sp, 1); }}>+</button>
                                     </div>
                                   ) : (
-                                    <button type="button" className="btn-red" style={{ padding: '5px 10px', fontSize: '12px' }} disabled={sp.TonKho <= 0} onClick={(e) => { e.stopPropagation(); updatePosQty(sp, 1); }}>+ Giỏ</button>
+                                    <button type="button" className="btn-red" style={{ padding: '5px 10px', fontSize: '12px' }} disabled={sp.TonKho <= 0} onClick={(e) => { e.stopPropagation(); updatePosQty(sp, 1); }}>+ Hóa đơn</button>
                                   )}
                                 </td>
                                 <td>
@@ -416,7 +439,7 @@ export default function StaffStoreView({
                         <div style={{ fontSize: '14px', fontWeight: 800, color: '#D32F2F', marginTop: '6px' }}>{sp.GiaBan.toLocaleString()}đ / {sp.DonVi}</div>
                         <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '4px' }}>Nhập: {sp.GiaNhap.toLocaleString()}đ · Tồn: <b>{sp.TonKho}</b></div>
                         <div className="wm-staff-actions" style={{ marginTop: '10px' }}>
-                          <button type="button" className="btn-red" style={{ padding: '5px 10px', fontSize: '12px', flex: 1 }} disabled={sp.TonKho <= 0} onClick={(e) => { e.stopPropagation(); updatePosQty(sp, 1); }}>+ Giỏ</button>
+                          <button type="button" className="btn-red" style={{ padding: '5px 10px', fontSize: '12px', flex: 1 }} disabled={sp.TonKho <= 0} onClick={(e) => { e.stopPropagation(); updatePosQty(sp, 1); }}>+ Hóa đơn</button>
                         </div>
                       </article>
                     ))}
@@ -429,13 +452,13 @@ export default function StaffStoreView({
       </main>
 
       {showCartModal && (
-        <DetailModal title={`Giỏ hàng POS (${stats.cartItems} món)`} subtitle={memberPhone ? `Hội viên: ${memberPhone}` : 'Khách lẻ tại quầy'} width="540px" onClose={() => setShowCartModal(false)}>
+        <DetailModal title={`Hóa đơn POS (${stats.cartItems} món)`} subtitle={memberPhone ? `Hội viên: ${memberPhone}` : `Thu ngân: ${accountLabel}`} width="540px" onClose={() => setShowCartModal(false)}>
           <div style={{ marginBottom: '10px' }}>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>SĐT hội viên (tùy chọn)</label>
             <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Nhập SĐT hội viên" style={{ width: '100%' }} />
           </div>
           {posCart.length === 0 ? (
-            <div style={{ color: '#6B7280', padding: '16px 0' }}>Chưa có sản phẩm nào trong giỏ POS.</div>
+            <div style={{ color: '#6B7280', padding: '16px 0' }}>Chưa có sản phẩm nào trong hóa đơn POS.</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {posCart.map((item) => (

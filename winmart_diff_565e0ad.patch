@@ -1,0 +1,616 @@
+﻿diff --git a/winmart_frontend/src/App.jsx b/winmart_frontend/src/App.jsx
+index a93ee9b..b6a6fac 100644
+--- a/winmart_frontend/src/App.jsx
++++ b/winmart_frontend/src/App.jsx
+@@ -11,6 +11,10 @@ import {
+   matchesAccentInsensitive,
+   normalizeVietnamese,
+ } from './utils/winmartHelpers.js';
++import {
++  BRAND_PROFILES,
++  resolveProductBrandAndBanner,
++} from './utils/brandBannerMapping.js';
+ 
+ import Login from './pages/Login.jsx';
+ import PosPage from './pages/PosPage.jsx';
+@@ -40,22 +44,51 @@ const pick = (obj, ...keys) => {
+ // Lß║Ñy URL backend tß╗½ biß║┐n m├┤i tr╞░ß╗¥ng Vite/Vercel (─æß╗â trß╗æng nß║┐u ch╞░a deploy backend public)
+ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+ 
++const DEFAULT_BRAND_IMAGE = '/images/brands/default-brand.png';
++
++const BRAND_SVG_FALLBACK =
++  'data:image/svg+xml;utf8,' +
++  encodeURIComponent(
++    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60" viewBox="0 0 160 60"><rect width="160" height="60" fill="#FFF5F5"/><text x="80" y="36" text-anchor="middle" fill="#B71C1C" font-family="Arial,sans-serif" font-size="13" font-weight="700">Brand</text></svg>'
++  );
++
+ // Chuß║⌐n h├│a ─æ╞░ß╗¥ng dß║½n ß║únh t─⌐nh nß║▒m trong public/images/
+-const resolveAssetUrl = (rawPath, fallback) => {
++const resolveAssetUrl = (rawPath, fallback = DEFAULT_BRAND_IMAGE) => {
+   if (!rawPath) return fallback;
+   const trimmed = String(rawPath).trim();
+-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
++  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
++  if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
+   if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+   if (trimmed.startsWith('/')) return trimmed;
+   return `/${trimmed}`;
+ };
+ 
++// Fallback 2 tß║ºng cho ß║únh th╞░╞íng hiß╗çu: file PNG dß╗▒ ph├▓ng -> SVG nß╗Öi tuyß║┐n (chß║╖n lß║╖p v├┤ hß║ín)
++const handleBrandImgError = (e) => {
++  const img = e.currentTarget;
++  const stage = img.dataset.imgStage || '0';
++
++  if (stage === '0' && !img.src.endsWith(DEFAULT_BRAND_IMAGE)) {
++    img.dataset.imgStage = '1';
++    img.src = DEFAULT_BRAND_IMAGE;
++    return;
++  }
++
++  if (stage !== '2') {
++    img.dataset.imgStage = '2';
++    img.src = BRAND_SVG_FALLBACK;
++    return;
++  }
++
++  img.onerror = null;
++};
++
+ // Danh s├ích th╞░╞íng hiß╗çu mß║╖c ─æß╗ïnh (hiß╗ân thß╗ï ngay cß║ú khi Vercel ch╞░a nß╗æi backend FastAPI)
+ const FALLBACK_BRANDS = [
+   { MaNCC: 'ACECOOK', TenNCC: 'Acecook', HinhAnhBrand: '/images/brands/acecook.png' },
+-  { MaNCC: 'VINAMILK', TenNCC: 'Vinamilk', HinhAnhBrand: '/images/brands/default-brand.png' },
+-  { MaNCC: 'MEATDELI', TenNCC: 'MeatDeli', HinhAnhBrand: '/images/brands/default-brand.png' },
+-  { MaNCC: 'WINECO', TenNCC: 'WinEco', HinhAnhBrand: '/images/brands/default-brand.png' },
++  { MaNCC: 'VINAMILK', TenNCC: 'Vinamilk', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
++  { MaNCC: 'MEATDELI', TenNCC: 'MeatDeli', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
++  { MaNCC: 'WINECO', TenNCC: 'WinEco', HinhAnhBrand: DEFAULT_BRAND_IMAGE },
+ ];
+ 
+ export default function App() {
+@@ -200,6 +233,24 @@ export default function App() {
+     setPosLevel2Id(item.level2Id || '');
+   };
+ 
++  const handleSelectBrand = (brand) => {
++    const meta = resolveProductBrandAndBanner(brand);
++    const profile = BRAND_PROFILES[meta.brandId];
++    const filterKeyword =
++      profile?.keywords?.[0] ||
++      meta.brandName ||
++      pick(brand, 'TenNCC', 'tenncc', 'MaNCC', 'mancc') ||
++      '';
++
++    setViewMode('STAFF');
++    setTab('pos');
++    setPosLevel1Id('');
++    setPosLevel2Id('');
++    setGlobalSearch(String(filterKeyword).trim());
++    setSearchFocused(false);
++    setShowMegaMenu(false);
++  };
++
+   const handleGoHomePos = () => {
+     if (!user) {
+       setViewMode('CUSTOMER');
+@@ -771,6 +822,7 @@ export default function App() {
+           gap: 8px;
+         }
+         .wm-brand-card {
++          width: 100%;
+           display: flex;
+           flex-direction: column;
+           align-items: center;
+@@ -780,6 +832,13 @@ export default function App() {
+           border: 1px solid #F3F4F6;
+           border-radius: 8px;
+           background: #FAFAFA;
++          cursor: pointer;
++          font: inherit;
++          transition: border-color 0.15s, background-color 0.15s;
++        }
++        .wm-brand-card:hover {
++          border-color: #FECACA;
++          background: #FFF5F5;
+         }
+         .wm-brand-img {
+           width: 100%;
+@@ -1268,24 +1327,40 @@ export default function App() {
+                 <div className="wm-brands-grid">
+                   {brands.map((brand, idx) => {
+                     const key = pick(brand, 'MaNCC', 'mancc', 'id') ?? idx;
+-                    const name = pick(brand, 'TenNCC', 'tenncc', 'name') ?? 'WinMart';
++                    const meta = resolveProductBrandAndBanner(brand);
++                    const name = meta.brandName || pick(brand, 'TenNCC', 'tenncc', 'name') || 'WinMart';
+                     const imgSrc = resolveAssetUrl(
+-                      pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
+-                      '/images/brands/default-brand.png'
++                      meta.brandLogo || pick(brand, 'HinhAnhBrand', 'hinhanhbrand', 'logo'),
++                      DEFAULT_BRAND_IMAGE
+                     );
++                    const keyword = BRAND_PROFILES[meta.brandId]?.keywords?.[0] || name;
++                    const isSelected =
++                      tab === 'pos' &&
++                      Boolean(globalSearch.trim()) &&
++                      normalizeVietnamese(globalSearch) === normalizeVietnamese(keyword);
++
+                     return (
+-                      <div key={key} className="wm-brand-card" title={name}>
++                      <button
++                        key={key}
++                        type="button"
++                        className="wm-brand-card"
++                        aria-pressed={isSelected}
++                        style={
++                          isSelected
++                            ? { borderColor: '#D32F2F', background: '#FFF5F5' }
++                            : undefined
++                        }
++                        title={`Lß╗ìc sß║ún phß║⌐m theo ${name}`}
++                        onClick={() => handleSelectBrand(brand)}
++                      >
+                         <img
+                           className="wm-brand-img"
+                           src={imgSrc}
+                           alt={name}
+-                          onError={(e) => {
+-                            e.currentTarget.onerror = null;
+-                            e.currentTarget.src = '/images/brands/default-brand.png';
+-                          }}
++                          onError={handleBrandImgError}
+                         />
+                         <span className="wm-brand-name">{name}</span>
+-                      </div>
++                      </button>
+                     );
+                   })}
+                 </div>
+diff --git a/winmart_frontend/src/pages/PosPage.jsx b/winmart_frontend/src/pages/PosPage.jsx
+index a81bbcc..43b2986 100644
+--- a/winmart_frontend/src/pages/PosPage.jsx
++++ b/winmart_frontend/src/pages/PosPage.jsx
+@@ -15,6 +15,7 @@ import {
+   getShiftExpectedCashApi,
+   closeShiftApi,
+ } from '../api';
++import { CATALOG_IMAGE_PRODUCTS } from '../data/catalogImages.js';
+ import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+ import {
+   POS_TREE,
+@@ -22,6 +23,11 @@ import {
+   formatDateVN,
+   matchesAccentInsensitive,
+ } from '../utils/winmartHelpers.js';
++import {
++  DEFAULT_BANNER_IMAGE,
++  DEFAULT_BRAND_IMAGE,
++  resolveProductBrandAndBanner,
++} from '../utils/brandBannerMapping.js';
+ 
+ const pick = (obj, ...keys) => {
+   for (const k of keys) {
+@@ -32,44 +38,113 @@ const pick = (obj, ...keys) => {
+ 
+ const DEFAULT_PRODUCT_IMAGE = '/images/products/default-product.png';
+ 
+-const slugifyProductName = (name = '') =>
+-  String(name)
+-    .normalize('NFD')
+-    .replace(/[\u0300-\u036f]/g, '')
+-    .replace(/─æ/g, 'd')
+-    .replace(/─É/g, 'D')
+-    .toLowerCase()
+-    .replace(/[^a-z0-9]+/g, '-')
+-    .replace(/^-+|-+$/g, '');
+-
+-const resolveProductImageSrc = (rawImage, tenSP = '') => {
+-  if (rawImage && String(rawImage).trim()) {
+-    const trimmed = String(rawImage).trim();
+-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+-    if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
+-    if (trimmed.startsWith('/images/')) return trimmed;
+-    if (trimmed.startsWith('/')) return trimmed;
+-    return `/images/products/${trimmed}`;
+-  }
+-  const slug = slugifyProductName(tenSP);
+-  return slug ? `/images/products/${slug}.jpg` : DEFAULT_PRODUCT_IMAGE;
++const PRODUCT_SVG_FALLBACK =
++  'data:image/svg+xml;utf8,' +
++  encodeURIComponent(
++    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" fill="#F3F4F6"/><text x="120" y="96" text-anchor="middle" fill="#6B7280" font-family="Arial,sans-serif" font-size="13">WinMart</text></svg>'
++  );
++
++const BRAND_SVG_FALLBACK =
++  'data:image/svg+xml;utf8,' +
++  encodeURIComponent(
++    '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60" viewBox="0 0 160 60"><rect width="160" height="60" fill="#FFF5F5"/><text x="80" y="36" text-anchor="middle" fill="#B71C1C" font-family="Arial,sans-serif" font-size="13" font-weight="700">Brand</text></svg>'
++  );
++
++const BANNER_SVG_FALLBACK =
++  'data:image/svg+xml;utf8,' +
++  encodeURIComponent(
++    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="80" viewBox="0 0 480 80"><rect width="480" height="80" fill="#FEF2F2"/><text x="240" y="46" text-anchor="middle" fill="#991B1B" font-family="Arial,sans-serif" font-size="14" font-weight="700">WinMart Partner</text></svg>'
++  );
++
++const resolveMediaSrc = (raw, kind = 'product') => {
++  const isBrand = kind === 'brand';
++  const isBanner = kind === 'banner';
++  const fallback = isBrand
++    ? DEFAULT_BRAND_IMAGE || BRAND_SVG_FALLBACK
++    : isBanner
++    ? DEFAULT_BANNER_IMAGE || BANNER_SVG_FALLBACK
++    : DEFAULT_PRODUCT_IMAGE;
++
++  if (!raw) return fallback;
++  const trimmed = String(raw).trim();
++  if (!trimmed || trimmed.startsWith('blob:')) return fallback;
++  if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) return trimmed;
++  if (trimmed.startsWith('/public/')) return trimmed.replace(/^\/public/, '');
++  if (trimmed.startsWith('/')) return trimmed;
++  if (isBrand) return `/images/brands/${trimmed}`;
++  if (isBanner) return `/images/banners/${trimmed}`;
++  return `/images/products/${trimmed}`;
+ };
+ 
+-const handleProductImgError = (e) => {
+-  const img = e.currentTarget;
+-  const step = Number(img.dataset.fallbackStep || 0);
+-  if (step === 0 && /\.jpg(\?.*)?$/i.test(img.src)) {
+-    img.dataset.fallbackStep = '1';
+-    img.src = img.src.replace(/\.jpg(\?.*)?$/i, '.png$1');
+-    return;
+-  }
+-  if (step === 1 && /\.png(\?.*)?$/i.test(img.src)) {
+-    img.dataset.fallbackStep = '2';
+-    img.src = img.src.replace(/\.png(\?.*)?$/i, '.jpeg$1');
+-    return;
+-  }
+-  img.onerror = null;
+-  img.src = DEFAULT_PRODUCT_IMAGE;
++const resolveProductImageSrc = (rawImage) => resolveMediaSrc(rawImage, 'product');
++
++const createTwoStageImgErrorHandler = (kind = 'product') => {
++  const isBrand = kind === 'brand';
++  const isBanner = kind === 'banner';
++  const fileFallback = isBrand
++    ? DEFAULT_BRAND_IMAGE
++    : isBanner
++    ? DEFAULT_BANNER_IMAGE
++    : DEFAULT_PRODUCT_IMAGE;
++  const svgFallback = isBrand
++    ? BRAND_SVG_FALLBACK
++    : isBanner
++    ? BANNER_SVG_FALLBACK
++    : PRODUCT_SVG_FALLBACK;
++
++  return (e) => {
++    const img = e.currentTarget;
++    const stage = img.dataset.imgStage || '0';
++
++    if (stage === '0' && fileFallback && !img.src.endsWith(fileFallback)) {
++      img.dataset.imgStage = '1';
++      img.src = fileFallback;
++      return;
++    }
++
++    if (stage !== '2') {
++      img.dataset.imgStage = '2';
++      img.src = svgFallback;
++      return;
++    }
++
++    img.onerror = null;
++  };
++};
++
++const handleProductImgError = createTwoStageImgErrorHandler('product');
++const handleBrandImgError = createTwoStageImgErrorHandler('brand');
++const handleBannerImgError = createTwoStageImgErrorHandler('banner');
++
++const normalizeImgKey = (val) =>
++  String(val || '')
++    .trim()
++    .replace(/^\/public/, '')
++    .toLowerCase();
++
++const mergeProductsWithCatalog = (apiProducts) => {
++  const apiList = Array.isArray(apiProducts) ? apiProducts : [];
++  const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
++  if (apiList.length === 0) return catalogList;
++
++  const existingImages = new Set(
++    apiList
++      .map((item) => normalizeImgKey(pick(item, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl')))
++      .filter(Boolean)
++  );
++  const existingCodes = new Set(
++    apiList
++      .map((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase())
++      .filter(Boolean)
++  );
++
++  const extras = catalogList.filter((item) => {
++    const imgKey = normalizeImgKey(item.HinhAnh);
++    const codeKey = String(item.MaSP || '').trim().toUpperCase();
++    return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
++  });
++
++  return [...apiList, ...extras];
+ };
+ 
+ const formatDateInput = (raw) => {
+@@ -234,7 +309,7 @@ export default function PosPage({
+     setProductsError('');
+     try {
+       const [posData, whData, promoData, catData, suppData] = await Promise.all([
+-        getPosProductsApi(),
++        getPosProductsApi().catch(() => []),
+         getWarehouseProductsApi().catch(() => []),
+         getPromotionsApi().catch(() => []),
+         getCategoriesApi().catch(() => []),
+@@ -247,13 +322,18 @@ export default function PosPage({
+           if (code) whByCode[code] = item;
+         });
+       }
+-      setProducts(Array.isArray(posData) ? posData : []);
++      const merged = mergeProductsWithCatalog(posData);
++      setProducts(merged);
+       setWarehouseMap(whByCode);
+       setPromotions(Array.isArray(promoData) ? promoData : []);
+       setCategories(Array.isArray(catData) ? catData : []);
+       setSuppliers(Array.isArray(suppData) ? suppData : []);
+     } catch (err) {
+-      setProductsError(err.message || 'Kh├┤ng thß╗â tß║úi danh s├ích sß║ún phß║⌐m b├ín h├áng.');
++      setProducts(CATALOG_IMAGE_PRODUCTS);
++      setProductsError(
++        err?.message ||
++          'Kh├┤ng thß╗â tß║úi danh s├ích sß║ún phß║⌐m b├ín h├áng; ─æang hiß╗ân thß╗ï catalog ß║únh nß╗Öi bß╗Ö.'
++      );
+     } finally {
+       setLoadingProducts(false);
+     }
+@@ -285,13 +365,18 @@ export default function PosPage({
+     }
+   }, [invoiceJump]);
+ 
++  const effectiveProducts = useMemo(
++    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS),
++    [products]
++  );
++
+   const normalizedProducts = useMemo(() => {
+-    return products.map((sp) => {
++    return effectiveProducts.map((sp) => {
+       const maSP = String(pick(sp, 'MaSP', 'masp') ?? '');
+       const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
+       const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
+-      const donVi = String(pick(sp, 'DonVi', 'donvi') ?? '');
+-      const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
++      const donVi = String(pick(sp, 'DonVi', 'donvi') ?? 'SP');
++      const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
+       const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
+       const soNgay = computeRemainingDays(hsd, pick(sp, 'SoNgayConLai', 'songayconlai'));
+       const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
+@@ -319,28 +404,34 @@ export default function PosPage({
+       const maNCC = String(pick(sp, 'MaNCC', 'mancc') ?? pick(wh, 'MaNCC', 'mancc') ?? '');
+       const tenNCC = String(pick(sp, 'TenNCC', 'tenncc') ?? pick(wh, 'TenNCC', 'tenncc') ?? '─Éang cß║¡p nhß║¡t');
+ 
+-      const rawImage = pick(
+-        sp,
+-        'HinhAnh',
+-        'hinhanh',
+-        'HinhAnhSP',
+-        'hinhanhsp',
+-        'imageUrl',
+-        'image'
+-      ) ?? pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
+-      const hinhAnh = resolveProductImageSrc(rawImage, tenSP);
++      const rawImage =
++        pick(sp, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'hinhanhsp', 'imageUrl', 'image') ??
++        pick(wh, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl');
++      const hinhAnh = resolveProductImageSrc(rawImage);
++
++      const brandMeta = resolveProductBrandAndBanner({
++        ...sp,
++        MaNCC: maNCC,
++        TenNCC: tenNCC,
++        TenLoai: tenLoai,
++        TenSP: tenSP,
++      });
+ 
+       const isExpired = Boolean(hsd) && soNgay < 0;
+       const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
+       const isOutOfStock = tonKho <= 0;
+       const isLowStock = !isOutOfStock && tonKho <= LOW_STOCK_LIMIT;
+-      const canSell = !isExpired && !isOutOfStock;
++      const canSell = !isExpired && !isOutOfStock && giaBan > 0;
+       const pathInfo = findPosPathForCategory(tenLoai);
+ 
+       return {
+         MaSP: maSP,
+         TenSP: tenSP,
+         HinhAnh: hinhAnh,
++        BrandId: brandMeta.brandId,
++        BrandName: brandMeta.brandName,
++        BrandLogo: resolveMediaSrc(brandMeta.brandLogo, 'brand'),
++        BannerUrl: resolveMediaSrc(brandMeta.bannerUrl, 'banner'),
+         GiaNhap: giaNhap,
+         GiaBan: giaBan,
+         GiaApDung: giaApDung,
+@@ -363,7 +454,7 @@ export default function PosPage({
+         Path: pathInfo,
+       };
+     });
+-  }, [products, warehouseMap, customer]);
++  }, [effectiveProducts, warehouseMap, customer]);
+ 
+   const activeLevel1 = POS_TREE.find((g) => g.id === level1Id) || null;
+   const activeLevel2 = activeLevel1?.children?.find((c) => c.id === level2Id) || null;
+@@ -373,7 +464,7 @@ export default function PosPage({
+     const list = normalizedProducts.filter((sp) => {
+       if (isSearchActive) {
+         const hit = matchesAccentInsensitive(
+-          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan}`,
++          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan} ${sp.BrandId} ${sp.BrandName}`,
+           search
+         );
+         if (!hit) return false;
+@@ -584,7 +675,9 @@ export default function PosPage({
+   const handleAddToCart = (sp, qtyOverride = 1) => {
+     if (!sp.CanSell) {
+       alert(
+-        sp.IsExpired
++        sp.GiaBan <= 0
++          ? `Sß║ún phß║⌐m ${sp.TenSP} ch╞░a c├│ gi├í b├ín, vui l├▓ng cß║¡p nhß║¡t gi├í tr╞░ß╗¢c khi b├ín.`
++          : sp.IsExpired
+           ? `Sß║ún phß║⌐m ${sp.TenSP} ─æ├ú hß║┐t hß║ín sß╗¡ dß╗Ñng, kh├┤ng thß╗â b├ín.`
+           : `Sß║ún phß║⌐m ${sp.TenSP} ─æ├ú hß║┐t tß╗ôn kho.`
+       );
+@@ -663,7 +756,11 @@ export default function PosPage({
+       .map((item) => {
+         const latest = mapByCode[item.MaSP];
+         if (!latest) return item;
+-        const clampedQty = Math.min(Number(item.SoLuong || 1), Math.max(0, latest.SoLuongTonKho));
++        if (latest.SoLuongTonKho <= 0) {
++          changed = true;
++          return { ...item, HinhAnh: latest.HinhAnh };
++        }
++        const clampedQty = Math.min(Number(item.SoLuong || 1), latest.SoLuongTonKho);
+         if (
+           latest.GiaApDung !== item.DonGia ||
+           latest.SoLuongTonKho !== item.MaxTonKho ||
+@@ -1132,6 +1229,34 @@ export default function PosPage({
+           padding: 10px;
+           margin-bottom: 12px;
+         }
++        .wm-modal-brand-box {
++          display: flex;
++          align-items: center;
++          gap: 12px;
++          padding: 10px 12px;
++          margin-bottom: 14px;
++          border-radius: 10px;
++          border: 1px solid #E5E7EB;
++          background: #FFF5F5;
++        }
++        .wm-modal-brand-logo {
++          width: 56px;
++          height: 38px;
++          object-fit: contain;
++          background: #FFFFFF;
++          border-radius: 6px;
++          padding: 4px;
++          border: 1px solid #FECACA;
++          flex-shrink: 0;
++        }
++        .wm-modal-brand-banner {
++          width: 100%;
++          height: 58px;
++          object-fit: cover;
++          border-radius: 6px;
++          margin-top: 6px;
++          border: 1px solid #E5E7EB;
++        }
+         .sapo-invoice-card {
+           background: #FFFFFF;
+           border: 1px solid #E5E7EB;
+@@ -1479,7 +1604,7 @@ export default function PosPage({
+                   >
+                     <div className="sapo-pos-item-thumb">
+                       <img
+-                        src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
++                        src={resolveProductImageSrc(sp.HinhAnh)}
+                         alt={sp.TenSP}
+                         loading="lazy"
+                         onError={handleProductImgError}
+@@ -1488,7 +1613,9 @@ export default function PosPage({
+                     <div className="sapo-pos-item-name">{sp.TenSP}</div>
+                     <div className="sapo-pos-item-bottom">
+                       <div>
+-                        <span className="sapo-pos-item-price">{sp.GiaApDung.toLocaleString()}─æ</span>
++                        <span className="sapo-pos-item-price">
++                          {sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}─æ` : 'Ch╞░a c├│ gi├í'}
++                        </span>
+                         {hasDiscount && (
+                           <span style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through', marginLeft: '5px' }}>
+                             {sp.GiaBan.toLocaleString()}─æ
+@@ -1620,7 +1747,7 @@ export default function PosPage({
+                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                           <img
+                             className="wm-cart-thumb"
+-                            src={resolveProductImageSrc(item.HinhAnh, item.TenSP)}
++                            src={resolveProductImageSrc(item.HinhAnh)}
+                             alt={item.TenSP}
+                             onError={handleProductImgError}
+                           />
+@@ -1847,7 +1974,7 @@ export default function PosPage({
+                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                           <img
+                             className="wm-table-thumb"
+-                            src={sp.HinhAnh || DEFAULT_PRODUCT_IMAGE}
++                            src={resolveProductImageSrc(sp.HinhAnh)}
+                             alt={sp.TenSP}
+                             loading="lazy"
+                             onError={handleProductImgError}
+@@ -1867,7 +1994,9 @@ export default function PosPage({
+                         {sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}─æ` : '-'}
+                       </td>
+                       <td style={{ whiteSpace: 'nowrap' }}>
+-                        <b style={{ color: '#D32F2F' }}>{sp.GiaApDung.toLocaleString()}─æ</b>
++                        <b style={{ color: '#D32F2F' }}>
++                          {sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}─æ` : 'Ch╞░a c├│ gi├í'}
++                        </b>
+                         {sp.DonVi ? ` / ${sp.DonVi}` : ''}
+                         {hasDiscount && (
+                           <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>
+@@ -1894,13 +2023,15 @@ export default function PosPage({
+                       </td>
+                       <td style={{ whiteSpace: 'nowrap' }}>
+                         <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', whiteSpace: 'nowrap' }}>
+-                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
++                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock || sp.GiaBan <= 0 ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
+                             {sp.IsExpired
+                               ? 'Hß║┐t hß║ín'
+                               : sp.IsNearDate
+                               ? 'Cß║¡n date'
+                               : sp.IsOutOfStock
+                               ? 'Hß║┐t h├áng'
++                              : sp.GiaBan <= 0
++                              ? 'Ch╞░a gi├í'
+                               : sp.IsLowStock
+                               ? 'Cß║ºn nhß║¡p'
+                               : '─Éang b├ín'}
+@@ -2388,10 +2519,30 @@ export default function PosPage({
+         <DetailModal title={`${staffModalProduct.MaSP} - ${staffModalProduct.TenSP}`} subtitle={`${staffModalProduct.TenLoai || 'Sß║ún phß║⌐m'} ┬╖ ${staffModalProduct.NhomBaoQuan || 'Th╞░ß╗¥ng'}`} width="620px" onClose={() => setStaffModalProduct(null)}>
+           <img
+             className="wm-modal-product-img"
+-            src={staffModalProduct.HinhAnh || DEFAULT_PRODUCT_IMAGE}
++            src={resolveProductImageSrc(staffModalProduct.HinhAnh)}
+             alt={staffModalProduct.TenSP}
+             onError={handleProductImgError}
+           />
++          <div className="wm-modal-brand-box">
++            <img
++              className="wm-modal-brand-logo"
++              src={resolveMediaSrc(staffModalProduct.BrandLogo, 'brand')}
++              alt={staffModalProduct.BrandName || staffModalProduct.TenNCC || 'Th╞░╞íng hiß╗çu'}
++              onError={handleBrandImgError}
++            />
++            <div style={{ flex: 1, minWidth: 0 }}>
++              <div style={{ fontSize: '12px', fontWeight: 800, color: '#991B1B' }}>
++                {staffModalProduct.BrandName || staffModalProduct.TenNCC || 'WinMart'}
++                {staffModalProduct.BrandId ? ` (${staffModalProduct.BrandId})` : ''}
++              </div>
++              <img
++                className="wm-modal-brand-banner"
++                src={resolveMediaSrc(staffModalProduct.BannerUrl, 'banner')}
++                alt={`Banner ${staffModalProduct.BrandName || 'WinMart'}`}
++                onError={handleBannerImgError}
++              />
++            </div>
++          </div>
+           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+             <button type="button" className={staffModalMode === 'DETAIL' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setStaffModalMode('DETAIL')}>Xem chi tiß║┐t</button>
+             <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('EDIT')}>Sß╗¡a th├┤ng tin</button>

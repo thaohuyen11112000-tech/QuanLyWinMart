@@ -22,7 +22,6 @@ import {
   handleProductImageError,
 } from '../data/catalogImages.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
-import ProductInteractiveStage from '../components/ProductInteractiveStage.jsx';
 import {
   loadSharedCatalog,
   saveSharedCatalog,
@@ -45,6 +44,33 @@ const pick = (obj, ...keys) => {
     if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
   }
   return undefined;
+};
+
+const toLocalIsoDate = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const SHIFT_HISTORY_STORAGE_KEY = 'winmart_pos_shift_history_v1';
+
+const loadShiftHistory = () => {
+  try {
+    const raw = window.localStorage.getItem(SHIFT_HISTORY_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveShiftHistory = (list) => {
+  try {
+    window.localStorage.setItem(SHIFT_HISTORY_STORAGE_KEY, JSON.stringify(list.slice(0, 50)));
+  } catch {
+    // bỏ qua lỗi storage
+  }
 };
 
 const BRAND_SVG_FALLBACK =
@@ -162,7 +188,7 @@ const resolveMemberTier = (points = 0, totalSpend = 0) => {
 };
 
 const isPromotionActive = (km) => {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalIsoDate();
   const start = String(pick(km, 'NgayBD', 'ngaybd') ?? '').slice(0, 10);
   const end = String(pick(km, 'NgayKT', 'ngaykt') ?? '').slice(0, 10);
   if (start && start > todayIso) return false;
@@ -208,6 +234,9 @@ const matchesChildFilter = (child, sp) => {
   return true;
 };
 
+const getCartItemQty = (item) => Math.max(0, Number(item?.SoLuong ?? item?.qty ?? 0) || 0);
+const getCartItemPrice = (item) => Math.max(0, Number(item?.DonGia ?? item?.GiaBan ?? 0) || 0);
+
 export default function PosPage({
   user,
   cart,
@@ -220,7 +249,12 @@ export default function PosPage({
   setLevel2Id = () => {},
   invoiceJump = null,
 }) {
-  const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
+  const roleText = String(user?.ChucVu || user?.role || '').toLowerCase();
+  const isManager = roleText.includes('cửa hàng trưởng') || roleText === 'manager';
+  const isStaff =
+    !isManager &&
+    (roleText.includes('nhân viên') || roleText === 'staff' || Boolean(user?.MaNV));
+  const canEditProduct = isManager || isStaff;
   const actorRole = isManager ? 'manager' : 'staff';
 
   const [products, setProducts] = useState(() => loadSharedCatalog(CATALOG_IMAGE_PRODUCTS));
@@ -270,7 +304,7 @@ export default function PosPage({
   const [redeemInputPoints, setRedeemInputPoints] = useState('0');
   const [redeemPointsUsed, setRedeemPointsUsed] = useState(0);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
-  const [memberGroupFilter, setMemberGroupFilter] = useState('ALL');
+  const [memberGroupFilter] = useState('ALL');
 
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [regSdt, setRegSdt] = useState('');
@@ -287,8 +321,10 @@ export default function PosPage({
   const [actualCash, setActualCash] = useState('');
   const [expectedCashInfo, setExpectedCashInfo] = useState(null);
   const [closingShift, setClosingShift] = useState(false);
+  const [shiftHistory, setShiftHistory] = useState(() => loadShiftHistory());
 
   const [invoices, setInvoices] = useState([]);
+  const [invoiceSectionTab, setInvoiceSectionTab] = useState('INVOICES'); // 'INVOICES' | 'SHIFTS'
   const [invoiceGroupMode, setInvoiceGroupMode] = useState('PAYMENT');
   const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
   const [invoiceSearch, setInvoiceSearch] = useState('');
@@ -347,20 +383,48 @@ export default function PosPage({
     }
   };
 
+  const refreshExpectedCash = async (openModal = false) => {
+    if (openModal) {
+      setShowCloseShiftModal(true);
+      setExpectedCashInfo(null);
+    }
+    try {
+      const info = await getShiftExpectedCashApi(user?.MaNV);
+      setExpectedCashInfo(info);
+      if (actualCash === '' && info && info.TienMatHeThong !== undefined) {
+        setActualCash(String(Number(info.TienMatHeThong || 0)));
+      }
+    } catch {
+      // bỏ qua
+    }
+  };
+
   useEffect(() => {
     loadProducts();
     loadInvoices();
+    refreshExpectedCash(false);
     return subscribeSharedCatalog((nextList) => setProducts(nextList));
   }, []);
 
   useEffect(() => {
     if (!invoiceJump) return;
+    if (invoiceJump.tab === 'SHIFTS' || invoiceJump.openCloseShift) {
+      setInvoiceSectionTab('SHIFTS');
+    } else {
+      setInvoiceSectionTab('INVOICES');
+    }
     if (invoiceJump.groupMode) setInvoiceGroupMode(invoiceJump.groupMode);
     setSelectedInvoiceGroup(invoiceJump.groupKey || '');
     if (invoiceJump.query !== undefined) {
       setInvoiceSearch(invoiceJump.query);
       loadInvoices(invoiceJump.query);
     }
+    if (invoiceJump.openCloseShift) {
+      refreshExpectedCash(true);
+    }
+    document
+      .getElementById('pos-invoice-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [invoiceJump]);
 
   const effectiveProducts = useMemo(
@@ -611,8 +675,8 @@ export default function PosPage({
   const handleSaveQuickEdit = async (e) => {
     e.preventDefault();
     if (!staffModalProduct || savingProduct) return;
-    if (!isManager) {
-      alert('Chỉ Cửa hàng trưởng mới có quyền cập nhật thông tin sản phẩm.');
+    if (!canEditProduct) {
+      alert('Chỉ Nhân viên hoặc Cửa hàng trưởng mới có quyền chỉnh sửa sản phẩm.');
       return;
     }
     const gNhap = Number(editGiaNhap);
@@ -649,7 +713,7 @@ export default function PosPage({
           ? { ...p, ...payload, UpdatedAt: Date.now() }
           : p
       );
-      syncProductsState(nextList, 'manager');
+      syncProductsState(nextList, actorRole);
       alert(`Đã cập nhật sản phẩm ${staffModalProduct.MaSP} và đồng bộ toàn hệ thống.`);
       setStaffModalProduct(null);
       await loadProducts();
@@ -774,7 +838,7 @@ export default function PosPage({
     }
     const addQty = Math.max(1, Math.floor(Number(qtyOverride) || 1));
     const existing = cart.find((item) => item.MaSP === sp.MaSP);
-    const currentInCart = existing ? Number(existing.SoLuong || 0) : 0;
+    const currentInCart = getCartItemQty(existing);
 
     if (currentInCart + addQty > sp.SoLuongTonKho) {
       alert(`Số lượng vượt tồn kho (${sp.SoLuongTonKho} ${sp.DonVi}). Hiện giỏ đang có ${currentInCart}.`);
@@ -788,7 +852,9 @@ export default function PosPage({
             ? {
                 ...item,
                 SoLuong: currentInCart + addQty,
+                qty: currentInCart + addQty,
                 DonGia: sp.GiaApDung,
+                GiaBan: sp.GiaBan,
                 MaxTonKho: sp.SoLuongTonKho,
                 HinhAnh: sp.HinhAnh || item.HinhAnh,
                 localImage: sp.localImage || item.localImage,
@@ -807,9 +873,11 @@ export default function PosPage({
           localImage: sp.localImage,
           sourceImageUrl: sp.sourceImageUrl,
           DonGia: sp.GiaApDung,
+          GiaBan: sp.GiaBan,
           GiaGoc: sp.GiaBan,
           DonVi: sp.DonVi,
           SoLuong: addQty,
+          qty: addQty,
           MaxTonKho: sp.SoLuongTonKho,
         },
       ]);
@@ -821,14 +889,14 @@ export default function PosPage({
       prev
         .map((item) => {
           if (item.MaSP !== maSP) return item;
-          const next = Number(item.SoLuong || 0) + delta;
+          const next = getCartItemQty(item) + delta;
           if (next <= 0) return null;
           const maxStock = Number(item.MaxTonKho ?? 9999);
           if (next > maxStock) {
             alert(`Tồn kho tối đa của ${item.TenSP} là ${maxStock}.`);
             return item;
           }
-          return { ...item, SoLuong: next };
+          return { ...item, SoLuong: next, qty: next };
         })
         .filter(Boolean)
     );
@@ -849,20 +917,26 @@ export default function PosPage({
       .map((item) => {
         const latest = mapByCode[item.MaSP];
         if (!latest) return item;
+        const currentQty = getCartItemQty(item);
+        const currentPrice = getCartItemPrice(item);
         if (latest.SoLuongTonKho <= 0) {
-          changed = true;
+          if (item.SoLuong === undefined || item.qty === undefined) changed = true;
           return {
             ...item,
+            SoLuong: currentQty,
+            qty: currentQty,
             HinhAnh: latest.HinhAnh,
             localImage: latest.localImage || item.localImage,
             sourceImageUrl: latest.sourceImageUrl || item.sourceImageUrl,
           };
         }
-        const clampedQty = Math.min(Number(item.SoLuong || 1), latest.SoLuongTonKho);
+        const clampedQty = Math.min(Math.max(1, currentQty), latest.SoLuongTonKho);
         if (
-          latest.GiaApDung !== item.DonGia ||
+          latest.GiaApDung !== currentPrice ||
           latest.SoLuongTonKho !== item.MaxTonKho ||
-          clampedQty !== item.SoLuong ||
+          clampedQty !== currentQty ||
+          item.SoLuong === undefined ||
+          item.qty === undefined ||
           latest.HinhAnh !== item.HinhAnh ||
           (latest.sourceImageUrl && latest.sourceImageUrl !== item.sourceImageUrl)
         ) {
@@ -871,7 +945,9 @@ export default function PosPage({
           return {
             ...item,
             SoLuong: clampedQty,
+            qty: clampedQty,
             DonGia: latest.GiaApDung,
+            GiaBan: latest.GiaBan,
             GiaGoc: latest.GiaBan,
             MaxTonKho: latest.SoLuongTonKho,
             HinhAnh: latest.HinhAnh,
@@ -885,8 +961,8 @@ export default function PosPage({
     if (changed) setCart(synced);
   }, [normalizedProducts, cart, setCart]);
 
-  const totalCartItems = cart.reduce((sum, item) => sum + Number(item.SoLuong || 0), 0);
-  const tamTinh = cart.reduce((sum, item) => sum + Number(item.DonGia) * Number(item.SoLuong), 0);
+  const totalCartItems = cart.reduce((sum, item) => sum + getCartItemQty(item), 0);
+  const tamTinh = cart.reduce((sum, item) => sum + getCartItemPrice(item) * getCartItemQty(item), 0);
   const customerPoints = Number(pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0);
   const customerTier = customer ? resolveMemberTier(customerPoints, 0) : null;
   const effectiveDiscountPct = customer ? Math.max(0, Number(appliedDiscountPct) || 0) : 0;
@@ -1061,8 +1137,8 @@ export default function PosPage({
         SoTienGiamGia: giamGiaHoiVien,
         items: cart.map((item) => ({
           MaSP: item.MaSP,
-          SoLuong: Number(item.SoLuong),
-          DonGia: Number(item.DonGia),
+          SoLuong: getCartItemQty(item),
+          DonGia: getCartItemPrice(item),
         })),
       });
       alert(`${res.message || 'Thanh toán thành công'} · Mã HĐ: ${res.MaHD}`);
@@ -1072,7 +1148,7 @@ export default function PosPage({
       setAppliedDiscountPct(5);
       setRedeemPointsUsed(0);
       setRedeemInputPoints('0');
-      await Promise.all([loadProducts(), loadInvoices(invoiceSearch)]);
+      await Promise.all([loadProducts(), loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
     } catch (err) {
       alert('Lỗi thanh toán: ' + err.message);
     } finally {
@@ -1081,17 +1157,8 @@ export default function PosPage({
   };
 
   const handleOpenCloseShift = async () => {
-    setShowCloseShiftModal(true);
-    setExpectedCashInfo(null);
-    try {
-      const info = await getShiftExpectedCashApi(user?.MaNV);
-      setExpectedCashInfo(info);
-      if (actualCash === '' && info && info.TienMatHeThong !== undefined) {
-        setActualCash(String(Number(info.TienMatHeThong || 0)));
-      }
-    } catch {
-      // bỏ qua
-    }
+    setInvoiceSectionTab('SHIFTS');
+    await refreshExpectedCash(true);
   };
 
   const handleCloseShift = async (e) => {
@@ -1101,17 +1168,37 @@ export default function PosPage({
       alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
       return;
     }
+    const openVal = Math.max(0, Number(openingCash) || 0);
+    const actualVal = Math.max(0, Number(actualCash) || 0);
+    const systemVal = Number(expectedCashInfo?.TienMatHeThong || 0);
+
     setClosingShift(true);
     try {
       const res = await closeShiftApi({
         MaNV: user.MaNV,
         TenCa: shiftName.trim(),
-        TienKetDauCa: Math.max(0, Number(openingCash) || 0),
-        DoanhThuTienMatThucTe: Math.max(0, Number(actualCash) || 0),
+        TienKetDauCa: openVal,
+        DoanhThuTienMatThucTe: actualVal,
       });
-      alert(`${res.message || 'Chốt ca thành công'} · Mã ca: ${res.MaCa}`);
+      const record = {
+        MaCa: res?.MaCa || `CA-${Date.now().toString().slice(-6)}`,
+        ThoiGian: new Date().toISOString(),
+        TenCa: shiftName.trim(),
+        ThuNgan: user?.HoTen || user?.TenNhanVien || user?.MaNV,
+        TienKetDauCa: openVal,
+        TienMatHeThong: systemVal,
+        DoanhThuTienMatThucTe: actualVal,
+        ChenhLech: actualVal - systemVal,
+        SoDonTienMat: Number(expectedCashInfo?.SoDonTienMat || 0),
+      };
+      const nextHistory = [record, ...shiftHistory];
+      setShiftHistory(nextHistory);
+      saveShiftHistory(nextHistory);
+      setInvoiceSectionTab('SHIFTS');
+      alert(`${res.message || 'Chốt ca thành công'} · Mã ca: ${record.MaCa}`);
       setShowCloseShiftModal(false);
       setActualCash('');
+      await refreshExpectedCash(false);
     } catch (err) {
       alert('Lỗi chốt ca: ' + err.message);
     } finally {
@@ -1143,8 +1230,13 @@ export default function PosPage({
       const found = invoiceGroups.find((g) => g.key === selectedInvoiceGroup);
       return found ? found.rows : invoices;
     }
-    return [];
+    return invoices;
   }, [invoiceSearch, invoices, selectedInvoiceGroup, invoiceGroups]);
+
+  const totalInvoiceRevenue = useMemo(
+    () => invoices.reduce((sum, hd) => sum + Number(pick(hd, 'TongTien', 'tongtien') ?? 0), 0),
+    [invoices]
+  );
 
   const breadcrumbItems = [
     {
@@ -1192,21 +1284,44 @@ export default function PosPage({
           border: 1px solid #E5E7EB;
           border-radius: 12px;
           padding: 16px;
+          min-width: 0;
         }
         .wm-live-stage-banner {
           border: 1px solid #FECACA;
           background: #FFF5F5;
           border-radius: 12px;
-          padding: 14px;
-          margin-bottom: 16px;
-        }
-        .wm-live-stage-head {
+          padding: 12px 14px;
+          margin-bottom: 14px;
           display: flex;
-          justify-content: space-between;
           align-items: center;
-          gap: 10px;
+          justify-content: space-between;
+          gap: 12px;
           flex-wrap: wrap;
-          margin-bottom: 10px;
+        }
+        .wm-live-stage-left {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          min-width: 0;
+          flex: 1;
+        }
+        .wm-live-stage-thumb {
+          width: 68px;
+          height: 68px;
+          border-radius: 10px;
+          background: #FFFFFF;
+          border: 1px solid #FECACA;
+          padding: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          overflow: hidden;
+        }
+        .wm-live-stage-thumb img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
         }
         .sapo-pos-search-row {
           display: flex;
@@ -1257,6 +1372,8 @@ export default function PosPage({
           gap: 12px;
         }
         .sapo-pos-item {
+          position: relative;
+          overflow: hidden;
           background: #FFFFFF;
           border: 1px solid #E5E7EB;
           border-radius: 10px;
@@ -1269,6 +1386,10 @@ export default function PosPage({
           gap: 8px;
           transition: border-color 0.15s, background-color 0.15s;
         }
+        .sapo-pos-item::before,
+        .sapo-pos-item::after {
+          content: none !important;
+        }
         .sapo-pos-item.selected,
         .sapo-pos-item:hover {
           border-color: #D32F2F;
@@ -1276,7 +1397,7 @@ export default function PosPage({
         }
         .sapo-pos-item-thumb {
           width: 100%;
-          height: 176px;
+          height: 156px;
           border-radius: 10px;
           background: #F9FAFB;
           border: 1px solid #F3F4F6;
@@ -1292,7 +1413,7 @@ export default function PosPage({
           object-fit: contain;
         }
         .sapo-pos-item-name {
-          font-size: 14px;
+          font-size: 13.5px;
           font-weight: 700;
           color: #1F2937;
           line-height: 1.35;
@@ -1300,7 +1421,7 @@ export default function PosPage({
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
-          min-height: 38px;
+          min-height: 36px;
         }
         .sapo-pos-item-bottom {
           display: flex;
@@ -1323,16 +1444,6 @@ export default function PosPage({
           display: flex;
           gap: 6px;
           margin-top: 2px;
-        }
-        .wm-table-thumb {
-          width: 44px;
-          height: 44px;
-          border-radius: 6px;
-          object-fit: contain;
-          background: #F9FAFB;
-          border: 1px solid #E5E7EB;
-          padding: 2px;
-          flex-shrink: 0;
         }
         .wm-cart-thumb {
           width: 34px;
@@ -1378,7 +1489,7 @@ export default function PosPage({
           border-radius: 12px;
           padding: 16px;
           position: sticky;
-          top: 144px;
+          top: 84px;
           display: flex;
           flex-direction: column;
           gap: 12px;
@@ -1435,35 +1546,6 @@ export default function PosPage({
           border: 1px solid #FECACA;
           border-radius: 8px;
         }
-        .sapo-alert-strip {
-          background: #FFFFFF;
-          border: 1px solid #E5E7EB;
-          border-radius: 12px;
-          padding: 14px 16px;
-        }
-        .sapo-alert-3col {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 10px;
-          margin-top: 10px;
-        }
-        .sapo-alert-pill {
-          background: #F4F6F8;
-          border: 1px solid #E5E7EB;
-          border-radius: 8px;
-          padding: 10px 14px;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          gap: 10px;
-          cursor: pointer;
-          text-align: left;
-        }
-        .sapo-alert-pill.active,
-        .sapo-alert-pill:hover {
-          background: #FFF5F5;
-          border-color: #D32F2F;
-        }
         .wm-pos-table-wrap {
           overflow-x: auto;
           border: 1px solid #E5E7EB;
@@ -1488,13 +1570,6 @@ export default function PosPage({
           padding: 13px 14px;
           border-bottom: 1px solid #F3F4F6;
           vertical-align: middle;
-        }
-        .wm-staff-actions {
-          display: inline-flex;
-          flex-wrap: nowrap;
-          align-items: center;
-          gap: 6px;
-          white-space: nowrap;
         }
         .wm-text-btn {
           background: #FFFFFF;
@@ -1530,11 +1605,6 @@ export default function PosPage({
           color: #B71C1C;
           border: 1px solid #FECACA;
         }
-        .wm-badge-warn {
-          background: #FFF7ED;
-          color: #9A3412;
-          border: 1px solid #FED7AA;
-        }
         .wm-invoice-card {
           background: #FFFFFF;
           border: 1px solid #E5E7EB;
@@ -1545,6 +1615,7 @@ export default function PosPage({
           display: flex;
           gap: 8px;
           flex-wrap: wrap;
+          align-items: center;
           margin-bottom: 14px;
           padding-bottom: 10px;
           border-bottom: 1px solid #E5E7EB;
@@ -1571,13 +1642,17 @@ export default function PosPage({
           padding: 12px 14px;
           font-size: 13px;
         }
+        .wm-shift-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+          gap: 10px;
+        }
         @media (max-width: 1024px) {
           .sapo-pos-grid { grid-template-columns: 1fr; }
           .sapo-invoice-card { position: static; }
         }
         @media (max-width: 720px) {
           .sapo-pos-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-          .sapo-alert-3col { grid-template-columns: 1fr; }
         }
       `}</style>
 
@@ -1604,7 +1679,6 @@ export default function PosPage({
             />
           )}
 
-          {/* THANH 20 DANH MỤC WINMART */}
           <div className="sapo-chip-row" aria-label="Danh mục WinMart">
             <button
               type="button"
@@ -1627,23 +1701,40 @@ export default function PosPage({
             ))}
           </div>
 
-          {/* KHUNG TƯƠNG TÁC ĐÓNG GÓI HIỆN RÕ NGAY NGOÀI TRANG */}
           {activeStageProduct && (
             <div className="wm-live-stage-banner">
-              <div className="wm-live-stage-head">
-                <div>
+              <div className="wm-live-stage-left">
+                <div className="wm-live-stage-thumb">
+                  <img
+                    src={getProductImageSrc(activeStageProduct.raw)}
+                    alt={activeStageProduct.TenSP}
+                    referrerPolicy="no-referrer"
+                    onError={(e) => handleProductImageError(e, activeStageProduct.raw)}
+                  />
+                </div>
+                <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '14px', fontWeight: 800, color: '#991B1B' }}>
                     {activeStageProduct.MaSP} — {activeStageProduct.TenSP}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#4B5563' }}>
+                  <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
                     {activeStageProduct.TenLoai} · Quy cách: <b>{activeStageProduct.QuyCach}</b> ·{' '}
-                    {activeStageProduct.PackCount > 1 ? `${activeStageProduct.PackCount} phần/quy cách · ` : ''}
                     Giá áp dụng:{' '}
                     <b style={{ color: '#D32F2F' }}>{activeStageProduct.GiaApDung.toLocaleString()}đ</b> · Tồn:{' '}
                     <b>{activeStageProduct.SoLuongTonKho}</b> {activeStageProduct.DonVi}
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {canEditProduct ? (
+                  <button
+                    type="button"
+                    className="btn-red"
+                    style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                    onClick={() => openStaffModal(activeStageProduct, 'EDIT')}
+                  >
+                    Chỉnh sửa sản phẩm
+                  </button>
+                ) : (
                   <button
                     type="button"
                     className="btn-red"
@@ -1653,21 +1744,14 @@ export default function PosPage({
                   >
                     + Thêm vào hóa đơn
                   </button>
-                  <button
-                    type="button"
-                    className="wm-text-btn"
-                    onClick={() => openStaffModal(activeStageProduct, 'DETAIL')}
-                  >
-                    Quản lý / Sửa / Nhập
-                  </button>
-                </div>
-              </div>
-              <div style={{ width: '100%', minHeight: '320px' }}>
-                <ProductInteractiveStage
-                  product={activeStageProduct.raw}
-                  imageSrc={getProductImageSrc(activeStageProduct.raw)}
-                  expanded
-                />
+                )}
+                <button
+                  type="button"
+                  className="wm-text-btn"
+                  onClick={() => openStaffModal(activeStageProduct, 'DETAIL')}
+                >
+                  Chi tiết / Quản lý
+                </button>
               </div>
             </div>
           )}
@@ -1676,9 +1760,15 @@ export default function PosPage({
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#B71C1C', margin: 0 }}>
               {pageHeading}
             </h2>
-            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
-              {catalogProducts.length} sản phẩm · Bấm thẻ để đổi khung tương tác · Nút "+ Giỏ" để thêm hóa đơn
-            </span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <span style={{ fontSize: '12.5px', color: '#6B7280' }}>{catalogProducts.length} sản phẩm</span>
+              <select aria-label="Sắp xếp sản phẩm" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} style={{ fontSize: '12.5px', padding: '5px 8px' }}>
+                <option value="DEFAULT">Mặc định</option>
+                <option value="PRICE_ASC">Giá: Thấp đến cao</option>
+                <option value="PRICE_DESC">Giá: Cao đến thấp</option>
+                <option value="NAME_ASC">Tên A–Z</option>
+              </select>
+            </div>
           </div>
 
           <div className="sapo-pos-search-row">
@@ -1707,7 +1797,7 @@ export default function PosPage({
               Cận date ({staffMetrics.nearExpiryCount})
             </button>
             <button type="button" className={`sapo-chip ${quickChip === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}>
-              Cần nhập ({staffMetrics.lowStockCount})
+              Tồn thấp ({staffMetrics.lowStockCount})
             </button>
           </div>
 
@@ -1765,18 +1855,32 @@ export default function PosPage({
                       </span>
                     </div>
                     <div className="sapo-pos-item-actions">
-                      <button
-                        type="button"
-                        className="btn-red"
-                        style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
-                        disabled={!sp.CanSell}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleAddToCart(sp, 1);
-                        }}
-                      >
-                        + Giỏ
-                      </button>
+                      {canEditProduct ? (
+                        <button
+                          type="button"
+                          className="btn-red"
+                          style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openStaffModal(sp, 'EDIT');
+                          }}
+                        >
+                          Chỉnh sửa sản phẩm
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-red"
+                          style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
+                          disabled={!sp.CanSell}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAddToCart(sp, 1);
+                          }}
+                        >
+                          + Giỏ
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="wm-text-btn"
@@ -1876,40 +1980,44 @@ export default function PosPage({
                     </td>
                   </tr>
                 ) : (
-                  cart.map((item) => (
-                    <tr key={item.MaSP}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <img
-                            className="wm-cart-thumb"
-                            src={getProductImageSrc(item)}
-                            alt={item.TenSP}
-                            referrerPolicy="no-referrer"
-                            onError={(e) => handleProductImageError(e, item)}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>{item.TenSP}</div>
-                            <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                              <span>{Number(item.DonGia).toLocaleString()}đ</span>
-                              <button type="button" onClick={() => handleRemoveFromCart(item.MaSP)} style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                                x Xóa
-                              </button>
+                  cart.map((item) => {
+                    const qty = getCartItemQty(item);
+                    const price = getCartItemPrice(item);
+                    return (
+                      <tr key={item.MaSP}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <img
+                              className="wm-cart-thumb"
+                              src={getProductImageSrc(item)}
+                              alt={item.TenSP}
+                              referrerPolicy="no-referrer"
+                              onError={(e) => handleProductImageError(e, item)}
+                            />
+                            <div>
+                              <div style={{ fontWeight: 700, color: '#1F2937', lineHeight: 1.3 }}>{item.TenSP}</div>
+                              <div style={{ fontSize: '11px', color: '#6B7280', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                                <span>{price.toLocaleString()}đ</span>
+                                <button type="button" onClick={() => handleRemoveFromCart(item.MaSP)} style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+                                  x Xóa
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                        <div className="sapo-qty-box">
-                          <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, -1)}>-</button>
-                          <span style={{ padding: '0 6px', fontWeight: 700 }}>{item.SoLuong}</span>
-                          <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, 1)}>+</button>
-                        </div>
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: '#111827' }}>
-                        {(Number(item.DonGia) * Number(item.SoLuong)).toLocaleString()}đ
-                      </td>
-                    </tr>
-                  ))
+                        </td>
+                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                          <div className="sapo-qty-box">
+                            <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, -1)}>-</button>
+                            <span style={{ padding: '0 6px', fontWeight: 700 }}>{qty}</span>
+                            <button type="button" className="sapo-qty-btn" onClick={() => handleUpdateCartQty(item.MaSP, 1)}>+</button>
+                          </div>
+                        </td>
+                        <td style={{ textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', color: '#111827' }}>
+                          {(price * qty).toLocaleString()}đ
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -1929,7 +2037,7 @@ export default function PosPage({
               <select id="pos-payment-method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }}>
                 <option value="Tiền mặt">Tiền mặt</option>
                 <option value="Mã QR">Mã QR</option>
-                <option value="Thẻ ngân hàng">Thẻ ngân hàng</option>
+                <option value="Chuyển khoản">Chuyển khoản</option>
               </select>
             </div>
           </div>
@@ -1950,199 +2058,198 @@ export default function PosPage({
         </aside>
       </section>
 
-      {/* KHU VỰC 2: CẢNH BÁO & BẢNG TỒN KHO */}
-      <section className="sapo-alert-strip" aria-label="Cảnh báo kho và bảng tồn kho">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>Cảnh báo kho &amp; khuyến mãi</div>
-          {quickChip !== 'ALL' && (
-            <button type="button" className="wm-text-btn" onClick={() => setQuickChip('ALL')}>
-              Hiện tất cả ({staffMetrics.totalProducts})
-            </button>
-          )}
-        </div>
-
-        <div className="sapo-alert-3col">
-          <button type="button" className={`sapo-alert-pill ${quickChip === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'LOW_STOCK' ? 'ALL' : 'LOW_STOCK')}>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Cần nhập</div>
-              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Tồn &lt;= {LOW_STOCK_LIMIT}</div>
-            </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.lowStockCount > 0 ? '#D32F2F' : '#111827' }}>{staffMetrics.lowStockCount}</b>
-          </button>
-
-          <button type="button" className={`sapo-alert-pill ${quickChip === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'NEAR_DATE' ? 'ALL' : 'NEAR_DATE')}>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Sắp hết hạn</div>
-              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>Cận date / quá hạn</div>
-            </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: staffMetrics.nearExpiryCount > 0 ? '#B45309' : '#111827' }}>{staffMetrics.nearExpiryCount}</b>
-          </button>
-
-          <button type="button" className={`sapo-alert-pill ${quickChip === 'PROMO' ? 'active' : ''}`} onClick={() => setQuickChip(quickChip === 'PROMO' ? 'ALL' : 'PROMO')}>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Đang khuyến mãi</div>
-              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{staffMetrics.activePromoCount} CT hiệu lực</div>
-            </div>
-            <b style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F' }}>{staffMetrics.promoProductCount}</b>
-          </button>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '16px', marginBottom: '10px' }}>
-          <div style={{ fontSize: '15px', fontWeight: 800, color: '#B71C1C' }}>
-            Bảng tồn kho &amp; thao tác nhanh ({catalogProducts.length})
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12.5px', color: '#6B7280' }}>Sắp xếp</span>
-            <select aria-label="Sắp xếp bảng tồn kho" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} style={{ fontSize: '13px', padding: '6px 10px' }}>
-              <option value="DEFAULT">Mặc định</option>
-              <option value="PRICE_ASC">Giá: Thấp đến cao</option>
-              <option value="PRICE_DESC">Giá: Cao đến thấp</option>
-              <option value="NAME_ASC">Tên sản phẩm A–Z</option>
-            </select>
-          </div>
-        </div>
-
-        {loadingProducts && normalizedProducts.length === 0 ? (
-          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280' }}>Đang tải bảng tồn kho...</div>
-        ) : catalogProducts.length === 0 ? (
-          <div style={{ padding: '28px', textAlign: 'center', color: '#6B7280', border: '1px dashed #D1D5DB', borderRadius: '10px' }}>Không có mặt hàng nào phù hợp.</div>
-        ) : (
-          <div className="wm-pos-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã &amp; Tên sản phẩm</th>
-                  <th>Giá nhập</th>
-                  <th>Giá bán / KM</th>
-                  <th>Tồn kho</th>
-                  <th>Hạn sử dụng</th>
-                  <th>Trạng thái</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {catalogProducts.map((sp) => {
-                  const hasDiscount = sp.GiaApDung < sp.GiaBan;
-                  const belowCost = sp.GiaNhap > 0 && sp.GiaApDung < sp.GiaNhap;
-                  return (
-                    <tr key={sp.MaSP} style={sp.IsExpired ? { backgroundColor: '#FEF2F2' } : sp.IsNearDate ? { backgroundColor: '#FFFBEB' } : undefined}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <img
-                            className="wm-table-thumb"
-                            src={getProductImageSrc(sp.raw)}
-                            alt={sp.TenSP}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            onError={(e) => handleProductImageError(e, sp.raw)}
-                          />
-                          <div>
-                            <div style={{ fontWeight: 700, color: '#111827' }}>
-                              <span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>
-                              {sp.TenSP}
-                            </div>
-                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || 'Chưa phân loại'} · {sp.NhomBaoQuan || 'Thường'}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap', color: '#4B5563' }}>{sp.GiaNhap > 0 ? `${sp.GiaNhap.toLocaleString()}đ` : '-'}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: '#D32F2F' }}>{sp.GiaBan > 0 ? `${sp.GiaApDung.toLocaleString()}đ` : 'Chưa có giá'}</b>
-                        {sp.DonVi ? ` / ${sp.DonVi}` : ''}
-                        {hasDiscount && <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaBan.toLocaleString()}đ</div>}
-                        {belowCost && <div style={{ fontSize: '11px', color: '#B45309', fontWeight: 600 }}>Dưới giá nhập</div>}
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: sp.IsOutOfStock ? '#991B1B' : sp.IsLowStock ? '#B45309' : '#111827' }}>{sp.SoLuongTonKho}</b> {sp.DonVi}
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <div>{formatDateVN(sp.HSD)}</div>
-                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{formatExpiryHint(sp.HSD, sp.SoNgayConLai)}</div>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'inline-flex', gap: '4px', alignItems: 'center', whiteSpace: 'nowrap' }}>
-                          <span className={`wm-badge ${sp.IsExpired || sp.IsOutOfStock || sp.GiaBan <= 0 ? 'wm-badge-warn' : 'wm-badge-ok'}`}>
-                            {sp.IsExpired ? 'Hết hạn' : sp.IsNearDate ? 'Cận date' : sp.IsOutOfStock ? 'Hết hàng' : sp.GiaBan <= 0 ? 'Chưa giá' : sp.IsLowStock ? 'Cần nhập' : 'Đang bán'}
-                          </span>
-                          {hasDiscount && !sp.IsExpired && <span className="wm-badge wm-badge-ok">Đang KM</span>}
-                        </div>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <div className="wm-staff-actions">
-                          <button type="button" className="wm-text-btn" onClick={() => openStaffModal(sp, 'DETAIL')}>Chi tiết</button>
-                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'EDIT')}>Sửa</button>
-                          <button type="button" className="wm-text-btn" disabled={!isManager} onClick={() => openStaffModal(sp, 'IMPORT')}>Nhập</button>
-                          <button type="button" className="wm-text-btn danger" disabled={!isManager || sp.SoLuongTonKho <= 0 || stoppingCode === sp.MaSP} onClick={() => handleQuickStopSelling(sp)}>
-                            {stoppingCode === sp.MaSP ? 'Đang xử lý...' : sp.SoLuongTonKho <= 0 ? 'Đã ngừng' : 'Ngừng bán'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
+      {/* KHU QUẢN LÝ THỐNG NHẤT: HÓA ĐƠN & CHỐT CA */}
       <section id="pos-invoice-section" className="wm-invoice-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <SectionHeader title="Hóa đơn bán hàng (HOADON)" description="Tra cứu theo mã hóa đơn hoặc mã khách hàng, hoặc bấm nhóm để xem danh sách" badge={`${invoices.length} HĐ gần đây`} />
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button type="button" className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('PAYMENT'); setSelectedInvoiceGroup(''); }}>Theo hình thức TT</button>
-            <button type="button" className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('CUSTOMER'); setSelectedInvoiceGroup(''); }}>Theo khách hàng</button>
-            <form onSubmit={(e) => { e.preventDefault(); loadInvoices(invoiceSearch); }} style={{ display: 'flex', gap: '6px' }}>
-              <input value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)} placeholder="Mã HĐ hoặc SĐT..." style={{ width: '165px', fontSize: '13px', padding: '6px 8px' }} />
-              <button type="submit" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px' }}>Tra cứu</button>
-            </form>
-          </div>
+        <div className="wm-member-tabs" role="tablist" aria-label="Quản lý Hóa đơn và Chốt ca">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={invoiceSectionTab === 'INVOICES'}
+            className={`wm-member-tab ${invoiceSectionTab === 'INVOICES' ? 'active' : ''}`}
+            onClick={() => setInvoiceSectionTab('INVOICES')}
+          >
+            Hóa đơn bán hàng ({invoices.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={invoiceSectionTab === 'SHIFTS'}
+            className={`wm-member-tab ${invoiceSectionTab === 'SHIFTS' ? 'active' : ''}`}
+            onClick={() => {
+              setInvoiceSectionTab('SHIFTS');
+              refreshExpectedCash(false);
+            }}
+          >
+            Chốt ca &amp; Đối soát ({shiftHistory.length})
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: '12.5px' }}
+            onClick={() =>
+              document
+                .getElementById('pos-cart-panel')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+            }
+          >
+            Giỏ đang mở ({totalCartItems} món)
+          </button>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-          {invoices.length > 0 && (
-            <button type="button" className={selectedInvoiceGroup === '__ALL__' && !invoiceSearch.trim() ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup((prev) => (prev === '__ALL__' ? '' : '__ALL__')); }}>
-              Tất cả ({invoices.length} HĐ)
-            </button>
-          )}
-          {invoiceGroups.map((grp) => {
-            const active = selectedInvoiceGroup === grp.key && !invoiceSearch.trim();
-            return (
-              <button key={grp.key} type="button" className={active ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup(active ? '' : grp.key); }}>
-                {grp.key} ({grp.count} HĐ · {grp.total.toLocaleString()}đ)
-              </button>
-            );
-          })}
-        </div>
+        {invoiceSectionTab === 'INVOICES' ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+              <SectionHeader
+                title="Hóa đơn bán hàng (HOADON)"
+                description={`Doanh thu danh sách: ${totalInvoiceRevenue.toLocaleString()}đ · Lọc theo hình thức TT, khách hàng hoặc mã HĐ`}
+                badge={`${invoices.length} HĐ`}
+              />
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <button type="button" className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('PAYMENT'); setSelectedInvoiceGroup(''); }}>Theo hình thức TT</button>
+                <button type="button" className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('CUSTOMER'); setSelectedInvoiceGroup(''); }}>Theo khách hàng</button>
+                <form onSubmit={(e) => { e.preventDefault(); loadInvoices(invoiceSearch); }} style={{ display: 'flex', gap: '6px' }}>
+                  <input value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)} placeholder="Mã HĐ hoặc SĐT..." style={{ width: '165px', fontSize: '13px', padding: '6px 8px' }} />
+                  <button type="submit" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px' }}>Tra cứu</button>
+                </form>
+              </div>
+            </div>
 
-        {visibleInvoices.length > 0 && (
-          <div className="wm-pos-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mã HĐ</th>
-                  <th>Thời gian</th>
-                  <th>Thu ngân</th>
-                  <th>Khách hàng</th>
-                  <th>Hình thức</th>
-                  <th>Giảm giá</th>
-                  <th>Tổng tiền</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibleInvoices.map((hd, idx) => (
-                  <tr key={`${pick(hd, 'MaHD', 'mahd') ?? 'hd'}-${idx}`}>
-                    <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                    <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
-                    <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                    <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                    <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                    <td>{Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0).toLocaleString()}đ</td>
-                    <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+              {invoices.length > 0 && (
+                <button type="button" className={selectedInvoiceGroup === '__ALL__' && !invoiceSearch.trim() ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup((prev) => (prev === '__ALL__' ? '' : '__ALL__')); }}>
+                  Tất cả ({invoices.length} HĐ)
+                </button>
+              )}
+              {invoiceGroups.map((grp) => {
+                const active = selectedInvoiceGroup === grp.key && !invoiceSearch.trim();
+                return (
+                  <button key={grp.key} type="button" className={active ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => { setInvoiceSearch(''); setSelectedInvoiceGroup(active ? '' : grp.key); }}>
+                    {grp.key} ({grp.count} HĐ · {grp.total.toLocaleString()}đ)
+                  </button>
+                );
+              })}
+            </div>
+
+            {visibleInvoices.length > 0 ? (
+              <div className="wm-pos-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã HĐ</th>
+                      <th>Thời gian</th>
+                      <th>Thu ngân</th>
+                      <th>Khách hàng</th>
+                      <th>Hình thức</th>
+                      <th>Giảm giá</th>
+                      <th>Tổng tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleInvoices.map((hd, idx) => (
+                      <tr key={`${pick(hd, 'MaHD', 'mahd') ?? 'hd'}-${idx}`}>
+                        <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
+                        <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
+                        <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                        <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                        <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                        <td>{Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0).toLocaleString()}đ</td>
+                        <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="wm-member-box" style={{ textAlign: 'center', color: '#6B7280' }}>
+                Chưa có hóa đơn nào phù hợp.
+              </div>
+            )}
+          </>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <SectionHeader
+                title="Chốt ca & Đối soát tiền mặt (CALAMVIEC)"
+                description={`Thu ngân: ${user?.HoTen || user?.TenNhanVien || user?.MaNV || '-'} · Đồng bộ trực tiếp với hóa đơn tiền mặt`}
+                badge={shiftName}
+              />
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => refreshExpectedCash(false)}>
+                  Làm mới đối soát
+                </button>
+                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={handleOpenCloseShift}>
+                  Lập phiếu chốt ca
+                </button>
+              </div>
+            </div>
+
+            <div className="wm-shift-kpi-grid">
+              <div className="wm-member-box">
+                <div style={{ fontSize: '12px', color: '#6B7280' }}>Tiền mặt hệ thống hôm nay</div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#D32F2F', marginTop: '4px' }}>
+                  {Number(expectedCashInfo?.TienMatHeThong || 0).toLocaleString()}đ
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                  {Number(expectedCashInfo?.SoDonTienMat || 0)} đơn tiền mặt
+                </div>
+              </div>
+              <div className="wm-member-box">
+                <div style={{ fontSize: '12px', color: '#6B7280' }}>Tiền két đầu ca mặc định</div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#111827', marginTop: '4px' }}>
+                  {Number(openingCash || 0).toLocaleString()}đ
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#6B7280' }}>Có thể chỉnh khi lập phiếu</div>
+              </div>
+              <div className="wm-member-box">
+                <div style={{ fontSize: '12px', color: '#6B7280' }}>Số ca đã chốt lưu máy</div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#991B1B', marginTop: '4px' }}>
+                  {shiftHistory.length} ca
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#6B7280' }}>Cập nhật sau mỗi lần chốt</div>
+              </div>
+            </div>
+
+            {shiftHistory.length > 0 ? (
+              <div className="wm-pos-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã ca</th>
+                      <th>Thời gian</th>
+                      <th>Tên ca</th>
+                      <th>Thu ngân</th>
+                      <th>Đầu ca</th>
+                      <th>Hệ thống</th>
+                      <th>Thực tế</th>
+                      <th>Chênh lệch</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shiftHistory.map((row) => {
+                      const diff = Number(row.ChenhLech || 0);
+                      return (
+                        <tr key={row.MaCa}>
+                          <td><b>{row.MaCa}</b></td>
+                          <td>{row.ThoiGian ? new Date(row.ThoiGian).toLocaleString('vi-VN') : '-'}</td>
+                          <td>{row.TenCa}</td>
+                          <td>{row.ThuNgan || '-'}</td>
+                          <td>{Number(row.TienKetDauCa || 0).toLocaleString()}đ</td>
+                          <td>{Number(row.TienMatHeThong || 0).toLocaleString()}đ</td>
+                          <td><b>{Number(row.DoanhThuTienMatThucTe || 0).toLocaleString()}đ</b></td>
+                          <td style={{ color: diff === 0 ? '#15803D' : '#B71C1C', fontWeight: 700 }}>
+                            {diff > 0 ? `+${diff.toLocaleString()}đ` : `${diff.toLocaleString()}đ`}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="wm-member-box" style={{ textAlign: 'center', color: '#6B7280' }}>
+                Chưa có lịch sử chốt ca nào được ghi nhận. Bấm <b>Lập phiếu chốt ca</b> để đối soát và chốt ca.
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -2342,7 +2449,7 @@ export default function PosPage({
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
             <button type="button" className={staffModalMode === 'DETAIL' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setStaffModalMode('DETAIL')}>Xem chi tiết</button>
-            <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('EDIT')}>Sửa thông tin</button>
+            <button type="button" className={staffModalMode === 'EDIT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!canEditProduct} onClick={() => setStaffModalMode('EDIT')}>Chỉnh sửa sản phẩm</button>
             <button type="button" className={staffModalMode === 'IMPORT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager} onClick={() => setStaffModalMode('IMPORT')}>Nhập thêm hàng</button>
             <button type="button" className="wm-text-btn danger" style={{ padding: '6px 12px', fontSize: '12.5px' }} disabled={!isManager || staffModalProduct.SoLuongTonKho <= 0 || stoppingCode === staffModalProduct.MaSP} onClick={() => handleQuickStopSelling(staffModalProduct)}>
               {staffModalProduct.SoLuongTonKho <= 0 ? 'Đã ngừng bán' : 'Ngừng bán'}
@@ -2358,7 +2465,7 @@ export default function PosPage({
             </div>
           )}
 
-          {staffModalMode === 'EDIT' && isManager && (
+          {staffModalMode === 'EDIT' && canEditProduct && (
             <form onSubmit={handleSaveQuickEdit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
               <div><label htmlFor="pos-edit-tensp">Tên sản phẩm</label><input id="pos-edit-tensp" value={editTenSP} onChange={(e) => setEditTenSP(e.target.value)} required style={{ width: '100%' }} /></div>
               <div><label htmlFor="pos-edit-maloai">Loại / Bảo quản</label><select id="pos-edit-maloai" value={editMaLoai} onChange={(e) => setEditMaLoai(e.target.value)} style={{ width: '100%' }}>{categories.map((c) => { const code = String(pick(c, 'MaLoai', 'maloai') ?? ''); return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')}</option>; })}</select></div>
