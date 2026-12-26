@@ -1,6 +1,6 @@
 import { mergeCatalogPreservingExisting } from './mergeCatalog.js';
 
-const STORAGE_KEY = 'winmart_shared_catalog_v1';
+const STORAGE_KEY = 'winmart_shared_catalog_v2';
 const CHANNEL_NAME = 'winmart_catalog_sync_channel';
 const LOCAL_EVENT = 'winmart:catalog-updated';
 
@@ -41,7 +41,7 @@ export function loadSharedCatalog(fallbackProducts = []) {
       return mergedDefault;
     }
 
-    // Giữ mọi chỉnh sửa từ Nhân viên / Cửa hàng trưởng, đồng thời bổ sung SP mới nếu có
+    // Giữ mọi chỉnh sửa từ Nhân viên / Cửa hàng trưởng, đồng thời giữ đủ toàn bộ nền catalog
     const byKey = new Map();
     for (const item of mergedDefault) {
       const k = normalizeProductKey(item);

@@ -3,6 +3,12 @@ import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductInteractiveStage from '../components/ProductInteractiveStage.jsx';
 import StaffShiftPage from './StaffShiftPage.jsx';
 import { loadSharedCatalog, subscribeSharedCatalog } from '../utils/catalogSync.js';
+import { FULL_CATALOG_PRODUCTS } from '../data/fullCatalog.js';
+import {
+  getLowStockThresholdForProduct,
+  loadLowStockConfig,
+  subscribeLowStockConfig,
+} from '../utils/lowStockConfig.js';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
 const pick = (obj, ...keys) => {
@@ -41,15 +47,23 @@ export default function StaffStoreView({
   const [searchText, setSearchText] = useState('');
   const [sortBy, setSortBy] = useState('DEFAULT');
 
-  const [syncedProducts, setSyncedProducts] = useState(() => loadSharedCatalog(products));
+  const [syncedProducts, setSyncedProducts] = useState(() =>
+    loadSharedCatalog(products.length > 0 ? products : FULL_CATALOG_PRODUCTS)
+  );
+  const [lowStockConfig, setLowStockConfig] = useState(() => loadLowStockConfig());
   const [stageCode, setStageCode] = useState('');
 
   useEffect(() => {
-    setSyncedProducts(loadSharedCatalog(products));
+    setSyncedProducts(loadSharedCatalog(products.length > 0 ? products : FULL_CATALOG_PRODUCTS));
   }, [products]);
 
   useEffect(() => {
-    return subscribeSharedCatalog((nextList) => setSyncedProducts(nextList));
+    const unsubCat = subscribeSharedCatalog((nextList) => setSyncedProducts(nextList));
+    const unsubLow = subscribeLowStockConfig((cfg) => setLowStockConfig(cfg));
+    return () => {
+      unsubCat();
+      unsubLow();
+    };
   }, []);
 
   const [posCart, setPosCart] = useState([]);
@@ -85,6 +99,11 @@ export default function StaffStoreView({
       const hsd = String(pick(p, 'HanSuDung', 'hansudung', 'HSD', 'hsd') ?? '');
       const daysLeft = Number(pick(p, 'SoNgayConLai', 'songayconlai') ?? 999);
       const hinhAnh = resolveStaffImg(pick(p, 'HinhAnh', 'hinhanh', 'imageUrl', 'image'));
+      const nhomBaoQuan = String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+      const lowThreshold = getLowStockThresholdForProduct(
+        { TenLoai: tenLoai, NhomBaoQuan: nhomBaoQuan },
+        lowStockConfig
+      );
       return {
         raw: p,
         MaSP: maSP,
@@ -98,11 +117,12 @@ export default function StaffStoreView({
         HanSuDung: hsd,
         DaysLeft: daysLeft,
         IsPromo: promoProductSet.has(maSP),
-        IsLowStock: tonKho <= 20,
+        IsLowStock: tonKho <= lowThreshold,
+        LowStockThreshold: lowThreshold,
         IsExpiring: daysLeft <= 3,
       };
     });
-  }, [syncedProducts, products, promoProductSet]);
+  }, [syncedProducts, products, promoProductSet, lowStockConfig]);
 
   const categories = useMemo(() => {
     const map = {};
@@ -281,7 +301,7 @@ export default function StaffStoreView({
             <section className="wm-staff-kpi-strip">
               {[
                 { id: 'ALL', label: 'TỔNG SẢN PHẨM', val: `${stats.total}`, sub: 'Danh mục tại quầy' },
-                { id: 'LOW_STOCK', label: 'SẮP HẾT HÀNG', val: `${stats.lowStock}`, sub: 'Tồn kho <= 20' },
+                { id: 'LOW_STOCK', label: 'SẮP HẾT HÀNG', val: `${stats.lowStock}`, sub: 'Theo ngưỡng từng loại' },
                 { id: 'EXPIRING', label: 'SẮP HẾT HẠN', val: `${stats.expiring}`, sub: 'Còn <= 3 ngày' },
                 { id: 'PROMO', label: 'KHUYẾN MÃI', val: `${stats.activePromoPrograms} CT`, sub: `${stats.promoCount} sản phẩm` },
                 { id: 'CART', label: 'HÓA ĐƠN CHỜ', val: `${stats.cartItems} món`, sub: `${stats.cartTotal.toLocaleString()}đ` },

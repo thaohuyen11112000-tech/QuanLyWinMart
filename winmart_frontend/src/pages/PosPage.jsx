@@ -23,11 +23,21 @@ import {
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import {
-  CATALOG_IMAGE_PRODUCTS,
   WINMART_CATEGORIES,
   getProductImageSrc,
   handleProductImageError,
 } from '../data/catalogImages.js';
+import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.js';
+import {
+  getLowStockThresholdForProduct,
+  loadLowStockConfig,
+  subscribeLowStockConfig,
+} from '../utils/lowStockConfig.js';
+import {
+  getCatalogItemKey,
+  readSavedPricingMap,
+  writeSavedPricingMap,
+} from '../data/catalogPricingStore.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   loadSharedCatalog,
@@ -140,35 +150,45 @@ const createTwoStageImgErrorHandler = (kind = 'brand') => {
 const handleBrandImgError = createTwoStageImgErrorHandler('brand');
 const handleBannerImgError = createTwoStageImgErrorHandler('banner');
 
-const normalizeImgKey = (val) =>
-  String(val || '')
-    .trim()
-    .replace(/^\/public/, '')
-    .toLowerCase();
+const POS_INVOICES_SYNC_KEY = 'winmart_pos_invoices_sync_v1';
 
-const mergeProductsWithCatalog = (apiProducts) => {
-  const apiList = Array.isArray(apiProducts) ? apiProducts : [];
-  const catalogList = Array.isArray(CATALOG_IMAGE_PRODUCTS) ? CATALOG_IMAGE_PRODUCTS : [];
-  if (apiList.length === 0) return loadSharedCatalog(catalogList);
+const loadLocalSyncedInvoices = () => {
+  try {
+    const raw = window.localStorage.getItem(POS_INVOICES_SYNC_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
-  const existingImages = new Set(
-    apiList
-      .map((item) => normalizeImgKey(pick(item, 'HinhAnh', 'hinhanh', 'HinhAnhSP', 'imageUrl')))
-      .filter(Boolean)
-  );
-  const existingCodes = new Set(
-    apiList
-      .map((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase())
-      .filter(Boolean)
-  );
+const saveLocalSyncedInvoice = (inv) => {
+  if (!inv || !inv.MaHD) return;
+  try {
+    const prev = loadLocalSyncedInvoices().filter((item) => item.MaHD !== inv.MaHD);
+    window.localStorage.setItem(POS_INVOICES_SYNC_KEY, JSON.stringify([inv, ...prev].slice(0, 60)));
+  } catch {
+    // ignore
+  }
+};
 
-  const extras = catalogList.filter((item) => {
-    const imgKey = normalizeImgKey(item.HinhAnh);
-    const codeKey = String(item.MaSP || '').trim().toUpperCase();
-    return (!imgKey || !existingImages.has(imgKey)) && (!codeKey || !existingCodes.has(codeKey));
+const mergeSyncedInvoices = (apiInvoices = [], localInvoices = []) => {
+  const byCode = new Map();
+  (Array.isArray(apiInvoices) ? apiInvoices : []).forEach((hd) => {
+    const code = String(pick(hd, 'MaHD', 'mahd') ?? '').trim();
+    if (code) byCode.set(code, hd);
   });
-
-  return loadSharedCatalog([...apiList, ...extras]);
+  (Array.isArray(localInvoices) ? localInvoices : []).forEach((hd) => {
+    const code = String(pick(hd, 'MaHD', 'mahd') ?? '').trim();
+    if (!code) return;
+    const prev = byCode.get(code) || {};
+    byCode.set(code, { ...prev, ...hd });
+  });
+  return Array.from(byCode.values()).sort((a, b) => {
+    const ta = new Date(pick(a, 'NgayTao', 'ngaytao') || 0).getTime();
+    const tb = new Date(pick(b, 'NgayTao', 'ngaytao') || 0).getTime();
+    return tb - ta;
+  });
 };
 
 const formatDateInput = (raw) => {
@@ -176,8 +196,6 @@ const formatDateInput = (raw) => {
   const s = String(raw);
   return s.length >= 10 ? s.slice(0, 10) : '2027-01-01';
 };
-
-const LOW_STOCK_LIMIT = 20;
 
 const MEMBER_TIERS = [
   { id: 'GOLD', name: 'Hạng Vàng', minSpend: 30000000, minPoints: 1000, discountPct: 10 },
@@ -264,7 +282,8 @@ export default function PosPage({
   const canEditProduct = isManager || isStaff;
   const actorRole = isManager ? 'manager' : 'staff';
 
-  const [products, setProducts] = useState(() => loadSharedCatalog(CATALOG_IMAGE_PRODUCTS));
+  const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
+  const [lowStockConfig, setLowStockConfig] = useState(() => loadLowStockConfig());
   const [warehouseMap, setWarehouseMap] = useState({});
   const [promotions, setPromotions] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -275,6 +294,9 @@ export default function PosPage({
   const [selectedWinmartCat, setSelectedWinmartCat] = useState('ALL');
   const [quickChip, setQuickChip] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('DEFAULT');
+  const [displayLimit, setDisplayLimit] = useState(60);
+  const [quickAddCode, setQuickAddCode] = useState('');
+  const [posToast, setPosToast] = useState({ type: '', text: '' });
 
   const [stageProductCode, setStageProductCode] = useState('');
 
@@ -342,6 +364,16 @@ export default function PosPage({
   const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
   const [invoiceSearch, setInvoiceSearch] = useState('');
 
+  const showPosToast = (type, text) => {
+    setPosToast({ type, text });
+  };
+
+  useEffect(() => {
+    if (!posToast.text) return undefined;
+    const timer = setTimeout(() => setPosToast({ type: '', text: '' }), 3200);
+    return () => clearTimeout(timer);
+  }, [posToast]);
+
   const syncProductsState = (nextList, role = actorRole) => {
     const saved = saveSharedCatalog(nextList, role);
     setProducts(saved);
@@ -362,19 +394,19 @@ export default function PosPage({
       const whByCode = {};
       if (Array.isArray(whData)) {
         whData.forEach((item) => {
-          const code = String(pick(item, 'MaSP', 'masp') ?? '');
+          const code = String(pick(item, 'MaSP', 'masp') ?? '').trim().toUpperCase();
           if (code) whByCode[code] = item;
         });
       }
-      const merged = mergeProductsWithCatalog(posData);
-      saveSharedCatalog(merged, 'pos-sync');
+      const apiPrimary = Array.isArray(posData) && posData.length > 0 ? posData : whData;
+      const merged = syncUnifiedCatalog(apiPrimary, whByCode, 'pos-sync');
       setProducts(merged);
       setWarehouseMap(whByCode);
       setPromotions(Array.isArray(promoData) ? promoData : []);
       setCategories(Array.isArray(catData) ? catData : []);
       setSuppliers(Array.isArray(suppData) ? suppData : []);
     } catch (err) {
-      const fallback = loadSharedCatalog(CATALOG_IMAGE_PRODUCTS);
+      const fallback = loadSharedCatalog(FULL_CATALOG_PRODUCTS);
       setProducts(fallback);
       setProductsError(
         err?.message ||
@@ -390,9 +422,17 @@ export default function PosPage({
       const data = query.trim()
         ? await searchInvoicesApi(query.trim())
         : await getRecentInvoicesApi();
-      setInvoices(Array.isArray(data) ? data : []);
+      const apiList = Array.isArray(data) ? data : [];
+      const localList = loadLocalSyncedInvoices().filter((hd) => {
+        if (!query.trim()) return true;
+        return matchesAccentInsensitive(
+          `${hd.MaHD || ''} ${hd.MaKH || ''} ${hd.TenKH || ''}`,
+          query.trim()
+        );
+      });
+      setInvoices(mergeSyncedInvoices(apiList, localList));
     } catch {
-      // giữ danh sách hiện có
+      setInvoices(loadLocalSyncedInvoices());
     }
   };
 
@@ -403,9 +443,22 @@ export default function PosPage({
     }
     try {
       const info = await getShiftExpectedCashApi(user?.MaNV);
-      setExpectedCashInfo(info);
-      if (actualCash === '' && info && info.TienMatHeThong !== undefined) {
-        setActualCash(String(Number(info.TienMatHeThong || 0)));
+      const localCashOrders = loadLocalSyncedInvoices().filter((hd) => {
+        if (String(hd?.status || '').toLowerCase() === 'cancelled') return false;
+        if (!String(hd?.HinhThucThanhToan || '').toLowerCase().includes('tiền mặt')) return false;
+        return Boolean(hd?._localOnly);
+      });
+      const localExtraCash = localCashOrders.reduce((s, hd) => s + Number(hd.TongTien || 0), 0);
+      const adjusted = info
+        ? {
+            ...info,
+            TienMatHeThong: Number(info.TienMatHeThong || 0) + localExtraCash,
+            SoDonTienMat: Number(info.SoDonTienMat || 0) + localCashOrders.length,
+          }
+        : null;
+      setExpectedCashInfo(adjusted);
+      if (actualCash === '' && adjusted && adjusted.TienMatHeThong !== undefined) {
+        setActualCash(String(Number(adjusted.TienMatHeThong || 0)));
       }
     } catch {
       // bỏ qua
@@ -416,7 +469,12 @@ export default function PosPage({
     loadProducts();
     loadInvoices();
     refreshExpectedCash(false);
-    return subscribeSharedCatalog((nextList) => setProducts(nextList));
+    const unsubCatalog = subscribeSharedCatalog((nextList) => setProducts(nextList));
+    const unsubLowStock = subscribeLowStockConfig((cfg) => setLowStockConfig(cfg));
+    return () => {
+      unsubCatalog();
+      unsubLowStock();
+    };
   }, []);
 
   useEffect(() => {
@@ -441,13 +499,13 @@ export default function PosPage({
   }, [invoiceJump]);
 
   const effectiveProducts = useMemo(
-    () => (products.length > 0 ? products : CATALOG_IMAGE_PRODUCTS),
+    () => (products.length > 0 ? products : FULL_CATALOG_PRODUCTS),
     [products]
   );
 
   const normalizedProducts = useMemo(() => {
     return effectiveProducts.map((sp) => {
-      const maSP = String(pick(sp, 'MaSP', 'masp') ?? '');
+      const maSP = String(pick(sp, 'MaSP', 'masp') ?? '').trim().toUpperCase();
       const tenSP = String(pick(sp, 'TenSP', 'tensp') ?? '');
       const giaBan = Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
       const donVi = String(pick(sp, 'DonVi', 'donvi') ?? 'SP');
@@ -457,10 +515,14 @@ export default function PosPage({
       const moTa = String(pick(sp, 'MoTa', 'mota') ?? '');
       const packageType = String(pick(sp, 'PackageType', 'packageType') ?? 'box');
       const tonKho = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
-      const hsd = String(pick(sp, 'HSD', 'hsd') ?? '');
+      const hsd = String(pick(sp, 'HSD', 'hsd', 'HanSuDung') ?? '');
       const soNgay = computeRemainingDays(hsd, pick(sp, 'SoNgayConLai', 'songayconlai'));
       const tenLoai = String(pick(sp, 'TenLoai', 'tenloai') ?? '');
       const nhomBaoQuan = String(pick(sp, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+      const lowStockThreshold = getLowStockThresholdForProduct(
+        { TenLoai: tenLoai, NhomBaoQuan: nhomBaoQuan },
+        lowStockConfig
+      );
 
       const rawKmPublic = Number(pick(sp, 'GiaKMCongKhai', 'giakmcongkhai') ?? 0);
       const rawKmMember = Number(pick(sp, 'GiaKMHoiVien', 'giakmhoivien') ?? 0);
@@ -502,7 +564,7 @@ export default function PosPage({
       const isExpired = Boolean(hsd) && soNgay < 0;
       const isNearDate = !isExpired && Boolean(hsd) && soNgay <= 3;
       const isOutOfStock = tonKho <= 0;
-      const isLowStock = !isOutOfStock && tonKho <= LOW_STOCK_LIMIT;
+      const isLowStock = !isOutOfStock && tonKho <= lowStockThreshold;
       const canSell = !isExpired && !isOutOfStock && giaBan > 0;
       const pathInfo = findPosPathForCategory(tenLoai);
 
@@ -564,12 +626,13 @@ export default function PosPage({
         IsExpired: isExpired,
         IsNearDate: isNearDate,
         IsLowStock: isLowStock,
+        LowStockThreshold: lowStockThreshold,
         IsOutOfStock: isOutOfStock,
         CanSell: canSell,
         Path: pathInfo,
       };
     });
-  }, [effectiveProducts, warehouseMap, customer]);
+  }, [effectiveProducts, warehouseMap, customer, lowStockConfig]);
 
   const activeLevel1 = POS_TREE.find((g) => g.id === level1Id) || null;
   const activeLevel2 = activeLevel1?.children?.find((c) => c.id === level2Id) || null;
@@ -609,7 +672,7 @@ export default function PosPage({
       }
       if (quickChip === 'PROMO' && !(sp.HasPublicPromo || sp.HasMemberOnlyPromo)) return false;
       if (quickChip === 'NEAR_DATE' && !sp.IsNearDate && !sp.IsExpired) return false;
-      if (quickChip === 'LOW_STOCK' && sp.SoLuongTonKho > LOW_STOCK_LIMIT) return false;
+      if (quickChip === 'LOW_STOCK' && sp.SoLuongTonKho > sp.LowStockThreshold) return false;
       return true;
     });
 
@@ -643,7 +706,7 @@ export default function PosPage({
 
   const staffMetrics = useMemo(() => {
     const totalProducts = normalizedProducts.length;
-    const lowStockCount = normalizedProducts.filter((sp) => sp.SoLuongTonKho <= LOW_STOCK_LIMIT).length;
+    const lowStockCount = normalizedProducts.filter((sp) => sp.SoLuongTonKho <= sp.LowStockThreshold).length;
     const nearExpiryCount = normalizedProducts.filter((sp) => sp.IsNearDate || sp.IsExpired).length;
     const promoProductCount = normalizedProducts.filter(
       (sp) => sp.HasPublicPromo || sp.HasMemberOnlyPromo
@@ -720,16 +783,27 @@ export default function PosPage({
         DonVi: editDonVi.trim() || staffModalProduct.DonVi || 'SP',
         SoLuongTonKho: ton,
       };
-      await updateProductApi(staffModalProduct.MaSP, payload);
       const nextList = effectiveProducts.map((p) =>
         String(pick(p, 'MaSP', 'masp') ?? '') === staffModalProduct.MaSP
-          ? { ...p, ...payload, UpdatedAt: Date.now() }
+          ? {
+              ...p,
+              ...payload,
+              SoLuongTon: ton,
+              LocalOverride: true,
+              UpdatedAt: Date.now(),
+            }
           : p
       );
       syncProductsState(nextList, actorRole);
-      alert(`Đã cập nhật sản phẩm ${staffModalProduct.MaSP} và đồng bộ toàn hệ thống.`);
+      try {
+        await updateProductApi(staffModalProduct.MaSP, payload);
+      } catch (apiErr) {
+        if (!/(404|không tìm thấy)/i.test(String(apiErr?.message || '')) && /^SP\d+$/i.test(staffModalProduct.MaSP)) {
+          throw apiErr;
+        }
+      }
+      showPosToast('success', `Đã cập nhật sản phẩm ${staffModalProduct.MaSP} và đồng bộ toàn hệ thống.`);
       setStaffModalProduct(null);
-      await loadProducts();
     } catch (err) {
       alert('Lỗi cập nhật sản phẩm: ' + err.message);
     } finally {
@@ -839,14 +913,15 @@ export default function PosPage({
   };
 
   const handleAddToCart = (sp, qtyOverride = 1) => {
+    if (!sp) return;
     if (!sp.CanSell) {
-      alert(
+      const msg =
         sp.GiaBan <= 0
           ? `Sản phẩm ${sp.TenSP} chưa có giá bán, vui lòng cập nhật giá trước khi bán.`
           : sp.IsExpired
           ? `Sản phẩm ${sp.TenSP} đã hết hạn sử dụng, không thể bán.`
-          : `Sản phẩm ${sp.TenSP} đã hết tồn kho.`
-      );
+          : `Sản phẩm ${sp.TenSP} (${sp.MaSP}) đã hết tồn kho.`;
+      showPosToast('error', msg);
       return;
     }
     const addQty = Math.max(1, Math.floor(Number(qtyOverride) || 1));
@@ -854,7 +929,10 @@ export default function PosPage({
     const currentInCart = getCartItemQty(existing);
 
     if (currentInCart + addQty > sp.SoLuongTonKho) {
-      alert(`Số lượng vượt tồn kho (${sp.SoLuongTonKho} ${sp.DonVi}). Hiện giỏ đang có ${currentInCart}.`);
+      showPosToast(
+        'error',
+        `Số lượng vượt tồn kho (${sp.SoLuongTonKho} ${sp.DonVi}). Hiện hóa đơn đang có ${currentInCart}.`
+      );
       return;
     }
 
@@ -876,6 +954,7 @@ export default function PosPage({
             : item
         )
       );
+      showPosToast('success', `Đã tăng SL ${sp.TenSP} lên ${currentInCart + addQty}.`);
     } else {
       setCart([
         ...cart,
@@ -894,7 +973,33 @@ export default function PosPage({
           MaxTonKho: sp.SoLuongTonKho,
         },
       ]);
+      showPosToast('success', `Đã thêm ${sp.TenSP} (${sp.MaSP}) vào hóa đơn.`);
     }
+  };
+
+  const handleQuickAddByCode = (e) => {
+    e.preventDefault();
+    const raw = quickAddCode.trim();
+    if (!raw) {
+      showPosToast('error', 'Vui lòng nhập mã SP hoặc tên sản phẩm để thêm nhanh.');
+      return;
+    }
+    const upper = raw.toUpperCase();
+    const foundExact = normalizedProducts.find(
+      (p) => p.MaSP === upper || String(p.raw?.Barcode || '').trim().toUpperCase() === upper
+    );
+    const foundPrefix =
+      foundExact ||
+      normalizedProducts.find(
+        (p) => p.MaSP.startsWith(upper) || matchesAccentInsensitive(p.TenSP, raw)
+      );
+    if (!foundPrefix) {
+      showPosToast('error', `Không tìm thấy sản phẩm khớp mã/tên "${raw}".`);
+      return;
+    }
+    setStageProductCode(foundPrefix.MaSP);
+    handleAddToCart(foundPrefix, 1);
+    if (foundPrefix.CanSell) setQuickAddCode('');
   };
 
   const handleUpdateCartQty = (maSP, delta) => {
@@ -904,12 +1009,13 @@ export default function PosPage({
           if (item.MaSP !== maSP) return item;
           const next = getCartItemQty(item) + delta;
           if (next <= 0) return null;
-          const maxStock = Number(item.MaxTonKho ?? 9999);
+          const latestProd = normalizedProducts.find((p) => p.MaSP === maSP);
+          const maxStock = Number(latestProd?.SoLuongTonKho ?? item.MaxTonKho ?? 9999);
           if (next > maxStock) {
-            alert(`Tồn kho tối đa của ${item.TenSP} là ${maxStock}.`);
+            showPosToast('error', `Tồn kho tối đa của ${item.TenSP} là ${maxStock}.`);
             return item;
           }
-          return { ...item, SoLuong: next, qty: next };
+          return { ...item, SoLuong: next, qty: next, MaxTonKho: maxStock };
         })
         .filter(Boolean)
     );
@@ -1178,24 +1284,42 @@ export default function PosPage({
 
     setCheckingOut(true);
     try {
-      const res = await checkoutApi({
-        MaNV: user.MaNV,
-        MaKH: customer ? customer.MaKH : null,
-        HinhThucThanhToan: paymentMethod,
-        TongTien: tongThanhToan,
-        SoTienGiamGia: giamGiaHoiVien,
-        DiemSuDung: usedPoints,
-        TienGiamTuDiem: pointsDiscountVnd,
-        KenhBanHang: salesChannel,
-        DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
-        DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận trực tiếp tại quầy',
-        ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy',
-        items: cartSnapshot.map((item) => ({
-          MaSP: item.MaSP,
-          SoLuong: item.SoLuong,
-          DonGia: item.DonGia,
-        })),
-      });
+      let res = null;
+      let isLocalOnly = false;
+      try {
+        res = await checkoutApi({
+          MaNV: user.MaNV,
+          MaKH: customer ? customer.MaKH : null,
+          HinhThucThanhToan: paymentMethod,
+          TongTien: tongThanhToan,
+          SoTienGiamGia: giamGiaHoiVien,
+          DiemSuDung: usedPoints,
+          TienGiamTuDiem: pointsDiscountVnd,
+          KenhBanHang: salesChannel,
+          DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
+          DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận trực tiếp tại quầy',
+          ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy',
+          items: cartSnapshot.map((item) => ({
+            MaSP: item.MaSP,
+            SoLuong: item.SoLuong,
+            DonGia: item.DonGia,
+          })),
+        });
+      } catch (apiErr) {
+        const errText = String(apiErr?.message || '');
+        const isCatalogFallback = /không tồn tại|not found|404|kết nối/i.test(errText);
+        if (!isCatalogFallback) throw apiErr;
+        isLocalOnly = true;
+        res = {
+          MaHD: `HD${String(Date.now()).slice(-6)}`,
+          NgayTao: new Date().toISOString(),
+          TenNhanVien: user?.HoTen || user?.TenNhanVien || user.MaNV,
+          DiemSuDung: usedPoints,
+          TienGiamTuDiem: pointsDiscountVnd,
+          DiemCong: customer ? estimatedEarnedPoints : 0,
+          DiemConLai: customer ? Math.max(0, customerPoints - usedPoints + estimatedEarnedPoints) : 0,
+        };
+      }
 
       const eInvoiceObj = {
         MaHD: res?.MaHD,
@@ -1221,8 +1345,51 @@ export default function PosPage({
         items: res?.items || cartSnapshot,
         QRUrl: res?.QRUrl || null,
         BankInfo: res?.BankInfo || null,
+        _localOnly: isLocalOnly,
       };
 
+      // Cập nhật tồn kho sau bán đồng bộ cho Kho, POS và Kệ hàng
+      const soldByCode = new Map(
+        cartSnapshot.map((it) => [String(it.MaSP || '').trim().toUpperCase(), it.SoLuong])
+      );
+      const updatedCatalog = effectiveProducts.map((p) => {
+        const code = String(pick(p, 'MaSP', 'masp') ?? '').trim().toUpperCase();
+        const soldQty = soldByCode.get(code) || 0;
+        if (!soldQty) return p;
+        const nextStock = Math.max(
+          0,
+          Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty
+        );
+        return {
+          ...p,
+          SoLuongTonKho: nextStock,
+          SoLuongTon: nextStock,
+          LocalOverride: true,
+          UpdatedAt: Date.now(),
+        };
+      });
+      syncProductsState(updatedCatalog, 'pos-sale');
+      try {
+        const savedPricing = readSavedPricingMap();
+        updatedCatalog.forEach((p) => {
+          const code = String(pick(p, 'MaSP', 'masp') ?? '').trim().toUpperCase();
+          if (!soldByCode.has(code)) return;
+          const k = getCatalogItemKey(p);
+          if (k) {
+            savedPricing[k] = {
+              ...(savedPricing[k] || {}),
+              MaSP: code,
+              SoLuongTonKho: p.SoLuongTonKho,
+              SoLuongTon: p.SoLuongTonKho,
+            };
+          }
+        });
+        writeSavedPricingMap(savedPricing, { silent: true });
+      } catch {
+        // ignore
+      }
+
+      saveLocalSyncedInvoice(eInvoiceObj);
       cacheEInvoiceMeta(eInvoiceObj);
       if (eInvoiceObj.MaKH) {
         if (eInvoiceObj.DiemSuDung > 0) {
@@ -1257,9 +1424,13 @@ export default function PosPage({
       setAppliedDiscountPct(5);
       setRedeemPointsUsed(0);
       setRedeemInputPoints('0');
-      await Promise.all([loadProducts(), loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
+      showPosToast('success', `Thanh toán thành công hóa đơn #${eInvoiceObj.MaHD}.`);
+      await Promise.all([loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
+      if (!isLocalOnly) {
+        await loadProducts();
+      }
     } catch (err) {
-      alert('Lỗi thanh toán: ' + err.message);
+      showPosToast('error', 'Lỗi thanh toán: ' + err.message);
     } finally {
       setCheckingOut(false);
     }
@@ -1834,24 +2005,23 @@ export default function PosPage({
                 </div>
               </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                {canEditProduct ? (
+                <button
+                  type="button"
+                  className="btn-red"
+                  style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                  disabled={!activeStageProduct.CanSell}
+                  onClick={() => handleAddToCart(activeStageProduct, 1)}
+                >
+                  + Thêm vào hóa đơn
+                </button>
+                {canEditProduct && (
                   <button
                     type="button"
-                    className="btn-red"
+                    className="btn-outline"
                     style={{ padding: '6px 12px', fontSize: '12.5px' }}
                     onClick={() => openStaffModal(activeStageProduct, 'EDIT')}
                   >
-                    Chỉnh sửa sản phẩm
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn-red"
-                    style={{ padding: '6px 12px', fontSize: '12.5px' }}
-                    disabled={!activeStageProduct.CanSell}
-                    onClick={() => handleAddToCart(activeStageProduct, 1)}
-                  >
-                    + Thêm vào hóa đơn
+                    Sửa SP
                   </button>
                 )}
                 <button
@@ -1869,8 +2039,10 @@ export default function PosPage({
             <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#B71C1C', margin: 0 }}>
               {pageHeading}
             </h2>
-            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-              <span style={{ fontSize: '12.5px', color: '#6B7280' }}>{catalogProducts.length} sản phẩm</span>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
+                Hiển thị <b>{Math.min(displayLimit, catalogProducts.length).toLocaleString()}</b> / lọc <b>{catalogProducts.length.toLocaleString()}</b> SP (Tổng kho: <b>{normalizedProducts.length.toLocaleString()} SP</b>)
+              </span>
               <select aria-label="Sắp xếp sản phẩm" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} style={{ fontSize: '12.5px', padding: '5px 8px' }}>
                 <option value="DEFAULT">Mặc định</option>
                 <option value="PRICE_ASC">Giá: Thấp đến cao</option>
@@ -1917,8 +2089,9 @@ export default function PosPage({
               Không tìm thấy sản phẩm phù hợp.
             </div>
           ) : (
+            <>
             <div className="sapo-pos-cards">
-              {catalogProducts.map((sp) => {
+              {catalogProducts.slice(0, displayLimit).map((sp) => {
                 const hasDiscount = sp.GiaApDung < sp.GiaBan;
                 const isSelected = activeStageProduct?.MaSP === sp.MaSP;
                 return (
@@ -1926,12 +2099,17 @@ export default function PosPage({
                     key={sp.MaSP}
                     role="button"
                     tabIndex={0}
+                    title={sp.CanSell ? `Bấm để thêm ${sp.TenSP} vào hóa đơn` : 'Sản phẩm không khả dụng để bán'}
                     className={`sapo-pos-item ${isSelected ? 'selected' : ''}`}
-                    onClick={() => setStageProductCode(sp.MaSP)}
+                    onClick={() => {
+                      setStageProductCode(sp.MaSP);
+                      handleAddToCart(sp, 1);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         setStageProductCode(sp.MaSP);
+                        handleAddToCart(sp, 1);
                       }
                     }}
                   >
@@ -1944,7 +2122,10 @@ export default function PosPage({
                         onError={(e) => handleProductImageError(e, sp.raw)}
                       />
                     </div>
-                    <div className="sapo-pos-item-name">{sp.TenSP}</div>
+                    <div className="sapo-pos-item-name">
+                      <span style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600, marginRight: '5px' }}>{sp.MaSP}</span>
+                      {sp.TenSP}
+                    </div>
                     <div className="sapo-pos-item-bottom">
                       <div>
                         <span className="sapo-pos-item-price">
@@ -1960,39 +2141,41 @@ export default function PosPage({
                         className="sapo-pos-item-stock"
                         style={{ color: !sp.CanSell ? '#B71C1C' : sp.IsLowStock ? '#B45309' : '#6B7280' }}
                       >
-                        {sp.IsExpired ? 'Hết hạn' : sp.IsOutOfStock ? 'Hết hàng' : `Tồn: ${sp.SoLuongTonKho}`}
+                        {sp.IsExpired ? 'Hết hạn' : sp.IsOutOfStock ? 'Hết hàng' : `Tồn: ${sp.SoLuongTonKho}${sp.IsLowStock ? ` (≤${sp.LowStockThreshold})` : ''}`}
                       </span>
                     </div>
-                    <div className="sapo-pos-item-actions">
-                      {canEditProduct ? (
+                    <div className="sapo-pos-item-actions" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn-red"
+                        aria-label={`Thêm ${sp.TenSP} vào hóa đơn`}
+                        style={{ flex: 1, minWidth: '88px', padding: '6px 8px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                        disabled={!sp.CanSell}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setStageProductCode(sp.MaSP);
+                          handleAddToCart(sp, 1);
+                        }}
+                      >
+                        {sp.CanSell ? '+ Thêm HĐ' : sp.IsExpired ? 'Hết hạn' : 'Hết hàng'}
+                      </button>
+                      {canEditProduct && (
                         <button
                           type="button"
-                          className="btn-red"
-                          style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
+                          className="wm-text-btn"
+                          style={{ padding: '5px 8px', fontSize: '11.5px' }}
                           onClick={(e) => {
                             e.stopPropagation();
                             openStaffModal(sp, 'EDIT');
                           }}
                         >
-                          Chỉnh sửa sản phẩm
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn-red"
-                          style={{ flex: 1, padding: '6px 8px', fontSize: '12px' }}
-                          disabled={!sp.CanSell}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAddToCart(sp, 1);
-                          }}
-                        >
-                          + Giỏ
+                          Sửa
                         </button>
                       )}
                       <button
                         type="button"
                         className="wm-text-btn"
+                        style={{ padding: '5px 8px', fontSize: '11.5px' }}
                         onClick={(e) => {
                           e.stopPropagation();
                           openStaffModal(sp, 'DETAIL');
@@ -2005,6 +2188,20 @@ export default function PosPage({
                 );
               })}
             </div>
+            {catalogProducts.length > displayLimit && (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
+                  Đang hiển thị {displayLimit.toLocaleString()} / {catalogProducts.length.toLocaleString()} sản phẩm
+                </span>
+                <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setDisplayLimit((prev) => prev + 60)}>
+                  Xem thêm 60 SP
+                </button>
+                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setDisplayLimit(catalogProducts.length)}>
+                  Hiện tất cả ({catalogProducts.length.toLocaleString()} SP)
+                </button>
+              </div>
+            )}
+            </>
           )}
         </div>
 
@@ -2116,6 +2313,36 @@ export default function PosPage({
               </div>
             )}
           </div>
+
+            {posToast.text && (
+              <div
+                role="status"
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  background: posToast.type === 'error' ? '#FEF2F2' : '#F0FDF4',
+                  border: `1px solid ${posToast.type === 'error' ? '#FECACA' : '#86EFAC'}`,
+                  color: posToast.type === 'error' ? '#991B1B' : '#166534',
+                }}
+              >
+                {posToast.text}
+              </div>
+            )}
+
+            <form onSubmit={handleQuickAddByCode} style={{ display: 'flex', gap: '6px' }}>
+              <input
+                aria-label="Nhập mã SP hoặc tên SP để thêm vào hóa đơn"
+                value={quickAddCode}
+                onChange={(e) => setQuickAddCode(e.target.value)}
+                placeholder="Nhập mã SP / tên SP rồi nhấn Enter..."
+                style={{ flex: 1, minWidth: 0, fontSize: '12.5px', padding: '7px 9px' }}
+              />
+              <button type="submit" className="btn-red" style={{ padding: '7px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }}>
+                + Thêm
+              </button>
+            </form>
 
           <div className="sapo-inv-table-wrap">
             <table className="sapo-inv-table">
@@ -2748,13 +2975,38 @@ export default function PosPage({
           onCancelInvoice={async (maHD, reason) => {
             try {
               const res = await cancelRetailInvoiceApi(maHD, reason);
+              // Hoàn tồn kho vào shared catalog nếu hóa đơn có danh sách items
+              const invItems = Array.isArray(activeEInvoice?.items) ? activeEInvoice.items : [];
+              if (invItems.length > 0) {
+                const restoreMap = new Map(
+                  invItems.map((it) => [
+                    String(pick(it, 'MaSP', 'masp') ?? '').trim().toUpperCase(),
+                    Number(pick(it, 'SoLuong', 'soluong', 'qty') ?? 0),
+                  ])
+                );
+                const restored = effectiveProducts.map((p) => {
+                  const code = String(pick(p, 'MaSP', 'masp') ?? '').trim().toUpperCase();
+                  const addBack = restoreMap.get(code) || 0;
+                  if (!addBack) return p;
+                  const nextStock = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) + addBack;
+                  return { ...p, SoLuongTonKho: nextStock, SoLuongTon: nextStock, LocalOverride: true, UpdatedAt: Date.now() };
+                });
+                syncProductsState(restored, 'pos-cancel-restore');
+              }
+              saveLocalSyncedInvoice({
+                ...activeEInvoice,
+                MaHD: maHD,
+                status: 'cancelled',
+                TrangThaiThanhToan: 'Đã hủy & Hoàn tiền',
+                cancel_reason: reason,
+              });
               setActiveEInvoice((prev) =>
                 prev ? { ...prev, status: 'cancelled', TrangThaiThanhToan: 'Đã hủy & Hoàn tiền', cancel_reason: reason } : null
               );
-              await Promise.all([loadProducts(), loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
-              alert(res.message || `Đã hủy hóa đơn #${maHD}.`);
+              await Promise.all([loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
+              showPosToast('success', res.message || `Đã hủy hóa đơn #${maHD} và hoàn kho/điểm.`);
             } catch (err) {
-              alert('Lỗi hủy hóa đơn: ' + err.message);
+              showPosToast('error', 'Lỗi hủy hóa đơn: ' + err.message);
             }
           }}
         />

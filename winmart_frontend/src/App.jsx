@@ -6,6 +6,8 @@ import {
   getStaffApi,
 } from './api';
 import { normalizeVietnamese } from './utils/winmartHelpers.js';
+import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from './data/fullCatalog.js';
+import { loadSharedCatalog, subscribeSharedCatalog } from './utils/catalogSync.js';
 
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
@@ -84,7 +86,7 @@ export default function App() {
   const [staffIntent, setStaffIntent] = useState(null);
   const [promoIntent, setPromoIntent] = useState(null);
 
-  const [quickProducts, setQuickProducts] = useState([]);
+  const [quickProducts, setQuickProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [quickPromos, setQuickPromos] = useState([]);
   const [quickInvoices, setQuickInvoices] = useState([]);
   const [quickStaff, setQuickStaff] = useState([]);
@@ -123,8 +125,14 @@ export default function App() {
   }, [cart, cartStorageKey, user]);
 
   useEffect(() => {
-    if (!user || viewMode !== 'MODULE') return;
-    getPosProductsApi().then((d) => setQuickProducts(Array.isArray(d) ? d : [])).catch(() => {});
+    const unsub = subscribeSharedCatalog((nextList) => setQuickProducts(nextList));
+    if (!user || viewMode !== 'MODULE') return unsub;
+    getPosProductsApi()
+      .then((d) => {
+        const list = Array.isArray(d) ? d : [];
+        if (list.length > 0) setQuickProducts(syncUnifiedCatalog(list, {}, 'app-sync'));
+      })
+      .catch(() => {});
     getPromotionsApi().then((d) => setQuickPromos(Array.isArray(d) ? d : [])).catch(() => {});
     getRecentInvoicesApi().then((d) => setQuickInvoices(Array.isArray(d) ? d : [])).catch(() => {});
     if ((user.ChucVu || '').toLowerCase().includes('cửa hàng trưởng')) {
@@ -132,6 +140,7 @@ export default function App() {
     } else {
       setQuickStaff([]);
     }
+    return unsub;
   }, [user, viewMode]);
 
   const handleLoginSuccess = (rawUser) => {

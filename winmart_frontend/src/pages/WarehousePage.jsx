@@ -14,6 +14,26 @@ import {
   getPriceHistoryApi,
   recordLocalPriceHistory,
 } from '../api';
+import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.js';
+import { loadSharedCatalog, saveSharedCatalog, subscribeSharedCatalog } from '../utils/catalogSync.js';
+import {
+  DEFAULT_CATEGORY_THRESHOLDS,
+  DEFAULT_STORAGE_THRESHOLDS,
+  STORAGE_BUCKET_LABELS,
+  getDefaultLowStockConfig,
+  getLowStockThresholdForProduct,
+  inferStorageMeta,
+  loadLowStockConfig,
+  saveLowStockConfig,
+  subscribeLowStockConfig,
+} from '../utils/lowStockConfig.js';
+import {
+  PRICING_STORAGE_KEY,
+  PRICING_UPDATED_EVENT,
+  getCatalogItemKey,
+  readSavedPricingMap,
+  writeSavedPricingMap,
+} from '../data/catalogPricingStore.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   STORAGE_GROUPS,
@@ -71,7 +91,7 @@ const formatExpiryText = (hsd, soNgay) => {
 export default function WarehousePage({ user, intent }) {
   const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [categories, setCategories] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [history, setHistory] = useState({ imports: [], disposals: [] });
@@ -84,9 +104,12 @@ export default function WarehousePage({ user, intent }) {
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
   const [quickSection, setQuickSection] = useState('INVENTORY');
   const [alertFilterMode, setAlertFilterMode] = useState('');
-  const [lowStockThreshold, setLowStockThreshold] = useState(20);
+  const [lowStockConfig, setLowStockConfig] = useState(() => loadLowStockConfig());
+  const [showThresholdModal, setShowThresholdModal] = useState(false);
+  const [thresholdDraft, setThresholdDraft] = useState(() => loadLowStockConfig());
   const [searchText, setSearchText] = useState('');
   const [sortBy, setSortBy] = useState('CODE_ASC');
+  const [displayLimit, setDisplayLimit] = useState(100);
 
   const [activeProduct, setActiveProduct] = useState(null);
   const [panelTab, setPanelTab] = useState('PROFILE');
@@ -152,7 +175,8 @@ export default function WarehousePage({ user, intent }) {
       const catList = Array.isArray(cats) ? cats : [];
       const suppList = Array.isArray(supps) ? supps : [];
 
-      setProducts(prodList);
+      const syncedList = syncUnifiedCatalog(prodList, {}, 'warehouse-sync');
+      setProducts(syncedList);
       setCategories(catList);
       setSuppliers(suppList);
       setHistory({
@@ -164,7 +188,8 @@ export default function WarehousePage({ user, intent }) {
       setMaNCC((prev) => prev || String(pick(suppList[0], 'MaNCC', 'mancc') ?? ''));
       setBulkMaLoai((prev) => prev || String(pick(catList[0], 'MaLoai', 'maloai') ?? ''));
     } catch (err) {
-      setLoadError(err.message || 'Không thể tải dữ liệu kho hàng.');
+      setProducts(loadSharedCatalog(FULL_CATALOG_PRODUCTS));
+      setLoadError(err.message || 'Không thể tải dữ liệu kho hàng từ máy chủ; đang dùng catalog đồng bộ.');
     } finally {
       setLoading(false);
     }
@@ -172,6 +197,26 @@ export default function WarehousePage({ user, intent }) {
 
   useEffect(() => {
     loadAll();
+    const unsubCatalog = subscribeSharedCatalog((nextList) => setProducts(nextList));
+    const unsubLowStock = subscribeLowStockConfig((cfg) => setLowStockConfig(cfg));
+    return () => {
+      unsubCatalog();
+      unsubLowStock();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (!e.key || e.key === PRICING_STORAGE_KEY) {
+        setProducts(loadSharedCatalog(FULL_CATALOG_PRODUCTS));
+      }
+    };
+    window.addEventListener(PRICING_UPDATED_EVENT, onStorage);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PRICING_UPDATED_EVENT, onStorage);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -186,11 +231,19 @@ export default function WarehousePage({ user, intent }) {
 
   const normalized = useMemo(() => {
     return products.map((p) => {
-      const hsdVal = String(pick(p, 'HSD', 'hsd') ?? '');
+      const hsdVal = String(pick(p, 'HSD', 'hsd', 'HanSuDung') ?? '');
       const rawDays = pick(p, 'SoNgayConLai', 'songayconlai');
-      const nhomBaoQuan = String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+      const tenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? '');
+      const rawNhom = String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+      const inferredMeta = inferStorageMeta(rawNhom, tenLoai);
+      const nhomBaoQuan = rawNhom || inferredMeta.nhomText;
       const storageGroup = classifyStorageGroup(nhomBaoQuan);
+      const lowThreshold = getLowStockThresholdForProduct(
+        { TenLoai: tenLoai, NhomBaoQuan: nhomBaoQuan },
+        lowStockConfig
+      );
       return {
+        ...p,
         MaSP: String(pick(p, 'MaSP', 'masp') ?? ''),
         TenSP: String(pick(p, 'TenSP', 'tensp') ?? ''),
         HSD: hsdVal,
@@ -198,24 +251,24 @@ export default function WarehousePage({ user, intent }) {
         GiaNhap: Number(pick(p, 'GiaNhap', 'gianhap') ?? 0),
         GiaBan: Number(pick(p, 'GiaBan', 'giaban') ?? 0),
         DonVi: String(pick(p, 'DonVi', 'donvi') ?? ''),
-        SoLuongTonKho: Number(pick(p, 'SoLuongTonKho', 'soluongtonkho') ?? 0),
+        SoLuongTonKho: Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0),
         MaLoai: String(pick(p, 'MaLoai', 'maloai') ?? ''),
         MaNCC: String(pick(p, 'MaNCC', 'mancc') ?? ''),
-        TenLoai: String(pick(p, 'TenLoai', 'tenloai') ?? ''),
+        TenLoai: tenLoai,
         NhomBaoQuan: nhomBaoQuan,
         TenNCC: String(pick(p, 'TenNCC', 'tenncc') ?? ''),
         StorageId: storageGroup.id,
         StorageTitle: storageGroup.shortTitle,
+        LowStockThreshold: lowThreshold,
       };
     });
-  }, [products]);
+  }, [products, lowStockConfig]);
 
-  const thresholdNum = Math.max(0, Number(lowStockThreshold) || 0);
   const expiredList = normalized.filter((sp) => Boolean(sp.HSD) && sp.SoNgayConLai < 0);
   const nearDateList = normalized.filter(
     (sp) => Boolean(sp.HSD) && sp.SoNgayConLai >= 0 && sp.SoNgayConLai <= 3
   );
-  const lowStockList = normalized.filter((sp) => sp.SoLuongTonKho <= thresholdNum);
+  const lowStockList = normalized.filter((sp) => sp.SoLuongTonKho <= sp.LowStockThreshold);
 
   const storageCards = useMemo(() => {
     return STORAGE_GROUPS.map((g) => {
@@ -311,7 +364,7 @@ export default function WarehousePage({ user, intent }) {
         ) {
           return false;
         }
-        if (alertFilterMode === 'LOW_STOCK' && sp.SoLuongTonKho > thresholdNum) return false;
+        if (alertFilterMode === 'LOW_STOCK' && sp.SoLuongTonKho > sp.LowStockThreshold) return false;
         if (activeStorageGroup && sp.StorageId !== activeStorageGroup.id) return false;
         if (activeCategoryObj && (sp.TenLoai || sp.MaLoai || 'Khác') !== activeCategoryObj.key) return false;
         if (selectedSupplierId && sp.MaNCC !== selectedSupplierId) return false;
@@ -389,6 +442,67 @@ export default function WarehousePage({ user, intent }) {
     );
   };
 
+  const applyCatalogOverrides = (patchByCode = {}) => {
+    const nextList = products.map((p) => {
+      const code = String(pick(p, 'MaSP', 'masp') ?? '').trim();
+      const patch = patchByCode[code];
+      if (!patch) return p;
+      return {
+        ...p,
+        ...patch,
+        SoLuongTon: patch.SoLuongTonKho !== undefined ? patch.SoLuongTonKho : p.SoLuongTon,
+        LocalOverride: true,
+        UpdatedAt: Date.now(),
+      };
+    });
+    const saved = saveSharedCatalog(nextList, 'warehouse-edit');
+    setProducts(saved);
+    try {
+      const savedPricing = readSavedPricingMap();
+      Object.entries(patchByCode).forEach(([code, patch]) => {
+        const prod = saved.find((item) => String(pick(item, 'MaSP', 'masp') ?? '').trim() === code);
+        const k = getCatalogItemKey(prod || { MaSP: code });
+        if (k) {
+          savedPricing[k] = {
+            ...(savedPricing[k] || {}),
+            MaSP: code,
+            ...(patch.GiaBan !== undefined ? { GiaBan: patch.GiaBan } : {}),
+            ...(patch.SoLuongTonKho !== undefined
+              ? { SoLuongTonKho: patch.SoLuongTonKho, SoLuongTon: patch.SoLuongTonKho }
+              : {}),
+          };
+        }
+      });
+      writeSavedPricingMap(savedPricing, { silent: true });
+    } catch {
+      // ignore
+    }
+  };
+
+  const allCategoryNames = useMemo(() => {
+    const set = new Set(Object.keys(DEFAULT_CATEGORY_THRESHOLDS));
+    normalized.forEach((sp) => {
+      if (sp.TenLoai) set.add(sp.TenLoai);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [normalized]);
+
+  const openThresholdConfigModal = () => {
+    setThresholdDraft({
+      byStorage: { ...DEFAULT_STORAGE_THRESHOLDS, ...(lowStockConfig.byStorage || {}) },
+      byCategory: { ...DEFAULT_CATEGORY_THRESHOLDS, ...(lowStockConfig.byCategory || {}) },
+    });
+    setShowThresholdModal(true);
+  };
+
+  const handleSaveThresholds = (e) => {
+    e.preventDefault();
+    const saved = saveLowStockConfig(thresholdDraft);
+    setLowStockConfig(saved);
+    setShowThresholdModal(false);
+    showNotice('success', 'Đã lưu cấu hình ngưỡng cảnh báo tồn thấp theo từng nhóm/loại sản phẩm.');
+  };
+
   const bulkTargetProducts = useMemo(() => {
     if (bulkScope === 'SELECTED') {
       const selectedSet = new Set(selectedMaSPs);
@@ -399,15 +513,20 @@ export default function WarehousePage({ user, intent }) {
         matchesAccentInsensitive(sp.NhomBaoQuan || sp.StorageTitle, bulkStorageGroup)
       );
     }
+    if (bulkScope === 'TENLOAI') {
+      return normalized.filter((sp) => (sp.TenLoai || 'Khác') === bulkMaLoai);
+    }
     return normalized.filter((sp) => sp.MaLoai === bulkMaLoai);
   }, [bulkScope, selectedMaSPs, normalized, bulkStorageGroup, bulkMaLoai]);
 
   const openBulkUpdateModal = (preferredScope) => {
     const scope =
       preferredScope ||
-      (selectedMaSPs.length > 0 ? 'SELECTED' : activeCategoryObj?.maLoai ? 'CATEGORY' : 'CATEGORY');
+      (selectedMaSPs.length > 0 ? 'SELECTED' : activeCategoryObj?.tenLoai ? 'TENLOAI' : 'TENLOAI');
     setBulkScope(scope);
-    if (activeCategoryObj?.maLoai) {
+    if (scope === 'TENLOAI') {
+      setBulkMaLoai(activeCategoryObj?.tenLoai || allCategoryNames[0] || '');
+    } else if (activeCategoryObj?.maLoai) {
       setBulkMaLoai(activeCategoryObj.maLoai);
     } else if (!bulkMaLoai && categories.length > 0) {
       setBulkMaLoai(String(pick(categories[0], 'MaLoai', 'maloai') ?? ''));
@@ -433,10 +552,70 @@ export default function WarehousePage({ user, intent }) {
       return;
     }
 
+    const patchByCode = {};
+    const priceLog = [];
+    for (const sp of bulkTargetProducts) {
+      let nextPrice = Number(sp.GiaBan || 0);
+      if (bulkPriceMode !== 'NONE') {
+        const val = Number(bulkPriceValue) || 0;
+        if (bulkPriceMode === 'SET') nextPrice = val;
+        else if (bulkPriceMode === 'PERCENT') nextPrice = Math.round(nextPrice * (1 + val / 100));
+        else nextPrice = Math.round(nextPrice + val);
+        if (nextPrice <= 0 || nextPrice < Number(sp.GiaNhap || 0)) {
+          showNotice('error', `Giá bán mới của ${sp.MaSP} (${nextPrice.toLocaleString()}đ) không hợp lệ hoặc thấp hơn giá nhập.`);
+          return;
+        }
+      }
+
+      let nextStock = Number(sp.SoLuongTonKho || 0);
+      if (bulkStockMode !== 'NONE') {
+        const sval = Math.trunc(Number(bulkStockValue) || 0);
+        if (bulkStockMode === 'SET') nextStock = sval;
+        else nextStock = nextStock + sval;
+        if (nextStock < 0) {
+          showNotice('error', `Tồn kho mới của ${sp.MaSP} (${nextStock}) không được âm.`);
+          return;
+        }
+      }
+
+      let nextHsd = String(sp.HSD || '').slice(0, 10);
+      if (bulkHsdMode !== 'NONE' && String(bulkHsdValue).trim()) {
+        if (bulkHsdMode === 'SET') nextHsd = String(bulkHsdValue).trim().slice(0, 10);
+        else {
+          const d = new Date(nextHsd || Date.now());
+          d.setDate(d.getDate() + (Math.trunc(Number(bulkHsdValue)) || 0));
+          nextHsd = d.toISOString().slice(0, 10);
+        }
+      }
+
+      patchByCode[sp.MaSP] = {
+        ...(bulkPriceMode !== 'NONE' ? { GiaBan: nextPrice } : {}),
+        ...(bulkStockMode !== 'NONE' ? { SoLuongTonKho: nextStock } : {}),
+        ...(bulkHsdMode !== 'NONE' ? { HSD: nextHsd, HanSuDung: nextHsd } : {}),
+      };
+      if (bulkPriceMode !== 'NONE' && nextPrice !== Number(sp.GiaBan || 0)) {
+        priceLog.push({
+          product_code: sp.MaSP,
+          old_price: Number(sp.GiaBan || 0),
+          new_price: nextPrice,
+          change_reason: `Cập nhật hàng loạt (${bulkScope})`,
+          scope_type: bulkScope.toLowerCase(),
+          scope_value: bulkScope === 'STORAGE' ? bulkStorageGroup : bulkMaLoai || 'SELECTED',
+          changed_by: user?.MaNV || 'MANAGER',
+          changed_at: new Date().toISOString(),
+        });
+      }
+    }
+
     const payload = {
       MaLoai: bulkScope === 'CATEGORY' ? bulkMaLoai : undefined,
       NhomBaoQuan: bulkScope === 'STORAGE' ? bulkStorageGroup : undefined,
-      MaSPs: bulkScope === 'SELECTED' ? selectedMaSPs : undefined,
+      MaSPs:
+        bulkScope === 'SELECTED'
+          ? selectedMaSPs
+          : bulkScope === 'TENLOAI'
+          ? bulkTargetProducts.map((p) => p.MaSP)
+          : undefined,
       PriceMode: bulkPriceMode !== 'NONE' ? bulkPriceMode : undefined,
       PriceValue: bulkPriceMode !== 'NONE' ? Number(bulkPriceValue) : undefined,
       StockMode: bulkStockMode !== 'NONE' ? bulkStockMode : undefined,
@@ -447,30 +626,21 @@ export default function WarehousePage({ user, intent }) {
 
     setSavingBulk(true);
     try {
-      const res = await bulkUpdateWarehouseApi(payload, bulkTargetProducts);
-      if (bulkPriceMode !== 'NONE') {
-        const scopeTag = bulkScope === 'CATEGORY' ? bulkMaLoai : bulkScope === 'STORAGE' ? bulkStorageGroup : 'SELECTED';
-        const priceLog = bulkTargetProducts.map((sp) => {
-          const oldP = Number(sp.GiaBan || 0);
-          const v = Number(bulkPriceValue) || 0;
-          const newP = bulkPriceMode === 'SET' ? v : bulkPriceMode === 'PERCENT' ? Math.round(oldP * (1 + v / 100)) : Math.round(oldP + v);
-          return {
-            product_code: sp.MaSP,
-            old_price: oldP,
-            new_price: newP,
-            change_reason: `Cập nhật hàng loạt (${bulkScope})`,
-            scope_type: bulkScope.toLowerCase(),
-            scope_value: scopeTag,
-            changed_by: user?.MaNV || 'MANAGER',
-            changed_at: new Date().toISOString(),
-          };
-        });
-        recordLocalPriceHistory(priceLog);
+      applyCatalogOverrides(patchByCode);
+      if (priceLog.length > 0) recordLocalPriceHistory(priceLog);
+      let serverMsg = '';
+      try {
+        const res = await bulkUpdateWarehouseApi(payload, bulkTargetProducts.filter((p) => /^SP\d+$/i.test(p.MaSP)));
+        serverMsg = res?.message || '';
+      } catch {
+        // Bỏ qua lỗi khi SP chỉ nằm trên catalog đồng bộ frontend
       }
-      showNotice('success', res.message || `Đã cập nhật hàng loạt ${bulkTargetProducts.length} sản phẩm.`);
+      showNotice(
+        'success',
+        serverMsg || `Đã cập nhật hàng loạt ${bulkTargetProducts.length} sản phẩm và đồng bộ sang POS / Kệ hàng.`
+      );
       setShowBulkModal(false);
       setSelectedMaSPs([]);
-      await loadAll();
     } catch (err) {
       showNotice('error', 'Lỗi cập nhật hàng loạt: ' + err.message);
     } finally {
@@ -532,15 +702,34 @@ export default function WarehousePage({ user, intent }) {
     setSavingProduct(true);
     try {
       if (isEditMode) {
-        await updateProductApi(activeProduct.MaSP, payload);
-        showNotice('success', `Đã cập nhật sản phẩm ${activeProduct.MaSP}.`);
+        applyCatalogOverrides({
+          [activeProduct.MaSP]: {
+            TenSP: payload.TenSP,
+            MaLoai: payload.MaLoai,
+            MaNCC: payload.MaNCC,
+            HSD: payload.HSD,
+            HanSuDung: payload.HSD,
+            GiaNhap: payload.GiaNhap,
+            GiaBan: payload.GiaBan,
+            DonVi: payload.DonVi,
+            SoLuongTonKho: payload.SoLuongTonKho,
+          },
+        });
+        try {
+          await updateProductApi(activeProduct.MaSP, payload);
+        } catch (apiErr) {
+          if (!/(404|không tìm thấy)/i.test(String(apiErr?.message || '')) && /^SP\d+$/i.test(activeProduct.MaSP)) {
+            throw apiErr;
+          }
+        }
+        showNotice('success', `Đã cập nhật sản phẩm ${activeProduct.MaSP} và đồng bộ toàn hệ thống.`);
         setActiveProduct(null);
       } else {
         await createProductApi(payload);
         showNotice('success', `Đã thêm sản phẩm ${payload.MaSP}.`);
         setShowCreateModal(false);
+        await loadAll();
       }
-      await loadAll();
     } catch (err) {
       showNotice('error', 'Lỗi lưu sản phẩm: ' + err.message);
     } finally {
@@ -671,7 +860,7 @@ export default function WarehousePage({ user, intent }) {
     const labelMap = {
       EXPIRED: 'Đã quá hạn',
       NEAR_DATE: 'Cận date (0–3 ngày)',
-      LOW_STOCK: `Cần nhập (<= ${thresholdNum})`,
+      LOW_STOCK: 'Tồn thấp theo ngưỡng từng loại/nhóm',
     };
     activeFilterTags.push({
       key: 'alert',
@@ -718,7 +907,7 @@ export default function WarehousePage({ user, intent }) {
     const labelMap = {
       EXPIRED: 'Đã quá hạn',
       NEAR_DATE: 'Cận date (0–3 ngày)',
-      LOW_STOCK: `Sắp hết tồn kho (<= ${thresholdNum})`,
+      LOW_STOCK: 'Tồn thấp (theo từng loại/nhóm)',
     };
     breadcrumbItems.push({ label: labelMap[alertFilterMode] });
   } else if (isSearchMode) {
@@ -805,29 +994,36 @@ export default function WarehousePage({ user, intent }) {
             <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalized.length}</span>
           </button>
 
-          {storageCards.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
-              onClick={() => {
-                setAlertFilterMode('');
-                const nextId = selectedStorageId === g.id ? '' : g.id;
-                setSelectedStorageId(nextId);
-                setSelectedCategoryKey('');
-                if (nextId === 'FROZEN') setLowStockThreshold(10);
-                else if (nextId === 'COOL') setLowStockThreshold(12);
-                else if (nextId === 'DRY') setLowStockThreshold(20);
-              }}
-            >
-              <span>{g.shortTitle}</span>
-              <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
-            </button>
-          ))}
+          {storageCards.map((g) => {
+            const storageLimit = lowStockConfig?.byStorage?.[g.id] ?? 15;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
+                onClick={() => {
+                  setAlertFilterMode('');
+                  const nextId = selectedStorageId === g.id ? '' : g.id;
+                  setSelectedStorageId(nextId);
+                  setSelectedCategoryKey('');
+                }}
+              >
+                <span>{g.shortTitle} <span style={{ fontSize: '11px', color: '#9CA3AF' }}>(&le;{storageLimit})</span></span>
+                <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
+              </button>
+            );
+          })}
 
           <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>
-              Cảnh báo tồn &amp; HSD
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 8px 6px 8px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280' }}>Cảnh báo tồn &amp; HSD</span>
+              <button
+                type="button"
+                onClick={openThresholdConfigModal}
+                style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+              >
+                Sửa ngưỡng
+              </button>
             </div>
             <button
               type="button"
@@ -845,22 +1041,66 @@ export default function WarehousePage({ user, intent }) {
               <span>Cận date (0–3n)</span>
               <span style={{ fontSize: '11.5px', color: '#b45309', fontWeight: 700 }}>{nearDateList.length}</span>
             </button>
-            <div className={`wh-side-item ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`} style={{ paddingRight: '6px' }}>
-              <button
-                type="button"
-                onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
-                style={{ background: 'transparent', border: 'none', color: 'inherit', fontWeight: 'inherit', fontSize: 'inherit', cursor: 'pointer', padding: 0, textAlign: 'left', flex: 1 }}
-              >
-                Tồn thấp (&le; {thresholdNum})
-              </button>
-              <input
-                aria-label="Ngưỡng tồn kho"
-                type="number"
-                min="0"
-                value={lowStockThreshold}
-                onChange={(e) => setLowStockThreshold(e.target.value)}
-                style={{ width: '50px', padding: '2px 4px', fontSize: '11.5px' }}
-              />
+            <button
+              type="button"
+              className={`wh-side-item ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`}
+              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
+            >
+              <span>Tồn thấp (theo loại)</span>
+              <span style={{ fontSize: '11.5px', color: '#B71C1C', fontWeight: 700 }}>{lowStockList.length}</span>
+            </button>
+            <div style={{ marginTop: '6px', padding: '7px 8px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '6px', fontSize: '11px', color: '#4B5563', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Đông lạnh:</span>
+                <input
+                  aria-label="Ngưỡng tồn Đông lạnh"
+                  type="number"
+                  min="0"
+                  value={lowStockConfig?.byStorage?.FROZEN ?? 8}
+                  onChange={(e) => {
+                    const next = saveLowStockConfig({
+                      ...lowStockConfig,
+                      byStorage: { ...lowStockConfig.byStorage, FROZEN: Math.max(0, Number(e.target.value) || 0) },
+                    });
+                    setLowStockConfig(next);
+                  }}
+                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Hàng mát:</span>
+                <input
+                  aria-label="Ngưỡng tồn Hàng mát"
+                  type="number"
+                  min="0"
+                  value={lowStockConfig?.byStorage?.COOL ?? 12}
+                  onChange={(e) => {
+                    const next = saveLowStockConfig({
+                      ...lowStockConfig,
+                      byStorage: { ...lowStockConfig.byStorage, COOL: Math.max(0, Number(e.target.value) || 0) },
+                    });
+                    setLowStockConfig(next);
+                  }}
+                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>Nhiệt độ thường:</span>
+                <input
+                  aria-label="Ngưỡng tồn Nhiệt độ thường"
+                  type="number"
+                  min="0"
+                  value={lowStockConfig?.byStorage?.DRY ?? 15}
+                  onChange={(e) => {
+                    const next = saveLowStockConfig({
+                      ...lowStockConfig,
+                      byStorage: { ...lowStockConfig.byStorage, DRY: Math.max(0, Number(e.target.value) || 0) },
+                    });
+                    setLowStockConfig(next);
+                  }}
+                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
+                />
+              </div>
             </div>
           </div>
 
@@ -911,6 +1151,9 @@ export default function WarehousePage({ user, intent }) {
             <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý kho &amp; hạn sử dụng</h3>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Tìm mã, tên SP, loại, NCC..." style={{ minWidth: '190px', fontSize: '13px', padding: '6px 9px' }} />
+              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openThresholdConfigModal}>
+                Ngưỡng tồn theo loại
+              </button>
               <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowHistoryModal(true)}>
                 Nhật ký Nhập / Hủy ({history.imports.length + history.disposals.length})
               </button>
@@ -1071,8 +1314,8 @@ export default function WarehousePage({ user, intent }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 <SectionHeader
                   title={quickSection === 'PRODUCTS' ? 'Danh sách sản phẩm' : activeCategoryObj ? activeCategoryObj.tenLoai : 'Bảng tồn kho'}
-                  description="Theo dõi số lượng có thể bán, tồn kho, hạn sử dụng và thao tác nhanh"
-                  badge={`${filteredProducts.length} mặt hàng`}
+                  description={`Tổng trong kho: ${normalized.length.toLocaleString()} SP · Khớp bộ lọc: ${filteredProducts.length.toLocaleString()} SP`}
+                  badge={`Hiển thị ${Math.min(displayLimit, filteredProducts.length).toLocaleString()} / ${filteredProducts.length.toLocaleString()} (Kho ${normalized.length.toLocaleString()})`}
                 />
                 <select aria-label="Sắp xếp" value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ fontSize: '13px' }}>
                   <option value="CODE_ASC">Sắp xếp: Mã SP</option>
@@ -1084,10 +1327,11 @@ export default function WarehousePage({ user, intent }) {
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px', marginBottom: '12px', padding: '10px 14px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', fontSize: '13px' }}>
-                <div><span style={{ color: '#6B7280' }}>Tổng tồn kho đang lọc: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho, 0).toLocaleString()} sản phẩm</b></div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', marginBottom: '12px', padding: '10px 14px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', fontSize: '13px' }}>
+                <div><span style={{ color: '#6B7280' }}>Tổng SP trong kho: </span><b style={{ color: '#111827' }}>{normalized.length.toLocaleString()} SP</b> <span style={{ color: '#6B7280', fontSize: '12px' }}>(Lọc: {filteredProducts.length.toLocaleString()})</span></div>
+                <div><span style={{ color: '#6B7280' }}>Tổng tồn đang lọc: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho, 0).toLocaleString()}</b></div>
                 <div><span style={{ color: '#6B7280' }}>Có thể bán: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + (!(Boolean(p.HSD) && p.SoNgayConLai < 0) && p.SoLuongTonKho > 0 ? p.SoLuongTonKho : 0), 0).toLocaleString()}</b></div>
-                <div><span style={{ color: '#6B7280' }}>Tổng giá trị tồn kho: </span><b style={{ color: '#D32F2F' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ</b></div>
+                <div><span style={{ color: '#6B7280' }}>Giá trị tồn đang lọc: </span><b style={{ color: '#D32F2F' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ</b></div>
               </div>
 
               {isManager && selectedMaSPs.length > 0 && (
@@ -1131,9 +1375,10 @@ export default function WarehousePage({ user, intent }) {
                     {filteredProducts.length === 0 ? (
                       <tr><td colSpan={isManager ? 6 : 5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
                     ) : (
-                      filteredProducts.map((sp) => {
+                      filteredProducts.slice(0, displayLimit).map((sp) => {
                         const isExpired = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
                         const isNearDate = !isExpired && Boolean(sp.HSD) && sp.SoNgayConLai <= 3;
+                        const isLowStock = sp.SoLuongTonKho <= sp.LowStockThreshold;
                         const sellableQty = !isExpired && sp.SoLuongTonKho > 0 ? sp.SoLuongTonKho : 0;
                         const isChecked = selectedMaSPs.includes(sp.MaSP);
                         return (
@@ -1150,12 +1395,12 @@ export default function WarehousePage({ user, intent }) {
                             )}
                             <td>
                               <div style={{ fontWeight: 700, color: '#111827' }}><span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>{sp.TenSP}</div>
-                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || sp.StorageTitle} · Nhập {sp.GiaNhap.toLocaleString()}đ / Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b></div>
+                              <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || sp.StorageTitle} · Nhập {sp.GiaNhap.toLocaleString()}đ / Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b> · Ngưỡng tồn &le;{sp.LowStockThreshold}</div>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
                                 <b>{sellableQty}</b>
-                                {isExpired ? <span className="badge-danger">Hết hạn</span> : sp.SoLuongTonKho <= 0 ? <span className="badge-danger">Hết hàng</span> : isNearDate ? <span className="badge-warning">Cận date</span> : <span className="badge-ok">Có thể bán</span>}
+                                {isExpired ? <span className="badge-danger">Hết hạn</span> : sp.SoLuongTonKho <= 0 ? <span className="badge-danger">Hết hàng</span> : isNearDate ? <span className="badge-warning">Cận date</span> : isLowStock ? <span className="badge-warning">Tồn thấp</span> : <span className="badge-ok">Có thể bán</span>}
                               </div>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}><b>{sp.SoLuongTonKho}</b> {sp.DonVi}</td>
@@ -1182,6 +1427,19 @@ export default function WarehousePage({ user, intent }) {
                   </tbody>
                 </table>
               </div>
+              {filteredProducts.length > displayLimit && (
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '12.5px', color: '#6B7280' }}>
+                    Đang hiển thị {displayLimit.toLocaleString()} / {filteredProducts.length.toLocaleString()} sản phẩm khớp bộ lọc
+                  </span>
+                  <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setDisplayLimit((prev) => prev + 100)}>
+                    Xem thêm 100 SP
+                  </button>
+                  <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={() => setDisplayLimit(filteredProducts.length)}>
+                    Hiện tất cả ({filteredProducts.length.toLocaleString()} SP)
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -1327,6 +1585,86 @@ export default function WarehousePage({ user, intent }) {
         </DetailModal>
       )}
 
+      {showThresholdModal && (
+        <DetailModal
+          title="Cấu hình ngưỡng cảnh báo Tồn thấp theo nhóm & loại sản phẩm"
+          subtitle="Mỗi nhóm bảo quản và từng loại hàng có mức tồn an toàn riêng thay vì áp chung 1 ngưỡng cứng"
+          width="680px"
+          onClose={() => setShowThresholdModal(false)}
+        >
+          <form onSubmit={handleSaveThresholds} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '12px' }}>
+              <div style={{ fontWeight: 700, fontSize: '13px', color: '#B71C1C', marginBottom: '8px' }}>
+                Ngưỡng mặc định theo Nhóm bảo quản
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
+                {Object.entries(STORAGE_BUCKET_LABELS).map(([key, label]) => (
+                  <div key={key}>
+                    <label htmlFor={`thr-stg-${key}`}>{label}</label>
+                    <input
+                      id={`thr-stg-${key}`}
+                      type="number"
+                      min="0"
+                      value={thresholdDraft?.byStorage?.[key] ?? 10}
+                      onChange={(e) =>
+                        setThresholdDraft((prev) => ({
+                          ...prev,
+                          byStorage: { ...prev.byStorage, [key]: Math.max(0, Number(e.target.value) || 0) },
+                        }))
+                      }
+                      style={{ width: '100%' }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '13px', color: '#111827', marginBottom: '8px' }}>
+                Ngưỡng chi tiết theo từng Loại sản phẩm
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '8px', maxHeight: '300px', overflowY: 'auto', paddingRight: '4px' }}>
+                {allCategoryNames.map((catName) => (
+                  <div key={catName} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '6px 10px', background: '#FFFFFF' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#1F2937' }}>{catName}</span>
+                    <input
+                      aria-label={`Ngưỡng tồn ${catName}`}
+                      type="number"
+                      min="0"
+                      value={thresholdDraft?.byCategory?.[catName] ?? thresholdDraft?.byStorage?.[inferStorageMeta('', catName).id] ?? 15}
+                      onChange={(e) =>
+                        setThresholdDraft((prev) => ({
+                          ...prev,
+                          byCategory: {
+                            ...prev.byCategory,
+                            [catName]: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        }))
+                      }
+                      style={{ width: '68px', padding: '4px 6px', fontSize: '12.5px' }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', borderTop: '1px solid #E5E7EB', paddingTop: '10px' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => setThresholdDraft(getDefaultLowStockConfig())}
+              >
+                Khôi phục mặc định
+              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-outline" onClick={() => setShowThresholdModal(false)}>Hủy</button>
+                <button type="submit" className="btn-red">Lưu ngưỡng tồn thấp</button>
+              </div>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
       {showBulkModal && isManager && (
         <DetailModal
           title="Cập nhật Giá bán, Tồn kho & Hạn sử dụng hàng loạt"
@@ -1340,12 +1678,28 @@ export default function WarehousePage({ user, intent }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                 <div>
                   <label htmlFor="bulk-scope">Áp dụng theo</label>
-                  <select id="bulk-scope" value={bulkScope} onChange={(e) => setBulkScope(e.target.value)} style={{ width: '100%' }}>
-                    <option value="CATEGORY">Theo Loại sản phẩm (LOAISANPHAM)</option>
+                  <select id="bulk-scope" value={bulkScope} onChange={(e) => {
+                    const nextScope = e.target.value;
+                    setBulkScope(nextScope);
+                    if (nextScope === 'TENLOAI') setBulkMaLoai(allCategoryNames[0] || '');
+                    else if (nextScope === 'CATEGORY') setBulkMaLoai(String(pick(categories[0], 'MaLoai', 'maloai') ?? ''));
+                  }} style={{ width: '100%' }}>
+                    <option value="TENLOAI">Theo Ngành hàng / Tên loại SP</option>
+                    <option value="CATEGORY">Theo Mã loại (LOAISANPHAM)</option>
                     <option value="STORAGE">Theo Nhóm bảo quản</option>
                     <option value="SELECTED">Các sản phẩm đã tick ({selectedMaSPs.length})</option>
                   </select>
                 </div>
+                {bulkScope === 'TENLOAI' && (
+                  <div>
+                    <label htmlFor="bulk-tenloai">Tên loại sản phẩm</label>
+                    <select id="bulk-tenloai" value={bulkMaLoai} onChange={(e) => setBulkMaLoai(e.target.value)} style={{ width: '100%' }}>
+                      {allCategoryNames.map((name) => (
+                        <option key={name} value={name}>{name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {bulkScope === 'CATEGORY' && (
                   <div>
                     <label htmlFor="bulk-maloai">Loại sản phẩm</label>

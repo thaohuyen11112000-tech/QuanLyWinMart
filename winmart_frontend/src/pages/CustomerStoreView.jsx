@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import GRABBY_CATALOG from '../data/grabbyCatalog.json';
+import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.js';
+import { loadSharedCatalog, saveSharedCatalog, subscribeSharedCatalog } from '../utils/catalogSync.js';
 import {
   getWarehouseProductsApi,
   getPromotionsApi,
@@ -9,13 +10,15 @@ import {
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
-import { mergeCatalogPreservingExisting } from '../utils/mergeCatalog.js';
 import {
   applyStoredPricingFallback,
   normalizeCategoryName,
   normalizeMaSP,
   PRICING_STORAGE_KEY,
   PRICING_UPDATED_EVENT,
+  writeSavedPricingMap,
+  readSavedPricingMap,
+  getCatalogItemKey,
 } from '../data/catalogPricingStore.js';
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
@@ -133,48 +136,7 @@ const inferBrandFromName = (name) => {
   return '';
 };
 
-const normalizeImgKey = (val) =>
-  String(val || '')
-    .trim()
-    .replace(/^\/public/, '')
-    .toLowerCase();
-
-const GRABBY_LIST = Array.isArray(GRABBY_CATALOG) ? GRABBY_CATALOG : [];
-
-const mergeProductsWithCatalog = (apiProducts) => {
-  const validApiList = (Array.isArray(apiProducts) ? apiProducts : []).filter((item) => {
-    const src = String(pick(item, 'Source', 'source') ?? '').toLowerCase();
-    const code = normalizeMaSP(pick(item, 'MaSP', 'masp'));
-    const name = String(pick(item, 'TenSP', 'tensp', 'Title', 'title') ?? '').trim();
-    if (src === 'open_food_facts' || code.startsWith('OFF')) return false;
-    return Boolean(name) && hasDiacritics(name);
-  });
-
-  const seenImg = new Set();
-  const seenName = new Set();
-  const seenCode = new Set();
-  const merged = [];
-
-  const pushUnique = (item) => {
-    const imgKey = normalizeImgKey(pick(item, 'HinhAnh', 'hinhanh', 'Image', 'image'));
-    const nameKey = toFoldedKey(pick(item, 'TenSP', 'tensp', 'Title', 'title'));
-    const codeKey = normalizeMaSP(pick(item, 'MaSP', 'masp'));
-
-    if ((imgKey && seenImg.has(imgKey)) || (nameKey && seenName.has(nameKey))) return;
-    if (codeKey && seenCode.has(codeKey)) return;
-
-    if (imgKey) seenImg.add(imgKey);
-    if (nameKey) seenName.add(nameKey);
-    if (codeKey) seenCode.add(codeKey);
-    merged.push(item);
-  };
-
-  GRABBY_LIST.forEach(pushUnique);
-  validApiList.forEach(pushUnique);
-
-  const baseList = merged.length > 0 ? merged : GRABBY_LIST;
-  return mergeCatalogPreservingExisting(baseList).map(applyStoredPricingFallback);
-};
+const mergeProductsWithCatalog = (apiProducts) => syncUnifiedCatalog(apiProducts, {}, 'storefront-sync');
 
 const formatPromoBadge = (hinhThuc, mucGiam) => {
   const form = String(hinhThuc ?? '').trim();
@@ -336,7 +298,7 @@ export default function CustomerStoreView({
     staffUser?.MaNV ||
     '';
 
-  const [products, setProducts] = useState([]);
+  const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [promotions, setPromotions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -429,9 +391,9 @@ export default function CustomerStoreView({
       setProducts(mergeProductsWithCatalog(prods));
       setPromotions(Array.isArray(promos) ? promos : []);
     } catch (err) {
-      setProducts(mergeProductsWithCatalog(GRABBY_LIST));
+      setProducts(loadSharedCatalog(FULL_CATALOG_PRODUCTS));
       setLoadError(
-        err?.message || 'Không thể tải dữ liệu sản phẩm; đang hiển thị danh mục Grabby nội bộ.'
+        err?.message || 'Không thể tải dữ liệu sản phẩm; đang hiển thị danh mục đồng bộ nội bộ.'
       );
     } finally {
       setLoading(false);
@@ -440,12 +402,13 @@ export default function CustomerStoreView({
 
   useEffect(() => {
     loadStoreData();
+    return subscribeSharedCatalog((nextList) => setProducts(nextList));
   }, []);
 
   useEffect(() => {
     const syncStoredPricing = () => {
       setProducts((prev) =>
-        (prev.length > 0 ? prev : mergeProductsWithCatalog(GRABBY_LIST)).map(
+        (prev.length > 0 ? prev : FULL_CATALOG_PRODUCTS).map(
           applyStoredPricingFallback
         )
       );
@@ -1731,7 +1694,9 @@ export default function CustomerStoreView({
             </div>
 
             <div className="wm-mm-cat-strip">
-              <button type="button" className="wm-mm-cat-chip active" onClick={resetFilters}>Tất cả ({publicProducts.length})</button>
+              <button type="button" className="wm-mm-cat-chip active" onClick={resetFilters}>
+                Tất cả ({publicProducts.length} / {effectiveProducts.length})
+              </button>
               {categories.map((cat) => (
                 <button key={cat} type="button" className="wm-mm-cat-chip" onClick={() => selectSpecificCategory(cat)}>
                   {cat} ({categoryCounts[cat] || 0})
@@ -2137,16 +2102,23 @@ export default function CustomerStoreView({
                         items: res?.items || cartSnapshot,
                       };
                     } catch (err) {
-                      setOrderNotice('Không lưu được lên máy chủ: ' + err.message);
-                      setSubmittingOrder(false);
-                      return;
+                      const msg = String(err?.message || '');
+                      const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
+                      if (!isCatalogOnlyMissing) {
+                        setOrderNotice('Không lưu được lên máy chủ: ' + msg);
+                        setSubmittingOrder(false);
+                        return;
+                      }
                     }
-                  } else {
-                    const tmpMaHD = `ONL${String(Date.now()).slice(-6)}`;
+                  }
+
+                  if (!createdInv) {
+                    const tmpMaHD = `${isStaff ? 'HD' : 'ONL'}${String(Date.now()).slice(-6)}`;
                     createdInv = {
                       MaHD: tmpMaHD,
                       NgayTao: new Date().toISOString(),
-                      TenNhanVien: 'Đặt hàng WinMart Online',
+                      MaNV: staffUser?.MaNV || 'ONLINE',
+                      TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || 'Đặt hàng WinMart Online',
                       MaKH: memberInfo ? pick(memberInfo, 'MaKH', 'makh') : null,
                       TenKH: memberInfo ? pick(memberInfo, 'TenKH', 'tenkh') : null,
                       HinhThucThanhToan: paymentMethod,
@@ -2154,7 +2126,7 @@ export default function CustomerStoreView({
                       DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : '',
                       DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận tại quầy',
                       ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryWindow : 'Ngay tại quầy',
-                      TrangThaiThanhToan: paymentMethod === 'Tiền mặt' ? 'Thanh toán khi nhận hàng (COD)' : 'Chờ quét QR chuyển khoản',
+                      TrangThaiThanhToan: paymentMethod === 'Tiền mặt' ? 'Đã thanh toán' : 'Chờ quét QR chuyển khoản',
                       TamTinh: totalCartAmount,
                       TongTien: finalTotal,
                       SoTienGiamGia: pointDiscount,
@@ -2164,6 +2136,44 @@ export default function CustomerStoreView({
                       DiemConLai: memberInfo ? Math.max(0, availPoints - usablePoints + earnedPoints) : 0,
                       items: cartSnapshot,
                     };
+                  }
+
+                  // Trừ tồn kho đồng bộ ngay sang PosPage và WarehousePage
+                  const soldByCode = new Map(cartSnapshot.map((it) => [normalizeMaSP(it.MaSP), it.SoLuong]));
+                  const nextShared = (effectiveProducts.length > 0 ? effectiveProducts : FULL_CATALOG_PRODUCTS).map((p) => {
+                    const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+                    const soldQty = soldByCode.get(code) || 0;
+                    if (!soldQty) return p;
+                    const nextStock = Math.max(0, Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty);
+                    return {
+                      ...p,
+                      SoLuongTonKho: nextStock,
+                      SoLuongTon: nextStock,
+                      LocalOverride: true,
+                      UpdatedAt: Date.now(),
+                    };
+                  });
+                  saveSharedCatalog(nextShared, 'storefront-sale');
+                  setProducts(nextShared);
+
+                  try {
+                    const savedPricing = readSavedPricingMap();
+                    nextShared.forEach((p) => {
+                      const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+                      if (!soldByCode.has(code)) return;
+                      const k = getCatalogItemKey(p);
+                      if (k) {
+                        savedPricing[k] = {
+                          ...(savedPricing[k] || {}),
+                          MaSP: code,
+                          SoLuongTonKho: p.SoLuongTonKho,
+                          SoLuongTon: p.SoLuongTonKho,
+                        };
+                      }
+                    });
+                    writeSavedPricingMap(savedPricing, { silent: true });
+                  } catch {
+                    // ignore
                   }
 
                   cacheEInvoiceMeta(createdInv);
