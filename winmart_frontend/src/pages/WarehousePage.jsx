@@ -390,7 +390,6 @@ export default function WarehousePage({ user, intent }) {
   }, [
     normalized,
     alertFilterMode,
-    thresholdNum,
     activeStorageGroup,
     activeCategoryObj,
     selectedSupplierId,
