@@ -2,10 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   getPromotionsApi,
   createPromotionApi,
+  applyPromotionCategoryApi,
+  getCategoriesApi,
   getReportSummaryApi,
   getWarehouseProductsApi,
+  getRetailChartsApi,
 } from '../api';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+import RevenueCharts from '../components/RevenueCharts.jsx';
 import {
   matchesAccentInsensitive,
   normalizeVietnamese,
@@ -58,7 +62,9 @@ const escapeCsvCell = (val) => {
 export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const [promotions, setPromotions] = useState([]);
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [report, setReport] = useState(null);
+  const [retailCharts, setRetailCharts] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState({ type: '', text: '' });
@@ -71,13 +77,18 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const [showCreatePromoModal, setShowCreatePromoModal] = useState(false);
   const [maKM, setMaKM] = useState('');
   const [tenCTKM, setTenCTKM] = useState('');
-  const [hinhThucKM, setHinhThucKM] = useState('Giảm %');
+  const [hinhThucKM, setHinhThucKM] = useState('Giảm theo phần trăm');
   const [mucGiamGia, setMucGiamGia] = useState('10');
   const [doiTuongApDung, setDoiTuongApDung] = useState('Hội viên');
-  const [ngayBD, setNgayBD] = useState('2026-12-01');
-  const [ngayKT, setNgayKT] = useState('2026-12-31');
+  const [ngayBD, setNgayBD] = useState(toLocalIsoDate());
+  const [ngayKT, setNgayKT] = useState('2027-01-31');
+  const [promoApplyScope, setPromoApplyScope] = useState('CATEGORY');
+  const [selectedPromoMaLoai, setSelectedPromoMaLoai] = useState('');
   const [selectedMaSP, setSelectedMaSP] = useState('');
   const [savingPromo, setSavingPromo] = useState(false);
+
+  const [bulkCatMaLoai, setBulkCatMaLoai] = useState('');
+  const [applyingCategory, setApplyingCategory] = useState(false);
 
   const [reportTab, setReportTab] = useState('REVENUE_BY_DAY');
   const [fromDate, setFromDate] = useState('');
@@ -89,17 +100,24 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
     setLoading(true);
     setLoadError('');
     try {
-      const [promos, rep, prods] = await Promise.all([
+      const [promos, rep, prods, cats, rCharts] = await Promise.all([
         getPromotionsApi(),
         getReportSummaryApi().catch(() => null),
         getWarehouseProductsApi().catch(() => []),
+        getCategoriesApi().catch(() => []),
+        getRetailChartsApi().catch(() => null),
       ]);
       const promoList = Array.isArray(promos) ? promos : [];
       const prodList = Array.isArray(prods) ? prods : [];
+      const catList = Array.isArray(cats) ? cats : [];
       setPromotions(promoList);
       setReport(rep);
+      setRetailCharts(rCharts);
       setProducts(prodList);
+      setCategories(catList);
       setSelectedMaSP((prev) => prev || String(pick(prodList[0], 'MaSP', 'masp') ?? ''));
+      setSelectedPromoMaLoai((prev) => prev || String(pick(catList[0], 'MaLoai', 'maloai') ?? ''));
+      setBulkCatMaLoai((prev) => prev || String(pick(catList[0], 'MaLoai', 'maloai') ?? ''));
     } catch (err) {
       setLoadError(err.message || 'Không thể tải dữ liệu khuyến mãi và báo cáo.');
     } finally {
@@ -119,24 +137,62 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   }, [intent]);
 
   const normalizedPromos = useMemo(() => {
-    return promotions.map((km) => {
-      const target = String(pick(km, 'DoiTuongApDung', 'doituongapdung') ?? '');
-      const form = String(pick(km, 'HinhThucKM', 'hinhthuckm') ?? '');
-      const status = String(pick(km, 'TrangThai', 'trangthai') ?? '');
+    const todayIso = toLocalIsoDate();
+    const map = {};
+    promotions.forEach((km) => {
+      const code = String(pick(km, 'MaKM', 'makm') ?? '').trim();
+      if (!code) return;
+      const chiHV = pick(km, 'ChiHoiVien', 'chihoivien');
+      const rawTarget = pick(km, 'DoiTuongApDung', 'doituongapdung');
+      const target =
+        rawTarget !== undefined && rawTarget !== null && String(rawTarget).trim() !== ''
+          ? String(rawTarget)
+          : Number(chiHV) === 1
+          ? 'Hội viên WinClub'
+          : 'Tất cả khách hàng';
+      const form = String(pick(km, 'HinhThucKM', 'hinhthuckm', 'LoaiKM', 'loaikm') ?? 'Giảm theo phần trăm');
+      const start = String(pick(km, 'NgayBD', 'ngaybd') ?? '').slice(0, 10);
+      const end = String(pick(km, 'NgayKT', 'ngaykt') ?? '').slice(0, 10);
+      let status = String(pick(km, 'TrangThai', 'trangthai') ?? '');
+      if (!status) {
+        if (end && end < todayIso) status = 'Đã kết thúc';
+        else if (start && start > todayIso) status = 'Sắp diễn ra';
+        else status = 'Đang diễn ra';
+      }
       const grp = classifyPromoGroup(target);
+      if (!map[code]) {
+        map[code] = {
+          MaKM: code,
+          TenCTKM: String(pick(km, 'TenCTKM', 'tenctkm') ?? ''),
+          HinhThucKM: form,
+          LoaiKM: form,
+          MucGiamGia: Number(pick(km, 'MucGiamGia', 'mucgiamgia', 'MucGiam', 'mucgiam') ?? 0),
+          DoiTuongApDung: target,
+          NgayBD: start,
+          NgayKT: end,
+          TrangThai: status,
+          appliedItems: [],
+          GroupId: grp.id,
+          GroupTitle: grp.title,
+        };
+      }
+      const itemCode = String(pick(km, 'MaSP', 'masp') ?? '').trim();
+      if (itemCode && !map[code].appliedItems.some((it) => it.MaSP === itemCode)) {
+        map[code].appliedItems.push({
+          MaSP: itemCode,
+          TenSP: String(pick(km, 'TenSP', 'tensp') ?? itemCode),
+          GiaBan: Number(pick(km, 'GiaBan', 'giaban') ?? 0),
+          GiaKM: Number(pick(km, 'GiaKM', 'giakm') ?? 0),
+        });
+      }
+    });
+
+    return Object.values(map).map((item) => {
+      const names = item.appliedItems.map((sp) => `${sp.TenSP} (${sp.GiaKM.toLocaleString()}đ)`);
       return {
-        MaKM: String(pick(km, 'MaKM', 'makm') ?? ''),
-        TenCTKM: String(pick(km, 'TenCTKM', 'tenctkm') ?? ''),
-        HinhThucKM: form,
-        MucGiamGia: Number(pick(km, 'MucGiamGia', 'mucgiamgia') ?? 0),
-        DoiTuongApDung: target,
-        NgayBD: String(pick(km, 'NgayBD', 'ngaybd') ?? ''),
-        NgayKT: String(pick(km, 'NgayKT', 'ngaykt') ?? ''),
-        TrangThai: status,
-        DanhSachSP: String(pick(km, 'DanhSachSP', 'danhsachsp') ?? ''),
-        SoSPApDung: Number(pick(km, 'SoSPApDung', 'sospapdung') ?? 0),
-        GroupId: grp.id,
-        GroupTitle: grp.title,
+        ...item,
+        DanhSachSP: names.length > 0 ? names.slice(0, 3).join(', ') + (names.length > 3 ? ` (+${names.length - 3} SP)` : '') : '',
+        SoSPApDung: item.appliedItems.length,
       };
     });
   }, [promotions]);
@@ -180,18 +236,54 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
       showNotice('error', 'Ngày kết thúc không được nhỏ hơn ngày bắt đầu.');
       return;
     }
+    const pctOrVal = Number(mucGiamGia);
+    if (!Number.isFinite(pctOrVal) || pctOrVal <= 0) {
+      showNotice('error', 'Mức giảm giá phải lớn hơn 0.');
+      return;
+    }
     setSavingPromo(true);
     try {
+      const isMemberOnly = normalizeVietnamese(doiTuongApDung).includes('hoi vien');
+      const isSingleSp = promoApplyScope === 'PRODUCT' && selectedMaSP;
+      const singleProd = isSingleSp
+        ? products.find((p) => String(pick(p, 'MaSP', 'masp')) === selectedMaSP)
+        : null;
+      let computedSingleGiaKM = null;
+      if (singleProd) {
+        const gb = Number(pick(singleProd, 'GiaBan', 'giaban') ?? 0);
+        const gn = Number(pick(singleProd, 'GiaNhap', 'gianhap') ?? 0);
+        const isPct = hinhThucKM.includes('%') || normalizeVietnamese(hinhThucKM).includes('phan tram');
+        computedSingleGiaKM = isPct ? Math.round(gb * (1 - pctOrVal / 100)) : Math.round(gb - pctOrVal);
+        computedSingleGiaKM = Math.max(Math.max(100, gn), computedSingleGiaKM);
+      }
+
       const res = await createPromotionApi({
         MaKM: maKM.trim(),
         TenCTKM: tenCTKM.trim(),
-        HinhThucKM: hinhThucKM,
-        MucGiamGia: Number(mucGiamGia),
-        DoiTuongApDung: doiTuongApDung,
+        LoaiKM: hinhThucKM,
+        MucGiam: pctOrVal,
+        ChiHoiVien: isMemberOnly ? 1 : 0,
         NgayBD: ngayBD,
         NgayKT: ngayKT,
-        MaSP: selectedMaSP || null,
+        MaSP: isSingleSp ? selectedMaSP : null,
+        GiaKM: computedSingleGiaKM,
+        MaLoai: promoApplyScope === 'CATEGORY' && selectedPromoMaLoai ? selectedPromoMaLoai : null,
       });
+
+      if (promoApplyScope === 'CATEGORY' && selectedPromoMaLoai && !res?.appliedCount) {
+        const catProducts = products.filter(
+          (p) => String(pick(p, 'MaLoai', 'maloai') ?? '') === selectedPromoMaLoai
+        );
+        if (catProducts.length > 0) {
+          await applyPromotionCategoryApi(
+            maKM.trim(),
+            { MaLoai: selectedPromoMaLoai, GiamPhanTram: pctOrVal },
+            catProducts,
+            { LoaiKM: hinhThucKM, MucGiam: pctOrVal }
+          );
+        }
+      }
+
       showNotice('success', res.message || 'Tạo chương trình khuyến mãi thành công.');
       setMaKM('');
       setTenCTKM('');
@@ -201,6 +293,30 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
       showNotice('error', 'Lỗi tạo khuyến mãi: ' + err.message);
     } finally {
       setSavingPromo(false);
+    }
+  };
+
+  const handleApplyCategoryToActivePromo = async (e) => {
+    e.preventDefault();
+    if (!activePromo || !bulkCatMaLoai || applyingCategory) return;
+    const targetProducts = products.filter(
+      (p) => String(pick(p, 'MaLoai', 'maloai') ?? '') === bulkCatMaLoai
+    );
+    setApplyingCategory(true);
+    try {
+      const res = await applyPromotionCategoryApi(
+        activePromo.MaKM,
+        { MaLoai: bulkCatMaLoai },
+        targetProducts,
+        { LoaiKM: activePromo.HinhThucKM, MucGiam: activePromo.MucGiamGia }
+      );
+      showNotice('success', res.message || `Đã gán cả loại hàng vào ${activePromo.MaKM}.`);
+      await loadAll();
+      setActivePromo(null);
+    } catch (err) {
+      showNotice('error', 'Lỗi gán khuyến mãi theo loại: ' + err.message);
+    } finally {
+      setApplyingCategory(false);
     }
   };
 
@@ -215,7 +331,13 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   }, [report, fromDate, toDate]);
 
   const shiftRows = Array.isArray(report?.DanhSachCa) ? report.DanhSachCa : [];
-  const topProducts = Array.isArray(report?.TopSanPham) ? report.TopSanPham : [];
+  const topProducts = Array.isArray(report?.TopSanPham)
+    ? report.TopSanPham
+    : Array.isArray(report?.SanPhamBanChay)
+    ? report.SanPhamBanChay
+    : [];
+  const paymentRows = Array.isArray(report?.DoanhThuTheoHTTT) ? report.DoanhThuTheoHTTT : [];
+  const categoryReportRows = Array.isArray(report?.DoanhThuTheoLoai) ? report.DoanhThuTheoLoai : [];
   const totalRevenue = Number(report?.TongDoanhThu ?? 0);
   const totalInvoices = Number(report?.TongSoHoaDon ?? 0);
   const totalDiscount = Number(report?.TongGiamGia ?? 0);
@@ -277,7 +399,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
       [],
       ['DOANH THU THEO NGAY'],
       ['Ngay', 'So hoa don', 'Doanh thu'],
-      ...dailyRows.map((d) => [pick(d, 'Ngay', 'ngay') ?? '', Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0), Number(pick(d, 'DoanhThu', 'doanhthu') ?? 0)]),
+      ...dailyRows.map((d) => [pick(d, 'Ngay', 'ngay') ?? '', Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0), Number(pick(d, 'DoanhThu', 'doanhthu', 'DoanhThuNgay', 'doanhthungay') ?? 0)]),
     ];
     const csvContent = '\uFEFF' + lines.map((row) => row.map(escapeCsvCell).join(',')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -456,13 +578,17 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               <button type="button" className="report-kpi-card" style={{ borderColor: reportTab === 'REVENUE_BY_DAY' ? '#D32F2F' : '#e5e7eb' }} onClick={() => setReportTab('REVENUE_BY_DAY')}>
                 <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng doanh thu</div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>{totalRevenue.toLocaleString()}đ</div>
-                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>Theo ngày</div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>
+                  TB/đơn: <b>{(totalInvoices > 0 ? Math.round(totalRevenue / totalInvoices) : Number(retailCharts?.kpis?.avg_order_value || 0)).toLocaleString()}đ</b>
+                </div>
               </button>
 
               <button type="button" className="report-kpi-card" style={{ borderColor: reportTab === 'REVENUE_BY_SHIFT' ? '#D32F2F' : '#e5e7eb' }} onClick={() => setReportTab('REVENUE_BY_SHIFT')}>
                 <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng số hóa đơn</div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>{totalInvoices}</div>
-                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>Theo ca làm việc</div>
+                <div style={{ fontSize: '12px', color: '#991b1b', marginTop: '4px' }}>
+                  Hoàn hủy: <b>{Number(retailCharts?.kpis?.cancelled_orders || 0)} đơn</b> ({Number(retailCharts?.kpis?.return_cancel_rate || 0)}%)
+                </div>
               </button>
 
               <button type="button" className="report-kpi-card" style={{ borderColor: reportTab === 'INVENTORY_VALUE' ? '#D32F2F' : '#e5e7eb' }} onClick={() => setReportTab('INVENTORY_VALUE')}>
@@ -483,6 +609,15 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                 <button key={rt.id} type="button" className={`wm-query-chip ${reportTab === rt.id ? 'active' : ''}`} onClick={() => setReportTab(rt.id)}>{rt.title}</button>
               ))}
             </div>
+
+            <RevenueCharts
+              dailyRows={dailyRows}
+              topProducts={topProducts}
+              paymentRows={paymentRows}
+              categoryRows={categoryReportRows}
+              shiftRows={shiftRows}
+              retailCharts={retailCharts}
+            />
 
             {reportTab === 'REVENUE_BY_DAY' && (
               <div>
@@ -505,7 +640,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                           <tr key={`${pick(d, 'Ngay', 'ngay') ?? 'day'}-${idx}`}>
                             <td><b>{pick(d, 'Ngay', 'ngay')}</b></td>
                             <td>{Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0)}</td>
-                            <td><b style={{ color: '#D32F2F' }}>{Number(pick(d, 'DoanhThu', 'doanhthu') ?? 0).toLocaleString()}đ</b></td>
+                            <td><b style={{ color: '#D32F2F' }}>{Number(pick(d, 'DoanhThu', 'doanhthu', 'DoanhThuNgay', 'doanhthungay') ?? 0).toLocaleString()}đ</b></td>
                           </tr>
                         ))
                       )}
@@ -550,8 +685,8 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                         <tr key={`${pick(sp, 'MaSP', 'masp') ?? 'sp'}-${idx}`}>
                           <td><b>{pick(sp, 'MaSP', 'masp')}</b></td>
                           <td><b>{pick(sp, 'TenSP', 'tensp')}</b></td>
-                          <td>{Number(pick(sp, 'SoLuongBan', 'soluongban') ?? 0)}</td>
-                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(sp, 'DoanhThu', 'doanhthu') ?? 0).toLocaleString()}đ</b></td>
+                          <td>{Number(pick(sp, 'SoLuongBan', 'soluongban', 'TongSoLuongBan', 'tongsoluongban') ?? 0)}</td>
+                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(sp, 'DoanhThu', 'doanhthu', 'DoanhThuSP', 'doanhthusp') ?? 0).toLocaleString()}đ</b></td>
                         </tr>
                       ))
                     )}
@@ -621,21 +756,52 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
       </div>
 
       {activePromo && (
-        <DetailModal title={`${activePromo.MaKM} — ${activePromo.TenCTKM}`} subtitle={activePromo.GroupTitle} width="540px" onClose={() => setActivePromo(null)}>
-          <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px', fontSize: '14px', lineHeight: 1.8 }}>
-            <div>Mã chương trình: <b>{activePromo.MaKM}</b></div>
-            <div>Tên chương trình: <b>{activePromo.TenCTKM}</b></div>
-            <div>Hình thức: <b>{activePromo.HinhThucKM}</b> · Mức giảm: <b>{activePromo.MucGiamGia}</b></div>
-            <div>Đối tượng áp dụng: <b>{activePromo.DoiTuongApDung}</b></div>
-            <div>Thời gian hiệu lực: <b>{activePromo.NgayBD || '-'}</b> đến <b>{activePromo.NgayKT || '-'}</b></div>
-            <div>Trạng thái: <b>{activePromo.TrangThai || 'Đang áp dụng'}</b></div>
-            <div>Sản phẩm áp dụng: <b>{activePromo.DanhSachSP || `${activePromo.SoSPApDung} sản phẩm`}</b></div>
+        <DetailModal title={`${activePromo.MaKM} — ${activePromo.TenCTKM}`} subtitle={activePromo.GroupTitle} width="640px" onClose={() => setActivePromo(null)}>
+          <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '14px', fontSize: '13.5px', lineHeight: 1.75, marginBottom: '12px' }}>
+            <div>Mã chương trình: <b>{activePromo.MaKM}</b> · Trạng thái: <b>{activePromo.TrangThai || 'Đang diễn ra'}</b></div>
+            <div>Hình thức: <b>{activePromo.HinhThucKM}</b> · Mức giảm: <b style={{ color: '#D32F2F' }}>{activePromo.MucGiamGia}</b></div>
+            <div>Đối tượng áp dụng: <b>{activePromo.DoiTuongApDung}</b> · Hiệu lực: <b>{activePromo.NgayBD || '-'}</b> đến <b>{activePromo.NgayKT || '-'}</b></div>
+          </div>
+
+          <form onSubmit={handleApplyCategoryToActivePromo} style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+            <div style={{ fontWeight: 700, fontSize: '13px', color: '#B71C1C', marginBottom: '6px' }}>Áp dụng nhanh CTKM này cho cả Loại sản phẩm</div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <select value={bulkCatMaLoai} onChange={(e) => setBulkCatMaLoai(e.target.value)} style={{ flex: 1, minWidth: '210px' }}>
+                {categories.map((c) => {
+                  const code = String(pick(c, 'MaLoai', 'maloai') ?? '');
+                  return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')}</option>;
+                })}
+              </select>
+              <button type="submit" className="btn-red" disabled={applyingCategory} style={{ whiteSpace: 'nowrap' }}>
+                {applyingCategory ? 'Đang gán...' : 'Áp dụng cho cả loại'}
+              </button>
+            </div>
+          </form>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Mã SP</th><th>Tên sản phẩm</th><th>Giá gốc</th><th>Giá sau KM</th></tr></thead>
+              <tbody>
+                {!activePromo.appliedItems || activePromo.appliedItems.length === 0 ? (
+                  <tr><td colSpan={4} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa gán sản phẩm cụ thể nào. Hãy chọn Loại sản phẩm ở trên để áp dụng nhanh.</td></tr>
+                ) : (
+                  activePromo.appliedItems.map((sp) => (
+                    <tr key={sp.MaSP}>
+                      <td><b>{sp.MaSP}</b></td>
+                      <td>{sp.TenSP}</td>
+                      <td style={{ textDecoration: 'line-through', color: '#6B7280' }}>{sp.GiaBan.toLocaleString()}đ</td>
+                      <td><b style={{ color: '#D32F2F' }}>{sp.GiaKM.toLocaleString()}đ</b></td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </DetailModal>
       )}
 
       {showCreatePromoModal && (
-        <DetailModal title="Tạo chương trình khuyến mãi mới" width="540px" onClose={() => setShowCreatePromoModal(false)}>
+        <DetailModal title="Tạo chương trình khuyến mãi mới" width="600px" onClose={() => setShowCreatePromoModal(false)}>
           <form onSubmit={handleCreatePromo} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div><label htmlFor="km-makm">Mã KM</label><input id="km-makm" value={maKM} onChange={(e) => setMaKM(e.target.value)} placeholder="VD: KM10" required style={{ width: '100%' }} /></div>
@@ -643,36 +809,55 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               <div>
                 <label htmlFor="km-hinhthuc">Hình thức KM</label>
                 <select id="km-hinhthuc" value={hinhThucKM} onChange={(e) => setHinhThucKM(e.target.value)} style={{ width: '100%' }}>
-                  <option value="Giảm %">Giảm %</option>
-                  <option value="Giảm tiền">Giảm tiền</option>
+                  <option value="Giảm theo phần trăm">Giảm theo phần trăm (%)</option>
+                  <option value="Giảm trực tiếp tiền">Giảm trực tiếp tiền (đ)</option>
                   <option value="Mua 1 tặng 1">Mua 1 tặng 1</option>
-                  <option value="Tích điểm">Tích điểm</option>
                 </select>
               </div>
-              <div><label htmlFor="km-muc">Mức giảm giá</label><input id="km-muc" type="number" min="0" value={mucGiamGia} onChange={(e) => setMucGiamGia(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="km-muc">Mức giảm ({hinhThucKM.includes('tiền') ? 'đ' : '%'})</label><input id="km-muc" type="number" min="1" value={mucGiamGia} onChange={(e) => setMucGiamGia(e.target.value)} required style={{ width: '100%' }} /></div>
               <div>
                 <label htmlFor="km-doituong">Đối tượng áp dụng</label>
                 <select id="km-doituong" value={doiTuongApDung} onChange={(e) => setDoiTuongApDung(e.target.value)} style={{ width: '100%' }}>
-                  <option value="Hội viên">Hội viên</option>
-                  <option value="Tất cả">Tất cả</option>
+                  <option value="Hội viên">Hội viên WinClub</option>
+                  <option value="Tất cả">Tất cả khách hàng</option>
                 </select>
               </div>
               <div>
-                <label htmlFor="km-sp">Sản phẩm áp dụng (tùy chọn)</label>
-                <select id="km-sp" value={selectedMaSP} onChange={(e) => setSelectedMaSP(e.target.value)} style={{ width: '100%' }}>
-                  <option value="">-- Không gán SP cụ thể --</option>
-                  {products.map((p) => {
-                    const code = String(pick(p, 'MaSP', 'masp') ?? '');
-                    return <option key={code} value={code}>{code} - {pick(p, 'TenSP', 'tensp')}</option>;
-                  })}
+                <label htmlFor="km-scope">Phạm vi áp dụng ngay</label>
+                <select id="km-scope" value={promoApplyScope} onChange={(e) => setPromoApplyScope(e.target.value)} style={{ width: '100%' }}>
+                  <option value="CATEGORY">Cả một Loại sản phẩm (hàng loạt)</option>
+                  <option value="PRODUCT">Chỉ 1 sản phẩm lẻ</option>
+                  <option value="NONE">Chưa gán sản phẩm</option>
                 </select>
               </div>
+              {promoApplyScope === 'CATEGORY' && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label htmlFor="km-loai">Chọn Loại sản phẩm áp dụng đồng loạt</label>
+                  <select id="km-loai" value={selectedPromoMaLoai} onChange={(e) => setSelectedPromoMaLoai(e.target.value)} style={{ width: '100%' }}>
+                    {categories.map((c) => {
+                      const code = String(pick(c, 'MaLoai', 'maloai') ?? '');
+                      return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')}</option>;
+                    })}
+                  </select>
+                </div>
+              )}
+              {promoApplyScope === 'PRODUCT' && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label htmlFor="km-sp">Chọn sản phẩm áp dụng</label>
+                  <select id="km-sp" value={selectedMaSP} onChange={(e) => setSelectedMaSP(e.target.value)} style={{ width: '100%' }}>
+                    {products.map((p) => {
+                      const code = String(pick(p, 'MaSP', 'masp') ?? '');
+                      return <option key={code} value={code}>{code} - {pick(p, 'TenSP', 'tensp')}</option>;
+                    })}
+                  </select>
+                </div>
+              )}
               <div><label htmlFor="km-bd">Ngày bắt đầu</label><input id="km-bd" type="date" value={ngayBD} onChange={(e) => setNgayBD(e.target.value)} required style={{ width: '100%' }} /></div>
               <div><label htmlFor="km-kt">Ngày kết thúc</label><input id="km-kt" type="date" value={ngayKT} onChange={(e) => setNgayKT(e.target.value)} required style={{ width: '100%' }} /></div>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
               <button type="button" className="btn-outline" onClick={() => setShowCreatePromoModal(false)}>Hủy</button>
-              <button type="submit" className="btn-red" disabled={savingPromo}>{savingPromo ? 'Đang lưu...' : 'Lưu chương trình'}</button>
+              <button type="submit" className="btn-red" disabled={savingPromo}>{savingPromo ? 'Đang lưu...' : 'Lưu & Áp dụng chương trình'}</button>
             </div>
           </form>
         </DetailModal>

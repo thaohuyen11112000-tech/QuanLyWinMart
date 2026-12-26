@@ -11,10 +11,17 @@ import {
   registerCustomerApi,
   getRecentInvoicesApi,
   searchInvoicesApi,
+  getInvoiceDetailApi,
   checkoutApi,
   getShiftExpectedCashApi,
   closeShiftApi,
+  cacheEInvoiceMeta,
+  getCachedEInvoiceMeta,
+  getLoyaltyLedgerApi,
+  cancelRetailInvoiceApi,
+  recordLocalLoyaltyTx,
 } from '../api';
+import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import {
   CATALOG_IMAGE_PRODUCTS,
   WINMART_CATEGORIES,
@@ -303,6 +310,7 @@ export default function PosPage({
   const [pointValueVnd, setPointValueVnd] = useState(100);
   const [redeemInputPoints, setRedeemInputPoints] = useState('0');
   const [redeemPointsUsed, setRedeemPointsUsed] = useState(0);
+  const [loyaltyLedger, setLoyaltyLedger] = useState([]);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
   const [memberGroupFilter] = useState('ALL');
 
@@ -313,6 +321,11 @@ export default function PosPage({
   const [registering, setRegistering] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
+  const [salesChannel, setSalesChannel] = useState('Tại quầy');
+  const [deliveryAddress, setDeliveryAddress] = useState('TP. Huế (Giao tận nơi)');
+  const [shippingCarrier, setShippingCarrier] = useState('WinMart Express');
+  const [deliveryTime, setDeliveryTime] = useState('Giao nhanh 2–4 giờ');
+  const [activeEInvoice, setActiveEInvoice] = useState(null);
   const [checkingOut, setCheckingOut] = useState(false);
 
   const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
@@ -1118,6 +1131,26 @@ export default function PosPage({
     }
   };
 
+  const handleOpenInvoiceDetail = async (hd) => {
+    const code = String(pick(hd, 'MaHD', 'mahd') ?? '').trim();
+    if (!code) return;
+    const cached = getCachedEInvoiceMeta(code);
+    try {
+      const detail = await getInvoiceDetailApi(code);
+      setActiveEInvoice({
+        ...(cached || {}),
+        ...hd,
+        ...detail,
+        items: Array.isArray(detail?.items) && detail.items.length > 0 ? detail.items : cached?.items || [],
+      });
+    } catch {
+      setActiveEInvoice({
+        ...hd,
+        ...(cached || {}),
+      });
+    }
+  };
+
   const handleCheckout = async () => {
     if (cart.length === 0) {
       alert('Giỏ hàng đang trống.');
@@ -1127,6 +1160,22 @@ export default function PosPage({
       alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
       return;
     }
+    if (salesChannel === 'Online' && !deliveryAddress.trim()) {
+      alert('Vui lòng nhập địa điểm giao hàng cho đơn Online.');
+      return;
+    }
+
+    const usedPoints = customer ? Math.min(customerPoints, Math.max(0, Number(redeemPointsUsed) || 0)) : 0;
+    const pointsDiscountVnd = giamGiaDoiDiem;
+    const cartSnapshot = cart.map((item) => ({
+      MaSP: item.MaSP,
+      TenSP: item.TenSP,
+      DonVi: item.DonVi || 'SP',
+      SoLuong: getCartItemQty(item),
+      DonGia: getCartItemPrice(item),
+      ThanhTien: getCartItemPrice(item) * getCartItemQty(item),
+    }));
+
     setCheckingOut(true);
     try {
       const res = await checkoutApi({
@@ -1135,13 +1184,73 @@ export default function PosPage({
         HinhThucThanhToan: paymentMethod,
         TongTien: tongThanhToan,
         SoTienGiamGia: giamGiaHoiVien,
-        items: cart.map((item) => ({
+        DiemSuDung: usedPoints,
+        TienGiamTuDiem: pointsDiscountVnd,
+        KenhBanHang: salesChannel,
+        DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
+        DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận trực tiếp tại quầy',
+        ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy',
+        items: cartSnapshot.map((item) => ({
           MaSP: item.MaSP,
-          SoLuong: getCartItemQty(item),
-          DonGia: getCartItemPrice(item),
+          SoLuong: item.SoLuong,
+          DonGia: item.DonGia,
         })),
       });
-      alert(`${res.message || 'Thanh toán thành công'} · Mã HĐ: ${res.MaHD}`);
+
+      const eInvoiceObj = {
+        MaHD: res?.MaHD,
+        NgayTao: res?.NgayTao || new Date().toISOString(),
+        MaNV: user.MaNV,
+        TenNhanVien: res?.TenNhanVien || user?.HoTen || user?.TenNhanVien || user.MaNV,
+        MaKH: customer ? customer.MaKH : null,
+        TenKH: customer ? pick(customer, 'TenKH', 'tenkh') : null,
+        HinhThucThanhToan: paymentMethod,
+        KenhBanHang: res?.KenhBanHang || salesChannel,
+        DiaChiGiaoHang: res?.DiaChiGiaoHang || (salesChannel === 'Online' ? deliveryAddress.trim() : ''),
+        DonViVanChuyen: res?.DonViVanChuyen || (salesChannel === 'Online' ? shippingCarrier : 'Nhận tại quầy'),
+        ThoiGianGiaoHang: res?.ThoiGianGiaoHang || (salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy'),
+        TrangThaiThanhToan: res?.TrangThaiThanhToan || (paymentMethod === 'Tiền mặt' ? 'Đã thanh toán' : 'Chờ đối soát QR'),
+        TamTinh: tamTinh,
+        TongTien: tongThanhToan,
+        SoTienGiamGia: giamGiaHoiVien,
+        DiemTruoc: customer ? customerPoints : 0,
+        DiemSuDung: res?.DiemSuDung ?? usedPoints,
+        TienGiamTuDiem: res?.TienGiamTuDiem ?? pointsDiscountVnd,
+        DiemCong: res?.DiemCong ?? (customer ? estimatedEarnedPoints : 0),
+        DiemConLai: res?.DiemConLai ?? (customer ? Math.max(0, customerPoints - usedPoints + estimatedEarnedPoints) : 0),
+        items: res?.items || cartSnapshot,
+        QRUrl: res?.QRUrl || null,
+        BankInfo: res?.BankInfo || null,
+      };
+
+      cacheEInvoiceMeta(eInvoiceObj);
+      if (eInvoiceObj.MaKH) {
+        if (eInvoiceObj.DiemSuDung > 0) {
+          recordLocalLoyaltyTx({
+            customer_code: eInvoiceObj.MaKH,
+            invoice_code: eInvoiceObj.MaHD,
+            tx_type: 'REDEEM',
+            points_delta: -Number(eInvoiceObj.DiemSuDung),
+            vnd_equivalent: -Number(eInvoiceObj.TienGiamTuDiem || 0),
+            balance_after: Math.max(0, Number(eInvoiceObj.DiemTruoc || 0) - Number(eInvoiceObj.DiemSuDung)),
+            idempotency_key: `REDEEM:${eInvoiceObj.MaHD}`,
+            note: `Trừ ${eInvoiceObj.DiemSuDung} điểm vào hóa đơn ${eInvoiceObj.MaHD}`,
+          });
+        }
+        if (eInvoiceObj.DiemCong > 0) {
+          recordLocalLoyaltyTx({
+            customer_code: eInvoiceObj.MaKH,
+            invoice_code: eInvoiceObj.MaHD,
+            tx_type: 'EARN',
+            points_delta: Number(eInvoiceObj.DiemCong),
+            vnd_equivalent: 0,
+            balance_after: Number(eInvoiceObj.DiemConLai || 0),
+            idempotency_key: `EARN:${eInvoiceObj.MaHD}`,
+            note: `Cộng +${eInvoiceObj.DiemCong} điểm từ hóa đơn ${eInvoiceObj.MaHD}`,
+          });
+        }
+      }
+      setActiveEInvoice(eInvoiceObj);
       setCart([]);
       setCustomer(null);
       setSdt('');
@@ -1933,24 +2042,69 @@ export default function PosPage({
               </button>
             </form>
             {customer && (
-              <div style={{ marginTop: '6px', fontSize: '12px', color: '#B71C1C', background: '#FFF5F5', border: '1px solid #FECACA', padding: '6px 8px', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                <span>
-                  <b>{pick(customer, 'TenKH', 'tenkh')}</b> · {customerTier?.name} · {customerPoints} điểm (-{effectiveDiscountPct}%
-                  {redeemPointsUsed > 0 ? ` & -${(redeemPointsUsed * pointValueVnd).toLocaleString()}đ` : ''})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustomer(null);
-                    setSdt('');
-                    setAppliedDiscountPct(5);
-                    setRedeemPointsUsed(0);
-                    setRedeemInputPoints('0');
-                  }}
-                  style={{ background: 'transparent', border: 'none', color: '#6B7280', fontWeight: 700, cursor: 'pointer' }}
-                >
-                  x
-                </button>
+              <div style={{ marginTop: '6px', fontSize: '12px', color: '#B71C1C', background: '#FFF5F5', border: '1px solid #FECACA', padding: '8px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                  <span>
+                    <b>{pick(customer, 'TenKH', 'tenkh')}</b> · {customerTier?.name} · <b>{customerPoints} điểm</b> (-{effectiveDiscountPct}%)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomer(null);
+                      setSdt('');
+                      setAppliedDiscountPct(5);
+                      setRedeemPointsUsed(0);
+                      setRedeemInputPoints('0');
+                    }}
+                    style={{ background: 'transparent', border: 'none', color: '#6B7280', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    x
+                  </button>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', borderTop: '1px dashed #FCA5A5', paddingTop: '6px' }}>
+                  <span style={{ fontSize: '11.5px', color: '#7F1D1D', fontWeight: 600 }}>Trừ điểm (1đ = {pointValueVnd}đ):</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max={customerPoints}
+                    aria-label="Số điểm đổi trừ hóa đơn"
+                    value={redeemInputPoints}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setRedeemInputPoints(raw);
+                      const clamped = Math.min(customerPoints, Math.max(0, Math.floor(Number(raw) || 0)));
+                      setRedeemPointsUsed(clamped);
+                    }}
+                    style={{ width: '64px', fontSize: '12px', padding: '3px 6px' }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '2px 7px', fontSize: '11px' }}
+                    disabled={customerPoints <= 0 || tamTinh <= giamGiaTheoHang}
+                    onClick={() => {
+                      const maxUsableByBill = Math.floor(Math.max(0, tamTinh - giamGiaTheoHang) / Math.max(1, Number(pointValueVnd) || 100));
+                      const best = Math.min(customerPoints, maxUsableByBill);
+                      setRedeemInputPoints(String(best));
+                      setRedeemPointsUsed(best);
+                    }}
+                  >
+                    Dùng tối đa
+                  </button>
+                  {redeemPointsUsed > 0 && (
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      style={{ padding: '2px 7px', fontSize: '11px' }}
+                      onClick={() => {
+                        setRedeemInputPoints('0');
+                        setRedeemPointsUsed(0);
+                      }}
+                    >
+                      Bỏ
+                    </button>
+                  )}
+                </div>
               </div>
             )}
             {customerMsg && !customer && (
@@ -2028,18 +2182,70 @@ export default function PosPage({
               <span>Tạm tính</span>
               <b>{tamTinh.toLocaleString()}đ</b>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-              <span>Giảm giá hội viên</span>
-              <b>-{giamGiaHoiVien.toLocaleString()}đ</b>
+            {giamGiaTheoHang > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
+                <span>Ưu đãi hạng hội viên (-{effectiveDiscountPct}%)</span>
+                <b>-{giamGiaTheoHang.toLocaleString()}đ</b>
+              </div>
+            )}
+            {giamGiaDoiDiem > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B71C1C' }}>
+                <span>Trừ điểm tích lũy ({redeemPointsUsed} điểm)</span>
+                <b>-{giamGiaDoiDiem.toLocaleString()}đ</b>
+              </div>
+            )}
+            {customer && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534', fontSize: '12px' }}>
+                <span>Tích lũy mới sau HĐ</span>
+                <b>+{estimatedEarnedPoints} điểm</b>
+              </div>
+            )}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+              <div>
+                <label htmlFor="pos-sales-channel" style={{ fontSize: '12px', marginBottom: '3px' }}>Kênh bán</label>
+                <select id="pos-sales-channel" value={salesChannel} onChange={(e) => setSalesChannel(e.target.value)} style={{ width: '100%', fontSize: '12.5px', padding: '7px 8px' }}>
+                  <option value="Tại quầy">Tại quầy</option>
+                  <option value="Online">Online / Giao hàng</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="pos-payment-method" style={{ fontSize: '12px', marginBottom: '3px' }}>Thanh toán</label>
+                <select id="pos-payment-method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', fontSize: '12.5px', padding: '7px 8px' }}>
+                  <option value="Tiền mặt">Tiền mặt</option>
+                  <option value="Mã QR">Mã QR (VietQR)</option>
+                  <option value="Chuyển khoản">Chuyển khoản</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label htmlFor="pos-payment-method" style={{ fontSize: '12px', marginBottom: '3px' }}>Hình thức thanh toán</label>
-              <select id="pos-payment-method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }}>
-                <option value="Tiền mặt">Tiền mặt</option>
-                <option value="Mã QR">Mã QR</option>
-                <option value="Chuyển khoản">Chuyển khoản</option>
-              </select>
-            </div>
+
+            {salesChannel === 'Online' && (
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div>
+                  <label htmlFor="pos-delivery-addr" style={{ fontSize: '11.5px', marginBottom: '2px' }}>Địa điểm giao hàng</label>
+                  <input id="pos-delivery-addr" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Số nhà, đường, phường..." style={{ width: '100%', fontSize: '12px', padding: '6px 8px' }} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <div>
+                    <label htmlFor="pos-carrier" style={{ fontSize: '11.5px', marginBottom: '2px' }}>Đơn vị vận chuyển</label>
+                    <select id="pos-carrier" value={shippingCarrier} onChange={(e) => setShippingCarrier(e.target.value)} style={{ width: '100%', fontSize: '12px', padding: '6px 7px' }}>
+                      <option value="WinMart Express">WinMart Express</option>
+                      <option value="GrabExpress">GrabExpress</option>
+                      <option value="AhaMove">AhaMove</option>
+                      <option value="Khách tự nhận">Khách tự nhận</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="pos-delivery-time" style={{ fontSize: '11.5px', marginBottom: '2px' }}>Thời gian giao</label>
+                    <select id="pos-delivery-time" value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} style={{ width: '100%', fontSize: '12px', padding: '6px 7px' }}>
+                      <option value="Giao nhanh 2–4 giờ">Giao nhanh 2–4 giờ</option>
+                      <option value="Khung 08:00 - 12:00">Khung 08:00 - 12:00</option>
+                      <option value="Khung 14:00 - 18:00">Khung 14:00 - 18:00</option>
+                      <option value="Khung 18:00 - 21:00">Khung 18:00 - 21:00</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="sapo-total-highlight">
@@ -2137,25 +2343,36 @@ export default function PosPage({
                     <tr>
                       <th>Mã HĐ</th>
                       <th>Thời gian</th>
+                      <th>Kênh / Giao nhận</th>
                       <th>Thu ngân</th>
                       <th>Khách hàng</th>
                       <th>Hình thức</th>
                       <th>Giảm giá</th>
                       <th>Tổng tiền</th>
+                      <th>HĐĐT</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {visibleInvoices.map((hd, idx) => (
-                      <tr key={`${pick(hd, 'MaHD', 'mahd') ?? 'hd'}-${idx}`}>
-                        <td><b>{pick(hd, 'MaHD', 'mahd')}</b></td>
-                        <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
-                        <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
-                        <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
-                        <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
-                        <td>{Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0).toLocaleString()}đ</td>
-                        <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
-                      </tr>
-                    ))}
+                    {visibleInvoices.map((hd, idx) => {
+                      const code = pick(hd, 'MaHD', 'mahd');
+                      const cached = getCachedEInvoiceMeta(code);
+                      const kenh = pick(hd, 'KenhBanHang', 'kenhbanhang') || cached?.KenhBanHang || 'Tại quầy';
+                      return (
+                        <tr key={`${code ?? 'hd'}-${idx}`} style={{ cursor: 'pointer' }} onClick={() => handleOpenInvoiceDetail(hd)}>
+                          <td><b>{code}</b></td>
+                          <td>{pick(hd, 'NgayTao', 'ngaytao') ? new Date(pick(hd, 'NgayTao', 'ngaytao')).toLocaleString('vi-VN') : '-'}</td>
+                          <td><span className={/online/i.test(String(kenh)) ? 'badge-warning' : 'badge-ok'} style={{ whiteSpace: 'nowrap' }}>{kenh}</span></td>
+                          <td>{pick(hd, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') || '-'}</td>
+                          <td>{pick(hd, 'MaKH', 'makh') || 'Khách lẻ'}</td>
+                          <td>{pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || '-'}</td>
+                          <td>{Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0).toLocaleString()}đ</td>
+                          <td><b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') ?? 0).toLocaleString()}đ</b></td>
+                          <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
+                            <button type="button" className="wh-action-btn" onClick={() => handleOpenInvoiceDetail(hd)}>Xem HĐĐT</button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -2349,10 +2566,36 @@ export default function PosPage({
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" className="btn-outline" disabled={!customer} onClick={async () => { const ledger = await getLoyaltyLedgerApi(pick(customer, 'MaKH', 'makh')); setLoyaltyLedger(Array.isArray(ledger?.transactions) ? ledger.transactions : []); }}>
+                  Tải sổ cái điểm
+                </button>
                 <button type="button" className="btn-red" disabled={!customer || customerPoints <= 0} onClick={() => { const cleanPts = Math.min(customerPoints, Math.max(0, Math.floor(Number(redeemInputPoints) || 0))); setRedeemPointsUsed(cleanPts); setShowMemberModal(false); }}>
                   Áp dụng giảm giá vào giỏ POS
                 </button>
               </div>
+              {customer && (
+                <div className="wm-pos-table-wrap">
+                  <table>
+                    <thead><tr><th>Loại GD</th><th>Mã HĐ</th><th>Điểm (+/-)</th><th>Quy đổi</th><th>Số dư sau GD</th><th>Ghi chú</th></tr></thead>
+                    <tbody>
+                      {loyaltyLedger.length === 0 ? (
+                        <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6B7280' }}>Bấm "Tải sổ cái điểm" hoặc thanh toán đơn mới để xem lịch sử cộng/trừ/hoàn điểm.</td></tr>
+                      ) : (
+                        loyaltyLedger.map((tx, idx) => (
+                          <tr key={`${tx.idempotency_key || idx}-${idx}`}>
+                            <td><b>{tx.tx_type}</b></td>
+                            <td>{tx.invoice_code || '-'}</td>
+                            <td><b style={{ color: Number(tx.points_delta) >= 0 ? '#166534' : '#B71C1C' }}>{Number(tx.points_delta) >= 0 ? `+${tx.points_delta}` : tx.points_delta}</b></td>
+                            <td>{Number(tx.vnd_equivalent || 0).toLocaleString()}đ</td>
+                            <td><b>{tx.balance_after}</b></td>
+                            <td style={{ fontSize: '12px' }}>{tx.note}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
@@ -2496,6 +2739,25 @@ export default function PosPage({
             </form>
           )}
         </DetailModal>
+      )}
+
+      {activeEInvoice && (
+        <EInvoiceModal
+          invoice={activeEInvoice}
+          onClose={() => setActiveEInvoice(null)}
+          onCancelInvoice={async (maHD, reason) => {
+            try {
+              const res = await cancelRetailInvoiceApi(maHD, reason);
+              setActiveEInvoice((prev) =>
+                prev ? { ...prev, status: 'cancelled', TrangThaiThanhToan: 'Đã hủy & Hoàn tiền', cancel_reason: reason } : null
+              );
+              await Promise.all([loadProducts(), loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
+              alert(res.message || `Đã hủy hóa đơn #${maHD}.`);
+            } catch (err) {
+              alert('Lỗi hủy hóa đơn: ' + err.message);
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -9,6 +9,10 @@ import {
   getWarehouseHistoryApi,
   importWarehouseApi,
   disposeWarehouseApi,
+  bulkUpdateWarehouseApi,
+  getRetailLotsApi,
+  getPriceHistoryApi,
+  recordLocalPriceHistory,
 } from '../api';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
@@ -90,6 +94,23 @@ export default function WarehousePage({ user, intent }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyTab, setHistoryTab] = useState('imports');
+  const [showLotsHistoryModal, setShowLotsHistoryModal] = useState(false);
+  const [lotsHistoryTab, setLotsHistoryTab] = useState('lots');
+  const [retailLots, setRetailLots] = useState([]);
+  const [priceHistory, setPriceHistory] = useState([]);
+  const [selectedMaSPs, setSelectedMaSPs] = useState([]);
+
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [bulkScope, setBulkScope] = useState('CATEGORY');
+  const [bulkMaLoai, setBulkMaLoai] = useState('');
+  const [bulkStorageGroup, setBulkStorageGroup] = useState('Đông lạnh');
+  const [bulkPriceMode, setBulkPriceMode] = useState('NONE');
+  const [bulkPriceValue, setBulkPriceValue] = useState('0');
+  const [bulkStockMode, setBulkStockMode] = useState('NONE');
+  const [bulkStockValue, setBulkStockValue] = useState('0');
+  const [bulkHsdMode, setBulkHsdMode] = useState('NONE');
+  const [bulkHsdValue, setBulkHsdValue] = useState('7');
+  const [savingBulk, setSavingBulk] = useState(false);
 
   const [maSP, setMaSP] = useState('');
   const [tenSP, setTenSP] = useState('');
@@ -141,6 +162,7 @@ export default function WarehousePage({ user, intent }) {
 
       setMaLoai((prev) => prev || String(pick(catList[0], 'MaLoai', 'maloai') ?? ''));
       setMaNCC((prev) => prev || String(pick(suppList[0], 'MaNCC', 'mancc') ?? ''));
+      setBulkMaLoai((prev) => prev || String(pick(catList[0], 'MaLoai', 'maloai') ?? ''));
     } catch (err) {
       setLoadError(err.message || 'Không thể tải dữ liệu kho hàng.');
     } finally {
@@ -359,6 +381,112 @@ export default function WarehousePage({ user, intent }) {
     setDisposeSL('1');
     setDisposeLyDo(sp.HSD && sp.SoNgayConLai < 0 ? 'Đã hết hạn sử dụng' : 'Hư hỏng / cận date');
     setDisposeHinhThuc('Tiêu hủy tại chỗ');
+  };
+
+  const toggleSelectProduct = (code) => {
+    setSelectedMaSPs((prev) =>
+      prev.includes(code) ? prev.filter((item) => item !== code) : [...prev, code]
+    );
+  };
+
+  const bulkTargetProducts = useMemo(() => {
+    if (bulkScope === 'SELECTED') {
+      const selectedSet = new Set(selectedMaSPs);
+      return normalized.filter((sp) => selectedSet.has(sp.MaSP));
+    }
+    if (bulkScope === 'STORAGE') {
+      return normalized.filter((sp) =>
+        matchesAccentInsensitive(sp.NhomBaoQuan || sp.StorageTitle, bulkStorageGroup)
+      );
+    }
+    return normalized.filter((sp) => sp.MaLoai === bulkMaLoai);
+  }, [bulkScope, selectedMaSPs, normalized, bulkStorageGroup, bulkMaLoai]);
+
+  const openBulkUpdateModal = (preferredScope) => {
+    const scope =
+      preferredScope ||
+      (selectedMaSPs.length > 0 ? 'SELECTED' : activeCategoryObj?.maLoai ? 'CATEGORY' : 'CATEGORY');
+    setBulkScope(scope);
+    if (activeCategoryObj?.maLoai) {
+      setBulkMaLoai(activeCategoryObj.maLoai);
+    } else if (!bulkMaLoai && categories.length > 0) {
+      setBulkMaLoai(String(pick(categories[0], 'MaLoai', 'maloai') ?? ''));
+    }
+    if (activeStorageGroup?.shortTitle) {
+      setBulkStorageGroup(activeStorageGroup.shortTitle);
+    }
+    setShowBulkModal(true);
+  };
+
+  const handleBulkSubmit = async (e) => {
+    e.preventDefault();
+    if (!isManager || savingBulk) {
+      if (!isManager) showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền cập nhật hàng loạt.');
+      return;
+    }
+    if (bulkPriceMode === 'NONE' && bulkStockMode === 'NONE' && bulkHsdMode === 'NONE') {
+      showNotice('error', 'Vui lòng chọn ít nhất một nội dung cần cập nhật (Giá bán, Tồn kho hoặc HSD).');
+      return;
+    }
+    if (bulkTargetProducts.length === 0) {
+      showNotice('error', 'Không có sản phẩm nào trong phạm vi đã chọn.');
+      return;
+    }
+
+    const payload = {
+      MaLoai: bulkScope === 'CATEGORY' ? bulkMaLoai : undefined,
+      NhomBaoQuan: bulkScope === 'STORAGE' ? bulkStorageGroup : undefined,
+      MaSPs: bulkScope === 'SELECTED' ? selectedMaSPs : undefined,
+      PriceMode: bulkPriceMode !== 'NONE' ? bulkPriceMode : undefined,
+      PriceValue: bulkPriceMode !== 'NONE' ? Number(bulkPriceValue) : undefined,
+      StockMode: bulkStockMode !== 'NONE' ? bulkStockMode : undefined,
+      StockValue: bulkStockMode !== 'NONE' ? Math.trunc(Number(bulkStockValue)) : undefined,
+      HsdMode: bulkHsdMode !== 'NONE' ? bulkHsdMode : undefined,
+      HsdValue: bulkHsdMode !== 'NONE' ? String(bulkHsdValue).trim() : undefined,
+    };
+
+    setSavingBulk(true);
+    try {
+      const res = await bulkUpdateWarehouseApi(payload, bulkTargetProducts);
+      if (bulkPriceMode !== 'NONE') {
+        const scopeTag = bulkScope === 'CATEGORY' ? bulkMaLoai : bulkScope === 'STORAGE' ? bulkStorageGroup : 'SELECTED';
+        const priceLog = bulkTargetProducts.map((sp) => {
+          const oldP = Number(sp.GiaBan || 0);
+          const v = Number(bulkPriceValue) || 0;
+          const newP = bulkPriceMode === 'SET' ? v : bulkPriceMode === 'PERCENT' ? Math.round(oldP * (1 + v / 100)) : Math.round(oldP + v);
+          return {
+            product_code: sp.MaSP,
+            old_price: oldP,
+            new_price: newP,
+            change_reason: `Cập nhật hàng loạt (${bulkScope})`,
+            scope_type: bulkScope.toLowerCase(),
+            scope_value: scopeTag,
+            changed_by: user?.MaNV || 'MANAGER',
+            changed_at: new Date().toISOString(),
+          };
+        });
+        recordLocalPriceHistory(priceLog);
+      }
+      showNotice('success', res.message || `Đã cập nhật hàng loạt ${bulkTargetProducts.length} sản phẩm.`);
+      setShowBulkModal(false);
+      setSelectedMaSPs([]);
+      await loadAll();
+    } catch (err) {
+      showNotice('error', 'Lỗi cập nhật hàng loạt: ' + err.message);
+    } finally {
+      setSavingBulk(false);
+    }
+  };
+
+  const openLotsAndPriceHistoryModal = async (initialTab = 'lots') => {
+    setLotsHistoryTab(initialTab);
+    setShowLotsHistoryModal(true);
+    const [lotsData, histData] = await Promise.all([
+      getRetailLotsApi(normalized).catch(() => []),
+      getPriceHistoryApi().catch(() => []),
+    ]);
+    setRetailLots(Array.isArray(lotsData) ? lotsData : []);
+    setPriceHistory(Array.isArray(histData) ? histData : []);
   };
 
   const handleSaveProduct = async (e, isEditMode) => {
@@ -682,7 +810,15 @@ export default function WarehousePage({ user, intent }) {
               key={g.id}
               type="button"
               className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
-              onClick={() => { setAlertFilterMode(''); setSelectedStorageId(selectedStorageId === g.id ? '' : g.id); setSelectedCategoryKey(''); }}
+              onClick={() => {
+                setAlertFilterMode('');
+                const nextId = selectedStorageId === g.id ? '' : g.id;
+                setSelectedStorageId(nextId);
+                setSelectedCategoryKey('');
+                if (nextId === 'FROZEN') setLowStockThreshold(10);
+                else if (nextId === 'COOL') setLowStockThreshold(12);
+                else if (nextId === 'DRY') setLowStockThreshold(20);
+              }}
             >
               <span>{g.shortTitle}</span>
               <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
@@ -778,10 +914,23 @@ export default function WarehousePage({ user, intent }) {
               <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowHistoryModal(true)}>
                 Nhật ký Nhập / Hủy ({history.imports.length + history.disposals.length})
               </button>
+              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => openLotsAndPriceHistoryModal('lots')}>
+                Lô FEFO &amp; Lịch sử giá
+              </button>
               {isManager && (
-                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openCreateModal}>
-                  + Thêm sản phẩm
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap', borderColor: '#D32F2F', color: '#D32F2F' }}
+                    onClick={() => openBulkUpdateModal()}
+                  >
+                    Cập nhật hàng loạt (Giá / Tồn / HSD){selectedMaSPs.length > 0 ? ` · ${selectedMaSPs.length}` : ''}
+                  </button>
+                  <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openCreateModal}>
+                    + Thêm sản phẩm
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -941,21 +1090,64 @@ export default function WarehousePage({ user, intent }) {
                 <div><span style={{ color: '#6B7280' }}>Tổng giá trị tồn kho: </span><b style={{ color: '#D32F2F' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ</b></div>
               </div>
 
+              {isManager && selectedMaSPs.length > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 12px', marginBottom: '10px', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FCA5A5', fontSize: '13px' }}>
+                  <span>Đang chọn <b>{selectedMaSPs.length}</b> sản phẩm để thao tác hàng loạt</span>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn-red" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => openBulkUpdateModal('SELECTED')}>
+                      Chỉnh Giá / Tồn / HSD hàng loạt
+                    </button>
+                    <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => setSelectedMaSPs([])}>
+                      Bỏ chọn
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th></tr>
+                    <tr>
+                      {isManager && (
+                        <th style={{ width: '34px', textAlign: 'center' }}>
+                          <input
+                            type="checkbox"
+                            aria-label="Chọn tất cả sản phẩm đang lọc"
+                            checked={filteredProducts.length > 0 && filteredProducts.every((p) => selectedMaSPs.includes(p.MaSP))}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedMaSPs(filteredProducts.map((p) => p.MaSP));
+                              } else {
+                                setSelectedMaSPs([]);
+                              }
+                            }}
+                          />
+                        </th>
+                      )}
+                      <th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th>
+                    </tr>
                   </thead>
                   <tbody>
                     {filteredProducts.length === 0 ? (
-                      <tr><td colSpan={5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
+                      <tr><td colSpan={isManager ? 6 : 5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
                     ) : (
                       filteredProducts.map((sp) => {
                         const isExpired = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
                         const isNearDate = !isExpired && Boolean(sp.HSD) && sp.SoNgayConLai <= 3;
                         const sellableQty = !isExpired && sp.SoLuongTonKho > 0 ? sp.SoLuongTonKho : 0;
+                        const isChecked = selectedMaSPs.includes(sp.MaSP);
                         return (
                           <tr key={sp.MaSP} className={isNearDate ? 'row-warning' : undefined} style={{ cursor: 'pointer', ...(isExpired ? { backgroundColor: '#FEF2F2' } : {}) }} onClick={() => openProductPanel(sp, 'PROFILE')}>
+                            {isManager && (
+                              <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Chọn ${sp.TenSP}`}
+                                  checked={isChecked}
+                                  onChange={() => toggleSelectProduct(sp.MaSP)}
+                                />
+                              </td>
+                            )}
                             <td>
                               <div style={{ fontWeight: 700, color: '#111827' }}><span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>{sp.TenSP}</div>
                               <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.TenLoai || sp.StorageTitle} · Nhập {sp.GiaNhap.toLocaleString()}đ / Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b></div>
@@ -1132,6 +1324,185 @@ export default function WarehousePage({ user, intent }) {
               <button type="submit" className="btn-red" disabled={savingProduct}>{savingProduct ? 'Đang lưu...' : 'Thêm sản phẩm'}</button>
             </div>
           </form>
+        </DetailModal>
+      )}
+
+      {showBulkModal && isManager && (
+        <DetailModal
+          title="Cập nhật Giá bán, Tồn kho & Hạn sử dụng hàng loạt"
+          subtitle="Áp dụng đồng thời cho cả Loại sản phẩm, Nhóm bảo quản (Hàng mát / Đông lạnh / Đồ khô) hoặc các SP đã chọn"
+          width="700px"
+          onClose={() => setShowBulkModal(false)}
+        >
+          <form onSubmit={handleBulkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '12px' }}>
+              <div style={{ fontWeight: 700, fontSize: '13px', color: '#B71C1C', marginBottom: '8px' }}>1. Chọn phạm vi áp dụng</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                <div>
+                  <label htmlFor="bulk-scope">Áp dụng theo</label>
+                  <select id="bulk-scope" value={bulkScope} onChange={(e) => setBulkScope(e.target.value)} style={{ width: '100%' }}>
+                    <option value="CATEGORY">Theo Loại sản phẩm (LOAISANPHAM)</option>
+                    <option value="STORAGE">Theo Nhóm bảo quản</option>
+                    <option value="SELECTED">Các sản phẩm đã tick ({selectedMaSPs.length})</option>
+                  </select>
+                </div>
+                {bulkScope === 'CATEGORY' && (
+                  <div>
+                    <label htmlFor="bulk-maloai">Loại sản phẩm</label>
+                    <select id="bulk-maloai" value={bulkMaLoai} onChange={(e) => setBulkMaLoai(e.target.value)} style={{ width: '100%' }}>
+                      {categories.map((c) => {
+                        const code = String(pick(c, 'MaLoai', 'maloai') ?? '');
+                        return <option key={code} value={code}>{code} - {pick(c, 'TenLoai', 'tenloai')}</option>;
+                      })}
+                    </select>
+                  </div>
+                )}
+                {bulkScope === 'STORAGE' && (
+                  <div>
+                    <label htmlFor="bulk-storage">Nhóm bảo quản</label>
+                    <select id="bulk-storage" value={bulkStorageGroup} onChange={(e) => setBulkStorageGroup(e.target.value)} style={{ width: '100%' }}>
+                      {STORAGE_GROUPS.map((g) => (
+                        <option key={g.id} value={g.shortTitle}>{g.shortTitle}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div style={{ marginTop: '8px', fontSize: '12.5px', color: '#374151' }}>
+                Số sản phẩm sẽ cập nhật: <b style={{ color: '#D32F2F' }}>{bulkTargetProducts.length} mặt hàng</b>
+                {bulkTargetProducts.length > 0 && ` (${bulkTargetProducts.slice(0, 4).map((p) => p.TenSP).join(', ')}${bulkTargetProducts.length > 4 ? '...' : ''})`}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#FFFFFF' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '6px', color: '#111827' }}>2. Điều chỉnh Giá bán</div>
+                <select value={bulkPriceMode} onChange={(e) => setBulkPriceMode(e.target.value)} style={{ width: '100%', marginBottom: '8px' }}>
+                  <option value="NONE">-- Không đổi giá --</option>
+                  <option value="PERCENT">Tăng / Giảm theo % (VD: -10 hoặc 5)</option>
+                  <option value="DELTA">Cộng / Trừ số tiền (đ)</option>
+                  <option value="SET">Đặt giá bán mới cố định (đ)</option>
+                </select>
+                {bulkPriceMode !== 'NONE' && (
+                  <input
+                    type="number"
+                    value={bulkPriceValue}
+                    onChange={(e) => setBulkPriceValue(e.target.value)}
+                    placeholder={bulkPriceMode === 'PERCENT' ? 'VD: -10' : 'Số tiền đ'}
+                    style={{ width: '100%' }}
+                  />
+                )}
+              </div>
+
+              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#FFFFFF' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '6px', color: '#111827' }}>3. Điều chỉnh Tồn kho</div>
+                <select value={bulkStockMode} onChange={(e) => setBulkStockMode(e.target.value)} style={{ width: '100%', marginBottom: '8px' }}>
+                  <option value="NONE">-- Không đổi tồn --</option>
+                  <option value="DELTA">Nhập thêm / Giảm tồn (+/- SL)</option>
+                  <option value="SET">Đặt lại số lượng tồn cố định</option>
+                </select>
+                {bulkStockMode !== 'NONE' && (
+                  <input
+                    type="number"
+                    value={bulkStockValue}
+                    onChange={(e) => setBulkStockValue(e.target.value)}
+                    placeholder="VD: +20 hoặc 50"
+                    style={{ width: '100%' }}
+                  />
+                )}
+              </div>
+
+              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#FFFFFF' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '6px', color: '#111827' }}>4. Điều chỉnh Hạn sử dụng</div>
+                <select value={bulkHsdMode} onChange={(e) => setBulkHsdMode(e.target.value)} style={{ width: '100%', marginBottom: '8px' }}>
+                  <option value="NONE">-- Không đổi HSD --</option>
+                  <option value="SHIFT_DAYS">Cộng / Trừ số ngày HSD (+/-)</option>
+                  <option value="SET">Đặt chung 1 ngày HSD mới</option>
+                </select>
+                {bulkHsdMode === 'SHIFT_DAYS' && (
+                  <>
+                    <input type="number" value={bulkHsdValue} onChange={(e) => setBulkHsdValue(e.target.value)} placeholder="Số ngày..." style={{ width: '100%', marginBottom: '6px' }} />
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {[5, 14, 90, 180].map((d) => (
+                        <button key={d} type="button" className="wh-action-btn" onClick={() => setBulkHsdValue(String(d))}>+{d} ngày</button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {bulkHsdMode === 'SET' && (
+                  <input type="date" value={/^\d{4}-\d{2}-\d{2}$/.test(bulkHsdValue) ? bulkHsdValue : toLocalIsoDate()} onChange={(e) => setBulkHsdValue(e.target.value)} style={{ width: '100%' }} />
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', paddingTop: '4px' }}>
+              <span style={{ fontSize: '12px', color: '#6B7280' }}>Hệ thống tự động kiểm tra giá bán mới phải lớn hơn hoặc bằng giá nhập, và tồn kho không âm.</span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-outline" onClick={() => setShowBulkModal(false)}>Hủy</button>
+                <button type="submit" className="btn-red" disabled={savingBulk}>
+                  {savingBulk ? 'Đang cập nhật...' : `Áp dụng cho ${bulkTargetProducts.length} SP`}
+                </button>
+              </div>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {showLotsHistoryModal && (
+        <DetailModal title="Quản lý Lô hàng (FEFO) & Lịch sử đổi giá" width="800px" onClose={() => setShowLotsHistoryModal(false)}>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+            <button type="button" className={lotsHistoryTab === 'lots' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('lots')}>Lô hàng theo HSD - FEFO ({retailLots.length})</button>
+            <button type="button" className={lotsHistoryTab === 'price_history' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('price_history')}>Lịch sử thay đổi giá ({priceHistory.length})</button>
+          </div>
+          <div className="wh-table-wrap">
+            {lotsHistoryTab === 'lots' ? (
+              <table>
+                <thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Danh mục</th><th>Tồn lô</th><th>Giá bán</th><th>Hạn sử dụng</th><th>Trạng thái FEFO</th></tr></thead>
+                <tbody>
+                  {retailLots.length === 0 ? (
+                    <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu lô hàng.</td></tr>
+                  ) : (
+                    retailLots.map((lot, idx) => (
+                      <tr key={`${lot.lot_code}-${idx}`}>
+                        <td><b>{lot.lot_code}</b></td>
+                        <td><b>{lot.product_name}</b> <span style={{ fontSize: '11.5px', color: '#6B7280' }}>({lot.product_code})</span></td>
+                        <td>{lot.category_code} · {lot.brand_line}</td>
+                        <td><b>{lot.quantity_on_hand}</b> {lot.unit}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{Number(lot.sale_price || 0).toLocaleString()}đ</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(lot.expires_at)}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={lot.status === 'expired' ? 'badge-danger' : lot.status === 'depleted' ? 'badge-warning' : 'badge-ok'}>
+                            {lot.status === 'expired' ? 'Hết hạn (Chặn xuất)' : lot.status === 'depleted' ? 'Hết tồn lô' : 'Ưu tiên xuất FEFO'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            ) : (
+              <table>
+                <thead><tr><th>Thời gian</th><th>Mã SP</th><th>Phạm vi</th><th>Giá cũ</th><th>Giá mới</th><th>Lý do</th><th>Người sửa</th></tr></thead>
+                <tbody>
+                  {priceHistory.length === 0 ? (
+                    <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có lịch sử điều chỉnh giá hàng loạt.</td></tr>
+                  ) : (
+                    priceHistory.map((row, idx) => (
+                      <tr key={`${row.product_code}-${idx}`}>
+                        <td style={{ whiteSpace: 'nowrap' }}>{row.changed_at ? new Date(row.changed_at).toLocaleString('vi-VN') : '-'}</td>
+                        <td><b>{row.product_code}</b></td>
+                        <td>{row.scope_type} ({row.scope_value})</td>
+                        <td style={{ textDecoration: 'line-through', color: '#6B7280' }}>{Number(row.old_price || 0).toLocaleString()}đ</td>
+                        <td><b style={{ color: '#D32F2F' }}>{Number(row.new_price || 0).toLocaleString()}đ</b></td>
+                        <td>{row.change_reason}</td>
+                        <td>{row.changed_by}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            )}
+          </div>
         </DetailModal>
       )}
 

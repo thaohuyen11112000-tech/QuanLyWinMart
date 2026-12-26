@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import GRABBY_CATALOG from '../data/grabbyCatalog.json';
-import { getWarehouseProductsApi, getPromotionsApi } from '../api';
+import {
+  getWarehouseProductsApi,
+  getPromotionsApi,
+  getCustomerByPhoneApi,
+  checkoutApi,
+  cacheEInvoiceMeta,
+} from '../api';
+import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
 import { mergeCatalogPreservingExisting } from '../utils/mergeCatalog.js';
 import {
@@ -381,6 +388,14 @@ export default function CustomerStoreView({
   const [orderNotice, setOrderNotice] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
   const [memberPhone, setMemberPhone] = useState('');
+  const [memberInfo, setMemberInfo] = useState(null);
+  const [memberLookupMsg, setMemberLookupMsg] = useState('');
+  const [redeemPoints, setRedeemPoints] = useState(0);
+  const [salesChannel, setSalesChannel] = useState('Online');
+  const [shippingCarrier, setShippingCarrier] = useState('WinMart Express');
+  const [deliveryWindow, setDeliveryWindow] = useState('Giao nhanh 2–4 giờ');
+  const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [activeEInvoice, setActiveEInvoice] = useState(null);
 
   const catMenuRef = useRef(null);
   const searchWrapRef = useRef(null);
@@ -2053,34 +2068,223 @@ export default function CustomerStoreView({
                   <button type="button" className="btn-outline" onClick={() => removeFromCart(item.MaSP)}>Xóa</button>
                 </div>
               ))}
-              {isStaff && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
-                    SĐT hội viên WinClub
-                    <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Tùy chọn..." style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }} />
-                  </label>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
-                    Hình thức thanh toán
-                    <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
-                      <option value="Tiền mặt">Tiền mặt</option>
-                      <option value="Mã QR">Mã QR</option>
-                      <option value="Chuyển khoản">Chuyển khoản</option>
-                    </select>
-                  </label>
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '16px', paddingTop: '8px' }}>
-                <span>Tạm tính:</span><b style={{ color: '#D32F2F' }}>{totalCartAmount.toLocaleString()}đ</b>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                <button type="button" className="btn-outline" onClick={() => setCart([])}>Xóa</button>
-                <button type="button" className="btn-red" onClick={() => { setOrderNotice(`Đã xuất hóa đơn (${paymentMethod}) ${totalCartItems} món · ${totalCartAmount.toLocaleString()}đ.`); setCart([]); setMemberPhone(''); }}>
-                  {isStaff ? 'Thanh toán & Xuất hóa đơn' : 'Xác nhận'}
-                </button>
-              </div>
+              {(() => {
+                const availPoints = Number(pick(memberInfo, 'DiemTichLuy', 'diemtichluy') ?? 0);
+                const usablePoints = Math.min(availPoints, Math.max(0, Number(redeemPoints) || 0));
+                const pointDiscount = Math.min(totalCartAmount, usablePoints * 100);
+                const finalTotal = Math.max(0, totalCartAmount - pointDiscount);
+                const earnedPoints = memberInfo ? Math.floor(finalTotal / 10000) : 0;
+
+                const handleLookupMember = async () => {
+                  const phone = memberPhone.trim();
+                  if (!phone) {
+                    setMemberLookupMsg('Vui lòng nhập SĐT hội viên WinClub.');
+                    return;
+                  }
+                  setMemberLookupMsg('');
+                  try {
+                    const kh = await getCustomerByPhoneApi(phone);
+                    setMemberInfo(kh);
+                    setRedeemPoints(0);
+                  } catch {
+                    setMemberInfo(null);
+                    setRedeemPoints(0);
+                    setMemberLookupMsg('Chưa tìm thấy hội viên WinClub với SĐT này.');
+                  }
+                };
+
+                const handleConfirmCustomerOrder = async () => {
+                  if (cart.length === 0 || submittingOrder) return;
+                  if (salesChannel === 'Online' && !deliveryAddress.trim()) {
+                    setOrderNotice('Vui lòng nhập địa điểm giao hàng cho đơn Online.');
+                    return;
+                  }
+                  setSubmittingOrder(true);
+                  const cartSnapshot = cart.map((item) => ({
+                    MaSP: item.MaSP,
+                    TenSP: item.TenSP,
+                    DonVi: item.DonVi || 'SP',
+                    SoLuong: item.qty,
+                    DonGia: item.GiaBan,
+                    ThanhTien: item.GiaBan * item.qty,
+                  }));
+
+                  let createdInv = null;
+                  if (isStaff && staffUser?.MaNV) {
+                    try {
+                      const res = await checkoutApi({
+                        MaNV: staffUser.MaNV,
+                        MaKH: memberInfo ? pick(memberInfo, 'MaKH', 'makh') : null,
+                        HinhThucThanhToan: paymentMethod,
+                        TongTien: finalTotal,
+                        SoTienGiamGia: pointDiscount,
+                        DiemSuDung: usablePoints,
+                        TienGiamTuDiem: pointDiscount,
+                        KenhBanHang: salesChannel,
+                        DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
+                        DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận tại quầy',
+                        ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryWindow : 'Ngay tại quầy',
+                        items: cartSnapshot.map((it) => ({
+                          MaSP: it.MaSP,
+                          SoLuong: it.SoLuong,
+                          DonGia: it.DonGia,
+                        })),
+                      });
+                      createdInv = {
+                        ...res,
+                        TamTinh: totalCartAmount,
+                        SoTienGiamGia: pointDiscount,
+                        items: res?.items || cartSnapshot,
+                      };
+                    } catch (err) {
+                      setOrderNotice('Không lưu được lên máy chủ: ' + err.message);
+                      setSubmittingOrder(false);
+                      return;
+                    }
+                  } else {
+                    const tmpMaHD = `ONL${String(Date.now()).slice(-6)}`;
+                    createdInv = {
+                      MaHD: tmpMaHD,
+                      NgayTao: new Date().toISOString(),
+                      TenNhanVien: 'Đặt hàng WinMart Online',
+                      MaKH: memberInfo ? pick(memberInfo, 'MaKH', 'makh') : null,
+                      TenKH: memberInfo ? pick(memberInfo, 'TenKH', 'tenkh') : null,
+                      HinhThucThanhToan: paymentMethod,
+                      KenhBanHang: salesChannel,
+                      DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : '',
+                      DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận tại quầy',
+                      ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryWindow : 'Ngay tại quầy',
+                      TrangThaiThanhToan: paymentMethod === 'Tiền mặt' ? 'Thanh toán khi nhận hàng (COD)' : 'Chờ quét QR chuyển khoản',
+                      TamTinh: totalCartAmount,
+                      TongTien: finalTotal,
+                      SoTienGiamGia: pointDiscount,
+                      DiemSuDung: usablePoints,
+                      TienGiamTuDiem: pointDiscount,
+                      DiemCong: earnedPoints,
+                      DiemConLai: memberInfo ? Math.max(0, availPoints - usablePoints + earnedPoints) : 0,
+                      items: cartSnapshot,
+                    };
+                  }
+
+                  cacheEInvoiceMeta(createdInv);
+                  setActiveEInvoice(createdInv);
+                  setOrderNotice(`Đã xuất hóa đơn điện tử #${createdInv.MaHD} (${salesChannel} · ${paymentMethod}) · ${finalTotal.toLocaleString()}đ.`);
+                  setCart([]);
+                  setMemberPhone('');
+                  setMemberInfo(null);
+                  setRedeemPoints(0);
+                  setSubmittingOrder(false);
+                };
+
+                return (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px' }}>
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                        Kênh mua hàng
+                        <select value={salesChannel} onChange={(e) => setSalesChannel(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
+                          <option value="Online">Đặt Online / Giao tận nơi</option>
+                          <option value="Tại quầy">Nhận trực tiếp tại quầy</option>
+                        </select>
+                      </label>
+                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                        Hình thức thanh toán
+                        <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
+                          <option value="Tiền mặt">Tiền mặt / COD</option>
+                          <option value="Mã QR">Mã QR (VietQR)</option>
+                          <option value="Chuyển khoản">Chuyển khoản ngân hàng</option>
+                        </select>
+                      </label>
+
+                      {salesChannel === 'Online' && (
+                        <>
+                          <label style={{ gridColumn: '1 / -1', fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                            Địa điểm giao hàng
+                            <input value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Nhập địa chỉ giao hàng..." style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }} />
+                          </label>
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                            Đơn vị vận chuyển
+                            <select value={shippingCarrier} onChange={(e) => setShippingCarrier(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
+                              <option value="WinMart Express">WinMart Express</option>
+                              <option value="GrabExpress">GrabExpress</option>
+                              <option value="AhaMove">AhaMove</option>
+                            </select>
+                          </label>
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>
+                            Thời gian giao hàng
+                            <select value={deliveryWindow} onChange={(e) => setDeliveryWindow(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }}>
+                              <option value="Giao nhanh 2–4 giờ">Giao nhanh 2–4 giờ</option>
+                              <option value="Khung 08:00 - 12:00">Khung 08:00 - 12:00</option>
+                              <option value="Khung 14:00 - 18:00">Khung 14:00 - 18:00</option>
+                              <option value="Khung 18:00 - 21:00">Khung 18:00 - 21:00</option>
+                            </select>
+                          </label>
+                        </>
+                      )}
+
+                      <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '6px', borderTop: '1px dashed #FCA5A5', paddingTop: '8px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}>Hội viên WinClub &amp; Trừ điểm tích lũy (1 điểm = 100đ)</div>
+                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                          <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Nhập SĐT hội viên để tra cứu điểm..." style={{ flex: 1, minWidth: '170px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF' }} />
+                          <button type="button" className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px', background: '#FFFFFF' }} onClick={handleLookupMember}>Kiểm tra điểm</button>
+                        </div>
+                        {memberLookupMsg && <div style={{ fontSize: '11.5px', color: '#991B1B' }}>{memberLookupMsg}</div>}
+                        {memberInfo && (
+                          <div style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '6px', padding: '6px 8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                            <span><b>{pick(memberInfo, 'TenKH', 'tenkh')}</b> · Hiện có <b>{availPoints} điểm</b></span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span>Dùng điểm:</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max={availPoints}
+                                value={redeemPoints}
+                                onChange={(e) => setRedeemPoints(Math.min(availPoints, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
+                                style={{ width: '64px', padding: '3px 6px', fontSize: '12px' }}
+                              />
+                              <button type="button" className="btn-outline" style={{ padding: '2px 7px', fontSize: '11px' }} onClick={() => setRedeemPoints(Math.min(availPoints, Math.floor(totalCartAmount / 100)))}>
+                                Tối đa
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13.5px', paddingTop: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
+                        <span>Tạm tính:</span><b>{totalCartAmount.toLocaleString()}đ</b>
+                      </div>
+                      {pointDiscount > 0 && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#B71C1C' }}>
+                          <span>Trừ điểm tích lũy (-{usablePoints} điểm):</span><b>-{pointDiscount.toLocaleString()}đ</b>
+                        </div>
+                      )}
+                      {memberInfo && (
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534', fontSize: '12px' }}>
+                          <span>Điểm cộng sau đơn:</span><b>+{earnedPoints} điểm</b>
+                        </div>
+                      )}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '16px', paddingTop: '4px', borderTop: '1px solid #F3F4F6' }}>
+                        <b>Tổng thanh toán:</b><b style={{ color: '#D32F2F' }}>{finalTotal.toLocaleString()}đ</b>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                      <button type="button" className="btn-outline" onClick={() => setCart([])}>Xóa</button>
+                      <button type="button" className="btn-red" disabled={submittingOrder} onClick={handleConfirmCustomerOrder}>
+                        {submittingOrder ? 'Đang xử lý...' : isStaff ? 'Thanh toán & Xuất HĐĐT' : 'Xác nhận & Xem HĐĐT'}
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
         </DetailModal>
+      )}
+
+      {activeEInvoice && (
+        <EInvoiceModal invoice={activeEInvoice} onClose={() => setActiveEInvoice(null)} />
       )}
     </div>
   );

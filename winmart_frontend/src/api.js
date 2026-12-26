@@ -82,7 +82,9 @@ async function request(endpoint, options = {}) {
     } else if (data?.detail || data?.message) {
       errMsg = JSON.stringify(data.detail || data.message);
     }
-    throw new Error(errMsg);
+    const err = new Error(errMsg);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -99,6 +101,8 @@ export const registerCustomerApi = (payload) =>
 export const getRecentInvoicesApi = () => request('/api/pos/invoices');
 export const searchInvoicesApi = (query) =>
   request(`/api/pos/invoices/search?q=${encodeURIComponent(query)}`);
+export const getInvoiceDetailApi = (maHD) =>
+  request(`/api/pos/invoices/${encodeURIComponent(maHD)}`);
 export const checkoutApi = (payload) =>
   request('/api/pos/checkout', { method: 'POST', body: JSON.stringify(payload) });
 
@@ -150,4 +154,312 @@ export const getReportDrilldownApi = ({ ngay, maNV } = {}) => {
   if (maNV) qs.set('ma_nv', maNV);
   const query = qs.toString();
   return request(`/api/reports/drilldown${query ? `?${query}` : ''}`);
+};
+
+const isRouteUnavailableError = (err) =>
+  err?.status === 404 || err?.status === 405 || /\((404|405)\)|Not Found/i.test(String(err?.message || ''));
+
+const shiftIsoDateDays = (isoDate, deltaDays) => {
+  const base = new Date(String(isoDate || '').slice(0, 10) || Date.now());
+  if (Number.isNaN(base.getTime())) return String(isoDate || '').slice(0, 10);
+  base.setDate(base.getDate() + deltaDays);
+  return base.toISOString().slice(0, 10);
+};
+
+export const bulkUpdateWarehouseApi = async (payload, fallbackProducts = []) => {
+  try {
+    return await request('/api/warehouse/bulk-update', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err) || !Array.isArray(fallbackProducts) || fallbackProducts.length === 0) {
+      throw err;
+    }
+    let updatedCount = 0;
+    const errors = [];
+    for (const sp of fallbackProducts) {
+      let nextPrice = Number(sp.GiaBan || 0);
+      if (payload.PriceMode && payload.PriceValue !== undefined && payload.PriceValue !== null) {
+        const val = Number(payload.PriceValue);
+        if (payload.PriceMode === 'SET') nextPrice = val;
+        else if (payload.PriceMode === 'PERCENT') nextPrice = Math.round(nextPrice * (1 + val / 100));
+        else if (payload.PriceMode === 'DELTA') nextPrice = Math.round(nextPrice + val);
+      }
+      if (nextPrice < Number(sp.GiaNhap || 0)) {
+        errors.push(`${sp.MaSP}: giá mới < giá nhập`);
+        continue;
+      }
+      let nextStock = Number(sp.SoLuongTonKho || 0);
+      if (payload.StockMode && payload.StockValue !== undefined && payload.StockValue !== null) {
+        const sval = Number(payload.StockValue);
+        if (payload.StockMode === 'SET') nextStock = sval;
+        else if (payload.StockMode === 'DELTA') nextStock = nextStock + sval;
+      }
+      if (nextStock < 0) {
+        errors.push(`${sp.MaSP}: tồn kho âm`);
+        continue;
+      }
+      let nextHsd = String(sp.HSD || '').slice(0, 10);
+      if (payload.HsdMode && payload.HsdValue) {
+        if (payload.HsdMode === 'SET') nextHsd = String(payload.HsdValue).slice(0, 10);
+        else if (payload.HsdMode === 'SHIFT_DAYS') nextHsd = shiftIsoDateDays(nextHsd, Number(payload.HsdValue) || 0);
+      }
+      await updateProductApi(sp.MaSP, {
+        TenSP: sp.TenSP,
+        MaLoai: sp.MaLoai,
+        MaNCC: sp.MaNCC,
+        HSD: nextHsd,
+        GiaNhap: Number(sp.GiaNhap || 0),
+        GiaBan: nextPrice,
+        DonVi: sp.DonVi || 'SP',
+        SoLuongTonKho: nextStock,
+      });
+      updatedCount += 1;
+    }
+    if (updatedCount === 0 && errors.length > 0) {
+      throw new Error(errors.slice(0, 3).join('; '));
+    }
+    return {
+      message: `Đã cập nhật hàng loạt ${updatedCount} sản phẩm${errors.length ? ` (bỏ qua ${errors.length} SP lỗi ràng buộc)` : ''}.`,
+      updatedCount,
+    };
+  }
+};
+
+export const applyPromotionCategoryApi = async (maKM, payload, fallbackProducts = [], promoMeta = {}) => {
+  try {
+    return await request(`/api/manager/promotions/${encodeURIComponent(maKM)}/apply-category`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err) || !Array.isArray(fallbackProducts) || fallbackProducts.length === 0) {
+      throw err;
+    }
+    let appliedCount = 0;
+    const pct = Number(payload.GiamPhanTram ?? promoMeta.MucGiam ?? 10);
+    const loaiKm = String(promoMeta.LoaiKM || 'Giảm theo phần trăm').toLowerCase();
+    for (const sp of fallbackProducts) {
+      const giaBan = Number(sp.GiaBan || 0);
+      const giaNhap = Number(sp.GiaNhap || 0);
+      if (giaBan <= 0) continue;
+      let giaKm = payload.GiaKM ? Number(payload.GiaKM) : 0;
+      if (!giaKm) {
+        giaKm = loaiKm.includes('tiền') || loaiKm.includes('tien')
+          ? Math.round(giaBan - pct)
+          : Math.round(giaBan * (1 - pct / 100));
+      }
+      giaKm = Math.max(Math.max(100, giaNhap), giaKm);
+      if (giaKm >= giaBan) continue;
+      try {
+        await attachPromotionProductApi(maKM, { MaSP: sp.MaSP, GiaKM: giaKm });
+        appliedCount += 1;
+      } catch {
+        // Bỏ qua SP đã gắn sẵn trong CTKM
+      }
+    }
+    return {
+      message: `Đã áp dụng khuyến mãi ${maKM} cho ${appliedCount} sản phẩm trong nhóm.`,
+      appliedCount,
+    };
+  }
+};
+
+const EINVOICE_CACHE_KEY = 'winmart_einvoice_details_v1';
+const PRICE_HISTORY_CACHE_KEY = 'winmart_price_history_v1';
+const LOYALTY_LEDGER_CACHE_KEY = 'winmart_loyalty_ledger_v1';
+
+export function cacheEInvoiceMeta(invoice) {
+  if (!invoice || !invoice.MaHD) return;
+  try {
+    const raw = localStorage.getItem(EINVOICE_CACHE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[invoice.MaHD] = { ...map[invoice.MaHD], ...invoice };
+    const entries = Object.entries(map).slice(-60);
+    localStorage.setItem(EINVOICE_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Bỏ qua lỗi lưu trữ cục bộ
+  }
+}
+
+export function getCachedEInvoiceMeta(maHD) {
+  if (!maHD) return null;
+  try {
+    const raw = localStorage.getItem(EINVOICE_CACHE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    return map[maHD] || null;
+  } catch {
+    return null;
+  }
+}
+
+export function recordLocalPriceHistory(entries = []) {
+  if (!Array.isArray(entries) || entries.length === 0) return;
+  try {
+    const raw = localStorage.getItem(PRICE_HISTORY_CACHE_KEY);
+    const prev = raw ? JSON.parse(raw) : [];
+    const next = [...entries, ...(Array.isArray(prev) ? prev : [])].slice(0, 80);
+    localStorage.setItem(PRICE_HISTORY_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // Bỏ qua
+  }
+}
+
+export function recordLocalLoyaltyTx(tx) {
+  if (!tx || !tx.customer_code) return;
+  try {
+    const raw = localStorage.getItem(LOYALTY_LEDGER_CACHE_KEY);
+    const prev = raw ? JSON.parse(raw) : [];
+    const idKey = tx.idempotency_key || `${tx.tx_type}:${tx.invoice_code}:${Date.now()}`;
+    const list = Array.isArray(prev) ? prev : [];
+    if (list.some((item) => item.idempotency_key === idKey)) return;
+    const next = [{ ...tx, idempotency_key: idKey, created_at: new Date().toISOString() }, ...list].slice(0, 100);
+    localStorage.setItem(LOYALTY_LEDGER_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // Bỏ qua
+  }
+}
+
+export const getRetailLotsApi = async (fallbackProducts = []) => {
+  try {
+    return await request('/api/retail/lots');
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    return (fallbackProducts || []).map((p, idx) => ({
+      id: idx + 1,
+      lot_code: `LOT-${p.MaSP || p.masp}-01`,
+      product_code: p.MaSP || p.masp,
+      product_name: p.TenSP || p.tensp,
+      category_code: p.MaLoai || p.maloai,
+      brand_line: p.TenLoai || p.tenloai || 'WinMart Core',
+      unit: p.DonVi || p.donvi || 'SP',
+      quantity_on_hand: Number(p.SoLuongTonKho ?? p.soluongtonkho ?? 0),
+      cost_price: Number(p.GiaNhap ?? p.gianhap ?? 0),
+      sale_price: Number(p.GiaBan ?? p.giaban ?? 0),
+      expires_at: String(p.HSD || p.hsd || '').slice(0, 10),
+      status: Number(p.SoNgayConLai ?? 1) < 0 ? 'expired' : Number(p.SoLuongTonKho ?? 0) === 0 ? 'depleted' : 'active',
+    }));
+  }
+};
+
+export const getPriceHistoryApi = async (productCode = '') => {
+  try {
+    const qs = productCode ? `?product_code=${encodeURIComponent(productCode)}` : '';
+    return await request(`/api/retail/pricing/history${qs}`);
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    try {
+      const raw = localStorage.getItem(PRICE_HISTORY_CACHE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return [];
+      return productCode ? list.filter((i) => i.product_code === productCode) : list;
+    } catch {
+      return [];
+    }
+  }
+};
+
+export const bulkUpdateScopedPriceApi = async (payload, fallbackProducts = []) => {
+  try {
+    return await request('/api/retail/pricing/bulk', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const res = await bulkUpdateWarehouseApi(
+      {
+        MaLoai: payload.scope_type === 'category' ? payload.scope_value : undefined,
+        MaSPs: payload.scope_type === 'product' ? [payload.scope_value] : undefined,
+        PriceMode: payload.price_mode,
+        PriceValue: payload.price_value,
+      },
+      fallbackProducts
+    );
+    const hist = (fallbackProducts || []).map((sp) => {
+      const oldP = Number(sp.GiaBan || 0);
+      let newP = oldP;
+      if (payload.price_mode === 'SET') newP = Number(payload.price_value);
+      else if (payload.price_mode === 'PERCENT') newP = Math.round(oldP * (1 + Number(payload.price_value) / 100));
+      else newP = Math.round(oldP + Number(payload.price_value));
+      return {
+        product_code: sp.MaSP,
+        old_price: oldP,
+        new_price: newP,
+        change_reason: payload.change_reason || 'Cập nhật hàng loạt',
+        scope_type: payload.scope_type,
+        scope_value: payload.scope_value,
+        changed_by: payload.changed_by || 'MANAGER',
+        changed_at: new Date().toISOString(),
+      };
+    });
+    recordLocalPriceHistory(hist);
+    return res;
+  }
+};
+
+export const getRetailChartsApi = async () => {
+  try {
+    return await request('/api/retail/reports/charts');
+  } catch {
+    return null;
+  }
+};
+
+export const getLoyaltyLedgerApi = async (customerCode) => {
+  try {
+    return await request(`/api/retail/loyalty/${encodeURIComponent(customerCode)}/ledger`);
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    try {
+      const raw = localStorage.getItem(LOYALTY_LEDGER_CACHE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return {
+        account: { customer_code: customerCode },
+        transactions: Array.isArray(list) ? list.filter((t) => t.customer_code === customerCode) : [],
+      };
+    } catch {
+      return { account: { customer_code: customerCode }, transactions: [] };
+    }
+  }
+};
+
+export const cancelRetailInvoiceApi = async (invoiceCode, reason = 'Hủy đơn hàng') => {
+  try {
+    return await request(`/api/retail/invoices/${encodeURIComponent(invoiceCode)}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const cached = getCachedEInvoiceMeta(invoiceCode) || {};
+    cacheEInvoiceMeta({
+      MaHD: invoiceCode,
+      ...cached,
+      status: 'cancelled',
+      TrangThaiThanhToan: 'Đã hủy & Hoàn tiền',
+      cancel_reason: reason,
+    });
+    if (cached.MaKH && (cached.DiemSuDung > 0 || cached.DiemCong > 0)) {
+      if (cached.DiemSuDung > 0) {
+        recordLocalLoyaltyTx({
+          customer_code: cached.MaKH,
+          invoice_code: invoiceCode,
+          tx_type: 'REFUND',
+          points_delta: Number(cached.DiemSuDung),
+          vnd_equivalent: Number(cached.TienGiamTuDiem || 0),
+          balance_after: Number(cached.DiemTruoc || 0),
+          idempotency_key: `REFUND:${invoiceCode}`,
+          note: `Hoàn điểm hủy đơn ${invoiceCode}`,
+        });
+      }
+    }
+    return {
+      message: `Đã đánh dấu hủy hóa đơn ${invoiceCode} trên giao diện cục bộ (chờ đồng bộ máy chủ).`,
+      invoice_code: invoiceCode,
+      status: 'cancelled',
+    };
+  }
 };
