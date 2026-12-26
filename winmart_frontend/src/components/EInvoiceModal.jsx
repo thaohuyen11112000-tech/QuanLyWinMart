@@ -98,11 +98,18 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
   const items = Array.isArray(invoice.items) ? invoice.items : [];
   const tongTien = Number(pick(invoice, 'TongTien', 'tongtien') ?? 0);
   const giamGia = Number(pick(invoice, 'SoTienGiamGia', 'sotiengiamgia') ?? 0);
+  const phiVanChuyen = Number(pick(invoice, 'PhiVanChuyen', 'phivanchuyen', 'shippingFee') ?? 0);
+  const giamVoucher = Number(pick(invoice, 'GiamVoucher', 'giamvoucher') ?? 0);
   const diemSuDung = Number(pick(invoice, 'DiemSuDung', 'diemsudung') ?? 0);
   const tienGiamTuDiem = Number(pick(invoice, 'TienGiamTuDiem', 'tiengiamtudiem') ?? (diemSuDung * 100));
   const diemCong = Number(pick(invoice, 'DiemCong', 'diemcong') ?? (maKH ? Math.floor(tongTien / 10000) : 0));
   const diemConLai = pick(invoice, 'DiemConLai', 'diemconlai');
   const giamGiaHang = Math.max(0, giamGia - tienGiamTuDiem);
+
+  const receiverName = String(pick(invoice, 'NguoiNhan', 'nguoinhan', 'customer_name_snapshot') ?? '').trim();
+  const receiverPhone = String(pick(invoice, 'SDTNhanHang', 'sdtnhanhang', 'customer_phone_snapshot') ?? '').trim();
+  const orderNote = String(pick(invoice, 'GhiChu', 'ghichu') ?? '').trim();
+  const vatCompany = pick(invoice, 'ThongTinHoaDonDo', 'thongtinhoadondo') || null;
 
   const computedItemsTotal = items.reduce((s, it) => {
     const qty = Number(pick(it, 'SoLuong', 'soluong', 'qty') ?? 0);
@@ -110,7 +117,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
     const line = Number(pick(it, 'ThanhTien', 'thanhtien') ?? qty * price);
     return s + line;
   }, 0);
-  const tamTinh = Number(pick(invoice, 'TamTinh', 'tamtinh') ?? (computedItemsTotal > 0 ? computedItemsTotal : tongTien + giamGia));
+  const tamTinh = Number(pick(invoice, 'TamTinh', 'tamtinh') ?? (computedItemsTotal > 0 ? computedItemsTotal : Math.max(0, tongTien + giamGia - phiVanChuyen)));
 
   const isTransferOrQr = /qr|chuyển khoản|ck/i.test(httt);
   const showQrSection = isTransferOrQr || forceShowQr;
@@ -181,9 +188,12 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
             <div style={{ fontWeight: 700, color: '#B71C1C', marginBottom: '4px' }}>Hình thức nhận &amp; Giao vận</div>
             {isOnlineOrder ? (
               <>
+                {(receiverName || receiverPhone) && (
+                  <div>Người nhận: <b>{receiverName || 'Khách hàng'}</b>{receiverPhone ? ` · SĐT: ${receiverPhone}` : ''}</div>
+                )}
                 <div>Địa điểm giao hàng: <b>{diaChiGiao || 'Chưa cập nhật địa chỉ'}</b></div>
-                <div>Đơn vị vận chuyển: <b>{donViVC || 'WinMart Express'}</b></div>
-                <div>Thời gian giao hàng: <b>{thoiGianGiao || 'Giao nhanh 2–4 giờ'}</b></div>
+                <div>Cửa hàng giao: <b>{donViVC || 'Siêu thị WinMart'}</b> · Thời gian: <b>{thoiGianGiao || 'Theo khung giờ'}</b></div>
+                {orderNote && <div>Ghi chú: <b>{orderNote}</b></div>}
               </>
             ) : (
               <>
@@ -191,6 +201,11 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
                 <div>Đơn vị giao nhận: <b>{donViVC || 'Khách nhận trực tiếp tại quầy'}</b></div>
                 <div>Thời gian bàn giao: <b>{thoiGianGiao || ngayTao}</b></div>
               </>
+            )}
+            {vatCompany && vatCompany.type === 'business' && (
+              <div style={{ marginTop: '4px', paddingTop: '4px', borderTop: '1px dashed #D1D5DB', fontSize: '12px' }}>
+                Hóa đơn DN: <b>{vatCompany.companyName}</b> · MST: <b>{vatCompany.taxCode || '-'}</b> · Email: {vatCompany.email}
+              </div>
             )}
           </div>
         </div>
@@ -238,12 +253,18 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
 
         <div className="einv-box" style={{ background: '#FFFFFF' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-            <span style={{ color: '#4B5563' }}>Tạm tính tiền hàng:</span>
+            <span style={{ color: '#4B5563' }}>Tổng tiền hàng (đã gồm VAT):</span>
             <b>{tamTinh.toLocaleString()}đ</b>
           </div>
+          {isOnlineOrder && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+              <span style={{ color: '#4B5563' }}>Phí vận chuyển:</span>
+              <b>{phiVanChuyen > 0 ? `${phiVanChuyen.toLocaleString()}đ` : '0đ (Miễn phí)'}</b>
+            </div>
+          )}
           {giamGiaHang > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <span style={{ color: '#4B5563' }}>Ưu đãi hạng hội viên / CTKM:</span>
+              <span style={{ color: '#4B5563' }}>{giamVoucher > 0 ? 'Khuyến mại / Voucher & Hạng:' : 'Ưu đãi hạng hội viên / CTKM:'}</span>
               <b style={{ color: '#B71C1C' }}>-{giamGiaHang.toLocaleString()}đ</b>
             </div>
           )}
