@@ -430,7 +430,7 @@ function WinMartAiMascotIcon() {
   }
 
   return (
-    <svg width="176" height="176" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg width="1760" height="1760" viewBox="0 0 64 64" fill="none" aria-hidden="true" className="wm-mm-mascot-svg">
       <defs>
         <linearGradient id="wmAiHeadGrad" x1="10" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
           <stop stopColor="#FFFFFF" />
@@ -1712,7 +1712,7 @@ export default function CustomerStoreView({
         .wm-mm-footer-link { display: block; background: transparent; border: none; padding: 4px 0; text-align: left; font-size: 13px; color: #374151; cursor: pointer; }
         .wm-mm-commit-bar { background: #FFFFFF; border-top: 1px solid #FECACA; padding: 14px 0; }
         .wm-mm-commit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 950; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-height: calc(100vh - 24px); }
+        .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 950; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; overflow: visible; }
         .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: min(480px, calc(100vh - 180px)); background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22); }
         .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(640px, calc(100vh - 180px)); }
         .wm-mm-ai-head { background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
@@ -1724,17 +1724,18 @@ export default function CustomerStoreView({
         .wm-mm-ai-footer { padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; flex-shrink: 0; }
         .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; }
         .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; }
-        .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 12px; }
+        .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 12px; overflow: visible; }
         .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; box-shadow: 0 6px 18px rgba(185, 28, 28, 0.12); margin-bottom: 14px; }
         .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; cursor: pointer; }
-        .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; }
+        .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; overflow: visible; }
         .wm-mm-mascot-btn:hover { transform: translateY(-6px) scale(1.06); }
-        .wm-mm-mascot-img { width: 190px; height: 190px; max-width: none; object-fit: contain; background: transparent; display: block; flex-shrink: 0; filter: drop-shadow(0 12px 22px rgba(185, 28, 28, 0.34)); }
+        .wm-mm-mascot-img { width: 1900px; height: 1900px; max-width: none; max-height: none; object-fit: contain; background: transparent; display: block; flex-shrink: 0; pointer-events: none; filter: drop-shadow(0 12px 22px rgba(185, 28, 28, 0.34)); }
+        .wm-mm-mascot-svg { width: 1760px; height: 1760px; max-width: none; max-height: none; display: block; flex-shrink: 0; pointer-events: none; }
         .wm-mm-support-fab { background: #D32F2F; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: 10px; padding: 8px 14px; min-width: 72px; cursor: pointer; font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(185, 28, 28, 0.2); }
         @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-megamenu-inner { grid-template-columns: 220px 1fr; } .wm-mm-mega-right { display: none; } }
         @media (max-width: 960px) { .wm-mm-body-shell { grid-template-columns: minmax(0, 1fr); } .wm-mm-sidebar { position: static; max-height: 300px; } }
         @media (max-width: 900px) { .wm-mm-toprow { flex-wrap: wrap; gap: 12px; } .wm-mm-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; } .wm-mm-right-group { gap: 12px; } .wm-mm-delivery-pill { padding: 0 14px; font-size: 13px; } }
-        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-bubble { display: none; } .wm-mm-mascot-img { width: 132px; height: 132px; } .wm-mm-megamenu-inner { grid-template-columns: 1fr; } .wm-mm-mega-mid { display: none; } }
+        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-bubble { display: none; } .wm-mm-mascot-img { width: 1320px; height: 1320px; } .wm-mm-mascot-svg { width: 1320px; height: 1320px; } .wm-mm-megamenu-inner { grid-template-columns: 1fr; } .wm-mm-mega-mid { display: none; } }
         @media (max-width: 440px) { .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: 1fr; } }
       `}</style>
 
