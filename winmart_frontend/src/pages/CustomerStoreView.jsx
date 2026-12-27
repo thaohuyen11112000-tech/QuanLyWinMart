@@ -63,29 +63,29 @@ const WINMART_VOUCHERS = [
 ];
 
 const AREA_DIRECTORY = {
-  'TP. Hà Nội': {
-    'Q. Hoàn Kiếm': {
-      'P. Tràng Tiền': {
+  'Thành phố Hà Nội': {
+    'Quận Hoàn Kiếm': {
+      'Phường Tràng Tiền': {
         storeName: 'WM VCC HNI Bà Triệu',
         storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà, Triệu, P. Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội Việt Nam',
         storePhone: '0247 1066866',
         distanceKm: 2,
       },
-      'P. Hàng Bài': {
+      'Phường Hàng Bài': {
         storeName: 'WM VCC HNI Bà Triệu',
         storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
         storePhone: '0247 1066866',
         distanceKm: 2,
       },
     },
-    'Q. Hai Bà Trưng': {
-      'P. Lê Đại Hành': {
+    'Quận Hai Bà Trưng': {
+      'Phường Lê Đại Hành': {
         storeName: 'WM VCC HNI Bà Triệu',
         storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
         storePhone: '0247 1066866',
         distanceKm: 1,
       },
-      'P. Vĩnh Tuy': {
+      'Phường Vĩnh Tuy': {
         storeName: 'WinMart Times City',
         storeAddress: '458 Minh Khai, P. Vĩnh Tuy, Q. Hai Bà Trưng, TP. Hà Nội',
         storePhone: '0247 1066866',
@@ -93,37 +93,39 @@ const AREA_DIRECTORY = {
       },
     },
   },
-  'T. Thừa Thiên - Huế': {
-    'TP. Huế': {
-      'P. Kim Long': {
-        storeName: 'WinMart+ Huế · Kim Long',
-        storeAddress: '38 Phạm Thị Liên, P. Kim Long, TP. Huế',
-        storePhone: '0247 1066866',
-        distanceKm: 2,
-      },
-      'P. Vĩnh Ninh': {
+  'Thành phố Huế': {
+    'Quận Thuận Hóa': {
+      'Phường Vĩnh Ninh': {
         storeName: 'WinMart+ Huế · Hùng Vương',
-        storeAddress: '24 Hùng Vương, P. Vĩnh Ninh, TP. Huế',
+        storeAddress: '24 Hùng Vương, P. Vĩnh Ninh, Q. Thuận Hóa, TP. Huế',
+        storePhone: '0247 1066866',
+        distanceKm: 3,
+      },
+      'Phường Phú Hội': {
+        storeName: 'WinMart Vincom Huế',
+        storeAddress: '50A Hùng Vương, P. Phú Hội, Q. Thuận Hóa, TP. Huế',
         storePhone: '0247 1066866',
         distanceKm: 4,
       },
-      'P. Phú Hội': {
-        storeName: 'WinMart Vincom Huế',
-        storeAddress: '50A Hùng Vương, P. Phú Hội, TP. Huế',
+    },
+    'Quận Phú Xuân': {
+      'Phường Kim Long': {
+        storeName: 'WinMart+ Huế · Kim Long',
+        storeAddress: '38 Phạm Thị Liên, P. Kim Long, Q. Phú Xuân, TP. Huế',
         storePhone: '0247 1066866',
-        distanceKm: 6,
+        distanceKm: 2,
       },
     },
   },
-  'TP. Hồ Chí Minh': {
+  'Thành phố Hồ Chí Minh': {
     'Quận 1': {
-      'P. Bến Nghé': {
+      'Phường Bến Nghé': {
         storeName: 'WinMart Đồng Khởi',
         storeAddress: '72 Lê Thánh Tôn, P. Bến Nghé, Quận 1, TP. HCM',
         storePhone: '0247 1066866',
         distanceKm: 2,
       },
-      'P. Đa Kao': {
+      'Phường Đa Kao': {
         storeName: 'WinMart+ Nguyễn Đình Chiểu',
         storeAddress: '112 Nguyễn Đình Chiểu, P. Đa Kao, Quận 1, TP. HCM',
         storePhone: '0247 1066866',
@@ -131,9 +133,9 @@ const AREA_DIRECTORY = {
       },
     },
   },
-  'TP. Đà Nẵng': {
-    'Q. Hải Châu': {
-      'P. Thạch Thang': {
+  'Thành phố Đà Nẵng': {
+    'Quận Hải Châu': {
+      'Phường Thạch Thang': {
         storeName: 'WinMart Đà Nẵng',
         storeAddress: 'Tầng B1 TTTM Vincom, Ngô Quyền, TP. Đà Nẵng',
         storePhone: '0247 1066866',
@@ -143,15 +145,36 @@ const AREA_DIRECTORY = {
   },
 };
 
-const DEFAULT_AREA_STORE = {
-  storeName: 'WM VCC HNI Bà Triệu',
-  storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà, Triệu, P. Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội Việt Nam',
-  storePhone: '0247 1066866',
-  distanceKm: 2,
-};
+const FALLBACK_VN_ADDRESS_TREE = Object.entries(AREA_DIRECTORY).map(([pName, districtsObj]) => ({
+  n: pName,
+  d: Object.entries(districtsObj).map(([dName, wardsObj]) => ({
+    n: dName,
+    w: Object.keys(wardsObj),
+  })),
+}));
 
-const resolveStoreByArea = (province, district, ward) =>
-  AREA_DIRECTORY[province]?.[district]?.[ward] || DEFAULT_AREA_STORE;
+const resolveStoreByArea = (province, district, ward) => {
+  const exact = AREA_DIRECTORY[province]?.[district]?.[ward];
+  if (exact) return exact;
+  const provShort = String(province || '').replace(/^(Thành phố|Tỉnh)\s+/i, '');
+  const distShort = String(district || '').trim();
+  const wardShort = String(ward || '').trim();
+  if (!provShort) {
+    return {
+      storeName: 'WM VCC HNI Bà Triệu',
+      storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà, Triệu, P. Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội Việt Nam',
+      storePhone: '0247 1066866',
+      distanceKm: 2,
+    };
+  }
+  const seed = (provShort.length * 7 + distShort.length * 3 + wardShort.length) % 4;
+  return {
+    storeName: `WinMart ${distShort || provShort}`,
+    storeAddress: [wardShort, distShort, province].filter(Boolean).join(', '),
+    storePhone: '0247 1066866',
+    distanceKm: 2 + seed,
+  };
+};
 
 const CATEGORY_ALIAS_MAP = [
   { canonical: 'Bánh Kẹo', keys: ['banh keo', 'an vat', 'snack'] },
@@ -417,17 +440,18 @@ export default function CustomerStoreView({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
+  const [vnAddressTree, setVnAddressTree] = useState(FALLBACK_VN_ADDRESS_TREE);
   const [selectedArea, setSelectedArea] = useState({
-    province: 'TP. Hà Nội',
-    district: 'Q. Hoàn Kiếm',
-    ward: 'P. Tràng Tiền',
-    ...resolveStoreByArea('TP. Hà Nội', 'Q. Hoàn Kiếm', 'P. Tràng Tiền'),
+    province: 'Thành phố Hà Nội',
+    district: 'Quận Hoàn Kiếm',
+    ward: 'Phường Tràng Tiền',
+    ...resolveStoreByArea('Thành phố Hà Nội', 'Quận Hoàn Kiếm', 'Phường Tràng Tiền'),
   });
   const [showAreaModal, setShowAreaModal] = useState(false);
   const [areaAllowLocation, setAreaAllowLocation] = useState(false);
-  const [draftAreaProvince, setDraftAreaProvince] = useState('TP. Hà Nội');
-  const [draftAreaDistrict, setDraftAreaDistrict] = useState('Q. Hoàn Kiếm');
-  const [draftAreaWard, setDraftAreaWard] = useState('P. Tràng Tiền');
+  const [draftAreaProvince, setDraftAreaProvince] = useState('Thành phố Hà Nội');
+  const [draftAreaDistrict, setDraftAreaDistrict] = useState('Quận Hoàn Kiếm');
+  const [draftAreaWard, setDraftAreaWard] = useState('Phường Tràng Tiền');
 
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
@@ -503,6 +527,8 @@ export default function CustomerStoreView({
   const [vatTaxCode, setVatTaxCode] = useState('');
   const [vatCompanyAddress, setVatCompanyAddress] = useState('');
   const [checkoutCountdownSec, setCheckoutCountdownSec] = useState(600);
+  const [checkoutMissingField, setCheckoutMissingField] = useState('');
+  const [checkoutSubmitError, setCheckoutSubmitError] = useState('');
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [activeEInvoice, setActiveEInvoice] = useState(null);
 
@@ -514,6 +540,25 @@ export default function CustomerStoreView({
   const aiMessagesRef = useRef(aiMessages);
   const aiHistoryRef = useRef(aiHistory);
   const aiAttachmentRef = useRef(aiAttachment);
+  const receiverNameInputRef = useRef(null);
+  const receiverPhoneInputRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/data/vietnam-addresses.json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data) && data.length > 0) {
+          setVnAddressTree(data);
+        }
+      })
+      .catch(() => {
+        // giữ fallback nếu ngoại tuyến
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     aiMessagesRef.current = aiMessages;
@@ -2171,17 +2216,18 @@ export default function CustomerStoreView({
       {showAreaModal && (
         <DetailModal
           title="Khu vực giao hàng dự kiến"
-          subtitle="Chọn Tỉnh/Thành phố, Quận/Huyện và Phường/Xã để đề xuất cửa hàng giao gần nhất"
+          subtitle={`Đầy đủ ${vnAddressTree.length} Tỉnh/Thành phố, Quận/Huyện và Phường/Xã để đề xuất cửa hàng gần nhất`}
           width="520px"
           onClose={() => setShowAreaModal(false)}
         >
           {(() => {
-            const provinces = Object.keys(AREA_DIRECTORY);
-            const activeProvince = provinces.includes(draftAreaProvince) ? draftAreaProvince : provinces[0];
-            const districts = Object.keys(AREA_DIRECTORY[activeProvince] || {});
-            const activeDistrict = districts.includes(draftAreaDistrict) ? draftAreaDistrict : districts[0];
-            const wards = Object.keys(AREA_DIRECTORY[activeProvince]?.[activeDistrict] || {});
-            const activeWard = wards.includes(draftAreaWard) ? draftAreaWard : wards[0];
+            const provObj = vnAddressTree.find((p) => p.n === draftAreaProvince) || vnAddressTree[0];
+            const activeProvince = provObj?.n || '';
+            const districtsList = provObj?.d || [];
+            const distObj = districtsList.find((d) => d.n === draftAreaDistrict) || districtsList[0];
+            const activeDistrict = distObj?.n || '';
+            const wardsList = distObj?.w || [];
+            const activeWard = wardsList.includes(draftAreaWard) ? draftAreaWard : wardsList[0] || '';
             const previewStore = resolveStoreByArea(activeProvince, activeDistrict, activeWard);
 
             return (
@@ -2198,52 +2244,53 @@ export default function CustomerStoreView({
                 </label>
 
                 <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
-                  Chọn tỉnh, thành phố
+                  Chọn tỉnh, thành phố ({vnAddressTree.length})
                   <select
                     value={activeProvince}
                     onChange={(e) => {
                       const nextP = e.target.value;
-                      const nextD = Object.keys(AREA_DIRECTORY[nextP] || {})[0] || '';
-                      const nextW = Object.keys(AREA_DIRECTORY[nextP]?.[nextD] || {})[0] || '';
+                      const nextPObj = vnAddressTree.find((p) => p.n === nextP);
+                      const nextD = nextPObj?.d?.[0]?.n || '';
+                      const nextW = nextPObj?.d?.[0]?.w?.[0] || '';
                       setDraftAreaProvince(nextP);
                       setDraftAreaDistrict(nextD);
                       setDraftAreaWard(nextW);
                     }}
                     style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
                   >
-                    {provinces.map((p) => (
-                      <option key={p} value={p}>{p}</option>
+                    {vnAddressTree.map((p) => (
+                      <option key={p.n} value={p.n}>{p.n}</option>
                     ))}
                   </select>
                 </label>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
-                    Chọn quận, huyện
+                    Chọn quận, huyện ({districtsList.length})
                     <select
                       value={activeDistrict}
                       onChange={(e) => {
                         const nextD = e.target.value;
-                        const nextW = Object.keys(AREA_DIRECTORY[activeProvince]?.[nextD] || {})[0] || '';
+                        const nextDObj = districtsList.find((d) => d.n === nextD);
                         setDraftAreaDistrict(nextD);
-                        setDraftAreaWard(nextW);
+                        setDraftAreaWard(nextDObj?.w?.[0] || '');
                       }}
                       style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
                     >
-                      {districts.map((d) => (
-                        <option key={d} value={d}>{d}</option>
+                      {districtsList.map((d) => (
+                        <option key={d.n} value={d.n}>{d.n}</option>
                       ))}
                     </select>
                   </label>
 
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
-                    Chọn phường, xã
+                    Chọn phường, xã ({wardsList.length})
                     <select
                       value={activeWard}
                       onChange={(e) => setDraftAreaWard(e.target.value)}
                       style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
                     >
-                      {wards.map((w) => (
+                      {wardsList.map((w) => (
                         <option key={w} value={w}>{w}</option>
                       ))}
                     </select>
@@ -2321,18 +2368,40 @@ export default function CustomerStoreView({
         const cartSubtotalAfterVoucher = Math.max(0, totalCartAmount - voucherDiscount);
         const finalTotal = Math.max(0, totalCartAmount + shippingFee - voucherDiscount);
 
-        const canSubmitOrder =
-          Boolean(receiverName.trim()) &&
-          Boolean(receiverPhone.trim()) &&
-          hasSavedAddress &&
-          (!requireVatInvoice ||
-            vatType !== 'business' ||
-            (Boolean(vatCompanyName.trim()) && Boolean(vatEmail.trim()) && Boolean(vatCompanyAddress.trim())));
+        const missingCheckoutFields = [];
+        if (!receiverName.trim()) missingCheckoutFields.push('Họ tên người nhận *');
+        if (!receiverPhone.trim()) missingCheckoutFields.push('Số điện thoại *');
+        if (!hasSavedAddress) missingCheckoutFields.push('Địa chỉ nhận hàng *');
+        if (
+          requireVatInvoice &&
+          vatType === 'business' &&
+          (!vatCompanyName.trim() || !vatEmail.trim() || !vatCompanyAddress.trim())
+        ) {
+          missingCheckoutFields.push('Thông tin xuất hóa đơn doanh nghiệp');
+        }
 
         const handleConfirmCustomerOrder = async () => {
           if (cart.length === 0 || submittingOrder) return;
-          if (!receiverName.trim() || !receiverPhone.trim() || !hasSavedAddress) {
-            setOrderNotice('Vui lòng điền Họ tên người nhận, Số điện thoại và bấm "Chọn địa chỉ nhận hàng".');
+          setCheckoutMissingField('');
+          setCheckoutSubmitError('');
+
+          if (!receiverName.trim()) {
+            setCheckoutMissingField('receiverName');
+            setCheckoutSubmitError('Vui lòng nhập Họ tên người nhận * ở mục Thông tin đặt hàng.');
+            receiverNameInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            receiverNameInputRef.current?.focus();
+            return;
+          }
+          if (!receiverPhone.trim()) {
+            setCheckoutMissingField('receiverPhone');
+            setCheckoutSubmitError('Vui lòng nhập Số điện thoại * ở mục Thông tin đặt hàng.');
+            receiverPhoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            receiverPhoneInputRef.current?.focus();
+            return;
+          }
+          if (!hasSavedAddress) {
+            setCheckoutMissingField('address');
+            setCheckoutSubmitError('Vui lòng bấm "Chọn địa chỉ nhận hàng" để lưu địa chỉ giao.');
             return;
           }
           if (
@@ -2340,7 +2409,8 @@ export default function CustomerStoreView({
             vatType === 'business' &&
             (!vatCompanyName.trim() || !vatEmail.trim() || !vatCompanyAddress.trim())
           ) {
-            setOrderNotice('Vui lòng điền Tên công ty, Email và Địa chỉ công ty.');
+            setCheckoutMissingField('vatBusiness');
+            setCheckoutSubmitError('Vui lòng điền Tên công ty *, Email * và Địa chỉ công ty *.');
             return;
           }
 
@@ -2711,20 +2781,51 @@ export default function CustomerStoreView({
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
                     Họ tên người nhận <span style={{ color: '#D32F2F' }}>*</span>
                     <input
+                      ref={receiverNameInputRef}
                       value={receiverName}
-                      onChange={(e) => setReceiverName(e.target.value)}
+                      onChange={(e) => {
+                        setReceiverName(e.target.value);
+                        if (checkoutMissingField === 'receiverName') {
+                          setCheckoutMissingField('');
+                          setCheckoutSubmitError('');
+                        }
+                      }}
                       placeholder="Nhập họ tên đầy đủ"
-                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                      style={{
+                        width: '100%',
+                        marginTop: '4px',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        border: checkoutMissingField === 'receiverName' ? '1.5px solid #E3181F' : '1px solid #D1D5DB',
+                        background: checkoutMissingField === 'receiverName' ? '#FEF2F2' : '#FFFFFF',
+                        fontSize: '13px',
+                      }}
                     />
                   </label>
 
                   <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
                     Số điện thoại <span style={{ color: '#D32F2F' }}>*</span>
                     <input
+                      ref={receiverPhoneInputRef}
+                      type="tel"
                       value={receiverPhone}
-                      onChange={(e) => setReceiverPhone(e.target.value)}
+                      onChange={(e) => {
+                        setReceiverPhone(e.target.value);
+                        if (checkoutMissingField === 'receiverPhone') {
+                          setCheckoutMissingField('');
+                          setCheckoutSubmitError('');
+                        }
+                      }}
                       placeholder="Nhập số điện thoại"
-                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                      style={{
+                        width: '100%',
+                        marginTop: '4px',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        border: checkoutMissingField === 'receiverPhone' ? '1.5px solid #E3181F' : '1px solid #D1D5DB',
+                        background: checkoutMissingField === 'receiverPhone' ? '#FEF2F2' : '#FFFFFF',
+                        fontSize: '13px',
+                      }}
                     />
                   </label>
 
@@ -3018,10 +3119,28 @@ export default function CustomerStoreView({
                     <b style={{ color: '#E3181F', fontSize: '20px' }}>{finalTotal.toLocaleString()} ₫</b>
                   </div>
 
-                  <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                  <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                    {(checkoutSubmitError || missingCheckoutFields.length > 0) && (
+                      <div
+                        role="alert"
+                        style={{
+                          width: '100%',
+                          background: '#FEF2F2',
+                          border: '1px solid #FECACA',
+                          color: '#B91C1C',
+                          borderRadius: '6px',
+                          padding: '8px 10px',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {checkoutSubmitError ||
+                          `Vui lòng hoàn tất: ${missingCheckoutFields.join(', ')} để đặt hàng.`}
+                      </div>
+                    )}
                     <button
                       type="button"
-                      disabled={submittingOrder || !canSubmitOrder}
+                      disabled={submittingOrder || !hasSavedAddress}
                       onClick={handleConfirmCustomerOrder}
                       style={{
                         minWidth: '240px',
@@ -3031,8 +3150,8 @@ export default function CustomerStoreView({
                         fontWeight: 800,
                         fontSize: '14px',
                         color: '#FFFFFF',
-                        background: submittingOrder || !canSubmitOrder ? '#9CA3AF' : '#E3181F',
-                        cursor: submittingOrder || !canSubmitOrder ? 'not-allowed' : 'pointer',
+                        background: submittingOrder || !hasSavedAddress ? '#9CA3AF' : '#E3181F',
+                        cursor: submittingOrder || !hasSavedAddress ? 'not-allowed' : 'pointer',
                       }}
                     >
                       {submittingOrder ? 'Đang xử lý...' : `ĐẶT HÀNG ${formatMMSS(checkoutCountdownSec)}`}
@@ -3156,13 +3275,15 @@ export default function CustomerStoreView({
       {showAddAddressModal && (
         <DetailModal
           title="Thêm địa chỉ mới"
+          subtitle={`Đầy đủ ${vnAddressTree.length} Tỉnh/Thành phố, Quận/Huyện và Phường/Xã toàn quốc`}
           width="480px"
           onClose={() => setShowAddAddressModal(false)}
         >
           {(() => {
-            const provinces = Object.keys(AREA_DIRECTORY);
-            const districts = addrProvince ? Object.keys(AREA_DIRECTORY[addrProvince] || {}) : [];
-            const wards = addrProvince && addrDistrict ? Object.keys(AREA_DIRECTORY[addrProvince]?.[addrDistrict] || {}) : [];
+            const provObj = vnAddressTree.find((p) => p.n === addrProvince) || null;
+            const districtsList = provObj?.d || [];
+            const distObj = districtsList.find((d) => d.n === addrDistrict) || null;
+            const wardsList = distObj?.w || [];
             const validAddrForm = Boolean(addrProvince && addrDistrict && addrWard && addrDetail.trim());
 
             return (
@@ -3187,12 +3308,15 @@ export default function CustomerStoreView({
                     ward: addrWard,
                     ...store,
                   });
+                  setCheckoutMissingField('');
+                  setCheckoutSubmitError('');
                   setShowAddAddressModal(false);
                 }}
                 style={{ display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '13px' }}
               >
                 <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
-                  Tỉnh/Thành phố <span style={{ color: '#D32F2F' }}>*</span>
+                  Tỉnh/Thành phố <span style={{ color: '#D32F2F' }}>*</span>{' '}
+                  <span style={{ fontWeight: 500, color: '#6B7280' }}>({vnAddressTree.length})</span>
                   <select
                     value={addrProvince}
                     onChange={(e) => {
@@ -3204,14 +3328,17 @@ export default function CustomerStoreView({
                     style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
                   >
                     <option value="">Chọn tỉnh/thành</option>
-                    {provinces.map((p) => (
-                      <option key={p} value={p}>{p}</option>
+                    {vnAddressTree.map((p) => (
+                      <option key={p.n} value={p.n}>{p.n}</option>
                     ))}
                   </select>
                 </label>
 
                 <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
                   Quận/Huyện <span style={{ color: '#D32F2F' }}>*</span>
+                  {districtsList.length > 0 && (
+                    <span style={{ fontWeight: 500, color: '#6B7280' }}> ({districtsList.length})</span>
+                  )}
                   <select
                     disabled={!addrProvince}
                     value={addrDistrict}
@@ -3222,14 +3349,17 @@ export default function CustomerStoreView({
                     style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: addrProvince ? '#FFFFFF' : '#F3F4F6' }}
                   >
                     <option value="">Chọn quận/huyện</option>
-                    {districts.map((d) => (
-                      <option key={d} value={d}>{d}</option>
+                    {districtsList.map((d) => (
+                      <option key={d.n} value={d.n}>{d.n}</option>
                     ))}
                   </select>
                 </label>
 
                 <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
                   Phường/Xã <span style={{ color: '#D32F2F' }}>*</span>
+                  {wardsList.length > 0 && (
+                    <span style={{ fontWeight: 500, color: '#6B7280' }}> ({wardsList.length})</span>
+                  )}
                   <select
                     disabled={!addrDistrict}
                     value={addrWard}
@@ -3237,7 +3367,7 @@ export default function CustomerStoreView({
                     style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: addrDistrict ? '#FFFFFF' : '#F3F4F6' }}
                   >
                     <option value="">Chọn phường/xã</option>
-                    {wards.map((w) => (
+                    {wardsList.map((w) => (
                       <option key={w} value={w}>{w}</option>
                     ))}
                   </select>
