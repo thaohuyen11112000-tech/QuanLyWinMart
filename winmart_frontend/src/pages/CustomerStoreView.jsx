@@ -55,6 +55,11 @@ const pick = (obj, ...keys) => {
   return undefined;
 };
 
+const toSafeNumber = (val, fallback = 0) => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+};
+
 const toLocalIsoDate = (date = new Date()) => {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -74,7 +79,7 @@ const getTomorrowDateInfo = () => {
 };
 
 const formatMMSS = (totalSeconds) => {
-  const safe = Math.max(0, Number(totalSeconds) || 0);
+  const safe = Math.max(0, Math.floor(toSafeNumber(totalSeconds, 0)));
   const mm = String(Math.floor(safe / 60)).padStart(2, '0');
   const ss = String(safe % 60).padStart(2, '0');
   return `${mm} : ${ss}`;
@@ -297,7 +302,8 @@ const inferBrandFromName = (name) => {
   return '';
 };
 
-const mergeProductsWithCatalog = (apiProducts) => syncUnifiedCatalog(apiProducts, {}, 'storefront-sync');
+const mergeProductsWithCatalog = (apiProducts) =>
+  syncUnifiedCatalog(Array.isArray(apiProducts) ? apiProducts : [], {}, 'storefront-sync');
 
 const formatPromoBadge = (hinhThuc, mucGiam) => {
   const form = String(hinhThuc ?? '').trim();
@@ -305,14 +311,14 @@ const formatPromoBadge = (hinhThuc, mucGiam) => {
   const rawVal = mucGiam !== undefined && mucGiam !== null ? String(mucGiam).trim() : '';
   const num = Number(rawVal);
 
-  if (!Number.isNaN(num) && num > 0) {
+  if (Number.isFinite(num) && num > 0) {
     if (formLower.includes('%') || formLower.includes('phần trăm')) {
       return `Giảm ${Math.round(num)}%`;
     }
     if (formLower.includes('tiền') || formLower.includes('đồng giá')) {
-      return `Giảm ${num.toLocaleString()}đ`;
+      return `Giảm ${num.toLocaleString('vi-VN')}đ`;
     }
-    return `Ưu đãi ${num.toLocaleString()}`;
+    return `Ưu đãi ${num.toLocaleString('vi-VN')}`;
   }
   if (form) return form;
   return 'Ưu đãi đặc biệt';
@@ -323,11 +329,11 @@ const formatPromoValue = (km) => {
   const mucGiam = pick(km, 'MucGiam', 'mucgiam', 'MucGiamGia', 'mucgiamgia');
   const formLower = String(hinhThuc || '').toLowerCase();
   const num = Number(mucGiam);
-  if (!Number.isNaN(num) && num > 0) {
+  if (Number.isFinite(num) && num > 0) {
     if (formLower.includes('%') || formLower.includes('phần trăm')) {
       return `${Math.round(num)}%`;
     }
-    return `${num.toLocaleString()}đ`;
+    return `${num.toLocaleString('vi-VN')}đ`;
   }
   return String(mucGiam || 'Theo chương trình');
 };
@@ -377,27 +383,35 @@ const createWelcomeMessage = () => ({
 
 const SHELF_PREVIEW_LIMIT = 10;
 
-const readStoredPricingMap = () => {
-  try {
-    const raw = window.localStorage.getItem(PRICING_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch {
-    return {};
-  }
-};
-
-const writeStoredPricingEntry = (maSP, patch) => {
-  const code = normalizeMaSP(maSP);
+const writeStoredPricingEntry = (recordOrCode, patch) => {
+  const code = normalizeMaSP(
+    typeof recordOrCode === 'string' ? recordOrCode : pick(recordOrCode, 'MaSP', 'masp')
+  );
   if (!code) return;
-  const map = readStoredPricingMap();
-  map[code] = { ...(map[code] || {}), ...patch, updatedAt: Date.now() };
+  const map = readSavedPricingMap();
+  const key =
+    typeof recordOrCode === 'object' && recordOrCode
+      ? getCatalogItemKey(recordOrCode) || code
+      : code;
+  map[key] = {
+    ...(map[key] || {}),
+    MaSP: code,
+    ...patch,
+    updatedAt: Date.now(),
+  };
   try {
-    window.localStorage.setItem(PRICING_STORAGE_KEY, JSON.stringify(map));
+    writeSavedPricingMap(map);
     window.dispatchEvent(new Event(PRICING_UPDATED_EVENT));
   } catch {
     // ignore storage quota errors
+  }
+};
+
+const readActiveWinxPhone = () => {
+  try {
+    return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || '';
+  } catch {
+    return '';
   }
 };
 
@@ -578,22 +592,10 @@ export default function CustomerStoreView({
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [activeEInvoice, setActiveEInvoice] = useState(null);
 
-  const [winxPhoneInput, setWinxPhoneInput] = useState(() => {
-    try {
-      return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || '';
-    } catch {
-      return '';
-    }
-  });
+  const [winxPhoneInput, setWinxPhoneInput] = useState(() => readActiveWinxPhone());
   const [winxNameInput, setWinxNameInput] = useState('');
   const [winxMember, setWinxMember] = useState(() => {
-    const saved = (() => {
-      try {
-        return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || '';
-      } catch {
-        return '';
-      }
-    })();
+    const saved = readActiveWinxPhone();
     return loadWinxMembers().find((m) => normalizePhone(m.phone) === normalizePhone(saved)) || null;
   });
   const [useWinxPricing, setUseWinxPricing] = useState(true);
@@ -640,13 +642,7 @@ export default function CustomerStoreView({
 
   useEffect(() => {
     const syncWinx = () => {
-      const activePhone = (() => {
-        try {
-          return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || '';
-        } catch {
-          return '';
-        }
-      })();
+      const activePhone = readActiveWinxPhone();
       const found = loadWinxMembers().find((m) => normalizePhone(m.phone) === normalizePhone(activePhone)) || null;
       setWinxMember(found);
     };
@@ -665,7 +661,7 @@ export default function CustomerStoreView({
     } catch {}
     setWinxMember(found);
     setWinxRedeemInput('0');
-    setWinxNotice(`Đã áp dụng ${found.memberCode} · ${found.fullName} (${found.points.toLocaleString()} điểm).`);
+    setWinxNotice(`Đã áp dụng ${found.memberCode} · ${found.fullName} (${found.points.toLocaleString('vi-VN')} điểm).`);
     if (!receiverPhone) setReceiverPhone(found.phone);
   };
 
@@ -691,7 +687,11 @@ export default function CustomerStoreView({
 
   useEffect(() => {
     loadStoreData();
-    return subscribeSharedCatalog((nextList) => setProducts(nextList));
+    return subscribeSharedCatalog((nextList) => {
+      if (Array.isArray(nextList) && nextList.length > 0) {
+        setProducts(nextList);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -757,7 +757,7 @@ export default function CustomerStoreView({
     const promoMap = {};
     const productPromoMap = {};
 
-    promotions.forEach((row) => {
+    (Array.isArray(promotions) ? promotions : []).forEach((row) => {
       if (!isPromoCurrentlyActive(row, todayStr)) return;
       const maKM = normalizeMaSP(pick(row, 'MaKM', 'makm'));
       if (!maKM) return;
@@ -787,7 +787,7 @@ export default function CustomerStoreView({
 
       const maSP = normalizeMaSP(pick(row, 'MaSP', 'masp'));
       const tenSP = formatVietnameseDisplayName(String(pick(row, 'TenSP', 'tensp') ?? ''));
-      const giaKM = Number(pick(row, 'GiaKM', 'giakm') ?? 0);
+      const giaKM = toSafeNumber(pick(row, 'GiaKM', 'giakm'), 0);
 
       if (maSP) {
         promoMap[maKM].Products.push({ MaSP: maSP, TenSP: tenSP || maSP, GiaKM: giaKM });
@@ -822,13 +822,13 @@ export default function CustomerStoreView({
 
   const publicProducts = useMemo(() => {
     return effectiveProducts
-      .filter((p) => Number(pick(p, 'SoNgayConLai', 'songayconlai') ?? 1) >= 0)
+      .filter((p) => toSafeNumber(pick(p, 'SoNgayConLai', 'songayconlai'), 1) >= 0)
       .map((p) => {
         const maSP = normalizeMaSP(pick(p, 'MaSP', 'masp'));
         const tenSP = formatVietnameseDisplayName(String(pick(p, 'TenSP', 'tensp') ?? ''));
         const rawTenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? 'Khác');
         const tenLoai = canonicalStoreCategory(rawTenLoai);
-        const giaNiemYet = Number(pick(p, 'GiaBan', 'giaban') ?? 0);
+        const giaNiemYet = toSafeNumber(pick(p, 'GiaBan', 'giaban'), 0);
         const promoInfo = promoPriceByProduct[maSP];
 
         const hasPublicDiscount =
@@ -860,7 +860,7 @@ export default function CustomerStoreView({
 
         const tonKho = Math.max(
           0,
-          Math.floor(Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon', 'MaxQty') ?? 0))
+          Math.floor(toSafeNumber(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon', 'MaxQty'), 0))
         );
         const source = String(pick(p, 'Source', 'source') ?? 'local');
         const isOffItem = source === 'open_food_facts';
@@ -929,7 +929,8 @@ export default function CustomerStoreView({
   const openProductDetail = (sp) => {
     setSelectedProduct(sp);
     const nextUrl = buildProductPath(sp);
-    if (window.location.pathname + window.location.search !== nextUrl) {
+    const current = window.location.pathname + window.location.search;
+    if (current !== nextUrl) {
       window.history.pushState({ maSP: sp.MaSP }, '', nextUrl);
     }
   };
@@ -1112,9 +1113,10 @@ export default function CustomerStoreView({
     explicitSnapshot = null
   ) => {
     const snap = explicitSnapshot;
-    if (!snap || !snap.cart || snap.cart.length === 0) return;
+    if (!snap || !Array.isArray(snap.cart) || snap.cart.length === 0) return;
 
     setSubmittingOrder(true);
+    setCheckoutSubmitError('');
     const tomorrowInfo = getTomorrowDateInfo();
     const chosenDateOpt = snap.deliveryDateOption ?? deliveryDateOption;
     const chosenWindow = snap.deliveryWindow ?? deliveryWindow;
@@ -1235,7 +1237,7 @@ export default function CustomerStoreView({
         DiemSuDung: snap.winxCalc?.validRedeemPoints || 0,
         TienGiamTuDiem: snap.winxCalc?.redeemDiscount || 0,
         DiemCong: snap.winxCalc?.earnedPoints || 0,
-        DiemConLai: 0,
+        DiemConLai: snap.winxMember?.points ?? 0,
         WinxEarnBreakdown: snap.winxCalc?.itemEarnBreakdown || [],
         ThongTinHoaDonDo: snapVat.required
           ? {
@@ -1258,7 +1260,7 @@ export default function CustomerStoreView({
       if (!soldQty) return p;
       const nextStock = Math.max(
         0,
-        Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty
+        toSafeNumber(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon'), 0) - soldQty
       );
       return {
         ...p,
@@ -1310,7 +1312,7 @@ export default function CustomerStoreView({
     setPendingVnpaySession(null);
     setShowCartModal(false);
     setActiveEInvoice(createdInv);
-    setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${snap.finalTotal.toLocaleString()} ₫.`);
+    setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${snap.finalTotal.toLocaleString('vi-VN')} ₫.`);
     setCart([]);
     setCartStep('CART');
     setAppliedVoucher(null);
@@ -1340,15 +1342,15 @@ export default function CustomerStoreView({
     e.preventDefault();
     if (!editingProduct) return;
     const code = normalizeMaSP(editingProduct.MaSP);
-    const nextStock = Math.max(0, Math.floor(Number(draftStock) || 0));
-    const nextPrice = Math.max(0, Math.round(Number(draftPrice) || 0));
+    const nextStock = Math.max(0, Math.floor(toSafeNumber(draftStock, 0)));
+    const nextPrice = Math.max(0, Math.round(toSafeNumber(draftPrice, 0)));
 
     const patch =
       editMode === 'price' && isManager
         ? { GiaBan: nextPrice, giaban: nextPrice }
         : { SoLuongTonKho: nextStock, soluongtonkho: nextStock, MaxQty: nextStock };
 
-    writeStoredPricingEntry(code, patch);
+    writeStoredPricingEntry(editingProduct.raw || code, patch);
 
     setProducts((prev) =>
       prev.map((item) => {
@@ -1368,7 +1370,7 @@ export default function CustomerStoreView({
 
     setStaffToast(
       editMode === 'price' && isManager
-        ? `Đã cập nhật giá ${code} -> ${nextPrice.toLocaleString()}đ`
+        ? `Đã cập nhật giá ${code} -> ${nextPrice.toLocaleString('vi-VN')}đ`
         : `Đã cập nhật tồn kho ${code} -> ${nextStock} ${editingProduct.DonVi}`
     );
     setEditingProduct(null);
@@ -1538,7 +1540,7 @@ export default function CustomerStoreView({
             <div style={{ fontSize: '17px', fontWeight: 800, color: '#1F2937', lineHeight: 1.25 }}>
               {sp.GiaBan > 0 ? (
                 <>
-                  {sp.GiaBan.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                  {sp.GiaBan.toLocaleString('vi-VN')} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
                   <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280' }}>/ {sp.DonVi}</span>
                 </>
               ) : (
@@ -1548,7 +1550,7 @@ export default function CustomerStoreView({
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minHeight: '20px', marginTop: '2px' }}>
               {sp.DiscountPercent > 0 && sp.GiaGoc > sp.GiaBan && (
                 <>
-                  <span style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaGoc.toLocaleString()} đ</span>
+                  <span style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{sp.GiaGoc.toLocaleString('vi-VN')} đ</span>
                   <span style={{ background: '#FEE2E2', color: '#D32F2F', fontSize: '11px', fontWeight: 700, padding: '1px 6px', borderRadius: '4px' }}>-{sp.DiscountPercent}%</span>
                 </>
               )}
@@ -1562,7 +1564,7 @@ export default function CustomerStoreView({
             <div style={{ color: '#D32F2F', fontSize: '14.5px', fontWeight: 800, marginTop: '1px' }}>
               {sp.GiaHoiVien > 0 ? (
                 <>
-                  {sp.GiaHoiVien.toLocaleString()} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
+                  {sp.GiaHoiVien.toLocaleString('vi-VN')} <span style={{ textDecoration: 'underline' }}>đ</span>{' '}
                   <span style={{ fontSize: '11.5px', fontWeight: 600 }}>/ {sp.DonVi}</span>
                 </>
               ) : (
@@ -2454,7 +2456,7 @@ export default function CustomerStoreView({
                           <div key={`${msg.id}-${sp.MaSP}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '8px 10px', fontSize: '12.5px' }}>
                             <div style={{ minWidth: 0 }}>
                               <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.TenSP}</b>
-                              <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString()}đ / {sp.DonVi}</span>
+                              <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString('vi-VN')}đ / {sp.DonVi}</span>
                             </div>
                             {!isStaff && (
                               <button type="button" className="btn-red" disabled={!sp.InStock || sp.GiaBan <= 0} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
@@ -2570,7 +2572,7 @@ export default function CustomerStoreView({
               <thead><tr><th>Mã SP</th><th>Tên sản phẩm</th><th>Giá KM</th></tr></thead>
               <tbody>
                 {selectedPromoDetail.Products.map((p, idx) => (
-                  <tr key={`${p.MaSP}-${idx}`}><td>{p.MaSP}</td><td>{p.TenSP}</td><td style={{ color: '#D32F2F', fontWeight: 700 }}>{p.GiaKM > 0 ? `${p.GiaKM.toLocaleString()}đ` : '-'}</td></tr>
+                  <tr key={`${p.MaSP}-${idx}`}><td>{p.MaSP}</td><td>{p.TenSP}</td><td style={{ color: '#D32F2F', fontWeight: 700 }}>{p.GiaKM > 0 ? `${p.GiaKM.toLocaleString('vi-VN')}đ` : '-'}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -2778,7 +2780,7 @@ export default function CustomerStoreView({
 
         const handleApplyVoucher = (v) => {
           if (totalCartAmount < v.minOrder) {
-            setVoucherError(`Mã ${v.code} yêu cầu đơn hàng tối thiểu ${v.minOrder.toLocaleString()} ₫.`);
+            setVoucherError(`Mã ${v.code} yêu cầu đơn hàng tối thiểu ${v.minOrder.toLocaleString('vi-VN')} ₫.`);
             return;
           }
           setAppliedVoucher(v);
@@ -2791,6 +2793,8 @@ export default function CustomerStoreView({
           if (cart.length === 0) return;
           setOrderNotice('');
           setShowShipTooltip(false);
+          setCheckoutMissingField('');
+          setCheckoutSubmitError('');
           setCartStep('CHECKOUT');
         };
 
@@ -2886,7 +2890,7 @@ export default function CustomerStoreView({
               <b style={{ fontSize: '12.5px', color: '#B71C1C' }}>Hội viên WinX / WiN</b>
               {winxMember && (
                 <span style={{ fontSize: '11.5px', color: '#166534', fontWeight: 700 }}>
-                  {winxMember.memberCode} · {winxMember.points.toLocaleString()} điểm
+                  {winxMember.memberCode} · {winxMember.points.toLocaleString('vi-VN')} điểm
                 </span>
               )}
             </div>
@@ -2900,7 +2904,7 @@ export default function CustomerStoreView({
               <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
-                  Áp dụng giá hội viên (-{winxCalc.memberDiscount.toLocaleString()} ₫)
+                  Áp dụng giá hội viên (-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫)
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span>Dùng điểm (1 điểm = {WINX_POINT_VALUE_VND}đ):</span>
@@ -2963,8 +2967,8 @@ export default function CustomerStoreView({
                               <button type="button" onClick={() => removeFromCart(item.MaSP)} style={{ background: 'transparent', border: 'none', color: '#9CA3AF', fontSize: '12px', cursor: 'pointer', padding: '2px 0 0' }}>Xóa khỏi giỏ hàng</button>
                             </div>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>{(item.GiaBan * item.qty).toLocaleString()} ₫</div>
-                              {item.GiaGoc > item.GiaBan && <div style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{(item.GiaGoc * item.qty).toLocaleString()} ₫</div>}
+                              <div style={{ fontSize: '14px', fontWeight: 800, color: '#111827' }}>{(item.GiaBan * item.qty).toLocaleString('vi-VN')} ₫</div>
+                              {item.GiaGoc > item.GiaBan && <div style={{ fontSize: '12px', color: '#9CA3AF', textDecoration: 'line-through' }}>{(item.GiaGoc * item.qty).toLocaleString('vi-VN')} ₫</div>}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E5E7EB', borderRadius: '4px', height: '32px' }}>
                               <button type="button" onClick={() => addToCart(item, -1)} style={{ width: '28px', height: '100%', border: 'none', background: 'transparent', fontWeight: 700, cursor: 'pointer' }}>-</button>
@@ -2979,46 +2983,46 @@ export default function CustomerStoreView({
                         <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px' }}>
                             <span style={{ color: '#4B5563' }}>Tạm tính giỏ hàng:</span>
-                            <b>{totalCartAmount.toLocaleString()} ₫</b>
+                            <b>{totalCartAmount.toLocaleString('vi-VN')} ₫</b>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px', position: 'relative' }}>
                             <span style={{ color: '#4B5563', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                               Phí vận chuyển:
                               <button type="button" onClick={() => setShowShipTooltip((v) => !v)} style={{ width: '16px', height: '16px', borderRadius: '999px', border: '1px solid #6B7280', background: '#fff', fontSize: '10px', fontWeight: 800, cursor: 'pointer', lineHeight: 1 }}>i</button>
                             </span>
-                            <b>{shippingFee.toLocaleString()} ₫</b>
+                            <b>{shippingFee.toLocaleString('vi-VN')} ₫</b>
                           </div>
                           {showShipTooltip && (
                             <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '8px 10px', fontSize: '11.5px', color: '#334155', lineHeight: 1.5 }}>
-                              - Đơn hàng dưới 300.000đ: Phí giao hàng 25.000đ cho 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.<br />
-                              - Đơn hàng từ 300.000đ trở lên: Miễn phí giao hàng 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.
+- Đơn hàng dưới 300.000đ: Phí giao hàng 25.000đ cho 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.<br />
+- Đơn hàng từ 300.000đ trở lên: Miễn phí giao hàng 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.
                             </div>
                           )}
                           <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px' }}>
                             <span style={{ color: '#4B5563' }}>Mã giảm giá:</span>
                             <button type="button" onClick={() => { setVoucherError(''); setShowVoucherModal(true); }} style={{ border: '1px solid #D42323', background: '#FFF5F5', color: '#D42323', borderRadius: '5px', padding: '4px 10px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
-                              {appliedVoucher ? `${appliedVoucher.code} (-${voucherDiscount.toLocaleString()}₫)` : 'Chọn mã giảm giá'}
+                              {appliedVoucher ? `${appliedVoucher.code} (-${voucherDiscount.toLocaleString('vi-VN')}₫)` : 'Chọn mã giảm giá'}
                             </button>
                           </div>
                           {winxCalc.memberDiscount > 0 && (
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#166534' }}>
                               <span>Ưu đãi hội viên WinX:</span>
-                              <b>-{winxCalc.memberDiscount.toLocaleString()} ₫</b>
+                              <b>-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫</b>
                             </div>
                           )}
                           {winxCalc.redeemDiscount > 0 && (
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', color: '#166534' }}>
                               <span>Trừ điểm WinX:</span>
-                              <b>-{winxCalc.redeemDiscount.toLocaleString()} ₫</b>
+                              <b>-{winxCalc.redeemDiscount.toLocaleString('vi-VN')} ₫</b>
                             </div>
                           )}
                           <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}>
                             <b>Thành tiền:</b>
-                            <b style={{ color: '#D42323' }}>{finalTotal.toLocaleString()} ₫</b>
+                            <b style={{ color: '#D42323' }}>{finalTotal.toLocaleString('vi-VN')} ₫</b>
                           </div>
                           <div style={{ textAlign: 'right', fontSize: '11px', color: '#6B7280' }}>(Giá đã bao gồm VAT)</div>
                           <button type="button" onClick={handleProceedToCheckout} style={{ width: '100%', background: '#D42323', color: '#FFFFFF', border: 'none', borderRadius: '6px', padding: '12px', fontSize: '13.5px', fontWeight: 800, cursor: 'pointer' }}>
-                            THANH TOÁN {finalTotal.toLocaleString()} ₫
+                            THANH TOÁN {finalTotal.toLocaleString('vi-VN')} ₫
                           </button>
                         </div>
                         {renderWinxCompactBox()}
@@ -3154,7 +3158,7 @@ export default function CustomerStoreView({
                                   <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.TenSP}</div>
                                   <div style={{ color: '#6B7280' }}>SL: {item.qty}</div>
                                 </div>
-                                <b style={{ whiteSpace: 'nowrap' }}>{(item.GiaBan * item.qty).toLocaleString()} ₫</b>
+                                <b style={{ whiteSpace: 'nowrap' }}>{(item.GiaBan * item.qty).toLocaleString('vi-VN')} ₫</b>
                               </div>
                             ))}
                           </div>
@@ -3193,19 +3197,19 @@ export default function CustomerStoreView({
                         {renderWinxCompactBox()}
 
                         <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Tạm tính</span><b>{totalCartAmount.toLocaleString()} ₫</b></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Phí giao hàng ({activeDistanceKm}km)</span><b>{shippingFee.toLocaleString()} ₫</b></div>
-                          {voucherDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Voucher ({appliedVoucher.code})</span><b>-{voucherDiscount.toLocaleString()} ₫</b></div>}
-                          {winxCalc.memberDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Ưu đãi WinX</span><b>-{winxCalc.memberDiscount.toLocaleString()} ₫</b></div>}
-                          {winxCalc.redeemDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Đổi điểm WinX</span><b>-{winxCalc.redeemDiscount.toLocaleString()} ₫</b></div>}
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Tạm tính</span><b>{totalCartAmount.toLocaleString('vi-VN')} ₫</b></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Phí giao hàng ({activeDistanceKm}km)</span><b>{shippingFee.toLocaleString('vi-VN')} ₫</b></div>
+                          {voucherDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Voucher ({appliedVoucher.code})</span><b>-{voucherDiscount.toLocaleString('vi-VN')} ₫</b></div>}
+                          {winxCalc.memberDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Ưu đãi WinX</span><b>-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫</b></div>}
+                          {winxCalc.redeemDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Đổi điểm WinX</span><b>-{winxCalc.redeemDiscount.toLocaleString('vi-VN')} ₫</b></div>}
                           <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '15px' }}>
                             <b>Tổng thanh toán</b>
-                            <b style={{ color: '#D42323' }}>{finalTotal.toLocaleString()} ₫</b>
+                            <b style={{ color: '#D42323' }}>{finalTotal.toLocaleString('vi-VN')} ₫</b>
                           </div>
                           {checkoutMissingField && <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700, background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '6px', padding: '7px 10px' }}>{checkoutMissingField}</div>}
                           {checkoutSubmitError && <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700, background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '6px', padding: '7px 10px' }}>{checkoutSubmitError}</div>}
                           <button type="submit" disabled={submittingOrder} style={{ width: '100%', background: '#D42323', color: '#FFFFFF', border: 'none', borderRadius: '6px', padding: '12px', fontSize: '14px', fontWeight: 800, cursor: submittingOrder ? 'wait' : 'pointer', opacity: submittingOrder ? 0.7 : 1 }}>
-                            {submittingOrder ? 'Đang xử lý...' : paymentMethod === 'Thanh toán online' ? `THANH TOÁN VNPAY ${finalTotal.toLocaleString()} ₫` : `ĐẶT HÀNG ${finalTotal.toLocaleString()} ₫`}
+                            {submittingOrder ? 'Đang xử lý...' : paymentMethod === 'Thanh toán online' ? `THANH TOÁN VNPAY ${finalTotal.toLocaleString('vi-VN')} ₫` : `ĐẶT HÀNG ${finalTotal.toLocaleString('vi-VN')} ₫`}
                           </button>
                         </div>
                       </div>
