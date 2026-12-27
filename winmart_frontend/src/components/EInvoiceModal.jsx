@@ -119,7 +119,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
   }, 0);
   const tamTinh = Number(pick(invoice, 'TamTinh', 'tamtinh') ?? (computedItemsTotal > 0 ? computedItemsTotal : Math.max(0, tongTien + giamGia - phiVanChuyen)));
 
-  const isTransferOrQr = /qr|chuyển khoản|ck/i.test(httt);
+  const isTransferOrQr = /qr|chuyển khoản|ck|trực tuyến|online|vnpay/i.test(httt);
   const showQrSection = isTransferOrQr || forceShowQr;
   const qrUrl = pick(invoice, 'QRUrl', 'qrurl') || buildVietQrUrl(maHD, tongTien);
   const transferContent = invoice?.BankInfo?.Content || `WINMART ${maHD}`;

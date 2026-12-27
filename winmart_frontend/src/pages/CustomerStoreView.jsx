@@ -4,7 +4,6 @@ import { loadSharedCatalog, saveSharedCatalog, subscribeSharedCatalog } from '..
 import {
   getWarehouseProductsApi,
   getPromotionsApi,
-  getCustomerByPhoneApi,
   checkoutApi,
   cacheEInvoiceMeta,
 } from '../api';
@@ -38,6 +37,121 @@ const toLocalIsoDate = (date = new Date()) => {
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 };
+
+const WEEKDAY_VN = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+const getTomorrowDateInfo = () => {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return {
+    iso: toLocalIsoDate(tomorrow),
+    dayLabel: WEEKDAY_VN[tomorrow.getDay()],
+  };
+};
+
+const formatMMSS = (totalSeconds) => {
+  const safe = Math.max(0, Number(totalSeconds) || 0);
+  const mm = String(Math.floor(safe / 60)).padStart(2, '0');
+  const ss = String(safe % 60).padStart(2, '0');
+  return `${mm} : ${ss}`;
+};
+
+const WINMART_VOUCHERS = [
+  { code: 'WIN15K', title: 'Giảm 15.000đ cho đơn từ 150.000đ', type: 'amount', value: 15000, minOrder: 150000 },
+  { code: 'WIN30K', title: 'Giảm 30.000đ cho đơn từ 300.000đ', type: 'amount', value: 30000, minOrder: 300000 },
+  { code: 'WIN5PCT', title: 'Giảm 5% giá trị đơn hàng', type: 'percent', value: 5, minOrder: 0 },
+];
+
+const AREA_DIRECTORY = {
+  'TP. Hà Nội': {
+    'Q. Hoàn Kiếm': {
+      'P. Tràng Tiền': {
+        storeName: 'WM VCC HNI Bà Triệu',
+        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà, Triệu, P. Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội Việt Nam',
+        storePhone: '0247 1066866',
+        distanceKm: 2,
+      },
+      'P. Hàng Bài': {
+        storeName: 'WM VCC HNI Bà Triệu',
+        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
+        storePhone: '0247 1066866',
+        distanceKm: 2,
+      },
+    },
+    'Q. Hai Bà Trưng': {
+      'P. Lê Đại Hành': {
+        storeName: 'WM VCC HNI Bà Triệu',
+        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
+        storePhone: '0247 1066866',
+        distanceKm: 1,
+      },
+      'P. Vĩnh Tuy': {
+        storeName: 'WinMart Times City',
+        storeAddress: '458 Minh Khai, P. Vĩnh Tuy, Q. Hai Bà Trưng, TP. Hà Nội',
+        storePhone: '0247 1066866',
+        distanceKm: 4,
+      },
+    },
+  },
+  'T. Thừa Thiên - Huế': {
+    'TP. Huế': {
+      'P. Kim Long': {
+        storeName: 'WinMart+ Huế · Kim Long',
+        storeAddress: '38 Phạm Thị Liên, P. Kim Long, TP. Huế',
+        storePhone: '0247 1066866',
+        distanceKm: 2,
+      },
+      'P. Vĩnh Ninh': {
+        storeName: 'WinMart+ Huế · Hùng Vương',
+        storeAddress: '24 Hùng Vương, P. Vĩnh Ninh, TP. Huế',
+        storePhone: '0247 1066866',
+        distanceKm: 4,
+      },
+      'P. Phú Hội': {
+        storeName: 'WinMart Vincom Huế',
+        storeAddress: '50A Hùng Vương, P. Phú Hội, TP. Huế',
+        storePhone: '0247 1066866',
+        distanceKm: 6,
+      },
+    },
+  },
+  'TP. Hồ Chí Minh': {
+    'Quận 1': {
+      'P. Bến Nghé': {
+        storeName: 'WinMart Đồng Khởi',
+        storeAddress: '72 Lê Thánh Tôn, P. Bến Nghé, Quận 1, TP. HCM',
+        storePhone: '0247 1066866',
+        distanceKm: 2,
+      },
+      'P. Đa Kao': {
+        storeName: 'WinMart+ Nguyễn Đình Chiểu',
+        storeAddress: '112 Nguyễn Đình Chiểu, P. Đa Kao, Quận 1, TP. HCM',
+        storePhone: '0247 1066866',
+        distanceKm: 3,
+      },
+    },
+  },
+  'TP. Đà Nẵng': {
+    'Q. Hải Châu': {
+      'P. Thạch Thang': {
+        storeName: 'WinMart Đà Nẵng',
+        storeAddress: 'Tầng B1 TTTM Vincom, Ngô Quyền, TP. Đà Nẵng',
+        storePhone: '0247 1066866',
+        distanceKm: 4,
+      },
+    },
+  },
+};
+
+const DEFAULT_AREA_STORE = {
+  storeName: 'WM VCC HNI Bà Triệu',
+  storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà, Triệu, P. Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội Việt Nam',
+  storePhone: '0247 1066866',
+  distanceKm: 2,
+};
+
+const resolveStoreByArea = (province, district, ward) =>
+  AREA_DIRECTORY[province]?.[district]?.[ward] || DEFAULT_AREA_STORE;
 
 const CATEGORY_ALIAS_MAP = [
   { canonical: 'Bánh Kẹo', keys: ['banh keo', 'an vat', 'snack'] },
@@ -303,9 +417,17 @@ export default function CustomerStoreView({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  const [deliveryAddress, setDeliveryAddress] = useState('Cửa hàng WinMart — Giao nhanh nội đô');
-  const [editingAddress, setEditingAddress] = useState(false);
-  const [addressDraft, setAddressDraft] = useState('Cửa hàng WinMart — Giao nhanh nội đô');
+  const [selectedArea, setSelectedArea] = useState({
+    province: 'TP. Hà Nội',
+    district: 'Q. Hoàn Kiếm',
+    ward: 'P. Tràng Tiền',
+    ...resolveStoreByArea('TP. Hà Nội', 'Q. Hoàn Kiếm', 'P. Tràng Tiền'),
+  });
+  const [showAreaModal, setShowAreaModal] = useState(false);
+  const [areaAllowLocation, setAreaAllowLocation] = useState(false);
+  const [draftAreaProvince, setDraftAreaProvince] = useState('TP. Hà Nội');
+  const [draftAreaDistrict, setDraftAreaDistrict] = useState('Q. Hoàn Kiếm');
+  const [draftAreaWard, setDraftAreaWard] = useState('P. Tràng Tiền');
 
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedBrand, setSelectedBrand] = useState('ALL');
@@ -350,37 +472,37 @@ export default function CustomerStoreView({
   const [cartStep, setCartStep] = useState('CART'); // 'CART' | 'CHECKOUT'
   const [orderNotice, setOrderNotice] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt (COD)');
-  const [memberPhone, setMemberPhone] = useState('');
-  const [memberInfo, setMemberInfo] = useState(null);
-  const [memberLookupMsg, setMemberLookupMsg] = useState('');
-  const [redeemPoints, setRedeemPoints] = useState(0);
-  const [salesChannel, setSalesChannel] = useState('Online');
 
-  // State bám sát luồng winmart.vn/cart & winmart.vn/checkout
+  // State bám sát 100% quy trình winmart.vn/cart & winmart.vn/checkout
+  const [showVoucherModal, setShowVoucherModal] = useState(false);
   const [voucherCodeInput, setVoucherCodeInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState(null);
   const [voucherError, setVoucherError] = useState('');
   const [showShipTooltip, setShowShipTooltip] = useState(false);
 
-  const [receiverName, setReceiverName] = useState(() => accountLabel || '');
+  const [receiverName, setReceiverName] = useState(() => accountLabel || 'Khách hàng WinMart');
   const [receiverPhone, setReceiverPhone] = useState('');
-  const [shipProvince, setShipProvince] = useState('T. Thừa Thiên - Huế');
-  const [shipDistrict, setShipDistrict] = useState('TP. Huế');
-  const [shipWard, setShipWard] = useState('P. Kim Long');
-  const [shipDetailAddress, setShipDetailAddress] = useState('16/21 Nguyễn Phúc Thụ');
-  const [shipDistanceKm, setShipDistanceKm] = useState(3);
-  const [selectedStoreName, setSelectedStoreName] = useState('WinMart+ Huế · Kim Long');
-  const [selectedStoreAddress, setSelectedStoreAddress] = useState('38 Phạm Thị Liên, P. Kim Long, TP. Huế');
+  const [confirmedAddress, setConfirmedAddress] = useState(null); // { province, district, ward, detail, full, distanceKm, isDefault }
+  const [showAddAddressModal, setShowAddAddressModal] = useState(false);
+  const [addrProvince, setAddrProvince] = useState('');
+  const [addrDistrict, setAddrDistrict] = useState('');
+  const [addrWard, setAddrWard] = useState('');
+  const [addrDetail, setAddrDetail] = useState('');
+  const [addrDefault, setAddrDefault] = useState(true);
+
   const [referrerStaffCode, setReferrerStaffCode] = useState(() => staffUser?.MaNV || '');
   const [deliveryDateOption, setDeliveryDateOption] = useState('Hôm nay');
   const [deliveryWindow, setDeliveryWindow] = useState('08:00 - 10:00');
   const [orderNote, setOrderNote] = useState('');
   const [requireVatInvoice, setRequireVatInvoice] = useState(false);
   const [vatType, setVatType] = useState('personal'); // 'personal' | 'business'
+  const [showVatPersonalNotice, setShowVatPersonalNotice] = useState(false);
+  const [showVatBusinessConfirm, setShowVatBusinessConfirm] = useState(false);
   const [vatCompanyName, setVatCompanyName] = useState('');
   const [vatEmail, setVatEmail] = useState('');
   const [vatTaxCode, setVatTaxCode] = useState('');
   const [vatCompanyAddress, setVatCompanyAddress] = useState('');
+  const [checkoutCountdownSec, setCheckoutCountdownSec] = useState(600);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [activeEInvoice, setActiveEInvoice] = useState(null);
 
@@ -471,6 +593,15 @@ export default function CustomerStoreView({
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  useEffect(() => {
+    if (!showCartModal || cartStep !== 'CHECKOUT') return undefined;
+    setCheckoutCountdownSec(600);
+    const timer = window.setInterval(() => {
+      setCheckoutCountdownSec((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [showCartModal, cartStep]);
 
   const scrollToShelf = () => {
     setTimeout(() => {
@@ -906,8 +1037,9 @@ export default function CustomerStoreView({
     }
 
     if (qLower.includes('đơn hàng') || qLower.includes('hóa đơn') || qLower.includes('giao')) {
+      const areaLabel = `${selectedArea.ward}, ${selectedArea.district}, ${selectedArea.province}`;
       return {
-        text: `Đơn giao tới "${deliveryAddress}" dự kiến giao trong 2-4 giờ. Giỏ hàng hiện có ${cart.reduce((s, x) => s + x.qty, 0)} món.`,
+        text: `Khu vực giao hàng hiện tại "${areaLabel}" (${selectedArea.storeName}). Giỏ hàng hiện có ${cart.reduce((s, x) => s + x.qty, 0)} món.`,
         suggestions: [],
         action: { label: 'Mở giỏ hàng', type: 'CART' },
       };
@@ -1330,41 +1462,28 @@ export default function CustomerStoreView({
             </div>
 
             <div className="wm-mm-right-group">
-              {editingAddress ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (addressDraft.trim()) setDeliveryAddress(addressDraft.trim());
-                    setEditingAddress(false);
-                  }}
-                  style={{ display: 'flex', gap: '6px', alignItems: 'center' }}
-                >
-                  <input
-                    value={addressDraft}
-                    onChange={(e) => setAddressDraft(e.target.value)}
-                    placeholder="Nhập địa chỉ giao hàng..."
-                    style={{ fontSize: '12.5px', padding: '8px 14px', borderRadius: '999px', border: 'none', width: '210px', outline: 'none' }}
-                  />
-                  <button type="submit" style={{ background: '#FFFFFF', color: '#E3181F', border: 'none', borderRadius: '999px', padding: '8px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Lưu</button>
-                  <button type="button" onClick={() => setEditingAddress(false)} style={{ background: 'rgba(255,255,255,0.22)', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '8px 10px', fontSize: '12px', cursor: 'pointer' }}>Hủy</button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  className="wm-mm-delivery-pill"
-                  title={deliveryAddress}
-                  onClick={() => {
-                    setAddressDraft(deliveryAddress);
-                    setEditingAddress(true);
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
-                    <circle cx="12" cy="11" r="2.2" />
-                  </svg>
+              <button
+                type="button"
+                className="wm-mm-delivery-pill"
+                title={`${selectedArea.ward}, ${selectedArea.district}, ${selectedArea.province}`}
+                onClick={() => {
+                  setDraftAreaProvince(selectedArea.province);
+                  setDraftAreaDistrict(selectedArea.district);
+                  setDraftAreaWard(selectedArea.ward);
+                  setShowAreaModal(true);
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10Z" />
+                  <circle cx="12" cy="11" r="2.2" />
+                </svg>
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
                   <span>Giao Hàng</span>
-                </button>
-              )}
+                  <small style={{ fontSize: '10.5px', fontWeight: 500, opacity: 0.9, maxWidth: '175px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {selectedArea.ward}, {selectedArea.district}, {selectedArea.province}
+                  </small>
+                </span>
+              </button>
 
               <button type="button" className="wm-mm-inline-btn" onClick={() => setShowCartModal(true)}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1805,13 +1924,24 @@ export default function CustomerStoreView({
         <div className="wm-mm-container wm-mm-footer-grid">
           <div>
             <div style={{ fontSize: '20px', fontWeight: 900, color: '#D32F2F', marginBottom: '8px' }}>WinMart <span style={{ fontSize: '12px', fontWeight: 700, color: '#B71C1C' }}>CLICK &amp; GET</span></div>
-            <div style={{ fontSize: '13.5px', fontWeight: 700, marginBottom: '4px' }}>WinMart Cửa Hàng</div>
-            <div style={{ fontSize: '12.5px', color: '#4B5563', marginBottom: '8px' }}>{deliveryAddress}</div>
-            <div style={{ fontSize: '12.5px', color: '#374151', marginBottom: '12px' }}>
-              <div>Hotline: <b>1800 646878</b></div>
-              <div>Email: <b>cskh@winmart.vn</b></div>
+            <div style={{ fontSize: '13.5px', fontWeight: 700, marginBottom: '4px' }}>{selectedArea.storeName}</div>
+            <div style={{ fontSize: '12.5px', color: '#4B5563', marginBottom: '8px' }}>
+              {selectedArea.ward}, {selectedArea.district}, {selectedArea.province}
             </div>
-            <button type="button" onClick={() => { setAddressDraft(deliveryAddress); setEditingAddress(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '7px 14px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
+            <div style={{ fontSize: '12.5px', color: '#374151', marginBottom: '12px' }}>
+              <div>Mua Online: <b>0247 1066866</b></div>
+              <div>Email: <b>cskh@winmart.masangroup.com</b></div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftAreaProvince(selectedArea.province);
+                setDraftAreaDistrict(selectedArea.district);
+                setDraftAreaWard(selectedArea.ward);
+                setShowAreaModal(true);
+              }}
+              style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '7px 14px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+            >
               Đổi địa chỉ giao hàng
             </button>
           </div>
@@ -2038,585 +2168,703 @@ export default function CustomerStoreView({
         </DetailModal>
       )}
 
-      {showCartModal && (
+      {showAreaModal && (
         <DetailModal
-          title={
-            cartStep === 'CART'
-              ? `Giỏ hàng (${totalCartItems} sản phẩm)`
-              : `Thanh toán đơn hàng (${totalCartItems} sản phẩm)`
-          }
-          subtitle={
-            cartStep === 'CART'
-              ? `Cửa hàng: ${selectedStoreName} · Miễn phí giao hàng từ 300.000đ`
-              : `Cửa hàng giao: ${selectedStoreName} (${selectedStoreAddress})`
-          }
-          width="740px"
-          onClose={() => {
-            setShowCartModal(false);
-            setCartStep('CART');
-            setShowShipTooltip(false);
-          }}
+          title="Khu vực giao hàng dự kiến"
+          subtitle="Chọn Tỉnh/Thành phố, Quận/Huyện và Phường/Xã để đề xuất cửa hàng giao gần nhất"
+          width="520px"
+          onClose={() => setShowAreaModal(false)}
         >
-          {orderNotice && (
-            <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
-              {orderNotice}
-            </div>
-          )}
-          {cart.length === 0 ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center', color: '#6B7280' }}>
-              <div style={{ marginBottom: '10px' }}>Giỏ hàng của bạn đang trống.</div>
-              <button type="button" className="btn-red" onClick={() => setShowCartModal(false)}>
-                Mua sắm ngay
-              </button>
-            </div>
-          ) : (() => {
-            const availPoints = Number(pick(memberInfo, 'DiemTichLuy', 'diemtichluy') ?? 0);
-            const usablePoints = Math.min(availPoints, Math.max(0, Number(redeemPoints) || 0));
-            const totalCartSavings = cart.reduce((sum, item) => {
-              const orig = Number(item.GiaGoc || 0);
-              return sum + (orig > item.GiaBan ? (orig - item.GiaBan) * item.qty : 0);
-            }, 0);
+          {(() => {
+            const provinces = Object.keys(AREA_DIRECTORY);
+            const activeProvince = provinces.includes(draftAreaProvince) ? draftAreaProvince : provinces[0];
+            const districts = Object.keys(AREA_DIRECTORY[activeProvince] || {});
+            const activeDistrict = districts.includes(draftAreaDistrict) ? draftAreaDistrict : districts[0];
+            const wards = Object.keys(AREA_DIRECTORY[activeProvince]?.[activeDistrict] || {});
+            const activeWard = wards.includes(draftAreaWard) ? draftAreaWard : wards[0];
+            const previewStore = resolveStoreByArea(activeProvince, activeDistrict, activeWard);
 
-            const voucherDiscount = appliedVoucher
-              ? totalCartAmount >= (appliedVoucher.minOrder || 0)
-                ? appliedVoucher.type === 'percent'
-                  ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
-                  : appliedVoucher.value
-                : 0
-              : 0;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', cursor: 'pointer' }}>
+                  <span style={{ fontWeight: 600, color: '#374151', lineHeight: 1.4 }}>
+                    Cho phép hệ thống truy cập địa chỉ từ thiết bị và đề xuất cửa hàng gần nhất
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={areaAllowLocation}
+                    onChange={(e) => setAreaAllowLocation(e.target.checked)}
+                  />
+                </label>
 
-            const remainingForFreeship = Math.max(0, 300000 - totalCartAmount);
-            const safeDist = Math.max(1, Number(shipDistanceKm) || 1);
-            const fullShipAddress = [shipDetailAddress.trim(), shipWard.trim(), shipDistrict.trim(), shipProvince.trim()]
-              .filter(Boolean)
-              .join(', ');
-            const hasFullAddress = Boolean(shipDetailAddress.trim() && shipWard.trim() && shipDistrict.trim() && shipProvince.trim());
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                  Chọn tỉnh, thành phố
+                  <select
+                    value={activeProvince}
+                    onChange={(e) => {
+                      const nextP = e.target.value;
+                      const nextD = Object.keys(AREA_DIRECTORY[nextP] || {})[0] || '';
+                      const nextW = Object.keys(AREA_DIRECTORY[nextP]?.[nextD] || {})[0] || '';
+                      setDraftAreaProvince(nextP);
+                      setDraftAreaDistrict(nextD);
+                      setDraftAreaWard(nextW);
+                    }}
+                    style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                  >
+                    {provinces.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
 
-            // Công thức phí vận chuyển chuẩn winmart.vn:
-            // 1. >= 300.000đ & <= 5km: Miễn phí (0đ)
-            // 2. < 300.000đ: 5.000đ/km
-            // 3. >= 300.000đ & > 5km: 5.000đ/km vượt (km - 5)
-            const shippingFee =
-              salesChannel !== 'Online'
-                ? 0
-                : !hasFullAddress
-                ? 0
-                : totalCartAmount >= 300000
-                ? safeDist <= 5
-                  ? 0
-                  : Math.round((safeDist - 5) * 5000)
-                : Math.round(safeDist * 5000);
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    Chọn quận, huyện
+                    <select
+                      value={activeDistrict}
+                      onChange={(e) => {
+                        const nextD = e.target.value;
+                        const nextW = Object.keys(AREA_DIRECTORY[activeProvince]?.[nextD] || {})[0] || '';
+                        setDraftAreaDistrict(nextD);
+                        setDraftAreaWard(nextW);
+                      }}
+                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                    >
+                      {districts.map((d) => (
+                        <option key={d} value={d}>{d}</option>
+                      ))}
+                    </select>
+                  </label>
 
-            const pointDiscount = Math.min(Math.max(0, totalCartAmount - voucherDiscount), usablePoints * 100);
-            const totalPromoAndPointDiscount = voucherDiscount + pointDiscount;
-            const cartSubtotalAfterVoucher = Math.max(0, totalCartAmount - voucherDiscount);
-            const finalTotal = Math.max(0, totalCartAmount + shippingFee - totalPromoAndPointDiscount);
-            const earnedPoints = memberInfo ? Math.floor(Math.max(0, totalCartAmount - totalPromoAndPointDiscount) / 10000) : 0;
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    Chọn phường, xã
+                    <select
+                      value={activeWard}
+                      onChange={(e) => setDraftAreaWard(e.target.value)}
+                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                    >
+                      {wards.map((w) => (
+                        <option key={w} value={w}>{w}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
 
-            const STORE_VOUCHERS = [
-              { code: 'WIN15K', title: 'Giảm 15.000đ đơn từ 150.000đ', type: 'amount', value: 15000, minOrder: 150000 },
-              { code: 'WIN30K', title: 'Giảm 30.000đ đơn từ 300.000đ', type: 'amount', value: 30000, minOrder: 300000 },
-              { code: 'WIN5PCT', title: 'Giảm 5% toàn giỏ hàng', type: 'percent', value: 5, minOrder: 0 },
-            ];
+                <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px 12px', lineHeight: 1.55 }}>
+                  <div style={{ fontWeight: 800, color: '#B71C1C' }}>{previewStore.storeName}</div>
+                  <div style={{ fontSize: '12px', color: '#4B5563' }}>Địa chỉ: {previewStore.storeAddress}</div>
+                  <div style={{ fontSize: '12px', color: '#4B5563' }}>
+                    Số điện thoại: <b>{previewStore.storePhone}</b> · Khoảng cách: <b>{previewStore.distanceKm} km</b>
+                  </div>
+                </div>
 
-            const handleApplyVoucher = (rawCode) => {
-              const clean = String(rawCode ?? voucherCodeInput).trim().toUpperCase();
-              setVoucherError('');
-              if (!clean) {
-                setAppliedVoucher(null);
-                return;
-              }
-              const found = STORE_VOUCHERS.find((v) => v.code === clean);
-              if (!found) {
-                setVoucherError(`Mã "${clean}" chưa áp dụng (thử WIN15K, WIN30K hoặc WIN5PCT).`);
-                return;
-              }
-              if (totalCartAmount < found.minOrder) {
-                setVoucherError(`Mã ${found.code} áp dụng cho đơn từ ${found.minOrder.toLocaleString()}đ.`);
-                return;
-              }
-              setAppliedVoucher(found);
-              setVoucherCodeInput(found.code);
-            };
-
-            const handleLookupMember = async () => {
-              const phone = memberPhone.trim();
-              if (!phone) {
-                setMemberLookupMsg('Vui lòng nhập SĐT hội viên WinClub.');
-                return;
-              }
-              setMemberLookupMsg('');
-              try {
-                const kh = await getCustomerByPhoneApi(phone);
-                setMemberInfo(kh);
-                setRedeemPoints(0);
-                if (!receiverName.trim()) setReceiverName(pick(kh, 'TenKH', 'tenkh') || '');
-                if (!receiverPhone.trim()) setReceiverPhone(phone);
-              } catch {
-                setMemberInfo(null);
-                setRedeemPoints(0);
-                setMemberLookupMsg('Chưa tìm thấy hội viên WinClub với SĐT này.');
-              }
-            };
-
-            const canSubmitOrder =
-              salesChannel !== 'Online' ||
-              (Boolean(receiverName.trim()) &&
-                Boolean(receiverPhone.trim()) &&
-                hasFullAddress &&
-                (!requireVatInvoice ||
-                  vatType !== 'business' ||
-                  (Boolean(vatCompanyName.trim()) && Boolean(vatEmail.trim()) && Boolean(vatCompanyAddress.trim()))));
-
-            const handleConfirmCustomerOrder = async () => {
-              if (cart.length === 0 || submittingOrder) return;
-              if (salesChannel === 'Online' && (!receiverName.trim() || !receiverPhone.trim() || !hasFullAddress)) {
-                setOrderNotice('Vui lòng điền đầy đủ Họ tên người nhận, SĐT và Địa chỉ nhận hàng.');
-                return;
-              }
-              if (
-                requireVatInvoice &&
-                vatType === 'business' &&
-                (!vatCompanyName.trim() || !vatEmail.trim() || !vatCompanyAddress.trim())
-              ) {
-                setOrderNotice('Vui lòng nhập Tên công ty, Email và Địa chỉ công ty để xuất hóa đơn doanh nghiệp.');
-                return;
-              }
-
-              setSubmittingOrder(true);
-              setDeliveryAddress(fullShipAddress || deliveryAddress);
-              const deliveryWindowFull = `${deliveryDateOption} (${deliveryWindow})`;
-              const apiPaymentMethod = /vnpay|qr|trực tuyến|online/i.test(paymentMethod)
-                ? 'Mã QR'
-                : 'Tiền mặt';
-
-              const cartSnapshot = cart.map((item) => ({
-                MaSP: item.MaSP,
-                TenSP: item.TenSP,
-                DonVi: item.DonVi || 'SP',
-                SoLuong: item.qty,
-                DonGia: item.GiaBan,
-                ThanhTien: item.GiaBan * item.qty,
-              }));
-
-              let createdInv = null;
-              if (isStaff && staffUser?.MaNV) {
-                try {
-                  const res = await checkoutApi({
-                    MaNV: staffUser.MaNV,
-                    MaKH: memberInfo ? pick(memberInfo, 'MaKH', 'makh') : null,
-                    HinhThucThanhToan: apiPaymentMethod,
-                    TongTien: finalTotal,
-                    SoTienGiamGia: totalPromoAndPointDiscount,
-                    DiemSuDung: usablePoints,
-                    TienGiamTuDiem: pointDiscount,
-                    KenhBanHang: salesChannel,
-                    DiaChiGiaoHang: salesChannel === 'Online' ? fullShipAddress : null,
-                    DonViVanChuyen: salesChannel === 'Online' ? selectedStoreName : 'Nhận tại siêu thị',
-                    ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryWindowFull : 'Ngay tại quầy',
-                    items: cartSnapshot.map((it) => ({
-                      MaSP: it.MaSP,
-                      SoLuong: it.SoLuong,
-                      DonGia: it.DonGia,
-                    })),
-                  });
-                  createdInv = {
-                    ...res,
-                    NguoiNhan: receiverName.trim(),
-                    SDTNhanHang: receiverPhone.trim(),
-                    GhiChu: orderNote.trim(),
-                    PhiVanChuyen: shippingFee,
-                    GiamVoucher: voucherDiscount,
-                    TamTinh: totalCartAmount,
-                    SoTienGiamGia: totalPromoAndPointDiscount,
-                    ThongTinHoaDonDo: requireVatInvoice
-                      ? {
-                          type: vatType,
-                          companyName: vatCompanyName.trim(),
-                          email: vatEmail.trim(),
-                          taxCode: vatTaxCode.trim(),
-                          companyAddress: vatCompanyAddress.trim(),
-                        }
-                      : null,
-                    items: res?.items || cartSnapshot,
-                  };
-                } catch (err) {
-                  const msg = String(err?.message || '');
-                  const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
-                  if (!isCatalogOnlyMissing) {
-                    setOrderNotice('Không lưu được lên máy chủ: ' + msg);
-                    setSubmittingOrder(false);
-                    return;
-                  }
-                }
-              }
-
-              if (!createdInv) {
-                const tmpMaHD = `${isStaff ? 'HD' : 'WM'}${String(Date.now()).slice(-6)}`;
-                createdInv = {
-                  MaHD: tmpMaHD,
-                  NgayTao: new Date().toISOString(),
-                  MaNV: referrerStaffCode.trim() || staffUser?.MaNV || 'ONLINE',
-                  TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || `Đơn Online · ${selectedStoreName}`,
-                  MaKH: memberInfo ? pick(memberInfo, 'MaKH', 'makh') : null,
-                  TenKH: memberInfo ? pick(memberInfo, 'TenKH', 'tenkh') : receiverName.trim(),
-                  NguoiNhan: receiverName.trim(),
-                  SDTNhanHang: receiverPhone.trim(),
-                  GhiChu: orderNote.trim(),
-                  HinhThucThanhToan: paymentMethod,
-                  KenhBanHang: salesChannel,
-                  DiaChiGiaoHang: salesChannel === 'Online' ? fullShipAddress : '',
-                  DonViVanChuyen: salesChannel === 'Online' ? `${selectedStoreName} (${safeDist}km)` : 'Nhận tại siêu thị',
-                  ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryWindowFull : 'Ngay tại quầy',
-                  TrangThaiThanhToan: apiPaymentMethod === 'Tiền mặt' ? 'Tiền mặt khi nhận hàng (COD)' : 'Chờ thanh toán VNPAY / VietQR',
-                  TamTinh: totalCartAmount,
-                  PhiVanChuyen: shippingFee,
-                  GiamVoucher: voucherDiscount,
-                  TongTien: finalTotal,
-                  SoTienGiamGia: totalPromoAndPointDiscount,
-                  DiemSuDung: usablePoints,
-                  TienGiamTuDiem: pointDiscount,
-                  DiemCong: earnedPoints,
-                  DiemConLai: memberInfo ? Math.max(0, availPoints - usablePoints + earnedPoints) : 0,
-                  ThongTinHoaDonDo: requireVatInvoice
-                    ? {
-                        type: vatType,
-                        companyName: vatCompanyName.trim(),
-                        email: vatEmail.trim(),
-                        taxCode: vatTaxCode.trim(),
-                        companyAddress: vatCompanyAddress.trim(),
-                      }
-                    : null,
-                  items: cartSnapshot,
-                };
-              }
-
-              // Trừ tồn kho đồng bộ ngay sang PosPage và WarehousePage
-              const soldByCode = new Map(cartSnapshot.map((it) => [normalizeMaSP(it.MaSP), it.SoLuong]));
-              const nextShared = (effectiveProducts.length > 0 ? effectiveProducts : FULL_CATALOG_PRODUCTS).map((p) => {
-                const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
-                const soldQty = soldByCode.get(code) || 0;
-                if (!soldQty) return p;
-                const nextStock = Math.max(0, Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty);
-                return {
-                  ...p,
-                  SoLuongTonKho: nextStock,
-                  SoLuongTon: nextStock,
-                  LocalOverride: true,
-                  UpdatedAt: Date.now(),
-                };
-              });
-              saveSharedCatalog(nextShared, 'storefront-sale');
-              setProducts(nextShared);
-
-              try {
-                const savedPricing = readSavedPricingMap();
-                nextShared.forEach((p) => {
-                  const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
-                  if (!soldByCode.has(code)) return;
-                  const k = getCatalogItemKey(p);
-                  if (k) {
-                    savedPricing[k] = {
-                      ...(savedPricing[k] || {}),
-                      MaSP: code,
-                      SoLuongTonKho: p.SoLuongTonKho,
-                      SoLuongTon: p.SoLuongTonKho,
-                    };
-                  }
-                });
-                writeSavedPricingMap(savedPricing, { silent: true });
-              } catch {
-                // ignore
-              }
-
-              cacheEInvoiceMeta(createdInv);
-              setShowCartModal(false);
-              setActiveEInvoice(createdInv);
-              setOrderNotice(`Đã đặt đơn & xuất hóa đơn điện tử #${createdInv.MaHD} · ${finalTotal.toLocaleString()}đ.`);
-              setCart([]);
-              setCartStep('CART');
-              setAppliedVoucher(null);
-              setVoucherCodeInput('');
-              setMemberPhone('');
-              setMemberInfo(null);
-              setRedeemPoints(0);
-              setSubmittingOrder(false);
-            };
-
-            const ShippingFormulaBox = () => (
-              <div style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: '#374151', lineHeight: 1.55, marginTop: '6px' }}>
-                <b style={{ color: '#B71C1C' }}>Cách tính chi phí vận chuyển (WinMart):</b>
-                <div>1. Miễn phí vận chuyển cho đơn hàng từ 300.000đ trở lên trong bán kính 5km.</div>
-                <div>2. Áp dụng 5.000đ/km cho đơn hàng dưới 300.000đ.</div>
-                <div>3. Áp dụng 5.000đ/km vượt cho đơn từ 300.000đ trở lên ngoài bán kính 5km.</div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                  <button type="button" className="btn-outline" onClick={() => setShowAreaModal(false)}>Đóng</button>
+                  <button
+                    type="button"
+                    className="btn-red"
+                    onClick={() => {
+                      setSelectedArea({
+                        province: activeProvince,
+                        district: activeDistrict,
+                        ward: activeWard,
+                        ...previewStore,
+                      });
+                      setShowAreaModal(false);
+                    }}
+                  >
+                    Xác nhận
+                  </button>
+                </div>
               </div>
             );
+          })()}
+        </DetailModal>
+      )}
 
-            if (cartStep === 'CART') {
-              return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {showCartModal && (() => {
+        const tomorrowInfo = getTomorrowDateInfo();
+        const totalCartSavings = cart.reduce((sum, item) => {
+          const orig = Number(item.GiaGoc || 0);
+          return sum + (orig > item.GiaBan ? (orig - item.GiaBan) * item.qty : 0);
+        }, 0);
+        const promoItemsSubtotal = cart.reduce((sum, item) => {
+          const isPromoItem = Number(item.GiaGoc || 0) > Number(item.GiaBan || 0) || item.DiscountPercent > 0;
+          return sum + (isPromoItem ? Number(item.GiaBan || 0) * item.qty : 0);
+        }, 0);
+
+        const voucherDiscount = appliedVoucher
+          ? totalCartAmount >= (appliedVoucher.minOrder || 0)
+            ? appliedVoucher.type === 'percent'
+              ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
+              : appliedVoucher.value
+            : 0
+          : 0;
+
+        const remainingForFreeship = Math.max(0, 300000 - totalCartAmount);
+        const hasSavedAddress = Boolean(confirmedAddress?.full);
+        const activeDistanceKm = hasSavedAddress ? Math.max(1, Number(confirmedAddress.distanceKm) || 1) : selectedArea.distanceKm;
+
+        // Công thức phí vận chuyển chuẩn winmart.vn (verified step 131):
+        // - Khi chưa chọn địa chỉ nhận hàng: hiển thị N/A (0đ trong phép cộng chờ địa chỉ).
+        // 1. >= 300.000đ & <= 5km: Miễn phí (0đ)
+        // 2. < 300.000đ: 5.000đ/km
+        // 3. >= 300.000đ & > 5km: 5.000đ/km vượt (km - 5)
+        const shippingFee = !hasSavedAddress
+          ? 0
+          : totalCartAmount >= 300000
+          ? activeDistanceKm <= 5
+            ? 0
+            : Math.round((activeDistanceKm - 5) * 5000)
+          : Math.round(activeDistanceKm * 5000);
+
+        const cartSubtotalAfterVoucher = Math.max(0, totalCartAmount - voucherDiscount);
+        const finalTotal = Math.max(0, totalCartAmount + shippingFee - voucherDiscount);
+
+        const canSubmitOrder =
+          Boolean(receiverName.trim()) &&
+          Boolean(receiverPhone.trim()) &&
+          hasSavedAddress &&
+          (!requireVatInvoice ||
+            vatType !== 'business' ||
+            (Boolean(vatCompanyName.trim()) && Boolean(vatEmail.trim()) && Boolean(vatCompanyAddress.trim())));
+
+        const handleConfirmCustomerOrder = async () => {
+          if (cart.length === 0 || submittingOrder) return;
+          if (!receiverName.trim() || !receiverPhone.trim() || !hasSavedAddress) {
+            setOrderNotice('Vui lòng điền Họ tên người nhận, Số điện thoại và bấm "Chọn địa chỉ nhận hàng".');
+            return;
+          }
+          if (
+            requireVatInvoice &&
+            vatType === 'business' &&
+            (!vatCompanyName.trim() || !vatEmail.trim() || !vatCompanyAddress.trim())
+          ) {
+            setOrderNotice('Vui lòng điền Tên công ty, Email và Địa chỉ công ty.');
+            return;
+          }
+
+          setSubmittingOrder(true);
+          const dateChosenLabel =
+            deliveryDateOption === 'Hôm nay'
+              ? `Hôm nay ${formatDateVN(todayStr)}`
+              : `${tomorrowInfo.dayLabel} ${formatDateVN(tomorrowInfo.iso)}`;
+          const deliveryWindowFull = `${dateChosenLabel} (${deliveryWindow})`;
+          const apiPaymentMethod = /online|vnpay/i.test(paymentMethod) ? 'Mã QR' : 'Tiền mặt';
+
+          const cartSnapshot = cart.map((item) => ({
+            MaSP: item.MaSP,
+            TenSP: item.TenSP,
+            DonVi: item.DonVi || 'SP',
+            SoLuong: item.qty,
+            DonGia: item.GiaBan,
+            ThanhTien: item.GiaBan * item.qty,
+          }));
+
+          let createdInv = null;
+          if (isStaff && staffUser?.MaNV) {
+            try {
+              const res = await checkoutApi({
+                MaNV: staffUser.MaNV,
+                MaKH: null,
+                HinhThucThanhToan: apiPaymentMethod,
+                TongTien: finalTotal,
+                SoTienGiamGia: voucherDiscount,
+                DiemSuDung: 0,
+                TienGiamTuDiem: 0,
+                KenhBanHang: 'Online',
+                DiaChiGiaoHang: confirmedAddress.full,
+                DonViVanChuyen: selectedArea.storeName,
+                ThoiGianGiaoHang: deliveryWindowFull,
+                items: cartSnapshot.map((it) => ({
+                  MaSP: it.MaSP,
+                  SoLuong: it.SoLuong,
+                  DonGia: it.DonGia,
+                })),
+              });
+              createdInv = {
+                ...res,
+                NguoiNhan: receiverName.trim(),
+                SDTNhanHang: receiverPhone.trim(),
+                GhiChu: orderNote.trim(),
+                PhiVanChuyen: shippingFee,
+                GiamVoucher: voucherDiscount,
+                TamTinh: totalCartAmount,
+                SoTienGiamGia: voucherDiscount,
+                HinhThucThanhToan: paymentMethod,
+                KenhBanHang: 'Online',
+                DiaChiGiaoHang: confirmedAddress.full,
+                DonViVanChuyen: selectedArea.storeName,
+                ThoiGianGiaoHang: deliveryWindowFull,
+                ThongTinHoaDonDo: requireVatInvoice
+                  ? {
+                      type: vatType,
+                      companyName: vatCompanyName.trim(),
+                      email: vatEmail.trim(),
+                      taxCode: vatTaxCode.trim(),
+                      companyAddress: vatCompanyAddress.trim(),
+                    }
+                  : null,
+                items: res?.items || cartSnapshot,
+              };
+            } catch (err) {
+              const msg = String(err?.message || '');
+              const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
+              if (!isCatalogOnlyMissing) {
+                setOrderNotice('Không lưu được lên máy chủ: ' + msg);
+                setSubmittingOrder(false);
+                return;
+              }
+            }
+          }
+
+          if (!createdInv) {
+            const tmpMaHD = `${isStaff ? 'HD' : 'WM'}${String(Date.now()).slice(-6)}`;
+            createdInv = {
+              MaHD: tmpMaHD,
+              NgayTao: new Date().toISOString(),
+              MaNV: referrerStaffCode.trim() || staffUser?.MaNV || 'ONLINE',
+              TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || `Đơn Online · ${selectedArea.storeName}`,
+              MaKH: null,
+              TenKH: receiverName.trim(),
+              NguoiNhan: receiverName.trim(),
+              SDTNhanHang: receiverPhone.trim(),
+              GhiChu: orderNote.trim(),
+              HinhThucThanhToan: paymentMethod,
+              KenhBanHang: 'Online',
+              DiaChiGiaoHang: confirmedAddress.full,
+              DonViVanChuyen: `${selectedArea.storeName} (${activeDistanceKm}km)`,
+              ThoiGianGiaoHang: deliveryWindowFull,
+              TrangThaiThanhToan: apiPaymentMethod === 'Tiền mặt' ? 'Tiền mặt (COD)' : 'Thanh toán trực tuyến (VNPAY)',
+              TamTinh: totalCartAmount,
+              PhiVanChuyen: shippingFee,
+              GiamVoucher: voucherDiscount,
+              TongTien: finalTotal,
+              SoTienGiamGia: voucherDiscount,
+              DiemSuDung: 0,
+              TienGiamTuDiem: 0,
+              DiemCong: 0,
+              DiemConLai: 0,
+              ThongTinHoaDonDo: requireVatInvoice
+                ? {
+                    type: vatType,
+                    companyName: vatCompanyName.trim(),
+                    email: vatEmail.trim(),
+                    taxCode: vatTaxCode.trim(),
+                    companyAddress: vatCompanyAddress.trim(),
+                  }
+                : null,
+              items: cartSnapshot,
+            };
+          }
+
+          const soldByCode = new Map(cartSnapshot.map((it) => [normalizeMaSP(it.MaSP), it.SoLuong]));
+          const nextShared = (effectiveProducts.length > 0 ? effectiveProducts : FULL_CATALOG_PRODUCTS).map((p) => {
+            const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+            const soldQty = soldByCode.get(code) || 0;
+            if (!soldQty) return p;
+            const nextStock = Math.max(0, Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty);
+            return {
+              ...p,
+              SoLuongTonKho: nextStock,
+              SoLuongTon: nextStock,
+              LocalOverride: true,
+              UpdatedAt: Date.now(),
+            };
+          });
+          saveSharedCatalog(nextShared, 'storefront-sale');
+          setProducts(nextShared);
+
+          try {
+            const savedPricing = readSavedPricingMap();
+            nextShared.forEach((p) => {
+              const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+              if (!soldByCode.has(code)) return;
+              const k = getCatalogItemKey(p);
+              if (k) {
+                savedPricing[k] = {
+                  ...(savedPricing[k] || {}),
+                  MaSP: code,
+                  SoLuongTonKho: p.SoLuongTonKho,
+                  SoLuongTon: p.SoLuongTonKho,
+                };
+              }
+            });
+            writeSavedPricingMap(savedPricing, { silent: true });
+          } catch {
+            // ignore
+          }
+
+          cacheEInvoiceMeta(createdInv);
+          setShowCartModal(false);
+          setActiveEInvoice(createdInv);
+          setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${finalTotal.toLocaleString()} ₫.`);
+          setCart([]);
+          setCartStep('CART');
+          setAppliedVoucher(null);
+          setVoucherCodeInput('');
+          setSubmittingOrder(false);
+        };
+
+        const ShippingFormulaBox = () => (
+          <div style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px 12px', fontSize: '12px', color: '#374151', lineHeight: 1.55, marginTop: '4px' }}>
+            <b style={{ color: '#B71C1C' }}>Cách tính chi phí vận chuyển:</b>
+            <div>1. WinMart MIỄN PHÍ VẬN CHUYỂN đối với các đơn hàng có giá trị từ 300.000đ trở lên và khoảng cách giao hàng trong bán kính 5km</div>
+            <div>2. Phí giao hàng được áp dụng 5.000đ/km đối với các đơn hàng có giá trị dưới 300.000đ.</div>
+            <div>3. Phí giao hàng được áp dụng 5.000đ/km vượt đối với các đơn hàng có giá trị từ 300.000đ trở lên và khoảng cách giao hàng ngoài bán kính 5km.</div>
+            <div style={{ marginTop: '4px', color: '#6B7280' }}>Hotline hỗ trợ: 024.710.66866</div>
+          </div>
+        );
+
+        return (
+          <DetailModal
+            title={cartStep === 'CART' ? `Giỏ hàng (${totalCartItems})` : 'Thanh toán'}
+            subtitle={
+              cartStep === 'CART'
+                ? `Giao hàng: ${selectedArea.ward}, ${selectedArea.district}, ${selectedArea.province}`
+                : `${selectedArea.storeName}`
+            }
+            width={cartStep === 'CART' ? '880px' : '700px'}
+            onClose={() => {
+              setShowCartModal(false);
+              setCartStep('CART');
+              setShowShipTooltip(false);
+            }}
+          >
+            <style>{`
+              .wm-cart-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; align-items: start; }
+              .wm-checkout-days { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 320px; }
+              .wm-checkout-pay-grid { display: flex; flex-direction: column; gap: 8px; }
+              .wm-vat-biz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+              @media (max-width: 760px) {
+                .wm-cart-layout { grid-template-columns: 1fr; }
+                .wm-vat-biz-grid { grid-template-columns: 1fr; }
+              }
+            `}</style>
+
+            {orderNotice && (
+              <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
+                {orderNotice}
+              </div>
+            )}
+
+            {cart.length === 0 ? (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: '#6B7280' }}>
+                <div style={{ marginBottom: '10px' }}>Giỏ hàng của bạn đang trống.</div>
+                <button type="button" className="btn-red" onClick={() => setShowCartModal(false)}>
+                  Mua sắm ngay
+                </button>
+              </div>
+            ) : cartStep === 'CART' ? (
+              <div className="wm-cart-layout">
+                {/* Cột trái: Danh sách sản phẩm trong giỏ (không có checkbox, đúng winmart.vn/cart) */}
+                <div>
                   <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', overflow: 'hidden', background: '#FFFFFF' }}>
                     {cart.map((item) => (
-                      <div key={item.MaSP} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderBottom: '1px solid #F3F4F6', fontSize: '13px' }}>
+                      <div key={item.MaSP} style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', borderBottom: '1px solid #F3F4F6', fontSize: '13px' }}>
                         <img
                           src={getProductImageSrc(item.raw || item)}
                           alt={item.TenSP}
-                          width="48"
-                          height="48"
-                          style={{ width: '48px', height: '48px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #F3F4F6', flexShrink: 0 }}
+                          width="52"
+                          height="52"
+                          style={{ width: '52px', height: '52px', objectFit: 'contain', borderRadius: '6px', background: '#F9FAFB', border: '1px solid #F3F4F6', flexShrink: 0 }}
                           onError={(e) => handleProductImageError(e, item.raw || item)}
                         />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontWeight: 700, color: '#111827', lineHeight: 1.35 }}>{item.TenSP}</div>
-                          <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px' }}>
-                            ĐVT: {item.DonVi} · Đơn giá: <b style={{ color: '#374151' }}>{item.GiaBan.toLocaleString()}đ</b>
-                            {item.GiaGoc > item.GiaBan && (
-                              <span style={{ textDecoration: 'line-through', marginLeft: '6px', color: '#9CA3AF' }}>{item.GiaGoc.toLocaleString()}đ</span>
-                            )}
-                          </div>
+                          <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px' }}>ĐVT: {item.DonVi}</div>
+                          {item.DiscountPercent > 0 && (
+                            <div style={{ fontSize: '11.5px', color: '#D32F2F', marginTop: '2px', fontWeight: 600 }}>
+                              Ưu đãi giá giảm {item.DiscountPercent}%
+                            </div>
+                          )}
                         </div>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid #D1D5DB', borderRadius: '6px', overflow: 'hidden' }}>
-                          <button type="button" aria-label={`Giảm số lượng ${item.TenSP}`} onClick={() => addToCart(item, -1)} style={{ border: 'none', background: '#F9FAFB', padding: '4px 9px', cursor: 'pointer', fontWeight: 700 }}>-</button>
-                          <span style={{ padding: '4px 10px', fontWeight: 700, minWidth: '28px', textAlign: 'center' }}>{item.qty}</span>
-                          <button type="button" aria-label={`Tăng số lượng ${item.TenSP}`} onClick={() => addToCart(item, 1)} style={{ border: 'none', background: '#F9FAFB', padding: '4px 9px', cursor: 'pointer', fontWeight: 700 }}>+</button>
+                        <div style={{ textAlign: 'right', minWidth: '78px' }}>
+                          <b style={{ color: '#111827' }}>{item.GiaBan.toLocaleString()} ₫</b>
+                          {item.GiaGoc > item.GiaBan && (
+                            <div style={{ fontSize: '11.5px', color: '#9CA3AF', textDecoration: 'line-through' }}>{item.GiaGoc.toLocaleString()} ₫</div>
+                          )}
                         </div>
-                        <b style={{ color: '#D32F2F', minWidth: '82px', textAlign: 'right', whiteSpace: 'nowrap' }}>{(item.GiaBan * item.qty).toLocaleString()}đ</b>
-                        <button type="button" aria-label={`Xóa ${item.TenSP}`} onClick={() => removeFromCart(item.MaSP)} style={{ border: 'none', background: 'transparent', color: '#9CA3AF', fontWeight: 800, fontSize: '15px', cursor: 'pointer', padding: '2px 6px' }}>×</button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', border: '1px solid #FECACA', borderRadius: '6px', overflow: 'hidden' }}>
+                          <button type="button" aria-label={`Giảm số lượng ${item.TenSP}`} onClick={() => addToCart(item, -1)} style={{ border: 'none', background: '#FFFFFF', color: '#D32F2F', padding: '5px 10px', cursor: 'pointer', fontWeight: 800 }}>-</button>
+                          <span style={{ padding: '5px 10px', fontWeight: 700, minWidth: '28px', textAlign: 'center', color: '#111827' }}>{item.qty}</span>
+                          <button type="button" aria-label={`Tăng số lượng ${item.TenSP}`} onClick={() => addToCart(item, 1)} style={{ border: 'none', background: '#FFFFFF', color: '#D32F2F', padding: '5px 10px', cursor: 'pointer', fontWeight: 800 }}>+</button>
+                        </div>
+                        <button type="button" aria-label={`Xóa ${item.TenSP}`} onClick={() => removeFromCart(item.MaSP)} style={{ border: 'none', background: 'transparent', color: '#D32F2F', fontWeight: 800, fontSize: '16px', cursor: 'pointer', padding: '2px 6px' }}>×</button>
                       </div>
                     ))}
-                    <div style={{ padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#F9FAFB' }}>
-                      <button type="button" onClick={() => setCart([])} style={{ background: 'transparent', border: 'none', color: '#B71C1C', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                        Xóa giỏ hàng
-                      </button>
-                      <span style={{ fontSize: '12px', color: '#6B7280' }}>{totalCartItems} sản phẩm</span>
-                    </div>
                   </div>
-
-                  <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#7F1D1D' }}>Mã Giảm Giá</div>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <input
-                        value={voucherCodeInput}
-                        onChange={(e) => setVoucherCodeInput(e.target.value)}
-                        placeholder="Mã Voucher (VD: WIN15K, WIN30K, WIN5PCT)..."
-                        style={{ flex: 1, minWidth: '180px', padding: '6px 9px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF', fontSize: '12.5px' }}
-                      />
-                      <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', background: '#FFFFFF' }} onClick={() => handleApplyVoucher()}>
-                        Áp dụng
-                      </button>
-                      {appliedVoucher && (
-                        <button type="button" className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px', background: '#FFFFFF' }} onClick={() => { setAppliedVoucher(null); setVoucherCodeInput(''); }}>
-                          Bỏ mã
-                        </button>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {STORE_VOUCHERS.map((v) => (
-                        <button
-                          key={v.code}
-                          type="button"
-                          onClick={() => handleApplyVoucher(v.code)}
-                          style={{
-                            border: appliedVoucher?.code === v.code ? '1px solid #D32F2F' : '1px dashed #FCA5A5',
-                            background: appliedVoucher?.code === v.code ? '#FEE2E2' : '#FFFFFF',
-                            color: '#991B1B',
-                            borderRadius: '999px',
-                            padding: '3px 9px',
-                            fontSize: '11.5px',
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {v.code}: {v.title}
-                        </button>
-                      ))}
-                    </div>
-                    {voucherError && <div style={{ fontSize: '12px', color: '#B91C1C' }}>{voucherError}</div>}
-                  </div>
-
-                  <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px 14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-                      <span>Tạm tính giỏ hàng:</span>
-                      <b>{totalCartAmount.toLocaleString()}đ</b>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-                      <span>Tiết kiệm được:</span>
-                      <b style={{ color: '#166534' }}>-{totalCartSavings.toLocaleString()}đ</b>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#4B5563' }}>
-                      <span>
-                        Phí vận chuyển (tạm tính){' '}
-                        <button
-                          type="button"
-                          aria-label="Cách tính phí vận chuyển"
-                          onClick={() => setShowShipTooltip((v) => !v)}
-                          style={{ border: '1px solid #D1D5DB', borderRadius: '999px', width: '18px', height: '18px', fontSize: '11px', background: '#F9FAFB', cursor: 'pointer', lineHeight: 1 }}
-                        >
-                          ?
-                        </button>
-                      </span>
-                      <b>{totalCartAmount >= 300000 && safeDist <= 5 ? 'Miễn phí' : `${shippingFee.toLocaleString()}đ (${safeDist}km)`}</b>
-                    </div>
-                    {showShipTooltip && <ShippingFormulaBox />}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-                      <span>Khuyến mại:</span>
-                      <b style={{ color: '#D32F2F' }}>-{voucherDiscount.toLocaleString()}đ</b>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid #F3F4F6', fontSize: '16px' }}>
-                      <b>Thành tiền:</b>
-                      <b style={{ color: '#D32F2F' }}>{cartSubtotalAfterVoucher.toLocaleString()}đ</b>
-                    </div>
-                    <div style={{ textAlign: 'right', fontSize: '11.5px', color: '#6B7280' }}>(Giá đã bao gồm VAT)</div>
-                    <div style={{ marginTop: '4px', padding: '7px 10px', borderRadius: '6px', background: remainingForFreeship > 0 ? '#FEF2F2' : '#F0FDF4', color: remainingForFreeship > 0 ? '#991B1B' : '#166534', fontSize: '12px', fontWeight: 600 }}>
-                      {remainingForFreeship > 0 ? (
-                        <>
-                          Mua thêm <b>{remainingForFreeship.toLocaleString()}đ</b> để miễn phí giao hàng từ 300.000đ (bán kính 5km).{' '}
-                          <button type="button" onClick={() => setShowCartModal(false)} style={{ background: 'transparent', border: 'none', color: '#D32F2F', textDecoration: 'underline', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-                            Mua thêm
-                          </button>
-                        </>
-                      ) : (
-                        'Đơn hàng đã đạt mức miễn phí giao hàng trong bán kính 5km.'
-                      )}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-                    <button type="button" className="btn-outline" onClick={() => setShowCartModal(false)}>
-                      Tiếp tục mua
-                    </button>
-                    <button type="button" className="btn-red" style={{ padding: '9px 18px', fontWeight: 800 }} onClick={() => setCartStep('CHECKOUT')}>
-                      THANH TOÁN {cartSubtotalAfterVoucher.toLocaleString()}đ
-                    </button>
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => setCartStep('CART')}>
-                    &larr; Quay lại Giỏ hàng
-                  </button>
-                  {isStaff && (
-                    <select
-                      aria-label="Kênh bán hàng"
-                      value={salesChannel}
-                      onChange={(e) => setSalesChannel(e.target.value)}
-                      style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', fontSize: '12px', fontWeight: 700, color: '#7F1D1D' }}
+                  <div style={{ marginTop: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCart([]);
+                        setAppliedVoucher(null);
+                      }}
+                      style={{ background: 'transparent', border: 'none', color: '#374151', fontSize: '13px', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
                     >
-                      <option value="Online">Đặt Online (Giao hàng)</option>
-                      <option value="Tại quầy">Bán trực tiếp tại quầy</option>
-                    </select>
-                  )}
+                      Xóa giỏ hàng
+                    </button>
+                  </div>
                 </div>
 
-                {/* Khối 1: Thông tin đặt hàng (khớp winmart.vn/checkout) */}
-                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '9px' }}>
-                  <div style={{ gridColumn: '1 / -1', fontWeight: 800, fontSize: '13.5px', color: '#B71C1C' }}>
-                    1. Thông tin đặt hàng
+                {/* Cột phải: Tóm tắt giỏ hàng đúng nguyên văn winmart.vn/cart */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF', fontSize: '13px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Tạm tính giỏ hàng:</span>
+                    <b>{totalCartAmount.toLocaleString()} ₫</b>
                   </div>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                    Họ tên người nhận *
-                    <input value={receiverName} onChange={(e) => setReceiverName(e.target.value)} placeholder="Nhập họ tên đầy đủ" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                  </label>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                    Số điện thoại *
-                    <input value={receiverPhone} onChange={(e) => setReceiverPhone(e.target.value)} placeholder="Nhập số điện thoại" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                  </label>
-
-                  {salesChannel === 'Online' && (
-                    <>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                        Tỉnh / Thành phố *
-                        <input value={shipProvince} onChange={(e) => setShipProvince(e.target.value)} placeholder="Chọn tỉnh/thành" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                      </label>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                        Quận / Huyện *
-                        <input value={shipDistrict} onChange={(e) => setShipDistrict(e.target.value)} placeholder="Chọn quận/huyện" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                      </label>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                        Phường / Xã *
-                        <input value={shipWard} onChange={(e) => setShipWard(e.target.value)} placeholder="Chọn phường/xã" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                      </label>
-                      <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                        Khoảng cách giao dự kiến (km)
-                        <input type="number" min="1" max="20" value={shipDistanceKm} onChange={(e) => setShipDistanceKm(Math.max(1, Number(e.target.value) || 1))} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                      </label>
-                      <label style={{ gridColumn: '1 / -1', fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                        Địa chỉ chi tiết *
-                        <input value={shipDetailAddress} onChange={(e) => setShipDetailAddress(e.target.value)} placeholder="Số nhà, tên tòa nhà, tên đường" style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                      </label>
-                    </>
-                  )}
-
-                  <div style={{ gridColumn: '1 / -1', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '7px 10px', fontSize: '12px', color: '#4B5563' }}>
-                    <div>Cửa hàng giao: <b>{selectedStoreName}</b></div>
-                    <div>Địa chỉ cửa hàng: <b>{selectedStoreAddress}</b></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Tạm tính sản phẩm KM:</span>
+                    <b>{promoItemsSubtotal.toLocaleString()} ₫</b>
                   </div>
-                  <label style={{ gridColumn: '1 / -1', fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                    Mã nhân viên (nếu có)
-                    <input value={referrerStaffCode} onChange={(e) => setReferrerStaffCode(e.target.value)} placeholder="Mã nhân viên giới thiệu..." style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                  </label>
-                </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Tiết kiệm được:</span>
+                    <b>{totalCartSavings > 0 ? `-${totalCartSavings.toLocaleString()} ₫` : '0 ₫'}</b>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#374151' }}>
+                    <span>
+                      Phí vận chuyển (tạm tính){' '}
+                      <button
+                        type="button"
+                        aria-label="Cách tính phí vận chuyển"
+                        onClick={() => setShowShipTooltip((v) => !v)}
+                        style={{ border: '1px solid #D1D5DB', borderRadius: '999px', width: '17px', height: '17px', fontSize: '11px', background: '#F9FAFB', cursor: 'pointer', lineHeight: 1 }}
+                      >
+                        ?
+                      </button>
+                    </span>
+                    <b>N/A</b>
+                  </div>
+                  {showShipTooltip && <ShippingFormulaBox />}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Khuyến mại</span>
+                    <b>{voucherDiscount > 0 ? `-${voucherDiscount.toLocaleString()} ₫` : '0 ₫'}</b>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid #F3F4F6', fontSize: '15px' }}>
+                    <span>Thành tiền:</span>
+                    <b style={{ color: '#D32F2F' }}>{cartSubtotalAfterVoucher.toLocaleString()} ₫</b>
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#6B7280', fontStyle: 'italic' }}>(Giá đã bao gồm VAT)</div>
 
-                {/* Khối 2: Chọn thời gian giao hàng (hiển thị khi có địa chỉ nhận hàng chi tiết) */}
-                {salesChannel === 'Online' && (
-                  <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF' }}>
-                    <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#B71C1C', marginBottom: '8px' }}>
-                      2. Chọn thời gian giao hàng
-                    </div>
-                    {!hasFullAddress ? (
-                      <div style={{ fontSize: '12px', color: '#6B7280' }}>
-                        Vui lòng nhập đầy đủ địa chỉ nhận hàng để chọn khung giờ giao hàng.
-                      </div>
+                  <div style={{ fontSize: '12px', fontStyle: 'italic', color: remainingForFreeship > 0 ? '#D32F2F' : '#166534' }}>
+                    {remainingForFreeship > 0 ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setShowCartModal(false)}
+                          style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, fontStyle: 'italic', textDecoration: 'underline', cursor: 'pointer', padding: 0 }}
+                        >
+                          Mua thêm
+                        </button>{' '}
+                        <span style={{ color: '#374151' }}>để miễn phí giao hàng từ</span> <b>300.000 ₫</b>
+                      </>
                     ) : (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                          Chọn ngày giao hàng
-                          <select value={deliveryDateOption} onChange={(e) => setDeliveryDateOption(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }}>
-                            <option value="Hôm nay">Hôm nay ({formatDateVN(todayStr)})</option>
-                            <option value="Ngày mai">Ngày mai</option>
-                          </select>
-                        </label>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
-                          Khung giờ giao hàng
-                          <select value={deliveryWindow} onChange={(e) => setDeliveryWindow(e.target.value)} style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }}>
-                            <option value="08:00 - 10:00">08:00 - 10:00</option>
-                            <option value="10:00 - 12:00">10:00 - 12:00</option>
-                            <option value="14:00 - 16:00">14:00 - 16:00</option>
-                            <option value="16:00 - 18:00">16:00 - 18:00</option>
-                            <option value="18:00 - 20:00">18:00 - 20:00</option>
-                          </select>
-                        </label>
-                      </div>
+                      'Đơn hàng đã đạt mức miễn phí giao hàng từ 300.000 ₫ (trong bán kính 5km).'
                     )}
                   </div>
-                )}
 
-                {/* Khối 3: Phương thức thanh toán + Hội viên WinClub */}
-                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <div style={{ fontWeight: 800, fontSize: '13.5px', color: '#B71C1C' }}>
-                    3. Phương thức thanh toán
+                  <button
+                    type="button"
+                    className="btn-red"
+                    style={{ width: '100%', padding: '10px', fontWeight: 700, background: '#E3181F' }}
+                    onClick={() => {
+                      setVoucherError('');
+                      setShowVoucherModal(true);
+                    }}
+                  >
+                    {appliedVoucher ? `Mã Giảm Giá (${appliedVoucher.code})` : 'Mã Giảm Giá'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-red"
+                    style={{ width: '100%', padding: '10px', fontWeight: 800, background: '#E3181F', display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1.25 }}
+                    onClick={() => {
+                      setShowShipTooltip(false);
+                      setCartStep('CHECKOUT');
+                    }}
+                  >
+                    <span>THANH TOÁN</span>
+                    <span>{cartSubtotalAfterVoucher.toLocaleString()} ₫</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '5px 10px', fontSize: '12.5px' }}
+                    onClick={() => setCartStep('CART')}
+                  >
+                    &larr; Quay lại Giỏ hàng
+                  </button>
+                  <span style={{ fontSize: '12px', color: '#6B7280' }}>{totalCartItems} sản phẩm</span>
+                </div>
+
+                {/* Khối 1: Thông tin đặt hàng */}
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#111827' }}>Thông tin đặt hàng</div>
+
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    Họ tên người nhận <span style={{ color: '#D32F2F' }}>*</span>
+                    <input
+                      value={receiverName}
+                      onChange={(e) => setReceiverName(e.target.value)}
+                      placeholder="Nhập họ tên đầy đủ"
+                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                    />
+                  </label>
+
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    Số điện thoại <span style={{ color: '#D32F2F' }}>*</span>
+                    <input
+                      value={receiverPhone}
+                      onChange={(e) => setReceiverPhone(e.target.value)}
+                      placeholder="Nhập số điện thoại"
+                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                    />
+                  </label>
+
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    <div>Địa chỉ nhận hàng <span style={{ color: '#D32F2F' }}>*</span></div>
+                    <div style={{ display: 'flex', gap: '8px', marginTop: '4px', alignItems: 'stretch' }}>
+                      <input
+                        disabled
+                        readOnly
+                        value={hasSavedAddress ? confirmedAddress.full : ''}
+                        placeholder={'Chưa có địa chỉ, bấm “Chọn địa chỉ nhận hàng”'}
+                        style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#111827', fontSize: '13px' }}
+                      />
+                      <button
+                        type="button"
+                        className="btn-red"
+                        style={{ background: '#E3181F', padding: '8px 12px', fontSize: '12px', fontWeight: 700, whiteSpace: 'nowrap' }}
+                        onClick={() => {
+                          setAddrProvince(confirmedAddress?.province || selectedArea.province);
+                          setAddrDistrict(confirmedAddress?.district || selectedArea.district);
+                          setAddrWard(confirmedAddress?.ward || selectedArea.ward);
+                          setAddrDetail(confirmedAddress?.detail || '');
+                          setAddrDefault(confirmedAddress?.isDefault ?? true);
+                          setShowAddAddressModal(true);
+                        }}
+                      >
+                        Chọn địa chỉ nhận hàng
+                      </button>
+                    </div>
                   </div>
-                  <div role="radiogroup" aria-label="Phương thức thanh toán" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+
+                  <div style={{ fontSize: '13px', color: '#111827', lineHeight: 1.55 }}>
+                    <div style={{ fontWeight: 700 }}>Cửa hàng</div>
+                    <div style={{ color: '#374151' }}>{selectedArea.storeName}</div>
+                  </div>
+
+                  <div style={{ fontSize: '13px', color: '#111827', lineHeight: 1.55 }}>
+                    <div style={{ fontWeight: 700 }}>Địa chỉ cửa hàng</div>
+                    <div style={{ color: '#374151' }}>{selectedArea.storeAddress}</div>
+                  </div>
+
+                  <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                    Mã nhân viên
+                    <input
+                      value={referrerStaffCode}
+                      onChange={(e) => setReferrerStaffCode(e.target.value)}
+                      placeholder="Mã nhân viên giới thiệu"
+                      style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                    />
+                  </label>
+                </div>
+
+                {/* Khối 2: Chọn thời gian giao hàng */}
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF' }}>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#111827', marginBottom: '6px' }}>
+                    Chọn thời gian giao hàng
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#374151', marginBottom: '8px' }}>Chọn ngày giao hàng</div>
+                  <div className="wm-checkout-days">
                     {[
-                      { id: 'Tiền mặt (COD)', title: 'Tiền mặt (COD)' },
-                      { id: 'Thanh toán trực tuyến (VNPAY / Mã QR)', title: 'Thanh toán trực tuyến (VNPAY / Mã QR)' },
+                      { id: 'Hôm nay', top: 'Hôm nay', bottom: formatDateVN(todayStr) },
+                      { id: 'Ngày mai', top: tomorrowInfo.dayLabel, bottom: formatDateVN(tomorrowInfo.iso) },
+                    ].map((day) => {
+                      const active = deliveryDateOption === day.id;
+                      return (
+                        <button
+                          key={day.id}
+                          type="button"
+                          onClick={() => setDeliveryDateOption(day.id)}
+                          style={{
+                            border: active ? '1.5px solid #E3181F' : '1px solid #D1D5DB',
+                            background: active ? '#E3181F' : '#FFFFFF',
+                            color: active ? '#FFFFFF' : '#111827',
+                            borderRadius: '6px',
+                            padding: '8px 10px',
+                            fontSize: '12.5px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            textAlign: 'center',
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          <div>{day.top}</div>
+                          <div>{day.bottom}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {hasSavedAddress && (
+                    <div style={{ marginTop: '10px' }}>
+                      <div style={{ fontSize: '12px', color: '#4B5563', marginBottom: '6px', fontWeight: 600 }}>
+                        Chọn khung giờ giao dự kiến:
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        {['08:00 - 10:00', '10:00 - 12:00', '14:00 - 16:00', '16:00 - 18:00', '18:00 - 20:00'].map((slot) => (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => setDeliveryWindow(slot)}
+                            style={{
+                              border: deliveryWindow === slot ? '1.5px solid #D32F2F' : '1px solid #D1D5DB',
+                              background: deliveryWindow === slot ? '#FFF5F5' : '#FFFFFF',
+                              color: deliveryWindow === slot ? '#B71C1C' : '#374151',
+                              borderRadius: '6px',
+                              padding: '5px 10px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Khối 3: Phương thức thanh toán (chính xác 2 radio như winmart.vn/checkout) */}
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '14px', color: '#111827' }}>Phương thức thanh toán</div>
+                  <div role="radiogroup" aria-label="Phương thức thanh toán" className="wm-checkout-pay-grid">
+                    {[
+                      { id: 'Tiền mặt (COD)', title: 'Tiền mặt (COD)', badge: '' },
+                      { id: 'Thanh toán trực tuyến (Online)', title: 'Thanh toán trực tuyến (Online)', badge: 'VNPAY' },
                     ].map((opt) => (
                       <label
                         key={opt.id}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '8px',
-                          padding: '8px 10px',
-                          borderRadius: '8px',
-                          border: paymentMethod === opt.id ? '1.5px solid #D32F2F' : '1px solid #D1D5DB',
-                          background: paymentMethod === opt.id ? '#FFF5F5' : '#FFFFFF',
-                          fontSize: '12.5px',
+                          gap: '10px',
+                          padding: '10px 12px',
+                          borderRadius: '6px',
+                          border: paymentMethod === opt.id ? '1.5px solid #E3181F' : '1px solid #D1D5DB',
+                          background: '#FFFFFF',
+                          fontSize: '13.5px',
                           fontWeight: 700,
+                          color: '#111827',
                           cursor: 'pointer',
                         }}
                       >
@@ -2626,122 +2874,462 @@ export default function CustomerStoreView({
                           checked={paymentMethod === opt.id}
                           onChange={() => setPaymentMethod(opt.id)}
                         />
+                        {opt.badge && (
+                          <span style={{ fontSize: '10.5px', fontWeight: 900, padding: '2px 5px', borderRadius: '4px', background: '#EFF6FF', border: '1px solid #BFDBFE', color: '#1D4ED8' }}>
+                            {opt.badge}
+                          </span>
+                        )}
                         <span>{opt.title}</span>
                       </label>
                     ))}
                   </div>
-
-                  <div style={{ borderTop: '1px dashed #E5E7EB', paddingTop: '8px' }}>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#7F1D1D', marginBottom: '4px' }}>
-                      Hội viên WinClub &amp; Trừ điểm tích lũy (1 điểm = 100đ · 10.000đ = +1 điểm)
-                    </div>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Nhập SĐT hội viên WinClub..." style={{ flex: 1, minWidth: '170px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #FCA5A5', background: '#FFFFFF', fontSize: '12.5px' }} />
-                      <button type="button" className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px', background: '#FFFFFF' }} onClick={handleLookupMember}>Kiểm tra điểm</button>
-                    </div>
-                    {memberLookupMsg && <div style={{ fontSize: '11.5px', color: '#991B1B', marginTop: '4px' }}>{memberLookupMsg}</div>}
-                    {memberInfo && (
-                      <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '6px', padding: '6px 8px', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
-                        <span><b>{pick(memberInfo, 'TenKH', 'tenkh')}</b> · Hiện có <b>{availPoints} điểm</b></span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span>Dùng điểm:</span>
-                          <input
-                            type="number"
-                            min="0"
-                            max={availPoints}
-                            value={redeemPoints}
-                            onChange={(e) => setRedeemPoints(Math.min(availPoints, Math.max(0, Math.floor(Number(e.target.value) || 0))))}
-                            style={{ width: '64px', padding: '3px 6px', fontSize: '12px' }}
-                          />
-                          <button type="button" className="btn-outline" style={{ padding: '2px 7px', fontSize: '11px' }} onClick={() => setRedeemPoints(Math.min(availPoints, Math.floor(Math.max(0, totalCartAmount - voucherDiscount) / 100)))}>
-                            Tối đa
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
                 </div>
 
                 {/* Khối 4: Ghi chú & Yêu cầu xuất hóa đơn */}
-                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <label style={{ fontSize: '13px', fontWeight: 700, color: '#111827' }}>
                     Ghi chú (Nếu có)
-                    <textarea rows={2} value={orderNote} onChange={(e) => setOrderNote(e.target.value)} placeholder="Ghi chú cho shipper hoặc siêu thị..." style={{ width: '100%', marginTop: '4px', padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontFamily: 'inherit', fontSize: '12.5px' }} />
+                    <textarea
+                      rows={3}
+                      value={orderNote}
+                      onChange={(e) => setOrderNote(e.target.value)}
+                      style={{ width: '100%', marginTop: '6px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontFamily: 'inherit', fontSize: '13px' }}
+                    />
                   </label>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12.5px', fontWeight: 700, color: '#111827', cursor: 'pointer' }}>
-                    <input type="checkbox" checked={requireVatInvoice} onChange={(e) => setRequireVatInvoice(e.target.checked)} />
-                    <span>Yêu cầu xuất hóa đơn (VAT)</span>
+
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: 600, color: '#111827', cursor: 'pointer' }}>
+                    <input
+                      type="checkbox"
+                      checked={requireVatInvoice}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setRequireVatInvoice(checked);
+                        if (checked) {
+                          setVatType('personal');
+                          setShowVatPersonalNotice(true);
+                        }
+                      }}
+                    />
+                    <span>Yêu cầu xuất hóa đơn</span>
                   </label>
+
                   {requireVatInvoice && (
-                    <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                      <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap' }}>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-                          <input type="radio" name="wm_vat_type" checked={vatType === 'personal'} onChange={() => setVatType('personal')} />
+                    <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12.5px' }}>
+                      <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                          <input
+                            type="radio"
+                            name="wm_vat_type"
+                            checked={vatType === 'personal'}
+                            onChange={() => setVatType('personal')}
+                          />
                           <span>Xuất hóa đơn cá nhân</span>
                         </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-                          <input type="radio" name="wm_vat_type" checked={vatType === 'business'} onChange={() => setVatType('business')} />
-                          <span>Xuất hóa đơn doanh nghiệp/HKD</span>
+                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                          <input
+                            type="radio"
+                            name="wm_vat_type"
+                            checked={vatType === 'business'}
+                            onChange={() => {
+                              if (vatType !== 'business') setShowVatBusinessConfirm(true);
+                            }}
+                          />
+                          <span>Xuất hóa đơn doanh nghiệp/HKD/Cá nhân kinh doanh</span>
                         </label>
                       </div>
+
                       {vatType === 'business' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <input value={vatCompanyName} onChange={(e) => setVatCompanyName(e.target.value)} placeholder="Tên công ty *" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          <input value={vatEmail} onChange={(e) => setVatEmail(e.target.value)} placeholder="Email nhận HĐ *" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          <input value={vatTaxCode} onChange={(e) => setVatTaxCode(e.target.value)} placeholder="Mã số thuế" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
-                          <input value={vatCompanyAddress} onChange={(e) => setVatCompanyAddress(e.target.value)} placeholder="Địa chỉ công ty *" style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                        <div className="wm-vat-biz-grid">
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
+                            Tên công ty <span style={{ color: '#D32F2F' }}>*</span>
+                            <input
+                              value={vatCompanyName}
+                              onChange={(e) => setVatCompanyName(e.target.value)}
+                              placeholder="Nhập tên công ty"
+                              style={{ width: '100%', marginTop: '4px', padding: '7px 9px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                            />
+                          </label>
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
+                            Email <span style={{ color: '#D32F2F' }}>*</span>
+                            <input
+                              value={vatEmail}
+                              onChange={(e) => setVatEmail(e.target.value)}
+                              placeholder="Nhập địa chỉ email"
+                              style={{ width: '100%', marginTop: '4px', padding: '7px 9px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                            />
+                          </label>
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
+                            Mã số thuế <span style={{ fontSize: '11px', fontWeight: 500, color: '#6B7280' }}>Lưu ý: Doanh nghiệp cần nhập MST</span>
+                            <input
+                              value={vatTaxCode}
+                              onChange={(e) => setVatTaxCode(e.target.value)}
+                              placeholder="Nhập mã số thuế"
+                              style={{ width: '100%', marginTop: '4px', padding: '7px 9px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                            />
+                          </label>
+                          <label style={{ fontSize: '12px', fontWeight: 700, color: '#374151' }}>
+                            Địa chỉ công ty <span style={{ color: '#D32F2F' }}>*</span>
+                            <input
+                              value={vatCompanyAddress}
+                              onChange={(e) => setVatCompanyAddress(e.target.value)}
+                              placeholder="Nhập địa chỉ công ty"
+                              style={{ width: '100%', marginTop: '4px', padding: '7px 9px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                            />
+                          </label>
                         </div>
                       )}
                     </div>
                   )}
                 </div>
 
-                {/* Khối 5: Tổng tiền thanh toán */}
-                <div style={{ border: '1px solid #FECACA', borderRadius: '10px', padding: '12px 14px', background: '#FFF5F5', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-                    <span>Tổng tiền hàng:</span>
-                    <b>{totalCartAmount.toLocaleString()}đ</b>
+                {/* Khối 5: Tổng kết thanh toán & Nút ĐẶT HÀNG MM : SS */}
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '13.5px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Tổng tiền hàng</span>
+                    <b>{totalCartAmount.toLocaleString()} ₫</b>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#4B5563' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#374151' }}>
                     <span>
                       Phí vận chuyển{' '}
-                      <button type="button" onClick={() => setShowShipTooltip((v) => !v)} style={{ border: '1px solid #D1D5DB', borderRadius: '999px', width: '17px', height: '17px', fontSize: '11px', background: '#FFFFFF', cursor: 'pointer', lineHeight: 1 }}>
+                      <button
+                        type="button"
+                        aria-label="Cách tính phí vận chuyển"
+                        onClick={() => setShowShipTooltip((v) => !v)}
+                        style={{ border: '1px solid #D1D5DB', borderRadius: '999px', width: '17px', height: '17px', fontSize: '11px', background: '#F9FAFB', cursor: 'pointer', lineHeight: 1 }}
+                      >
                         ?
                       </button>
                     </span>
-                    <b>{salesChannel !== 'Online' ? '0đ' : !hasFullAddress ? 'N/A' : shippingFee === 0 ? '0đ (Miễn phí)' : `${shippingFee.toLocaleString()}đ`}</b>
+                    <b>
+                      {!hasSavedAddress
+                        ? 'N/A'
+                        : shippingFee === 0
+                        ? '0 ₫'
+                        : `${shippingFee.toLocaleString()} ₫`}
+                    </b>
                   </div>
                   {showShipTooltip && <ShippingFormulaBox />}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-                    <span>Khuyến mại (Voucher{pointDiscount > 0 ? ' + Đổi điểm' : ''}):</span>
-                    <b style={{ color: '#B71C1C' }}>-{totalPromoAndPointDiscount.toLocaleString()}đ</b>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
+                    <span>Khuyến mại</span>
+                    <b>{voucherDiscount > 0 ? `-${voucherDiscount.toLocaleString()} ₫` : '0 ₫'}</b>
                   </div>
-                  {memberInfo && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534', fontSize: '12px' }}>
-                      <span>Điểm tích lũy mới sau đơn:</span>
-                      <b>+{earnedPoints} điểm</b>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid #FECACA', fontSize: '17px' }}>
-                    <b>Tổng thanh toán:</b>
-                    <b style={{ color: '#D32F2F' }}>{finalTotal.toLocaleString()}đ</b>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid #F3F4F6', fontSize: '16px', alignItems: 'baseline' }}>
+                    <span>Tổng thanh toán</span>
+                    <b style={{ color: '#E3181F', fontSize: '20px' }}>{finalTotal.toLocaleString()} ₫</b>
                   </div>
-                </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                    {canSubmitOrder ? 'Sau khi đặt hàng, hệ thống xuất hóa đơn điện tử kèm mã QR (nếu trả trực tuyến).' : 'Cần nhập đủ Họ tên, SĐT và Địa chỉ chi tiết.'}
-                  </span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button type="button" className="btn-outline" onClick={() => setCartStep('CART')}>Quay lại</button>
-                    <button type="button" className="btn-red" style={{ padding: '9px 20px', fontWeight: 800 }} disabled={submittingOrder || !canSubmitOrder} onClick={handleConfirmCustomerOrder}>
-                      {submittingOrder ? 'Đang xử lý...' : 'ĐẶT HÀNG'}
+                  <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
+                    <button
+                      type="button"
+                      disabled={submittingOrder || !canSubmitOrder}
+                      onClick={handleConfirmCustomerOrder}
+                      style={{
+                        minWidth: '240px',
+                        padding: '11px 22px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        fontWeight: 800,
+                        fontSize: '14px',
+                        color: '#FFFFFF',
+                        background: submittingOrder || !canSubmitOrder ? '#9CA3AF' : '#E3181F',
+                        cursor: submittingOrder || !canSubmitOrder ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      {submittingOrder ? 'Đang xử lý...' : `ĐẶT HÀNG ${formatMMSS(checkoutCountdownSec)}`}
                     </button>
+                    <div style={{ fontSize: '12px', color: '#E3181F', fontWeight: 700 }}>
+                      Sau 10 phút, đơn hàng có thể thay đổi
+                    </div>
                   </div>
                 </div>
               </div>
+            )}
+          </DetailModal>
+        );
+      })()}
+
+      {showVoucherModal && (
+        <DetailModal
+          title="Chọn Mã Giảm Giá"
+          width="460px"
+          onClose={() => setShowVoucherModal(false)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+            <div>
+              <div style={{ fontWeight: 700, color: '#374151', marginBottom: '6px' }}>Mã voucher</div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <input
+                  value={voucherCodeInput}
+                  onChange={(e) => {
+                    setVoucherCodeInput(e.target.value);
+                    setVoucherError('');
+                  }}
+                  placeholder="Mã Voucher"
+                  style={{ flex: 1, padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                />
+                <button
+                  type="button"
+                  disabled={!voucherCodeInput.trim()}
+                  className="btn-red"
+                  style={{
+                    padding: '8px 14px',
+                    fontWeight: 700,
+                    background: voucherCodeInput.trim() ? '#E3181F' : '#CBD5E1',
+                    cursor: voucherCodeInput.trim() ? 'pointer' : 'not-allowed',
+                  }}
+                  onClick={() => {
+                    const clean = voucherCodeInput.trim().toUpperCase();
+                    setVoucherError('');
+                    const found = WINMART_VOUCHERS.find((v) => v.code === clean);
+                    if (!found) {
+                      setVoucherError(`Mã "${clean}" chưa áp dụng (thử WIN15K, WIN30K, WIN5PCT).`);
+                      return;
+                    }
+                    if (totalCartAmount < found.minOrder) {
+                      setVoucherError(`Mã ${found.code} áp dụng cho đơn từ ${found.minOrder.toLocaleString()} ₫.`);
+                      return;
+                    }
+                    setAppliedVoucher(found);
+                    setVoucherCodeInput(found.code);
+                  }}
+                >
+                  Áp dụng
+                </button>
+              </div>
+              {voucherError && <div style={{ marginTop: '6px', fontSize: '12px', color: '#B91C1C' }}>{voucherError}</div>}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {WINMART_VOUCHERS.map((v) => {
+                const eligible = totalCartAmount >= v.minOrder;
+                const selected = appliedVoucher?.code === v.code;
+                return (
+                  <div
+                    key={v.code}
+                    role="listitem"
+                    onClick={() => {
+                      if (!eligible) {
+                        setVoucherError(`Đơn cần tối thiểu ${v.minOrder.toLocaleString()} ₫ để dùng ${v.code}.`);
+                        return;
+                      }
+                      setAppliedVoucher(selected ? null : v);
+                      setVoucherCodeInput(selected ? '' : v.code);
+                      setVoucherError('');
+                    }}
+                    style={{
+                      border: selected ? '1.5px solid #E3181F' : '1px solid #E5E7EB',
+                      background: selected ? '#FFF5F5' : '#FFFFFF',
+                      borderRadius: '8px',
+                      padding: '9px 11px',
+                      cursor: eligible ? 'pointer' : 'not-allowed',
+                      opacity: eligible ? 1 : 0.65,
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 800, color: '#B71C1C' }}>{v.code}</div>
+                      <div style={{ fontSize: '12px', color: '#4B5563' }}>{v.title}</div>
+                    </div>
+                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: selected ? '#D32F2F' : '#6B7280' }}>
+                      {selected ? 'Đang chọn' : eligible ? 'Chọn' : 'Chưa đủ điều kiện'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowVoucherModal(false)}>
+                Trở lại
+              </button>
+              <button type="button" className="btn-red" style={{ background: '#E3181F' }} onClick={() => setShowVoucherModal(false)}>
+                OK
+              </button>
+            </div>
+          </div>
+        </DetailModal>
+      )}
+
+      {showAddAddressModal && (
+        <DetailModal
+          title="Thêm địa chỉ mới"
+          width="480px"
+          onClose={() => setShowAddAddressModal(false)}
+        >
+          {(() => {
+            const provinces = Object.keys(AREA_DIRECTORY);
+            const districts = addrProvince ? Object.keys(AREA_DIRECTORY[addrProvince] || {}) : [];
+            const wards = addrProvince && addrDistrict ? Object.keys(AREA_DIRECTORY[addrProvince]?.[addrDistrict] || {}) : [];
+            const validAddrForm = Boolean(addrProvince && addrDistrict && addrWard && addrDetail.trim());
+
+            return (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!validAddrForm) return;
+                  const store = resolveStoreByArea(addrProvince, addrDistrict, addrWard);
+                  const full = `${addrDetail.trim()}, ${addrWard}, ${addrDistrict}, ${addrProvince}`;
+                  setConfirmedAddress({
+                    province: addrProvince,
+                    district: addrDistrict,
+                    ward: addrWard,
+                    detail: addrDetail.trim(),
+                    full,
+                    distanceKm: store.distanceKm,
+                    isDefault: addrDefault,
+                  });
+                  setSelectedArea({
+                    province: addrProvince,
+                    district: addrDistrict,
+                    ward: addrWard,
+                    ...store,
+                  });
+                  setShowAddAddressModal(false);
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '13px' }}
+              >
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                  Tỉnh/Thành phố <span style={{ color: '#D32F2F' }}>*</span>
+                  <select
+                    value={addrProvince}
+                    onChange={(e) => {
+                      const nextP = e.target.value;
+                      setAddrProvince(nextP);
+                      setAddrDistrict('');
+                      setAddrWard('');
+                    }}
+                    style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}
+                  >
+                    <option value="">Chọn tỉnh/thành</option>
+                    {provinces.map((p) => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                  Quận/Huyện <span style={{ color: '#D32F2F' }}>*</span>
+                  <select
+                    disabled={!addrProvince}
+                    value={addrDistrict}
+                    onChange={(e) => {
+                      setAddrDistrict(e.target.value);
+                      setAddrWard('');
+                    }}
+                    style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: addrProvince ? '#FFFFFF' : '#F3F4F6' }}
+                  >
+                    <option value="">Chọn quận/huyện</option>
+                    {districts.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                  Phường/Xã <span style={{ color: '#D32F2F' }}>*</span>
+                  <select
+                    disabled={!addrDistrict}
+                    value={addrWard}
+                    onChange={(e) => setAddrWard(e.target.value)}
+                    style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: addrDistrict ? '#FFFFFF' : '#F3F4F6' }}
+                  >
+                    <option value="">Chọn phường/xã</option>
+                    {wards.map((w) => (
+                      <option key={w} value={w}>{w}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#374151' }}>
+                  Địa chỉ chi tiết <span style={{ color: '#D32F2F' }}>*</span>
+                  <input
+                    disabled={!addrWard}
+                    value={addrDetail}
+                    onChange={(e) => setAddrDetail(e.target.value)}
+                    placeholder="Số nhà, tên tòa nhà, tên đường"
+                    style={{ width: '100%', marginTop: '4px', padding: '8px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: addrWard ? '#FFFFFF' : '#F3F4F6' }}
+                  />
+                  <div style={{ fontSize: '11.5px', fontWeight: 500, color: '#6B7280', marginTop: '4px' }}>
+                    Nhập địa chỉ rồi chọn 1 gợi ý để xác định điểm giao hàng.
+                  </div>
+                </label>
+
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={addrDefault}
+                    onChange={(e) => setAddrDefault(e.target.checked)}
+                  />
+                  <span>Đặt làm địa chỉ mặc định</span>
+                </label>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                  <button type="button" className="btn-outline" onClick={() => setShowAddAddressModal(false)}>
+                    HỦY
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!validAddrForm}
+                    className="btn-red"
+                    style={{
+                      background: validAddrForm ? '#E3181F' : '#CBD5E1',
+                      cursor: validAddrForm ? 'pointer' : 'not-allowed',
+                    }}
+                  >
+                    LƯU ĐỊA CHỈ
+                  </button>
+                </div>
+              </form>
             );
           })()}
+        </DetailModal>
+      )}
+
+      {showVatPersonalNotice && (
+        <DetailModal
+          title="Thông báo"
+          width="420px"
+          onClose={() => setShowVatPersonalNotice(false)}
+        >
+          <div style={{ fontSize: '13.5px', lineHeight: 1.6, color: '#374151', marginBottom: '14px' }}>
+            Đơn hàng có thông tin Hội viên, chúng tôi sẽ xuất hóa đơn với thông tin Bên mua là thông tin Hội viên (cá nhân)
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button type="button" className="btn-red" style={{ background: '#E3181F' }} onClick={() => setShowVatPersonalNotice(false)}>
+              Đã hiểu
+            </button>
+          </div>
+        </DetailModal>
+      )}
+
+      {showVatBusinessConfirm && (
+        <DetailModal
+          title="Thông báo"
+          width="420px"
+          onClose={() => setShowVatBusinessConfirm(false)}
+        >
+          <div style={{ fontSize: '13.5px', lineHeight: 1.6, color: '#374151', marginBottom: '14px' }}>
+            Bạn muốn chuyển sang xuất hóa đơn doanh nghiệp/HKD/Cá nhân kinh doanh? Vui lòng nhập đầy đủ Tên công ty, Email và Địa chỉ công ty.
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+            <button type="button" className="btn-outline" onClick={() => setShowVatBusinessConfirm(false)}>
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="btn-red"
+              style={{ background: '#E3181F' }}
+              onClick={() => {
+                setVatType('business');
+                setShowVatBusinessConfirm(false);
+              }}
+            >
+              Tiếp tục
+            </button>
+          </div>
         </DetailModal>
       )}
 
