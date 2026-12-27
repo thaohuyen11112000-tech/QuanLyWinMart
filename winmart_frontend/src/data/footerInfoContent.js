@@ -165,7 +165,7 @@ export const FOOTER_INFO_CONTENT = {
 export const SOCIAL_CHANNELS = {
   YouTube: {
     label: 'YouTube',
-    url: 'https://www.youtube.com/@winmartvn',
+    url: 'UCLo59yYY_gwbKHy67mZtNsQ',
     description: 'Kênh video hướng dẫn chọn thực phẩm, mẹo bếp và review sản phẩm WinMart.',
   },
   Zalo: {
@@ -175,12 +175,12 @@ export const SOCIAL_CHANNELS = {
   },
   Facebook: {
     label: 'Facebook',
-    url: 'https://www.facebook.com/winmartvn',
+    url: 'facebook.com/sieuthiwinmart',
     description: 'Cập nhật ấn phẩm khuyến mãi tuần, minigame và thông báo cửa hàng.',
   },
   TikTok: {
     label: 'TikTok',
-    url: 'https://www.tiktok.com/@winmartvn',
+    url: 'https://www.tiktok.com/@sieuthiwinmart?is_from_webapp=1&sender_device=pc',
     description: 'Video ngắn giới thiệu món mới, hàng độc quyền và cách bảo quản thực phẩm.',
   },
 };

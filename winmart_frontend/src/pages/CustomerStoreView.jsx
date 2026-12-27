@@ -25,11 +25,29 @@ import {
   readSavedPricingMap,
   getCatalogItemKey,
 } from '../data/catalogPricingStore.js';
+import {
+  WINX_ACTIVE_PHONE_KEY,
+  WINX_POINT_VALUE_VND,
+  WINX_UPDATED_EVENT,
+  normalizePhone,
+  loadWinxMembers,
+  findOrCreateWinxMember,
+  calculateWinxCheckout,
+  commitWinxOrderTransaction,
+} from '../data/winxMemberStore.js';
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
 import { buildProductPath, parseProductCodeFromPath } from '../utils/productUrl.js';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
+
+const normalizeSocialUrl = (rawUrl) => {
+  const val = String(rawUrl || '').trim();
+  if (!val) return '#';
+  if (/^https?:\/\//i.test(val)) return val;
+  if (/^UC[\w-]{10,}$/.test(val)) return `https://www.youtube.com/channel/${val}`;
+  return `https://${val.replace(/^\/+/, '')}`;
+};
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -482,6 +500,27 @@ export default function CustomerStoreView({
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [infoModal, setInfoModal] = useState(null);
 
+  const openFooterInfo = (title, fallbackContent = '') => {
+    const entry = FOOTER_INFO_CONTENT?.[title];
+    if (entry && typeof entry === 'object') {
+      setInfoModal({
+        title,
+        subtitle: entry.subtitle || '',
+        summary: entry.summary || fallbackContent,
+        highlights: Array.isArray(entry.highlights) ? entry.highlights : [],
+        note: entry.note || '',
+      });
+      return;
+    }
+    setInfoModal({
+      title,
+      subtitle: '',
+      summary: typeof entry === 'string' ? entry : fallbackContent,
+      highlights: [],
+      note: '',
+    });
+  };
+
   const [editingProduct, setEditingProduct] = useState(null);
   const [editMode, setEditMode] = useState('stock');
   const [draftStock, setDraftStock] = useState('0');
@@ -540,6 +579,17 @@ export default function CustomerStoreView({
   const [checkoutSubmitError, setCheckoutSubmitError] = useState('');
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [activeEInvoice, setActiveEInvoice] = useState(null);
+  const [winxPhoneInput, setWinxPhoneInput] = useState(() => {
+    try { return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || ''; } catch { return ''; }
+  });
+  const [winxNameInput, setWinxNameInput] = useState('');
+  const [winxMember, setWinxMember] = useState(() => {
+    const saved = (() => { try { return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || ''; } catch { return ''; } })();
+    return loadWinxMembers().find((m) => normalizePhone(m.phone) === normalizePhone(saved)) || null;
+  });
+  const [useWinxPricing, setUseWinxPricing] = useState(true);
+  const [winxRedeemInput, setWinxRedeemInput] = useState('0');
+  const [winxNotice, setWinxNotice] = useState('');
 
   const catMenuRef = useRef(null);
   const searchWrapRef = useRef(null);
@@ -580,6 +630,29 @@ export default function CustomerStoreView({
   useEffect(() => {
     aiAttachmentRef.current = aiAttachment;
   }, [aiAttachment]);
+
+  useEffect(() => {
+    const syncWinx = () => {
+      const activePhone = (() => { try { return localStorage.getItem(WINX_ACTIVE_PHONE_KEY) || ''; } catch { return ''; } })();
+      const found = loadWinxMembers().find((m) => normalizePhone(m.phone) === normalizePhone(activePhone)) || null;
+      setWinxMember(found);
+    };
+    window.addEventListener(WINX_UPDATED_EVENT, syncWinx);
+    return () => window.removeEventListener(WINX_UPDATED_EVENT, syncWinx);
+  }, []);
+
+  const handleApplyWinxMember = () => {
+    const found = findOrCreateWinxMember(winxPhoneInput, winxNameInput);
+    if (!found) {
+      setWinxNotice('Vui lòng nhập SĐT hợp lệ (tối thiểu 9 chữ số).');
+      return;
+    }
+    try { localStorage.setItem(WINX_ACTIVE_PHONE_KEY, found.phone); } catch {}
+    setWinxMember(found);
+    setWinxRedeemInput('0');
+    setWinxNotice(`Đã áp dụng ${found.memberCode} · ${found.fullName} (${found.points.toLocaleString()} điểm).`);
+    if (!receiverPhone) setReceiverPhone(found.phone);
+  };
 
   const loadStoreData = async () => {
     setLoading(true);
@@ -1049,12 +1122,12 @@ export default function CustomerStoreView({
       try {
         const res = await checkoutApi({
           MaNV: staffUser.MaNV,
-          MaKH: null,
+          MaKH: snap.winxMember?.memberCode || null,
           HinhThucThanhToan: apiPaymentMethod,
           TongTien: snap.finalTotal,
-          SoTienGiamGia: snap.voucherDiscount,
-          DiemSuDung: 0,
-          TienGiamTuDiem: 0,
+          SoTienGiamGia: (snap.voucherDiscount || 0) + (snap.winxCalc?.memberDiscount || 0),
+          DiemSuDung: snap.winxCalc?.validRedeemPoints || 0,
+          TienGiamTuDiem: snap.winxCalc?.redeemDiscount || 0,
           KenhBanHang: 'Online',
           DiaChiGiaoHang: snap.confirmedAddressFull,
           DonViVanChuyen: selectedArea.storeName,
@@ -1110,8 +1183,8 @@ export default function CustomerStoreView({
         NgayTao: new Date().toISOString(),
         MaNV: referrerStaffCode.trim() || staffUser?.MaNV || 'ONLINE',
         TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || `Đơn Online · ${selectedArea.storeName}`,
-        MaKH: null,
-        TenKH: receiverName.trim(),
+        MaKH: snap.winxMember?.memberCode || null,
+        TenKH: snap.winxMember?.fullName || receiverName.trim(),
         NguoiNhan: receiverName.trim(),
         SDTNhanHang: receiverPhone.trim(),
         GhiChu: orderNote.trim(),
@@ -1125,11 +1198,12 @@ export default function CustomerStoreView({
         PhiVanChuyen: snap.shippingFee,
         GiamVoucher: snap.voucherDiscount,
         TongTien: snap.finalTotal,
-        SoTienGiamGia: snap.voucherDiscount,
-        DiemSuDung: 0,
-        TienGiamTuDiem: 0,
-        DiemCong: 0,
+        SoTienGiamGia: (snap.voucherDiscount || 0) + (snap.winxCalc?.memberDiscount || 0),
+        DiemSuDung: snap.winxCalc?.validRedeemPoints || 0,
+        TienGiamTuDiem: snap.winxCalc?.redeemDiscount || 0,
+        DiemCong: snap.winxCalc?.earnedPoints || 0,
         DiemConLai: 0,
+        WinxEarnBreakdown: snap.winxCalc?.itemEarnBreakdown || [],
         ThongTinHoaDonDo: requireVatInvoice
           ? {
               type: vatType,
@@ -1180,6 +1254,21 @@ export default function CustomerStoreView({
       // ignore
     }
 
+    if (snap.winxMember) {
+      const updatedMember = commitWinxOrderTransaction({
+        phone: snap.winxMember.phone,
+        usedPoints: snap.winxCalc?.validRedeemPoints || 0,
+        earnedPoints: snap.winxCalc?.earnedPoints || 0,
+        finalPayable: snap.finalTotal,
+        itemCount: cartSnapshot.reduce((s, x) => s + x.SoLuong, 0),
+        orderCode: createdInv.MaHD,
+      });
+      if (updatedMember) {
+        createdInv = { ...createdInv, DiemConLai: updatedMember.points };
+        setWinxMember(updatedMember);
+      }
+    }
+    setWinxRedeemInput('0');
     cacheEInvoiceMeta(createdInv);
     setPendingVnpaySession(null);
     setShowCartModal(false);
@@ -2218,7 +2307,7 @@ export default function CustomerStoreView({
               {Object.values(SOCIAL_CHANNELS).map((ch) => (
                 <a
                   key={ch.label}
-                  href={ch.url}
+                  href={normalizeSocialUrl(ch.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={ch.description}
@@ -2434,8 +2523,28 @@ export default function CustomerStoreView({
       )}
 
       {infoModal && (
-        <DetailModal title={infoModal.title} width="440px" onClose={() => setInfoModal(null)}>
-          <div style={{ fontSize: '14px', lineHeight: 1.7, color: '#374151' }}>{infoModal.content}</div>
+        <DetailModal
+          title={infoModal.title}
+          subtitle={infoModal.subtitle}
+          width="540px"
+          onClose={() => setInfoModal(null)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13.5px', lineHeight: 1.65, color: '#374151' }}>
+            {infoModal.summary && <p style={{ margin: 0 }}>{infoModal.summary}</p>}
+            {infoModal.highlights?.length > 0 && (
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {infoModal.highlights.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            )}
+            {infoModal.note && (
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '9px 12px', fontSize: '12.5px', color: '#991B1B' }}>
+                {infoModal.note}
+              </div>
+            )}
+            {!infoModal.summary && infoModal.content && <div>{infoModal.content}</div>}
+          </div>
         </DetailModal>
       )}
 
@@ -2616,8 +2725,17 @@ export default function CustomerStoreView({
             : Math.round((activeDistanceKm - 5) * 5000)
           : Math.round(activeDistanceKm * 5000);
 
-        const cartSubtotalAfterVoucher = Math.max(0, totalCartAmount - voucherDiscount);
-        const finalTotal = Math.max(0, totalCartAmount + shippingFee - voucherDiscount);
+        const winxCalc = calculateWinxCheckout({
+          cart,
+          member: winxMember,
+          useMemberPricing: useWinxPricing,
+          pointsToRedeem: winxRedeemInput,
+          voucherDiscount,
+        });
+        const baseSubtotalAfterMember = winxMember && useWinxPricing ? winxCalc.memberSubtotal : totalCartAmount;
+        const pointDiscount = winxCalc.redeemDiscount;
+        const cartSubtotalAfterVoucher = Math.max(0, baseSubtotalAfterMember - voucherDiscount - pointDiscount);
+        const finalTotal = Math.max(0, cartSubtotalAfterVoucher + shippingFee);
 
         const missingCheckoutFields = [];
         if (!receiverName.trim()) missingCheckoutFields.push('Họ tên người nhận *');
@@ -2673,6 +2791,8 @@ export default function CustomerStoreView({
             totalCartAmount,
             confirmedAddressFull: confirmedAddress.full,
             activeDistanceKm,
+            winxMember,
+            winxCalc,
           };
 
           if (/online|vnpay/i.test(paymentMethod)) {
@@ -2822,6 +2942,32 @@ export default function CustomerStoreView({
                   <div style={{ display: 'flex', justifyContent: 'space-between', color: '#374151' }}>
                     <span>Khuyến mại</span>
                     <b>{voucherDiscount > 0 ? `-${voucherDiscount.toLocaleString()} ₫` : '0 ₫'}</b>
+                  </div>
+                  <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ fontWeight: 800, color: '#B71C1C', fontSize: '12px' }}>Hội viên WinX &amp; Tích điểm</div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <input value={winxPhoneInput} onChange={(e) => setWinxPhoneInput(e.target.value)} placeholder="SĐT hội viên (VD: 0901234567)" style={{ flex: 1, padding: '5px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '12px' }} />
+                      <button type="button" className="btn-red" style={{ padding: '5px 10px', fontSize: '11.5px', background: '#E3181F' }} onClick={handleApplyWinxMember}>Áp dụng</button>
+                    </div>
+                    {!winxMember && winxPhoneInput.replace(/\D/g, '').length >= 9 && (
+                      <input value={winxNameInput} onChange={(e) => setWinxNameInput(e.target.value)} placeholder="Tên hội viên mới (tùy chọn, tặng 200đ)" style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', fontSize: '12px' }} />
+                    )}
+                    {winxNotice && <div style={{ fontSize: '11px', color: '#374151' }}>{winxNotice}</div>}
+                    {winxMember && (
+                      <div style={{ fontSize: '11.5px', color: '#374151', lineHeight: 1.45 }}>
+                        <div><b>{winxMember.fullName}</b> · {winxMember.tier} · Số dư: <b style={{ color: '#D32F2F' }}>{winxMember.points.toLocaleString()} điểm</b></div>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                          <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
+                          <span>Giá hội viên (-{winxCalc.memberDiscount.toLocaleString()} ₫)</span>
+                        </label>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                          <span>Đổi điểm (tối đa {winxCalc.maxRedeemablePoints}):</span>
+                          <input type="number" min="0" max={winxCalc.maxRedeemablePoints} value={winxRedeemInput} onChange={(e) => setWinxRedeemInput(e.target.value)} style={{ width: '68px', padding: '3px 6px', borderRadius: '6px', border: '1px solid #D1D5DB' }} />
+                          <span>(-{pointDiscount.toLocaleString()} ₫)</span>
+                        </div>
+                        <div style={{ color: '#166534', fontWeight: 700, marginTop: '4px' }}>Tích điểm dự kiến: +{winxCalc.earnedPoints.toLocaleString()} điểm (1đ = {WINX_POINT_VALUE_VND}₫)</div>
+                      </div>
+                    )}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '8px', borderTop: '1px solid #F3F4F6', fontSize: '15px' }}>
                     <span>Thành tiền:</span>

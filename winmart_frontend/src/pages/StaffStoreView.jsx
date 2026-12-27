@@ -9,7 +9,14 @@ import {
   loadLowStockConfig,
   subscribeLowStockConfig,
 } from '../utils/lowStockConfig.js';
-import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
+import {
+  WINX_UPDATED_EVENT,
+  normalizePhone,
+  loadWinxMembers,
+  findOrCreateWinxMember,
+  calculateWinxCheckout,
+  commitWinxOrderTransaction,
+} from '../data/winxMemberStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -69,6 +76,13 @@ export default function StaffStoreView({
   const [posCart, setPosCart] = useState([]);
   const [memberPhone, setMemberPhone] = useState('');
   const [showCartModal, setShowCartModal] = useState(false);
+  const [redeemPoints, setRedeemPoints] = useState(0);
+  const [winxTick, setWinxTick] = useState(0);
+  useEffect(() => {
+    const onUpdate = () => setWinxTick((t) => t + 1);
+    window.addEventListener(WINX_UPDATED_EVENT, onUpdate);
+    return () => window.removeEventListener(WINX_UPDATED_EVENT, onUpdate);
+  }, []);
 
   const accountLabel =
     staffInfo?.HoTen ||
@@ -192,6 +206,27 @@ export default function StaffStoreView({
   };
 
   const getQty = (maSP) => posCart.find((x) => x.MaSP === maSP)?.qty || 0;
+
+  const activePosMember = useMemo(() => {
+    void winxTick;
+    const clean = normalizePhone(memberPhone);
+    if (clean.length < 9) return null;
+    return loadWinxMembers().find((m) => normalizePhone(m.phone) === clean) || null;
+  }, [memberPhone, winxTick]);
+
+  const posWinxCalc = useMemo(() => {
+    const enriched = posCart.map((item) => ({
+      ...item,
+      GiaHoiVien: item.raw?.GiaHoiVien ?? Math.max(1000, Math.round((item.GiaBan * 0.95) / 100) * 100),
+      IsWinExclusive: Boolean(item.raw?.IsWinExclusive || /wineco|meatdeli/i.test(`${item.TenSP} ${item.TenLoai}`)),
+    }));
+    return calculateWinxCheckout({
+      cart: enriched,
+      member: activePosMember,
+      useMemberPricing: true,
+      pointsToRedeem: redeemPoints,
+    });
+  }, [posCart, activePosMember, redeemPoints]);
 
   return (
     <div className="wm-staff-root">
@@ -474,8 +509,25 @@ export default function StaffStoreView({
       {showCartModal && (
         <DetailModal title={`Hóa đơn POS (${stats.cartItems} món)`} subtitle={memberPhone ? `Hội viên: ${memberPhone}` : `Thu ngân: ${accountLabel}`} width="540px" onClose={() => setShowCartModal(false)}>
           <div style={{ marginBottom: '10px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>SĐT hội viên (tùy chọn)</label>
-            <input value={memberPhone} onChange={(e) => setMemberPhone(e.target.value)} placeholder="Nhập SĐT hội viên" style={{ width: '100%' }} />
+            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>SĐT hội viên WinX (tùy chọn)</label>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <input value={memberPhone} onChange={(e) => { setMemberPhone(e.target.value); setRedeemPoints(0); }} placeholder="Nhập SĐT hội viên (VD: 0901234567)" style={{ flex: 1 }} />
+              {normalizePhone(memberPhone).length >= 9 && !activePosMember && (
+                <button type="button" className="wm-staff-mini-btn" onClick={() => { findOrCreateWinxMember(memberPhone); setWinxTick((t) => t + 1); }}>Kích hoạt WinX</button>
+              )}
+            </div>
+            {activePosMember && (
+              <div style={{ marginTop: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 10px', fontSize: '12px', lineHeight: 1.5 }}>
+                <div><b>{activePosMember.fullName}</b> · {activePosMember.tier} · Số dư: <b style={{ color: '#D32F2F' }}>{activePosMember.points.toLocaleString()} điểm</b></div>
+                <div>Giảm giá WinX: <b>-{posWinxCalc.memberDiscount.toLocaleString()}đ</b></div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                  <span>Đổi điểm (tối đa {posWinxCalc.maxRedeemablePoints}):</span>
+                  <input type="number" min="0" max={posWinxCalc.maxRedeemablePoints} value={redeemPoints} onChange={(e) => setRedeemPoints(e.target.value)} style={{ width: '74px', padding: '3px 6px' }} />
+                  <span>(-{posWinxCalc.redeemDiscount.toLocaleString()}đ)</span>
+                </div>
+                <div style={{ color: '#166534', fontWeight: 700, marginTop: '4px' }}>Điểm tích lũy dự kiến: +{posWinxCalc.earnedPoints.toLocaleString()} điểm</div>
+              </div>
+            )}
           </div>
           {posCart.length === 0 ? (
             <div style={{ color: '#6B7280', padding: '16px 0' }}>Chưa có sản phẩm nào trong hóa đơn POS.</div>
@@ -492,8 +544,31 @@ export default function StaffStoreView({
                 <b style={{ color: '#D32F2F' }}>{stats.cartTotal.toLocaleString()}đ</b>
               </div>
               {typeof onOpenProductModal === 'function' && (
-                <button type="button" className="btn-red" onClick={() => { setShowCartModal(false); onOpenProductModal(posCart, memberPhone); }}>
-                  Tiến hành thanh toán tại quầy
+                <button type="button" className="btn-red" onClick={() => {
+                  const winxSummary = activePosMember ? {
+                    phone: activePosMember.phone,
+                    memberCode: activePosMember.memberCode,
+                    memberDiscount: posWinxCalc.memberDiscount,
+                    pointsUsed: posWinxCalc.validRedeemPoints,
+                    redeemDiscount: posWinxCalc.redeemDiscount,
+                    earnedPoints: posWinxCalc.earnedPoints,
+                    finalPayable: posWinxCalc.finalPayable,
+                    earnBreakdown: posWinxCalc.itemEarnBreakdown,
+                  } : null;
+                  if (activePosMember) {
+                    commitWinxOrderTransaction({
+                      phone: activePosMember.phone,
+                      usedPoints: posWinxCalc.validRedeemPoints,
+                      earnedPoints: posWinxCalc.earnedPoints,
+                      finalPayable: posWinxCalc.finalPayable,
+                      itemCount: stats.cartItems,
+                    });
+                  }
+                  setShowCartModal(false);
+                  setRedeemPoints(0);
+                  onOpenProductModal(posCart, memberPhone, winxSummary);
+                }}>
+                  Tiến hành thanh toán tại quầy ({(activePosMember ? posWinxCalc.finalPayable : stats.cartTotal).toLocaleString()}đ)
                 </button>
               )}
             </div>
