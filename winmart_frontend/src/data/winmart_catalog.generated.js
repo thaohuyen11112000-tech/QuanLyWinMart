@@ -10,7 +10,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-snack-khoai-tay-mieng-vi-muc-cay-lay-s-stax-lon-100g-wm0001.jpg",
     "sourceUrl": "https://winmart.vn/products/lays-stax-k.tay-muc-cay-90g-lon--s10016331?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10016331_lon_1_20261214102358-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10016331_lon_1_20261214102358-thumb-1.jpg",
+    "localImage": "/images/products/banh-snack-khoai-tay-mieng-vi-muc-cay-lay-s-stax-lon-100g-wm0001.jpg"
   },
   {
     "MaSP": "WM0002",
@@ -23,7 +24,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-socola-snickers-240g-wm0002.jpg",
     "sourceUrl": "https://winmart.vn/products/snickers-keo-socola-240g--s10014581?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-socola-snickers-240g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-socola-snickers-240g-thumb-1.jpg",
+    "localImage": "/images/products/keo-socola-snickers-240g-wm0002.jpg"
   },
   {
     "MaSP": "WM0003",
@@ -34,9 +36,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-cracker-afc-vi-tao-bien-hop-200g-wm0003.jpg",
+    "HinhAnh": "/images/products/banh-cracker-afc-vi-tao-bien-hop-200g-wm0003.png",
     "sourceUrl": "https://winmart.vn/products/afc-banh-tao-bien-200g172gt16--s10013621?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013621-20231213072251-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013621-20231213072251-thumb-1.png",
+    "localImage": "/images/products/banh-cracker-afc-vi-tao-bien-hop-200g-wm0003.png"
   },
   {
     "MaSP": "WM0004",
@@ -47,9 +50,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g-wm0004.jpg",
+    "HinhAnh": "/images/products/banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g-wm0004.png",
     "sourceUrl": "https://winmart.vn/products/afc-tpbs-banh-lua-mi-172g-t16--s10013618?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013618-20231213072101-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013618-20231213072101-thumb-1.png",
+    "localImage": "/images/products/banh-cracker-dinh-duong-afc-vi-lua-mi-hop-200g-wm0004.png"
   },
   {
     "MaSP": "WM0005",
@@ -60,9 +64,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-cracker-dinh-duong-afc-vi-rau-hop-200g-wm0005.jpg",
+    "HinhAnh": "/images/products/banh-cracker-dinh-duong-afc-vi-rau-hop-200g-wm0005.png",
     "sourceUrl": "https://winmart.vn/products/afc-tpbs-banh-rau-cai-172g-t16--s10013619?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013619-20231213072132-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013619-20231213072132-thumb-1.png",
+    "localImage": "/images/products/banh-cracker-dinh-duong-afc-vi-rau-hop-200g-wm0005.png"
   },
   {
     "MaSP": "WM0006",
@@ -73,9 +78,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 26925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-mem-huong-trai-cay-sugus-goi-210g-wm0006.jpg",
+    "HinhAnh": "/images/products/keo-mem-huong-trai-cay-sugus-goi-210g.jpg",
     "sourceUrl": "https://winmart.vn/products/sugus-keo-mem-huong-trai-cay-210g--s10014797?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427342833810014797-g1-keo-myt-huong-troi-coy-sukususu-72g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/keo-mem-huong-trai-cay-sugus-goi-210g.jpg"
   },
   {
     "MaSP": "WM0007",
@@ -88,7 +94,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/socola-trung-kinder-joy-be-gai-hop-20g-wm0007.jpg",
     "sourceUrl": "https://winmart.vn/products/kinder-joy-socola-cho-be-gai-20g--s10060963?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-girl-_11zon-20230822044706-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-girl-_11zon-20230822044706-thumb-1.jpeg",
+    "localImage": "/images/products/socola-trung-kinder-joy-be-gai-hop-20g-wm0007.jpg"
   },
   {
     "MaSP": "WM0008",
@@ -101,7 +108,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/socola-trung-kinder-joy-be-trai-hop-20g-wm0008.jpg",
     "sourceUrl": "https://winmart.vn/products/kinder-joy-socola-cho-be-trai-20g--s10081368?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-boy-_11zon-20230822044409-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/kinderjoy-boy-_11zon-20230822044409-thumb-1.jpeg",
+    "localImage": "/images/products/socola-trung-kinder-joy-be-trai-hop-20g-wm0008.jpg"
   },
   {
     "MaSP": "WM0009",
@@ -112,9 +120,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/snack-khoai-tay-pringles-kem-chua-sot-hanh-107g-wm0009.jpg",
+    "HinhAnh": "/images/products/snack-khoai-tay-pringles-kem-chua-sot-hanh-107g-wm0009.png",
     "sourceUrl": "https://winmart.vn/products/pringles-snack-k.tay-kem-sot-107g-102g--s10015827?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10015827_hop_1_20261214102358.png",
+    "localImage": "/images/products/snack-khoai-tay-pringles-kem-chua-sot-hanh-107g-wm0009.png"
   },
   {
     "MaSP": "WM0010",
@@ -127,7 +136,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/snack-khoai-tay-pringles-vi-pho-mai-110g-wm0010.jpg",
     "sourceUrl": "https://winmart.vn/products/pringles-snack-k.tay-pho-mai-107g102g--s10015828?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/snack-khoai-tay-pringles-vi-pho-mai-110g.jpg",
+    "localImage": "/images/products/snack-khoai-tay-pringles-vi-pho-mai-110g-wm0010.jpg"
   },
   {
     "MaSP": "WM0011",
@@ -140,7 +150,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khoai-tay-vi-tu-nhien-pringles-lon-110g-wm0011.jpg",
     "sourceUrl": "https://winmart.vn/products/pringles-snack-k.tay-tu-nhien-107g102g--s10015826?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khoai-tay-vi-tu-nhien-pringles-lon-110g-20221007081116-og.jpg",
+    "localImage": "/images/products/khoai-tay-vi-tu-nhien-pringles-lon-110g-wm0011.jpg"
   },
   {
     "MaSP": "WM0012",
@@ -153,7 +164,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-kenju-kem-deo-richy-tui-186g-wm0012.jpg",
     "sourceUrl": "https://winmart.vn/products/richy-banh-kenju-kem-deo-goi-186g--s10195893?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10195893-20230831070337.jpeg",
+    "localImage": "/images/products/banh-kenju-kem-deo-richy-tui-186g-wm0012.jpg"
   },
   {
     "MaSP": "WM0013",
@@ -164,9 +176,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-sua-caramen-alpenliebe-goi-120g-wm0013.jpg",
+    "HinhAnh": "/images/products/keo-sua-caramen-alpenliebe-goi-120g.jpg",
     "sourceUrl": "https://winmart.vn/products/alpenliebe-keo-sua-caramen-115.5g--s10014733?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428592113210014733-g1-bonh-trong-nuong-tum-cay-an-nhion-gui-60g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/keo-sua-caramen-alpenliebe-goi-120g.jpg"
   },
   {
     "MaSP": "WM0014",
@@ -177,9 +190,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-so-co-la-kitkat-nestle-goi-12-thanh-x-17g-wm0014.jpg",
+    "HinhAnh": "/images/products/banh-so-co-la-kitkat-nestle-goi-12-thanh-x-17g-wm0014.png",
     "sourceUrl": "https://winmart.vn/products/kitkat-banh-socola-nestle-150g170g--s10014832?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/10014832-20251204034311-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/10014832-20251204034311-thumb-1.png",
+    "localImage": "/images/products/banh-so-co-la-kitkat-nestle-goi-12-thanh-x-17g-wm0014.png"
   },
   {
     "MaSP": "WM0015",
@@ -192,7 +206,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-mem-alpenliebe-huong-trai-cay-87-5g-wm0015.jpg",
     "sourceUrl": "https://winmart.vn/products/alpenliebe-keo-mem-h.trai-cay-85.5g--s10015340?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-mem-alpenliebe-huong-trai-cay-875g-20221014063335-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-mem-alpenliebe-huong-trai-cay-875g-20221014063335-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-mem-alpenliebe-huong-trai-cay-87-5g-wm0015.jpg"
   },
   {
     "MaSP": "WM0016",
@@ -203,9 +218,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g-wm0016.jpg",
+    "HinhAnh": "/images/products/banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g.jpg",
     "sourceUrl": "https://winmart.vn/products/oneone-banh-gao-vi-p.mai-ngo-118g--s10303026?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427591229510303026-g1-vion-gia-vi-pho-bu-eng-cha-va-gold-hop-96g-2-vion-x-16g-x-3-tyi-og1-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/banh-gao-ngot-vi-pho-mai-bap-one-one-goi-118g.jpg"
   },
   {
     "MaSP": "WM0017",
@@ -218,7 +234,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-deo-chupa-chups-bites-goi-90g-wm0017.jpg",
     "sourceUrl": "https://winmart.vn/products/chupa-chups-keo-deo-bites-90g--s10193139?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-deo-chupa-chups-bites-goi-90g-20221007081300-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-deo-chupa-chups-bites-goi-90g-20221007081300-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-deo-chupa-chups-bites-goi-90g-wm0017.jpg"
   },
   {
     "MaSP": "WM0018",
@@ -231,7 +248,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/so-co-la-kitkat-chunky-goi-38g-wm0018.jpg",
     "sourceUrl": "https://winmart.vn/products/kitkat-socola-chunky-38g--s10013845?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/15027570016286-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/15027570016286-og-thumb-1.jpg",
+    "localImage": "/images/products/so-co-la-kitkat-chunky-goi-38g-wm0018.jpg"
   },
   {
     "MaSP": "WM0019",
@@ -242,9 +260,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-snack-vi-kim-chi-han-quoc-o-star-goi-90g-wm0019.jpg",
+    "HinhAnh": "/images/products/banh-snack-vi-kim-chi-han-quoc-o-star-goi-90g-wm0019.png",
     "sourceUrl": "https://winmart.vn/products/ostar-snack-vi-kim-chi-h.quoc-90g--s10013932?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-kimchi-90_39caa853-4716-4ee9-b088-ad90c95d8cc7-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-kimchi-90_39caa853-4716-4ee9-b088-ad90c95d8cc7-og-thumb-1.png",
+    "localImage": "/images/products/banh-snack-vi-kim-chi-han-quoc-o-star-goi-90g-wm0019.png"
   },
   {
     "MaSP": "WM0020",
@@ -257,7 +276,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-gao-vi-bo-nuong-one-one-goi-150g-wm0020.jpg",
     "sourceUrl": "https://winmart.vn/products/oneone-banh-gao-vi-bo-nuong-150g--s10013531?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427591358510013531-g1-oneone-bonh-gao-xop-tum-nuong-150g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427591358510013531-g1-oneone-bonh-gao-xop-tum-nuong-150g-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-gao-vi-bo-nuong-one-one-goi-150g-wm0020.jpg"
   },
   {
     "MaSP": "WM0021",
@@ -270,7 +290,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-mochi-nhan-tong-hop-yuki-love-450g-wm0021.jpg",
     "sourceUrl": "https://winmart.vn/products/yukilove-b.-mochi-nhan-tong-hop-450g--s10014047?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/3b48a508bcc8b02a38c15c6e3c9ba484-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/3b48a508bcc8b02a38c15c6e3c9ba484-thumb-1.jpg",
+    "localImage": "/images/products/banh-mochi-nhan-tong-hop-yuki-love-450g-wm0021.jpg"
   },
   {
     "MaSP": "WM0022",
@@ -281,9 +302,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 100500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mochi-hon-hop-sanshugong-300g-wm0022.jpg",
+    "HinhAnh": "/images/products/banh-mochi-hon-hop-sanshugong-300g-wm0022.png",
     "sourceUrl": "https://winmart.vn/products/yukilove-b.-mochi-h.hop-sanshugong-300g--s10014048?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-thumb-1.png",
+    "localImage": "/images/products/banh-mochi-hon-hop-sanshugong-300g-wm0022.png"
   },
   {
     "MaSP": "WM0023",
@@ -296,7 +318,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-gao-nhat-ichi-vi-mat-ong-kameda-goi-180g-wm0023.jpg",
     "sourceUrl": "https://winmart.vn/products/ichi-banh-gao-nhat-vi-m.ong-kameda-180g--s10014231?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10014231-20241108092211-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10014231-20241108092211-thumb-1.jpg",
+    "localImage": "/images/products/banh-gao-nhat-ichi-vi-mat-ong-kameda-goi-180g-wm0023.jpg"
   },
   {
     "MaSP": "WM0024",
@@ -309,7 +332,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-chi-tong-hop-300g-wm0024.jpg",
     "sourceUrl": "https://winmart.vn/products/yukilove-banh-bao-chi-tong-hop-300g--s10607316?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/yuki-love-banh-bao-chi-tong-hop300g-t12-.webp"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/yuki-love-banh-bao-chi-tong-hop300g-t12-.webp",
+    "localImage": "/images/products/banh-bao-chi-tong-hop-300g-wm0024.jpg"
   },
   {
     "MaSP": "WM0025",
@@ -320,9 +344,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-gao-jinju-com-sua-wm0025.jpg",
+    "HinhAnh": "/images/products/banh-gao-jinju-com-sua-wm0025.png",
     "sourceUrl": "https://winmart.vn/products/jinju-banh-gao-vi-com-sua-145g--s10194776?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10194776-20230914075453-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10194776-20230914075453-thumb-1.png",
+    "localImage": "/images/products/banh-gao-jinju-com-sua-wm0025.png"
   },
   {
     "MaSP": "WM0026",
@@ -335,7 +360,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-gum-khong-duong-huong-viet-quat-xylitol-hop-145g-wm0026.jpg",
     "sourceUrl": "https://winmart.vn/products/xylitol-keo-gum-blueberry-137.8g130.5g--s10014530?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171977010014530-hop-keo-gum-khung-duong-huong-viet-quat-xylitol-hop-145g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171977010014530-hop-keo-gum-khung-duong-huong-viet-quat-xylitol-hop-145g-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-gum-khong-duong-huong-viet-quat-xylitol-hop-145g-wm0026.jpg"
   },
   {
     "MaSP": "WM0027",
@@ -346,9 +372,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 37875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-gum-khong-duong-huong-chanh-bac-ha-xylitol-hop-145g-wm0027.jpg",
+    "HinhAnh": "/images/products/keo-gum-khong-duong-huong-chanh-bac-ha-xylitol-hop-145g-wm0027.png",
     "sourceUrl": "https://winmart.vn/products/xylitol-keo-gum-limemint-137.8g130.5g--s10014529?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014529-20230928085852-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014529-20230928085852-thumb-1.png",
+    "localImage": "/images/products/keo-gum-khong-duong-huong-chanh-bac-ha-xylitol-hop-145g-wm0027.png"
   },
   {
     "MaSP": "WM0028",
@@ -359,9 +386,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 37875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-gum-khong-duong-huong-bac-ha-xylitol-hop-145g-wm0028.jpg",
+    "HinhAnh": "/images/products/keo-gum-khong-duong-huong-bac-ha-xylitol-hop-145g-wm0028.png",
     "sourceUrl": "https://winmart.vn/products/xylitol-keo-gum-fresh-mint-137.8g130.5g--s10014976?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014976-20230911032559-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014976-20230911032559-thumb-1.png",
+    "localImage": "/images/products/keo-gum-khong-duong-huong-bac-ha-xylitol-hop-145g-wm0028.png"
   },
   {
     "MaSP": "WM0029",
@@ -374,7 +402,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-gum-khong-duong-xylitol-cool-lotte-hop-145g-wm0029.jpg",
     "sourceUrl": "https://winmart.vn/products/xylitol-keo-gum-cool-137.8g130.5g--s10015373?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171937410015373-hop-keo-gum-khung-duong-xylitol-cool-lotte-hop-145g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171937410015373-hop-keo-gum-khung-duong-xylitol-cool-lotte-hop-145g-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-gum-khong-duong-xylitol-cool-lotte-hop-145g-wm0029.jpg"
   },
   {
     "MaSP": "WM0030",
@@ -385,9 +414,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 20100,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-mega-marshmallows-corniche-120g-wm0030.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/marsmallows-keo-mega-120g--s10325538?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428211720210325538-g1-bonh-ngot-maruto-cheese-cake-210g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0031",
@@ -398,9 +428,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 20700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-marsmallows-snow-white-mega-120g-wm0031.jpg",
+    "HinhAnh": "/images/products/keo-marsmallows-snow-white-mega-120g-wm0031.png",
     "sourceUrl": "https://winmart.vn/products/marsmallows-keo-snow-white-mega-m120g--s10325539?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10325539-min-20230915101418-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10325539-min-20230915101418-thumb-1.png",
+    "localImage": "/images/products/keo-marsmallows-snow-white-mega-120g-wm0031.png"
   },
   {
     "MaSP": "WM0032",
@@ -411,9 +442,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-snack-khoai-tay-tuoi-vi-tao-bien-o-star-goi-90g-wm0032.jpg",
+    "HinhAnh": "/images/products/banh-snack-khoai-tay-tuoi-vi-tao-bien-o-star-goi-90g-wm0032.png",
     "sourceUrl": "https://winmart.vn/products/ostar-snack-k.tay-vi-tao-bien-90g--s10013935?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-seaweed-90_78cae6b9-fb20-444f-909a-92d1b96348ac-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tn-op3-_3d-seaweed-90_78cae6b9-fb20-444f-909a-92d1b96348ac-og-thumb-1.png",
+    "localImage": "/images/products/banh-snack-khoai-tay-tuoi-vi-tao-bien-o-star-goi-90g-wm0032.png"
   },
   {
     "MaSP": "WM0033",
@@ -426,7 +458,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/snack-o-star-khoai-tay-tu-nhien-108g-wm0033.jpg",
     "sourceUrl": "https://winmart.vn/products/ostar-snack-khoai-tay-tu-nhien-90g--s10194725?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-ostar-khoai-tay-tu-nhien-108g-20221014063122-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-ostar-khoai-tay-tu-nhien-108g-20221014063122-og-thumb-1.jpg",
+    "localImage": "/images/products/snack-o-star-khoai-tay-tu-nhien-108g-wm0033.jpg"
   },
   {
     "MaSP": "WM0034",
@@ -439,7 +472,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/snack-masita-vi-bap-bo-kieu-han-quoc-60g-wm0034.jpg",
     "sourceUrl": "https://winmart.vn/products/kobuk-snack-chip-vi-bap-bo-hq-50g--s10197480?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10197480-1--20241119114424-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10197480-1--20241119114424-thumb-1.jpg",
+    "localImage": "/images/products/snack-masita-vi-bap-bo-kieu-han-quoc-60g-wm0034.jpg"
   },
   {
     "MaSP": "WM0035",
@@ -452,7 +486,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mit-say-vinamit-goi-150g-wm0035.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamit-mit-say-goi-150g--s10015643?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mit-say-vinamit-goi-150g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mit-say-vinamit-goi-150g-thumb-1.jpg",
+    "localImage": "/images/products/mit-say-vinamit-goi-150g-wm0035.jpg"
   },
   {
     "MaSP": "WM0036",
@@ -465,7 +500,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/socola-sua-m-m-s-goi-40g-37g-wm0036.jpg",
     "sourceUrl": "https://winmart.vn/products/mms-keo-socola-sua-37g--s10014574?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/m-m-1-_11zon-20230822061239-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/m-m-1-_11zon-20230822061239-thumb-1.jpeg",
+    "localImage": "/images/products/socola-sua-m-m-s-goi-40g-37g-wm0036.jpg"
   },
   {
     "MaSP": "WM0037",
@@ -476,9 +512,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12150,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-marie-cosy-kinh-do-goi-144g-wm0037.jpg",
+    "HinhAnh": "/images/products/banh-quy-marie-cosy-kinh-do-goi-144g-wm0037.png",
     "sourceUrl": "https://winmart.vn/products/tpbs-cosy-banh-quy-marie-136g120g-t24--s10013635?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013635-20231213072325-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013635-20231213072325-thumb-1.png",
+    "localImage": "/images/products/banh-quy-marie-cosy-kinh-do-goi-144g-wm0037.png"
   },
   {
     "MaSP": "WM0038",
@@ -491,7 +528,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-thao-moc-ricola-chanh-bac-ha-40g-wm0038.jpg",
     "sourceUrl": "https://winmart.vn/products/ricola-keo-t.moc-chanh-bac-ha-40g--s10324077?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-chanh-bac-ha-40g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-chanh-bac-ha-40g-thumb-1.jpg",
+    "localImage": "/images/products/keo-thao-moc-ricola-chanh-bac-ha-40g-wm0038.jpg"
   },
   {
     "MaSP": "WM0039",
@@ -504,7 +542,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-socola-nhan-dau-phong-m-m-s-goi-100g-wm0039.jpg",
     "sourceUrl": "https://winmart.vn/products/mms-keo-socola-dau-phong-90g--s10014578?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10014578-20230831102047-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10014578-20230831102047-thumb-1.jpeg",
+    "localImage": "/images/products/keo-socola-nhan-dau-phong-m-m-s-goi-100g-wm0039.jpg"
   },
   {
     "MaSP": "WM0040",
@@ -517,7 +556,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-thao-moc-ricola-trai-cay-cranberry-40g-wm0040.jpg",
     "sourceUrl": "https://winmart.vn/products/ricola-keo-t.moc-t.cay-cranberry-40g--s10324080?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-trai-cay-cranberry-40g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/keo-thao-moc-ricola-trai-cay-cranberry-40g-thumb-1.jpg",
+    "localImage": "/images/products/keo-thao-moc-ricola-trai-cay-cranberry-40g-wm0040.jpg"
   },
   {
     "MaSP": "WM0041",
@@ -528,9 +568,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 47925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/keo-socola-snickers-tui-3-thanh-51g-wm0041.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/snickers-keo-socola-tui-3-thanh-51g--s10192468?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427355737810192468-hop-sua-hanh-nhon-huong-vani-so-good-hop-1l-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0042",
@@ -543,7 +584,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/snack-lay-stax-khoai-tay-suon-bbq-160g-wm0042.jpg",
     "sourceUrl": "https://winmart.vn/products/lay-stax-snack-k.tay-suon-bbq-145g--s10193134?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-khoai-tay-vi-suon-nuong-bbq-lays-stax-lon-160g-202206181547118798-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/snack-khoai-tay-vi-suon-nuong-bbq-lays-stax-lon-160g-202206181547118798-thumb-1.jpg",
+    "localImage": "/images/products/snack-lay-stax-khoai-tay-suon-bbq-160g-wm0042.jpg"
   },
   {
     "MaSP": "WM0043",
@@ -556,7 +598,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hat-dieu-lua-tuan-dat-hop-450g-wm0043.jpg",
     "sourceUrl": "https://winmart.vn/products/tuan-dat-hat-dieu-lua-hop-450g--s10230548?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-dieu-lua-tuan-dat-hop-450g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-dieu-lua-tuan-dat-hop-450g-thumb-1.jpg",
+    "localImage": "/images/products/hat-dieu-lua-tuan-dat-hop-450g-wm0043.jpg"
   },
   {
     "MaSP": "WM0044",
@@ -569,7 +612,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/snack-vi-bo-luc-lac-poca-goi-75g-wm0044.jpg",
     "sourceUrl": "https://winmart.vn/products/poca-snack-vi-bo-luc-lac-75g--s10195058?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/poca-snack-vi-bo-luc-lac-75g-t40_aa2c0465-9638-4469-9e14-3c5a21da0ae4-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/poca-snack-vi-bo-luc-lac-75g-t40_aa2c0465-9638-4469-9e14-3c5a21da0ae4-og-thumb-1.jpg",
+    "localImage": "/images/products/snack-vi-bo-luc-lac-poca-goi-75g-wm0044.jpg"
   },
   {
     "MaSP": "WM0045",
@@ -582,7 +626,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khoai-tay-lay-s-vi-tu-nhien-classic-150g-wm0045.jpg",
     "sourceUrl": "https://winmart.vn/products/lays-khoai-tay-vi-tu-nhien-classic-150g--s10194182?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lay-s-khoai-tay-vi-tu-nhien-classic-150g_1509bae8-0a9a-4621-92f2-ff9cd5b8cf3d-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lay-s-khoai-tay-vi-tu-nhien-classic-150g_1509bae8-0a9a-4621-92f2-ff9cd5b8cf3d-og-thumb-1.jpg",
+    "localImage": "/images/products/khoai-tay-lay-s-vi-tu-nhien-classic-150g-wm0045.jpg"
   },
   {
     "MaSP": "WM0046",
@@ -593,9 +638,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/snack-lay-s-vi-tao-bien-nori-95g-wm0046.jpg",
+    "HinhAnh": "/images/products/snack-lay-s-vi-tao-bien-nori-95g-wm0046.png",
     "sourceUrl": "https://winmart.vn/products/lays-snack-vi-tao-bien-nori-95g--s10313111?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10313111-20230814104118-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10313111-20230814104118-thumb-1.png",
+    "localImage": "/images/products/snack-lay-s-vi-tao-bien-nori-95g-wm0046.png"
   },
   {
     "MaSP": "WM0047",
@@ -606,9 +652,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 40425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-que-nhan-socola-toppo-goi-132g-wm0047.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/pepero-banh-que-toppo-socola-vani-132g--s10013979?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427299299810013979-g1-bonh-xop-torrone-milk-gui-126g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0048",
@@ -621,7 +668,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-tu-diy-lam-khu-vuon-nam-46g-wm0048.jpg",
     "sourceUrl": "https://winmart.vn/products/diy-banh-tu-lam-khu-vuon-nam-46g--s10270025?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-tu-diy-lam-khu-vuon-nam-46g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-tu-diy-lam-khu-vuon-nam-46g-thumb-1.jpg",
+    "localImage": "/images/products/banh-tu-diy-lam-khu-vuon-nam-46g-wm0048.jpg"
   },
   {
     "MaSP": "WM0049",
@@ -634,7 +682,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-quy-bo-pep-farm-chessmen-206g-wm0049.jpg",
     "sourceUrl": "https://winmart.vn/products/pep-farm-banh-quy-bo-chessmen-206g--s10013412?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-bo-pep-farm-chessmen-206g-20221014063005-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-bo-pep-farm-chessmen-206g-20221014063005-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-quy-bo-pep-farm-chessmen-206g-wm0049.jpg"
   },
   {
     "MaSP": "WM0050",
@@ -647,7 +696,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-loacker-socola-quadratini-125g-wm0050.jpg",
     "sourceUrl": "https://winmart.vn/products/loacker-banh-socola-quadratini-125g--s10013438?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/loacker-banh-socola-quadratini-125g-20230727064656-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/loacker-banh-socola-quadratini-125g-20230727064656-thumb-1.jpg",
+    "localImage": "/images/products/banh-loacker-socola-quadratini-125g-wm0050.jpg"
   },
   {
     "MaSP": "WM0051",
@@ -660,7 +710,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-quy-bo-danisa-hop-908g-wm0051.jpg",
     "sourceUrl": "https://winmart.vn/products/danisa-banh-quy-bo-hop-908g--s10013472?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/danisa-banh-quy-bo-hop-908g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/danisa-banh-quy-bo-hop-908g-thumb-1.jpg",
+    "localImage": "/images/products/banh-quy-bo-danisa-hop-908g-wm0051.jpg"
   },
   {
     "MaSP": "WM0052",
@@ -671,9 +722,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-marine-boy-vi-tom-nuong-moi-do-orion-hop-32g-wm0052.jpg",
+    "HinhAnh": "/images/products/banh-quy-marine-boy-vi-tom-nuong-moi-do-orion-hop-32g-wm0052.png",
     "sourceUrl": "https://winmart.vn/products/marine-boy-vi-tom-nuong-moi-do-35g--s10013462?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mb4_mockup_tom_sacko-removebg-preview_b2abc834-8c76-4a74-8aa8-98eef4dc9179-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mb4_mockup_tom_sacko-removebg-preview_b2abc834-8c76-4a74-8aa8-98eef4dc9179-og-thumb-1.png",
+    "localImage": "/images/products/banh-quy-marine-boy-vi-tom-nuong-moi-do-orion-hop-32g-wm0052.png"
   },
   {
     "MaSP": "WM0053",
@@ -686,7 +738,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-choco-pie-orion-hop-396g-wm0053.jpg",
     "sourceUrl": "https://winmart.vn/products/chocopie-banh-orion-hop-396g435.6g--s10013500?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013500-20241108072000-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013500-20241108072000-thumb-1.jpg",
+    "localImage": "/images/products/banh-choco-pie-orion-hop-396g-wm0053.jpg"
   },
   {
     "MaSP": "WM0054",
@@ -699,7 +752,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-choco-pie-orion-hop-198g-wm0054.jpg",
     "sourceUrl": "https://winmart.vn/products/chocopie-banh-orion-hop-198g217.8g--s10013501?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013501-20241119115424-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013501-20241119115424-thumb-1.jpg",
+    "localImage": "/images/products/banh-choco-pie-orion-hop-198g-wm0054.jpg"
   },
   {
     "MaSP": "WM0055",
@@ -712,7 +766,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-cao-cap-orion-custas-hop-138g-wm0055.jpg",
     "sourceUrl": "https://winmart.vn/products/custas-banh-cao-cap-orion-hop-138g--s10013504?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013504-20241108075139-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013504-20241108075139-thumb-1.jpg",
+    "localImage": "/images/products/banh-cao-cap-orion-custas-hop-138g-wm0055.jpg"
   },
   {
     "MaSP": "WM0056",
@@ -723,9 +778,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 68175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-bo-diet-leibniz-goi-200g-wm0056.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/leibniz-banh-qui-bo-it-duong-200g--s10013549?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428241184610013549-g1-bonh-quy-minis-leibniz-gui-100g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0057",
@@ -736,9 +792,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-bong-lan-vi-bo-sua-solite-khay-360g-wm0057.jpg",
+    "HinhAnh": "/images/products/banh-bong-lan-vi-bo-sua-solite-khay-360g-wm0057.png",
     "sourceUrl": "https://winmart.vn/products/solite-banh-bl-vi-bo-sua-378g324g--s10013613?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013613-20231213071837-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013613-20231213071837-thumb-1.png",
+    "localImage": "/images/products/banh-bong-lan-vi-bo-sua-solite-khay-360g-wm0057.png"
   },
   {
     "MaSP": "WM0058",
@@ -749,9 +806,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-bong-lan-cuon-vi-dau-solite-hop-360g-wm0058.jpg",
+    "HinhAnh": "/images/products/banh-bong-lan-cuon-vi-dau-solite-hop-360g-wm0058.png",
     "sourceUrl": "https://winmart.vn/products/solite-banh-bl-cuon-vi-dau-378g324g--s10013614?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013614-20231213071925-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013614-20231213071925-thumb-1.png",
+    "localImage": "/images/products/banh-bong-lan-cuon-vi-dau-solite-hop-360g-wm0058.png"
   },
   {
     "MaSP": "WM0059",
@@ -762,9 +820,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-bong-lan-cuon-kem-vi-la-dua-solite-hop-360g-wm0059.jpg",
+    "HinhAnh": "/images/products/banh-bong-lan-cuon-kem-vi-la-dua-solite-hop-360g-wm0059.png",
     "sourceUrl": "https://winmart.vn/products/solite-banh-bl-cuon-la-dua-378g324g--s10013615?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013615-20231213071958-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013615-20231213071958-thumb-1.png",
+    "localImage": "/images/products/banh-bong-lan-cuon-kem-vi-la-dua-solite-hop-360g-wm0059.png"
   },
   {
     "MaSP": "WM0060",
@@ -775,9 +834,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-me-gion-tan-orion-goute-hop-144g-wm0060.jpg",
+    "HinhAnh": "/images/products/banh-me-gion-tan-orion-goute-hop-144g-wm0060.png",
     "sourceUrl": "https://winmart.vn/products/goute-banh-vi-me-gion-tan-hop-148g--s10013456?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/goute_4p_2103_b_dd471f96-1ef4-42f5-91eb-e2b8bfcfb0b5-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/goute_4p_2103_b_dd471f96-1ef4-42f5-91eb-e2b8bfcfb0b5-og-thumb-1.png",
+    "localImage": "/images/products/banh-me-gion-tan-orion-goute-hop-144g-wm0060.png"
   },
   {
     "MaSP": "WM0061",
@@ -788,9 +848,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 46500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-custas-kem-trung-orion-hop-276g-wm0061.jpg",
+    "HinhAnh": "/images/products/banh-custas-kem-trung-orion-hop-276g-wm0061.png",
     "sourceUrl": "https://winmart.vn/products/custas-banh-cao-cap-orion-hop-282g--s10013503?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/custas12p_b49a0c2a-0101-4a6d-b79b-6abfd745eee3-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/custas12p_b49a0c2a-0101-4a6d-b79b-6abfd745eee3-og-thumb-1.png",
+    "localImage": "/images/products/banh-custas-kem-trung-orion-hop-276g-wm0061.png"
   },
   {
     "MaSP": "WM0062",
@@ -801,9 +862,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 121050,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-bo-danisa-hop-454g-wm0062.jpg",
+    "HinhAnh": "/images/products/banh-quy-bo-danisa-hop-454g.jpg",
     "sourceUrl": "https://winmart.vn/products/danisa-banh-qui-bo-454g--s10013471?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428485398810013471-hop-kem-donh-rang-darlie-double-action-225g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/banh-quy-bo-danisa-hop-454g.jpg"
   },
   {
     "MaSP": "WM0063",
@@ -814,9 +876,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 34875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-marie-cosy-kinh-do-goi-450g-wm0063.jpg",
+    "HinhAnh": "/images/products/banh-quy-marie-cosy-kinh-do-goi-450g-wm0063.png",
     "sourceUrl": "https://winmart.vn/products/cosy-banh-quy-marie-408g480g--s10013638?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013638-20231213072352-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013638-20231213072352-thumb-1.png",
+    "localImage": "/images/products/banh-quy-marie-cosy-kinh-do-goi-450g-wm0063.png"
   },
   {
     "MaSP": "WM0064",
@@ -827,9 +890,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-que-vi-kem-dau-cosy-goi-132g-wm0064.jpg",
+    "HinhAnh": "/images/products/banh-que-vi-kem-dau-cosy-goi-132g-wm0064.png",
     "sourceUrl": "https://winmart.vn/products/cosy-banh-que-vi-dau-126g1176gt24--s10013649?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013649-20231213072528-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013649-20231213072528-thumb-1.png",
+    "localImage": "/images/products/banh-que-vi-kem-dau-cosy-goi-132g-wm0064.png"
   },
   {
     "MaSP": "WM0065",
@@ -840,9 +904,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-que-vi-kem-socola-cosy-kinh-do-goi-132g-wm0065.jpg",
+    "HinhAnh": "/images/products/banh-que-vi-kem-socola-cosy-kinh-do-goi-132g-wm0065.png",
     "sourceUrl": "https://winmart.vn/products/cosy-banh-que-vi-socola-1261176g--s10013652?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013652-20231213072630-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013652-20231213072630-thumb-1.png",
+    "localImage": "/images/products/banh-que-vi-kem-socola-cosy-kinh-do-goi-132g-wm0065.png"
   },
   {
     "MaSP": "WM0066",
@@ -855,7 +920,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-que-yan-yan-huong-vani-50g-wm0066.jpg",
     "sourceUrl": "https://winmart.vn/products/yan-yan-banh-que-vani-50g--s10013656?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-huong-vani-50g-20221014063447-20230815050202-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-huong-vani-50g-20221014063447-20230815050202-thumb-1.jpg",
+    "localImage": "/images/products/banh-que-yan-yan-huong-vani-50g-wm0066.jpg"
   },
   {
     "MaSP": "WM0067",
@@ -868,7 +934,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-que-yan-yan-vi-dau-50g-wm0067.jpg",
     "sourceUrl": "https://winmart.vn/products/yan-yan-banh-que-vi-dau-50g--s10013657?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-vi-dau-50-20230815050229-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/banh-que-yan-yan-vi-dau-50-20230815050229-thumb-1.jpg",
+    "localImage": "/images/products/banh-que-yan-yan-vi-dau-50g-wm0067.jpg"
   },
   {
     "MaSP": "WM0068",
@@ -881,7 +948,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-que-lucky-stick-huong-socola-45g-wm0068.jpg",
     "sourceUrl": "https://winmart.vn/products/lucky-stick-banh-que-huong-socola-45g--s10013667?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-socola-45g-20230727064513-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-socola-45g-20230727064513-thumb-1.jpeg",
+    "localImage": "/images/products/banh-que-lucky-stick-huong-socola-45g-wm0068.jpg"
   },
   {
     "MaSP": "WM0069",
@@ -894,7 +962,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-que-huong-dau-lucky-stick-45g-wm0069.jpg",
     "sourceUrl": "https://winmart.vn/products/lucky-stick-banh-que-huong-dau-45g--s10013668?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-dau-45g-20230727064517-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lucky-stick-banh-que-huong-dau-45g-20230727064517-thumb-1.jpg",
+    "localImage": "/images/products/banh-que-huong-dau-lucky-stick-45g-wm0069.jpg"
   },
   {
     "MaSP": "WM0070",
@@ -907,7 +976,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-quy-maria-khong-duong-400g-wm0070.jpg",
     "sourceUrl": "https://winmart.vn/products/maria-banh-quy-khong-duong-400g--s10013678?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-maria-khong-duong-400g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-quy-maria-khong-duong-400g-thumb-1.jpg",
+    "localImage": "/images/products/banh-quy-maria-khong-duong-400g-wm0070.jpg"
   },
   {
     "MaSP": "WM0071",
@@ -920,7 +990,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-qui-gullon-doradas-al-horno-330g-wm0071.jpg",
     "sourceUrl": "https://winmart.vn/products/gullon-banh-qui-k.dg-shortbread-330g--s10013680?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-gullon-doradas-al-horno-330g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-gullon-doradas-al-horno-330g-thumb-1.jpg",
+    "localImage": "/images/products/banh-qui-gullon-doradas-al-horno-330g-wm0071.jpg"
   },
   {
     "MaSP": "WM0072",
@@ -933,7 +1004,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-xop-gullon-an-kieng-khong-duong-210g-180g-wm0072.jpg",
     "sourceUrl": "https://winmart.vn/products/gullon-banh-xop-0-dg-nhan-vani-180g--s10013679?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/180g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/180g-thumb-1.jpg",
+    "localImage": "/images/products/banh-xop-gullon-an-kieng-khong-duong-210g-180g-wm0072.jpg"
   },
   {
     "MaSP": "WM0073",
@@ -946,7 +1018,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-an-kieng-gullon-cookie-socola-goi-125g-wm0073.jpg",
     "sourceUrl": "https://winmart.vn/products/gullon-banh-qui-0-dg-hat-scl-125g--s10013681?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17064852815902-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17064852815902-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-an-kieng-gullon-cookie-socola-goi-125g-wm0073.jpg"
   },
   {
     "MaSP": "WM0074",
@@ -959,7 +1032,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-gullon-an-kieng-khong-duong-nhieu-chat-xo-170g-wm0074.jpg",
     "sourceUrl": "https://winmart.vn/products/gullon-banh-qui-0-dg-chat-xo-170g--s10013682?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-gullon-an-kieng-khong-duong-nhieu-chat-xo-170g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-gullon-an-kieng-khong-duong-nhieu-chat-xo-170g-thumb-1.jpg",
+    "localImage": "/images/products/banh-gullon-an-kieng-khong-duong-nhieu-chat-xo-170g-wm0074.jpg"
   },
   {
     "MaSP": "WM0075",
@@ -972,7 +1046,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-que-so-co-la-toppo-hop-40g-wm0075.jpg",
     "sourceUrl": "https://winmart.vn/products/pepero-banh-que-toppo-socola-40g--s10013811?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/toppo-banh-que-socola-hop-40g_d6b58dc1-60ca-4ab3-bbc6-4d048879f1fb-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/toppo-banh-que-socola-hop-40g_d6b58dc1-60ca-4ab3-bbc6-4d048879f1fb-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-que-so-co-la-toppo-hop-40g-wm0075.jpg"
   },
   {
     "MaSP": "WM0076",
@@ -983,9 +1058,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 33675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-gao-vi-ngot-richy-goi-315g-wm0076.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/richy-banh-gao-vi-ngot-292.5g--s10013857?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427537624210013857-g1-keo-thao-moc-khung-duong-ricola-mountain-mint-hop-40g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0077",
@@ -998,7 +1074,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bo-trung-richy-goi-270g-wm0077.jpg",
     "sourceUrl": "https://winmart.vn/products/richy-banh-karo-bo-trung-gion-270g--s10013858?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/04/banh-bo-trung-richy-karo-goi-270g-202311161346355236-20240405072626-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/04/banh-bo-trung-richy-karo-goi-270g-202311161346355236-20240405072626-thumb-1.jpg",
+    "localImage": "/images/products/banh-bo-trung-richy-goi-270g-wm0077.jpg"
   },
   {
     "MaSP": "WM0078",
@@ -1011,7 +1088,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-mochi-dau-do-royal-family-120g-wm0078.jpg",
     "sourceUrl": "https://winmart.vn/products/royal-family-banh-mochi-dau-do-120g--s10013863?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-dau-do-royal-family-120g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-dau-do-royal-family-120g-thumb-1.jpg",
+    "localImage": "/images/products/banh-mochi-dau-do-royal-family-120g-wm0078.jpg"
   },
   {
     "MaSP": "WM0079",
@@ -1022,9 +1100,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 26175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-kem-vani-oreo-goi-264-6g-wm0079.jpg",
+    "HinhAnh": "/images/products/banh-quy-kem-vani-oreo-goi-264-6g-wm0079.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-vani-9x27.6g9x26.25g--s10013883?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013883-20231213073043-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013883-20231213073043-thumb-1.png",
+    "localImage": "/images/products/banh-quy-kem-vani-oreo-goi-264-6g-wm0079.png"
   },
   {
     "MaSP": "WM0080",
@@ -1035,9 +1114,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 20400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-ca-phe-mayora-hop-180g-wm0080.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-156g--s10013920?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428510234910013920-hop-bo-2-b%C3%A0n-chai-donh-rang-colgate-360-charcoal-gold-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0081",
@@ -1048,9 +1128,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-gao-nhat-ichi-kameda-goi-100g-wm0081.jpg",
+    "HinhAnh": "/images/products/banh-gao-nhat-ichi-kameda-goi-100g-wm0081.png",
     "sourceUrl": "https://winmart.vn/products/ichi-banh-gao-nhat-kameda-100g--s10013881?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013881-20230825090219-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013881-20230825090219-thumb-1.png",
+    "localImage": "/images/products/banh-gao-nhat-ichi-kameda-goi-100g-wm0081.png"
   },
   {
     "MaSP": "WM0082",
@@ -1061,9 +1142,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 15225,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-ca-phe-roma-goi-142g-wm0082.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-142g--s10013919?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428510273310013919-g1-b%C3%A0n-chai-donh-rang-colgate-360-charcoal-gold-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0083",
@@ -1076,7 +1158,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-qui-cacao-leibniz-zoo-animals-100g-wm0083.jpg",
     "sourceUrl": "https://winmart.vn/products/leibniz-banh-qui-cacao-zoo-animals-100g--s10013954?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cacao-leibniz-zoo-animals-100g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cacao-leibniz-zoo-animals-100g-thumb-1.jpg",
+    "localImage": "/images/products/banh-qui-cacao-leibniz-zoo-animals-100g-wm0083.jpg"
   },
   {
     "MaSP": "WM0084",
@@ -1087,9 +1170,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 54900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-royal-family-mochi-dau-do-180g-wm0084.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/royal-family-banh-mochi-dau-do-180g--s10013977?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427526742010013977-hop-bonh-mochi-tong-hop-royal-family-250g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0085",
@@ -1100,9 +1184,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mochi-vi-tra-xanh-royal-family-hop-152g-wm0085.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/royal-family-banh-mochi-tra-xanh-152g--s10013973?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427526571210013973-hop-snack-tum-ruay-puan-gui-20g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0086",
@@ -1115,7 +1200,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-mochi-tra-xanh-kem-royal-family-hop-180g-wm0086.jpg",
     "sourceUrl": "https://winmart.vn/products/royal-family-banh-mochi-txanh-kem180g--s10013976?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-tra-xanh-kem-royal-family-hop-180g-20221007081021-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-mochi-tra-xanh-kem-royal-family-hop-180g-20221007081021-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-mochi-tra-xanh-kem-royal-family-hop-180g-wm0086.jpg"
   },
   {
     "MaSP": "WM0087",
@@ -1126,9 +1212,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 38250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-kem-xop-phomai-richeese-nabati-cheese-wafer-320g-16gr-x20-wm0087.jpg",
+    "HinhAnh": "/images/products/banh-kem-xop-phomai-richeese-nabati-cheese-wafer-320g-16gr-x20-wm0087.png",
     "sourceUrl": "https://winmart.vn/products/nabati-banh-k.xop-richeese-p.mai320300g--s10013962?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ib-nabati-wafer-rce-15g-vn-d2--20260908071933-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ib-nabati-wafer-rce-15g-vn-d2--20260908071933-thumb-1.png",
+    "localImage": "/images/products/banh-kem-xop-phomai-richeese-nabati-cheese-wafer-320g-16gr-x20-wm0087.png"
   },
   {
     "MaSP": "WM0088",
@@ -1141,7 +1228,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-qui-coffe-joy-vi-ca-phe-312-360g-wm0088.jpg",
     "sourceUrl": "https://winmart.vn/products/coffee-joy-banh-qui-vi-ca-phe-312g--s10014042?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/360g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/360g-thumb-1.jpg",
+    "localImage": "/images/products/banh-qui-coffe-joy-vi-ca-phe-312-360g-wm0088.jpg"
   },
   {
     "MaSP": "WM0089",
@@ -1152,9 +1240,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 50925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-qui-bo-danisa-hop-200g-wm0089.jpg",
+    "HinhAnh": "/images/products/banh-qui-bo-danisa-hop-200g-wm0089.png",
     "sourceUrl": "https://winmart.vn/products/danisa-banh-qui-bo-200g--s10013980?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10013980-20230928091036-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10013980-20230928091036-thumb-1.png",
+    "localImage": "/images/products/banh-qui-bo-danisa-hop-200g-wm0089.png"
   },
   {
     "MaSP": "WM0090",
@@ -1167,7 +1256,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-qui-cremon-16-loai-ngu-coc-190g-wm0090.jpg",
     "sourceUrl": "https://winmart.vn/products/cremon-banh-qui-16-loai-ngu-coc-190g--s10014089?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cremon-16-loai-ngu-coc-190g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-qui-cremon-16-loai-ngu-coc-190g-thumb-1.jpg",
+    "localImage": "/images/products/banh-qui-cremon-16-loai-ngu-coc-190g-wm0090.jpg"
   },
   {
     "MaSP": "WM0091",
@@ -1178,9 +1268,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 15900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-snack-que-nhan-ca-phe-moka-akiko-goi-160g-wm0091.jpg",
+    "HinhAnh": "/images/products/banh-snack-que-nhan-ca-phe-moka-akiko-goi-160g-wm0091.png",
     "sourceUrl": "https://winmart.vn/products/akiko-banh-que-nhan-cafe-moka-140g--s10014110?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014110-min-20230915063649-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014110-min-20230915063649-thumb-1.png",
+    "localImage": "/images/products/banh-snack-que-nhan-ca-phe-moka-akiko-goi-160g-wm0091.png"
   },
   {
     "MaSP": "WM0092",
@@ -1191,9 +1282,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 15900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/snack-que-nhan-sua-akiko-goi-160g-wm0092.jpg",
+    "HinhAnh": "/images/products/snack-que-nhan-sua-akiko-goi-160g-wm0092.png",
     "sourceUrl": "https://winmart.vn/products/akiko-banh-que-nhan-sua-140g--s10014111?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014111-min-20230915100827-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10014111-min-20230915100827-thumb-1.png",
+    "localImage": "/images/products/snack-que-nhan-sua-akiko-goi-160g-wm0092.png"
   },
   {
     "MaSP": "WM0093",
@@ -1204,9 +1296,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 124425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-goute-me-gion-tan-orion-hop-475-2g-wm0093.jpg",
+    "HinhAnh": "/images/products/banh-goute-me-gion-tan-orion-hop-475-2g-wm0093.png",
     "sourceUrl": "https://winmart.vn/products/goute-banh-vi-me-gion-tan-444g--s10014262?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10014262_goute-12p-20260104115522-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10014262_goute-12p-20260104115522-thumb-1.png",
+    "localImage": "/images/products/banh-goute-me-gion-tan-orion-hop-475-2g-wm0093.png"
   },
   {
     "MaSP": "WM0094",
@@ -1217,9 +1310,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 5925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-xop-nhan-pho-mai-nabati-goi-52g-wm0094.jpg",
+    "HinhAnh": "/images/products/banh-xop-nhan-pho-mai-nabati-goi-52g-wm0094.png",
     "sourceUrl": "https://winmart.vn/products/nabati-banh-k.xop-richeese-p.mai-50g--s10014286?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ip-nabati-wafer-rce-50g-vn-d2--20260908072158-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/3d-ip-nabati-wafer-rce-50g-vn-d2--20260908072158-thumb-1.png",
+    "localImage": "/images/products/banh-xop-nhan-pho-mai-nabati-goi-52g-wm0094.png"
   },
   {
     "MaSP": "WM0095",
@@ -1230,9 +1324,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-que-vi-kem-la-dua-cosy-goi-132g-wm0095.jpg",
+    "HinhAnh": "/images/products/banh-que-vi-kem-la-dua-cosy-goi-132g-wm0095.png",
     "sourceUrl": "https://winmart.vn/products/cosy-banh-que-vi-dua-126g1176gt24--s10013650?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013650-20231213072557-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10013650-20231213072557-thumb-1.png",
+    "localImage": "/images/products/banh-que-vi-kem-la-dua-cosy-goi-132g-wm0095.png"
   },
   {
     "MaSP": "WM0096",
@@ -1243,9 +1338,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-66-5g-68-5g-wm0096.jpg",
+    "HinhAnh": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-66-5g-68-5g-wm0096.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-vani-64.4g61.25g--s10014782?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014782-20231213073331-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014782-20231213073331-thumb-1.png",
+    "localImage": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-66-5g-68-5g-wm0096.png"
   },
   {
     "MaSP": "WM0097",
@@ -1256,9 +1352,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-137g-wm0097.jpg",
+    "HinhAnh": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-137g-wm0097.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-vani-110.4g105g--s10014784?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014784-20231213073435-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014784-20231213073435-thumb-1.png",
+    "localImage": "/images/products/banh-quy-nhan-kem-vani-oreo-goi-137g-wm0097.png"
   },
   {
     "MaSP": "WM0098",
@@ -1269,9 +1366,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-nhan-kem-so-co-la-oreo-goi-133g-wm0098.jpg",
+    "HinhAnh": "/images/products/banh-quy-nhan-kem-so-co-la-oreo-goi-133g-wm0098.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-socola-110.4g105g--s10014785?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014785-20231213073526-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014785-20231213073526-thumb-1.png",
+    "localImage": "/images/products/banh-quy-nhan-kem-so-co-la-oreo-goi-133g-wm0098.png"
   },
   {
     "MaSP": "WM0099",
@@ -1282,9 +1380,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-kem-dau-oreo-goi-133g-wm0099.jpg",
+    "HinhAnh": "/images/products/banh-quy-kem-dau-oreo-goi-133g-wm0099.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-dau-110.4g105g--s10014787?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014787-20231213073557-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014787-20231213073557-thumb-1.png",
+    "localImage": "/images/products/banh-quy-kem-dau-oreo-goi-133g-wm0099.png"
   },
   {
     "MaSP": "WM0100",
@@ -1295,9 +1394,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-quy-kem-lanh-oreo-goi-123-5g-119-6g-wm0100.jpg",
+    "HinhAnh": "/images/products/banh-quy-kem-lanh-oreo-goi-123-5g-119-6g-wm0100.png",
     "sourceUrl": "https://winmart.vn/products/oreo-banh-quy-kem-lanh-110.4g105g--s10014788?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014788-20231213073632-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/12/10014788-20231213073632-thumb-1.png",
+    "localImage": "/images/products/banh-quy-kem-lanh-oreo-goi-123-5g-119-6g-wm0100.png"
   },
   {
     "MaSP": "WM0101",
@@ -1308,9 +1408,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 36750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dep-le-xuyen-a-h21-108-size-36-wm0101.jpg",
+    "HinhAnh": "/images/products/dep-le-xuyen-a-h21-108-size-36-wm0101.png",
     "sourceUrl": "https://winmart.vn/products/xuyen-a-h21-dep-le-10836-44--s10263668?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dep-le-xuyen-a-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dep-le-xuyen-a-thumb-1.png",
+    "localImage": "/images/products/dep-le-xuyen-a-h21-108-size-36-wm0101.png"
   },
   {
     "MaSP": "WM0102",
@@ -1323,7 +1424,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-suc-mieng-listerine-tre-em-huong-dau-250ml-wm0102.jpg",
     "sourceUrl": "https://winmart.vn/products/listerine-nsm-tre-em-huong-dau-250ml--s10161495?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/nuoc-suc-mieng-listerine-tre-em-huong-dau-250ml_fad2d479-b60e-4eec-91d7-5dc15b9e61e-20230816070049-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/nuoc-suc-mieng-listerine-tre-em-huong-dau-250ml_fad2d479-b60e-4eec-91d7-5dc15b9e61e-20230816070049-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-suc-mieng-listerine-tre-em-huong-dau-250ml-wm0102.jpg"
   },
   {
     "MaSP": "WM0103",
@@ -1336,7 +1438,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tam-goi-toan-than-carrie-junior-huong-chery-chai-700g-wm0103.jpg",
     "sourceUrl": "https://winmart.vn/products/carrie-junior-tam-goi-huong-chery-700g--s10318801?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10318801-carrie-junior-tam-goi-huong-chery-700g-20231101025906-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10318801-carrie-junior-tam-goi-huong-chery-700g-20231101025906-thumb-1.jpg",
+    "localImage": "/images/products/sua-tam-goi-toan-than-carrie-junior-huong-chery-chai-700g-wm0103.jpg"
   },
   {
     "MaSP": "WM0104",
@@ -1349,7 +1452,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tam-goi-toan-than-carrie-junior-tinh-chat-sua-chai-700g-wm0104.jpg",
     "sourceUrl": "https://winmart.vn/products/carrie-junior-tam-goi-tinh-chat-sua-700g--s10318805?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10318805-carrie-junior-tam-goi-tinh-chat-sua-700g-20231101030041-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10318805-carrie-junior-tam-goi-tinh-chat-sua-700g-20231101030041-thumb-1.jpg",
+    "localImage": "/images/products/sua-tam-goi-toan-than-carrie-junior-tinh-chat-sua-chai-700g-wm0104.jpg"
   },
   {
     "MaSP": "WM0105",
@@ -1360,9 +1464,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 134250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tam-goi-toan-than-carrie-junior-huong-nho-chai-700g-wm0105.jpg",
+    "HinhAnh": "/images/products/sua-tam-goi-toan-than-carrie-junior-huong-nho-chai-700g-wm0105.png",
     "sourceUrl": "https://winmart.vn/products/carrie-junior-tam-goi-huong-nho-700g--s10318803?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10318803-20241105025627-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10318803-20241105025627-thumb-1.png",
+    "localImage": "/images/products/sua-tam-goi-toan-than-carrie-junior-huong-nho-chai-700g-wm0105.png"
   },
   {
     "MaSP": "WM0106",
@@ -1373,9 +1478,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 147000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tam-tinh-chat-sua-va-gao-johnson-johnson-500ml-wm0106.jpg",
+    "HinhAnh": "/images/products/sua-tam-tinh-chat-sua-va-gao-johnson-johnson-500ml-wm0106.png",
     "sourceUrl": "https://winmart.vn/products/johnson-baby-st-chua-suagao-500ml--s10017378?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10017378-20230927043043-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10017378-20230927043043-thumb-1.png",
+    "localImage": "/images/products/sua-tam-tinh-chat-sua-va-gao-johnson-johnson-500ml-wm0106.png"
   },
   {
     "MaSP": "WM0107",
@@ -1388,7 +1494,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tam-goi-tre-em-hang-ngay-milky-lactacyd-250ml-wm0107.jpg",
     "sourceUrl": "https://winmart.vn/products/lactacyd-milky-sua-tam-goi-tre-em-250ml--s10018995?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-tam-goi-tre-em-hang-ngay-milky-lactacyd-250ml_34463489-6939-46b5-9535-1edd267d6da5-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-tam-goi-tre-em-hang-ngay-milky-lactacyd-250ml_34463489-6939-46b5-9535-1edd267d6da5-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-tam-goi-tre-em-hang-ngay-milky-lactacyd-250ml-wm0107.jpg"
   },
   {
     "MaSP": "WM0108",
@@ -1401,7 +1508,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tam-goi-tre-em-lactacyd-milky-chai-500ml-wm0108.jpg",
     "sourceUrl": "https://winmart.vn/products/lactacyd-milky-sua-tam-goi-tre-em-500ml--s10311520?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17410427912222-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17410427912222-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-tam-goi-tre-em-lactacyd-milky-chai-500ml-wm0108.jpg"
   },
   {
     "MaSP": "WM0109",
@@ -1412,9 +1520,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 144375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tam-goi-toan-than-johnson-s-mem-min-nhu-bong-500ml-wm0109.jpg",
+    "HinhAnh": "/images/products/sua-tam-goi-toan-than-johnson-s-mem-min-nhu-bong-500ml-wm0109.png",
     "sourceUrl": "https://winmart.vn/products/johnson-baby-tam-goi-tt-top-to-toe-500ml--s10625583?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/sua-tam-goi-toan-than-johnson-s-mem-min-nhu-bong-500ml-20230323041054-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/sua-tam-goi-toan-than-johnson-s-mem-min-nhu-bong-500ml-20230323041054-thumb-1.png",
+    "localImage": "/images/products/sua-tam-goi-toan-than-johnson-s-mem-min-nhu-bong-500ml-wm0109.png"
   },
   {
     "MaSP": "WM0110",
@@ -1425,9 +1534,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 147000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tam-chua-sua-yen-mach-johnson-chai-500ml-wm0110.jpg",
+    "HinhAnh": "/images/products/sua-tam-chua-sua-yen-mach-johnson-chai-500ml-wm0110.png",
     "sourceUrl": "https://winmart.vn/products/johnson-sua-tam-chua-suayen-mach-500ml--s10162329?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/s-l1600-20230718042732-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/s-l1600-20230718042732-thumb-1.png",
+    "localImage": "/images/products/sua-tam-chua-sua-yen-mach-johnson-chai-500ml-wm0110.png"
   },
   {
     "MaSP": "WM0111",
@@ -1440,7 +1550,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dinh-duong-nutifood-grow-plus-loc-4-hop-x-110ml-wm0111.jpg",
     "sourceUrl": "https://winmart.vn/products/nutifood-sua-dd-grow-plus-110ml--s10010512?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/1-20260330071828-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/1-20260330071828-thumb-1.jpg",
+    "localImage": "/images/products/sua-dinh-duong-nutifood-grow-plus-loc-4-hop-x-110ml-wm0111.jpg"
   },
   {
     "MaSP": "WM0112",
@@ -1453,7 +1564,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-bot-nutifood-nutri-nguyen-kem-900g-wm0112.jpg",
     "sourceUrl": "https://winmart.vn/products/nutifood-sb-nutri-nguyen-kem-900g--s10010516?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nuti-nk_900g-20260330074057-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nuti-nk_900g-20260330074057-thumb-1.jpg",
+    "localImage": "/images/products/sua-bot-nutifood-nutri-nguyen-kem-900g-wm0112.jpg"
   },
   {
     "MaSP": "WM0113",
@@ -1466,7 +1578,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-nuoc-abbott-pediasure-ba-3-huong-vani-237ml-wm0113.jpg",
     "sourceUrl": "https://winmart.vn/products/pediasure-tpdd-huong-vani-237ml--s10317251?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10317251-20241105065227-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10317251-20241105065227-thumb-1.jpg",
+    "localImage": "/images/products/sua-nuoc-abbott-pediasure-ba-3-huong-vani-237ml-wm0113.jpg"
   },
   {
     "MaSP": "WM0114",
@@ -1479,7 +1592,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-dinh-duong-similac-eye-q-huong-vani-180ml-wm0114.jpg",
     "sourceUrl": "https://winmart.vn/products/similac-sdd-eye-q-huong-vani-180ml--s10600867?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10600867-20241105064735-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10600867-20241105064735-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-dinh-duong-similac-eye-q-huong-vani-180ml-wm0114.jpg"
   },
   {
     "MaSP": "WM0115",
@@ -1492,7 +1606,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-bot-nutifood-growplus-tren-1-tuoi-lon-850g-wm0115.jpg",
     "sourceUrl": "https://winmart.vn/products/nutifood-spdd-grow-plus-2-lon-800g-vang--s10141839?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/10141839-20241024151245-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/10141839-20241024151245-thumb-1.jpg",
+    "localImage": "/images/products/sua-bot-nutifood-growplus-tren-1-tuoi-lon-850g-wm0115.jpg"
   },
   {
     "MaSP": "WM0116",
@@ -1505,7 +1620,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pediasure-tpdd-huong-vani-180ml-wm0116.jpg",
     "sourceUrl": "https://winmart.vn/products/pediasure-tpdd-huong-vani-180ml--s10170141?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10170141-3--20241105071242-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10170141-3--20241105071242-thumb-1.jpg",
+    "localImage": "/images/products/pediasure-tpdd-huong-vani-180ml-wm0116.jpg"
   },
   {
     "MaSP": "WM0117",
@@ -1518,7 +1634,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-dinh-duong-pha-san-vinamilk-yoko-gold-110mll-wm0117.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sdd-pha-san-yoko-gold-110ml--s10170170?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/loc-4-hop-sua-dinh-duong-pha-san-vinamilk-yoko-gold-110mll_596b3c32-2487-4e03-8374-b243612c53a0-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/loc-4-hop-sua-dinh-duong-pha-san-vinamilk-yoko-gold-110mll_596b3c32-2487-4e03-8374-b243612c53a0-og-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-dinh-duong-pha-san-vinamilk-yoko-gold-110mll-wm0117.jpg"
   },
   {
     "MaSP": "WM0118",
@@ -1531,7 +1648,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pediasure-tpdd-huong-vani-110ml-wm0118.jpg",
     "sourceUrl": "https://winmart.vn/products/pediasure-tpdd-huong-vani-110ml--s10170142?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10170142-4--20241105070908-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10170142-4--20241105070908-thumb-1.jpg",
+    "localImage": "/images/products/pediasure-tpdd-huong-vani-110ml-wm0118.jpg"
   },
   {
     "MaSP": "WM0119",
@@ -1544,7 +1662,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-socola-lua-mach-susu-loc-6-chai-80ml-wm0119.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-socoa-lua-mach-susu-80ml--s10170386?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10170386_f1f8d4c9-3988-4f2a-b832-97aa0fbfe342-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10170386_f1f8d4c9-3988-4f2a-b832-97aa0fbfe342-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-socola-lua-mach-susu-loc-6-chai-80ml-wm0119.jpg"
   },
   {
     "MaSP": "WM0120",
@@ -1557,7 +1676,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dinh-duong-abbott-similac-hmo-huong-vani-110ml-loc-4-hop-wm0120.jpg",
     "sourceUrl": "https://winmart.vn/products/similac-sdd-hmo-iq-huong-vani110ml--s10195065?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10195065-3--20241105070331-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10195065-3--20241105070331-thumb-1.jpg",
+    "localImage": "/images/products/sua-dinh-duong-abbott-similac-hmo-huong-vani-110ml-loc-4-hop-wm0120.jpg"
   },
   {
     "MaSP": "WM0121",
@@ -1570,7 +1690,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-dinh-duong-pediasure-vani-10-180ml-wm0121.jpg",
     "sourceUrl": "https://winmart.vn/products/pediasure-sua-d.duongvani-10180ml--s10195052?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/loc-4-hop-sua-dinh-duong-pediasure-vani-10-180ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/loc-4-hop-sua-dinh-duong-pediasure-vani-10-180ml-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-dinh-duong-pediasure-vani-10-180ml-wm0121.jpg"
   },
   {
     "MaSP": "WM0122",
@@ -1583,7 +1704,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/growplus-spddps-it-duong-hop-110ml-wm0122.jpg",
     "sourceUrl": "https://winmart.vn/products/growplus-spddps-it-duong-hop-110ml--s10195088?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/10195088-20241029014808-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/10195088-20241029014808-thumb-1.jpg",
+    "localImage": "/images/products/growplus-spddps-it-duong-hop-110ml-wm0122.jpg"
   },
   {
     "MaSP": "WM0123",
@@ -1594,9 +1716,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 330600,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ta-quan-huggies-dry-l68-wm0123.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/huggies-ta-quan-super-l68--s10020234?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428358038610020234-g1-hyng-que-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0124",
@@ -1609,7 +1732,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ta-quan-bobby-xxl44-wm0124.jpg",
     "sourceUrl": "https://winmart.vn/products/bobby-ta-quan-sm-kho-thoang-xxl3840--s10071648?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10071648-20230905064117-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10071648-20230905064117-thumb-1.jpg",
+    "localImage": "/images/products/ta-quan-bobby-xxl44-wm0124.jpg"
   },
   {
     "MaSP": "WM0125",
@@ -1622,7 +1746,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mieng-lot-so-sinh-bobby-fresh-newborn-1-64-mieng-wm0125.jpg",
     "sourceUrl": "https://winmart.vn/products/bobby-mieng-lot-sm-kho-thoang-nb-1-64--s10615872?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mieng-lot-so-sinh-bobby-fresh-newborn-1-64-mieng.webp"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mieng-lot-so-sinh-bobby-fresh-newborn-1-64-mieng.webp",
+    "localImage": "/images/products/mieng-lot-so-sinh-bobby-fresh-newborn-1-64-mieng-wm0125.jpg"
   },
   {
     "MaSP": "WM0126",
@@ -1635,7 +1760,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ta-quan-huggies-dry-pants-big-jumbo-l38-wm0126.jpg",
     "sourceUrl": "https://winmart.vn/products/huggiesta-quan-dry-l38--s10161030?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ta-quan-huggies-dry-pants-big-jumbo-l38-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ta-quan-huggies-dry-pants-big-jumbo-l38-thumb-1.jpg",
+    "localImage": "/images/products/ta-quan-huggies-dry-pants-big-jumbo-l38-wm0126.jpg"
   },
   {
     "MaSP": "WM0127",
@@ -1646,9 +1772,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 124425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ta-dan-nguoi-lon-sunmate-adp-m-l18-wm0127.jpg",
+    "HinhAnh": "/images/products/ta-dan-nguoi-lon-sunmate-adp-m-l18-wm0127.png",
     "sourceUrl": "https://winmart.vn/products/sunmate-ta-dan-nguoi-lon-adp-ml18--s10170896?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/06/10170896_new-sunmate_packshot_l18-2-20250603040843-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/06/10170896_new-sunmate_packshot_l18-2-20250603040843-thumb-1.png",
+    "localImage": "/images/products/ta-dan-nguoi-lon-sunmate-adp-m-l18-wm0127.png"
   },
   {
     "MaSP": "WM0128",
@@ -1661,7 +1788,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ban-chai-danh-rang-oral-clean-royal-kid-soft-mau-xanh-wm0128.jpg",
     "sourceUrl": "https://winmart.vn/products/oral-clean-bcdr-royalfomular-kids-soft--s10205726?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/16898871066654-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/16898871066654-og-thumb-1.jpg",
+    "localImage": "/images/products/ban-chai-danh-rang-oral-clean-royal-kid-soft-mau-xanh-wm0128.jpg"
   },
   {
     "MaSP": "WM0129",
@@ -1674,7 +1802,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ban-chai-cho-be-2-6-tuoi-p-s-long-chai-sieu-mem-wm0129.jpg",
     "sourceUrl": "https://winmart.vn/products/ps-bcdr-tre-em-2-6-tuoi--s10237334?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839123710-20241113044823-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839123710-20241113044823-thumb-1.jpg",
+    "localImage": "/images/products/ban-chai-cho-be-2-6-tuoi-p-s-long-chai-sieu-mem-wm0129.jpg"
   },
   {
     "MaSP": "WM0130",
@@ -1687,7 +1816,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-bien-sau-tre-em-xisat-75ml-wm0130.jpg",
     "sourceUrl": "https://winmart.vn/products/xisat-nuoc-bien-sau-tre-em-75ml--s10266269?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/xisat-nuoc-bien-sau-tre-em-75ml-20230727063859-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/xisat-nuoc-bien-sau-tre-em-75ml-20230727063859-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-bien-sau-tre-em-xisat-75ml-wm0130.jpg"
   },
   {
     "MaSP": "WM0131",
@@ -1700,7 +1830,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-tre-em-aquafresh-big-teeth-6-wm0131.jpg",
     "sourceUrl": "https://winmart.vn/products/aquafresh-kdr-tre-em-big-teeth-6-50ml--s10018367?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10018367-20231124035410-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10018367-20231124035410-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-tre-em-aquafresh-big-teeth-6-wm0131.jpg"
   },
   {
     "MaSP": "WM0132",
@@ -1711,9 +1842,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30450,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ban-chai-danh-rang-jordan-step-2-cho-tre-3-5-tuoi-giao-mau-ngau-nhien-wm0132.jpg",
+    "HinhAnh": "/images/products/ban-chai-danh-rang-jordan-step-2-cho-tre-3-5-tuoi-giao-mau-ngau-nhie-wm0132.jpg",
     "sourceUrl": "https://winmart.vn/products/jordan-bcdr-tre-em-3-5-tuoi-step2--s10018378?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17410646704158-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17410646704158-og-thumb-1.jpg",
+    "localImage": "/images/products/ban-chai-danh-rang-jordan-step-2-cho-tre-3-5-tuoi-giao-mau-ngau-nhie-wm0132.jpg"
   },
   {
     "MaSP": "WM0133",
@@ -1726,7 +1858,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/closeup-kdr-whitenow-bluesapphire-100g-wm0133.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-kdr-whitenow-bluesapphire-100g--s10171343?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839134068_1-20241104031352-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839134068_1-20241104031352-thumb-1.jpg",
+    "localImage": "/images/products/closeup-kdr-whitenow-bluesapphire-100g-wm0133.jpg"
   },
   {
     "MaSP": "WM0134",
@@ -1739,7 +1872,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/closeup-kdr-whitenow-khoang-tu-nhien100g-wm0134.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-kdr-whitenow-khoang-tu-nhien100g--s10171342?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839134075_1-20241104031233-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839134075_1-20241104031233-thumb-1.jpg",
+    "localImage": "/images/products/closeup-kdr-whitenow-khoang-tu-nhien100g-wm0134.jpg"
   },
   {
     "MaSP": "WM0135",
@@ -1752,7 +1886,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-p-s-bao-ve-123-baking-soda-huong-thao-hop-230g-wm0135.jpg",
     "sourceUrl": "https://winmart.vn/products/ps-kdr-baking-soda-h.thao-230g--s10160995?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128142_1-20241104030337-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128142_1-20241104030337-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-p-s-bao-ve-123-baking-soda-huong-thao-hop-230g-wm0135.jpg"
   },
   {
     "MaSP": "WM0136",
@@ -1765,7 +1900,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-p-s-muoi-hong-va-hoa-cuc-230g-wm0136.jpg",
     "sourceUrl": "https://winmart.vn/products/ps-kdr-muoi-hong-hoa-cuc-230g--s10171162?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128081_1-20241104031010-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128081_1-20241104031010-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-p-s-muoi-hong-va-hoa-cuc-230g-wm0136.jpg"
   },
   {
     "MaSP": "WM0137",
@@ -1776,9 +1912,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 125250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-tresemme-keratin-smooth-vao-nep-muot-ma-chai-480g-wm0137.jpg",
+    "HinhAnh": "/images/products/dau-goi-tresemme-keratin-smooth-vao-nep-muot-ma-chai-480g-wm0137.png",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-goi-vao-nep-muot-ma-480g--s10171076?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868167938-20230425044955-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868167938-20230425044955-thumb-1.png",
+    "localImage": "/images/products/dau-goi-tresemme-keratin-smooth-vao-nep-muot-ma-chai-480g-wm0137.png"
   },
   {
     "MaSP": "WM0138",
@@ -1791,7 +1928,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-tresemme-keratin-vao-nep-suon-muot-chai-640g-wm0138.jpg",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-goi-vao-nep-muot-ma-640g--s10160087?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934868153283_1-20241104030057-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934868153283_1-20241104030057-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-tresemme-keratin-vao-nep-suon-muot-chai-640g-wm0138.jpg"
   },
   {
     "MaSP": "WM0139",
@@ -1804,7 +1942,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-tresemme-ngan-gay-rung-salon-rebond-chai-640g-wm0139.jpg",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-goi-salon-rebond-640g--s10161329?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934868179245_1-20241104030619-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934868179245_1-20241104030619-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-tresemme-ngan-gay-rung-salon-rebond-chai-640g-wm0139.jpg"
   },
   {
     "MaSP": "WM0140",
@@ -1817,7 +1956,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ban-chai-danh-rang-closeup-precision-long-chai-sieu-mem-wm0140.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-ban-chai-danh-rang-vuot-troi--s10615653?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839133689_1-20241104033747-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839133689_1-20241104033747-thumb-1.jpg",
+    "localImage": "/images/products/ban-chai-danh-rang-closeup-precision-long-chai-sieu-mem-wm0140.jpg"
   },
   {
     "MaSP": "WM0141",
@@ -1828,9 +1968,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 157650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-clear-men-cool-sport-bac-ha-sach-gau-630g-wm0141.jpg",
+    "HinhAnh": "/images/products/dau-goi-clear-men-cool-sport-bac-ha-sach-gau-630g-wm0141.png",
     "sourceUrl": "https://winmart.vn/products/clear-men-dau-goi-mat-lanh-bac-ha-630g--s10601173?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10601173-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10601173-thumb-1.png",
+    "localImage": "/images/products/dau-goi-clear-men-cool-sport-bac-ha-sach-gau-630g-wm0141.png"
   },
   {
     "MaSP": "WM0142",
@@ -1843,7 +1984,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-clear-9-thao-duoc-co-truyen-630g-wm0142.jpg",
     "sourceUrl": "https://winmart.vn/products/clear-dau-goi-9-thao-duoc-co-truyen-630g--s10171159?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868170556_1-20230424025452-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868170556_1-20230424025452-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-clear-9-thao-duoc-co-truyen-630g-wm0142.jpg"
   },
   {
     "MaSP": "WM0143",
@@ -1856,7 +1998,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-rua-mat-dat-set-trang-senka-perfect-whiteclay-120g-wm0143.jpg",
     "sourceUrl": "https://winmart.vn/products/senka-srm-perfect-whiteclay-120gr--s10230785?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10230785_perfect-white-clay-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10230785_perfect-white-clay-thumb-1.jpg",
+    "localImage": "/images/products/sua-rua-mat-dat-set-trang-senka-perfect-whiteclay-120g-wm0143.jpg"
   },
   {
     "MaSP": "WM0144",
@@ -1869,7 +2012,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xit-nuoc-hoa-toan-than-axe-cho-nam-gold-temptation-chai-135ml-wm0144.jpg",
     "sourceUrl": "https://winmart.vn/products/axe-xit-khu-mui-gold-temptation-135ml--s10018807?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8999999572716_1-20230424024309-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8999999572716_1-20230424024309-thumb-1.jpg",
+    "localImage": "/images/products/xit-nuoc-hoa-toan-than-axe-cho-nam-gold-temptation-chai-135ml-wm0144.jpg"
   },
   {
     "MaSP": "WM0145",
@@ -1882,7 +2026,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-tay-lifebuoy-bao-ve-vuot-troi-10-chai-500g-wm0145.jpg",
     "sourceUrl": "https://winmart.vn/products/lifebuoy-nrt-bv-vuot-troi-10-500g450g--s10602563?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10602563-jpg-20241117095525-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10602563-jpg-20241117095525-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-rua-tay-lifebuoy-bao-ve-vuot-troi-10-chai-500g-wm0145.jpg"
   },
   {
     "MaSP": "WM0146",
@@ -1893,9 +2038,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ban-chai-danh-rang-colgate-sieu-mem-wm0146.jpg",
+    "HinhAnh": "/images/products/ban-chai-danh-rang-colgate-sieu-mem-wm0146.png",
     "sourceUrl": "https://winmart.vn/products/colgate-bcdr-sieu-mem--s10236299?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/10236299-0-20250812032330-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/10236299-0-20250812032330-thumb-1.png",
+    "localImage": "/images/products/ban-chai-danh-rang-colgate-sieu-mem-wm0146.png"
   },
   {
     "MaSP": "WM0147",
@@ -1908,7 +2054,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-closeup-diamond-attraction-trang-rang-100g-wm0147.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-kdr-kim-cuong-100g--s10018581?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839121037_1-20241104025747-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839121037_1-20241104025747-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-closeup-diamond-attraction-trang-rang-100g-wm0147.jpg"
   },
   {
     "MaSP": "WM0148",
@@ -1921,7 +2068,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-doi-nuoc-suc-mieng-diet-khuan-listerine-cool-mint-750ml-wm0148.jpg",
     "sourceUrl": "https://winmart.vn/products/listerine-bo-doi-nsm-coolmint-750ml--s10018672?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/listerine-20230704083611-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/listerine-20230704083611-thumb-1.jpg",
+    "localImage": "/images/products/bo-doi-nuoc-suc-mieng-diet-khuan-listerine-cool-mint-750ml-wm0148.jpg"
   },
   {
     "MaSP": "WM0149",
@@ -1934,7 +2082,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-closeup-than-hoat-tinh-detox-trang-rang-230g-wm0149.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-kdr-trang-sang-tu-nhien-230g--s10615650?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128692_1-20241104032910-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128692_1-20241104032910-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-closeup-than-hoat-tinh-detox-trang-rang-230g-wm0149.jpg"
   },
   {
     "MaSP": "WM0150",
@@ -1945,9 +2094,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ban-chai-danh-rang-khoang-nui-lua-wm0150.jpg",
+    "HinhAnh": "/images/products/ban-chai-danh-rang-khoang-nui-lua-wm0150.png",
     "sourceUrl": "https://winmart.vn/products/colgate-bcdr-khoang-nui-lua--s10625595?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/10625595-0-20250812031826-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/10625595-0-20250812031826-thumb-1.png",
+    "localImage": "/images/products/ban-chai-danh-rang-khoang-nui-lua-wm0150.png"
   },
   {
     "MaSP": "WM0151",
@@ -1960,7 +2110,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-closeup-muoi-bien-detox-trang-rang-180g-wm0151.jpg",
     "sourceUrl": "https://winmart.vn/products/closeup-kdr-tr.rang-vi-muon-bien-180g--s10629912?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128708_1-20241104034649-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934839128708_1-20241104034649-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-closeup-muoi-bien-detox-trang-rang-180g-wm0151.jpg"
   },
   {
     "MaSP": "WM0152",
@@ -1973,7 +2124,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-danh-rang-p-s-baking-soda-180g-tang-kdr-cham-soc-nuou-30g-wm0152.jpg",
     "sourceUrl": "https://winmart.vn/products/ps-kdr-baking-soda-h.thao-180g--s10160994?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/hi-guideline-3-baking-soda-180g-20250105090523-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/hi-guideline-3-baking-soda-180g-20250105090523-thumb-1.jpg",
+    "localImage": "/images/products/kem-danh-rang-p-s-baking-soda-180g-tang-kdr-cham-soc-nuou-30g-wm0152.jpg"
   },
   {
     "MaSP": "WM0153",
@@ -1986,7 +2138,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/giay-ve-sinh-pulppy-10-cuon-mau-xanh-2-lop-wm0153.jpg",
     "sourceUrl": "https://winmart.vn/products/pulppy-gvs-10-cuon-mau-xanh-2-lop--s10020536?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/giay-ve-sinh-pulppy-10-cuon-mau-xanh-2-lop-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/giay-ve-sinh-pulppy-10-cuon-mau-xanh-2-lop-thumb-1.jpg",
+    "localImage": "/images/products/giay-ve-sinh-pulppy-10-cuon-mau-xanh-2-lop-wm0153.jpg"
   },
   {
     "MaSP": "WM0154",
@@ -1999,7 +2152,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-bac-ha-head-shoulders-850ml-wm0154.jpg",
     "sourceUrl": "https://winmart.vn/products/hs-dau-goi-bac-ha-850ml--s10236863?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430307901-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430307901-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-bac-ha-head-shoulders-850ml-wm0154.jpg"
   },
   {
     "MaSP": "WM0155",
@@ -2012,7 +2166,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-duong-am-kerasys-moisturizing-shampoo-600g-wm0155.jpg",
     "sourceUrl": "https://winmart.vn/products/kerasys-dg-moisturizing-doam-600g-t.xanh--s10016719?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kerasys-dg-moisturizing-doam-600g-t_62afc433-4929-4e8d-80c7-c80298a2a817-og.xanh",
+    "localImage": "/images/products/dau-goi-duong-am-kerasys-moisturizing-shampoo-600g-wm0155.jpg"
   },
   {
     "MaSP": "WM0156",
@@ -2025,7 +2180,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-sieu-muot-rejoice-900ml-wm0156.jpg",
     "sourceUrl": "https://winmart.vn/products/rejoice-dau-goi-sieu-muot-900ml--s10016734?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/rejoice-dau-goi-sieu-muot-900ml_de64a7ed-8797-47c1-80f9-ee40f26ffe34-og.jpg",
+    "localImage": "/images/products/dau-goi-sieu-muot-rejoice-900ml-wm0156.jpg"
   },
   {
     "MaSP": "WM0157",
@@ -2038,7 +2194,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-sieu-muot-rejoice-650g-wm0157.jpg",
     "sourceUrl": "https://winmart.vn/products/rejoice-dau-goi-sieu-muot-650g630ml--s10016730?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430451734-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430451734-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-sieu-muot-rejoice-650g-wm0157.jpg"
   },
   {
     "MaSP": "WM0158",
@@ -2051,7 +2208,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-pro-v-duong-toc-suon-muot-ong-a-650g-wm0158.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dau-goi-muot-ma-ong-a-650g--s10016738?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430467773-20221007075448-og-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430467773-20221007075448-og-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-pantene-pro-v-duong-toc-suon-muot-ong-a-650g-wm0158.jpg"
   },
   {
     "MaSP": "WM0159",
@@ -2064,7 +2222,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-pro-v-duong-chat-ngan-rung-toc-650g-wm0159.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dau-goi-ngan-rung-toc-650g--s10016739?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430467797-20221007075537-og-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430467797-20221007075537-og-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-pantene-pro-v-duong-chat-ngan-rung-toc-650g-wm0159.jpg"
   },
   {
     "MaSP": "WM0160",
@@ -2077,7 +2236,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-head-shoulders-bac-ha-mat-ruoi-chai-625ml-wm0160.jpg",
     "sourceUrl": "https://winmart.vn/products/hs-dau-goi-bac-ha-mat-ruoi-625ml--s10016762?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430379809-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430379809-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-head-shoulders-bac-ha-mat-ruoi-chai-625ml-wm0160.jpg"
   },
   {
     "MaSP": "WM0161",
@@ -2090,7 +2250,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-head-shoulders-cho-da-dau-ngua-625ml-wm0161.jpg",
     "sourceUrl": "https://winmart.vn/products/hs-dau-goi-cho-da-dau-ngua-625ml--s10016763?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430379830.jpeg",
+    "localImage": "/images/products/dau-goi-head-shoulders-cho-da-dau-ngua-625ml-wm0161.jpg"
   },
   {
     "MaSP": "WM0162",
@@ -2101,9 +2262,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 137250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-duong-toc-sieu-muot-enchanteur-charming-650g-wm0162.jpg",
+    "HinhAnh": "/images/products/dau-goi-duong-toc-sieu-muot-enchanteur-charming-650g-wm0162.png",
     "sourceUrl": "https://winmart.vn/products/enchanteur-dau-goi-s.muot-charming-650g--s10016782?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/10016782-20250509022256.png",
+    "localImage": "/images/products/dau-goi-duong-toc-sieu-muot-enchanteur-charming-650g-wm0162.png"
   },
   {
     "MaSP": "WM0163",
@@ -2116,7 +2278,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-head-shoulder-suon-mem-ong-muot-650g-wm0163.jpg",
     "sourceUrl": "https://winmart.vn/products/hs-dau-goi-mem-ong-muot-625ml--s10016764?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10016764-20241212063010.jpg",
+    "localImage": "/images/products/dau-goi-head-shoulder-suon-mem-ong-muot-650g-wm0163.jpg"
   },
   {
     "MaSP": "WM0164",
@@ -2127,9 +2290,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 61125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-tao-kieu-toc-romano-classic-175g-wm0164.jpg",
+    "HinhAnh": "/images/products/bot-tao-kieu-toc-romano-classic-175g-wm0164.png",
     "sourceUrl": "https://winmart.vn/products/romano-bot-tao-kieu-toc-dlx-c-175g--s10016795?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10016795-20241105030029.png",
+    "localImage": "/images/products/bot-tao-kieu-toc-romano-classic-175g-wm0164.png"
   },
   {
     "MaSP": "WM0165",
@@ -2140,9 +2304,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 150975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-romano-classic-650g-wm0165.jpg",
+    "HinhAnh": "/images/products/dau-goi-romano-classic-650g-wm0165.png",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-cao-cap-classic-650g--s10016785?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10016785-20241105030157-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10016785-20241105030157-thumb-1.png",
+    "localImage": "/images/products/dau-goi-romano-classic-650g-wm0165.png"
   },
   {
     "MaSP": "WM0166",
@@ -2153,9 +2318,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 157500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-active-650g-wm0166.jpg",
+    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-active-650g-wm0166.png",
     "sourceUrl": "https://winmart.vn/products/x-men-dau-goi-fire-active-manh-me-650g--s10016836?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/dg-xm-fire-650_10016836-20250107110506-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/dg-xm-fire-650_10016836-20250107110506-thumb-1.png",
+    "localImage": "/images/products/dau-goi-nuoc-hoa-x-men-active-650g-wm0166.png"
   },
   {
     "MaSP": "WM0167",
@@ -2166,9 +2332,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 157500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-sport-650g-wm0167.jpg",
+    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-sport-650g-wm0167.png",
     "sourceUrl": "https://winmart.vn/products/x-men-dau-goi-wood-sport-thom-lau-650g--s10016837?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/dg-xm-wood-650_10016837-20250107110548-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/dg-xm-wood-650_10016837-20250107110548-thumb-1.png",
+    "localImage": "/images/products/dau-goi-nuoc-hoa-x-men-sport-650g-wm0167.png"
   },
   {
     "MaSP": "WM0168",
@@ -2179,9 +2346,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 177000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-x-men-for-boss-perfumed-shampoo-650g-wm0168.jpg",
+    "HinhAnh": "/images/products/dau-goi-x-men-for-boss-perfumed-shampoo-650g-wm0168.png",
     "sourceUrl": "https://winmart.vn/products/x-men-dau-goi-for-boss-intense-650g--s10016850?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/10016850-intense_shampoo-keratin_650ml-20250217205920-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/10016850-intense_shampoo-keratin_650ml-20250217205920-thumb-1.png",
+    "localImage": "/images/products/dau-goi-x-men-for-boss-perfumed-shampoo-650g-wm0168.png"
   },
   {
     "MaSP": "WM0169",
@@ -2192,9 +2360,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 95700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-cao-cap-romano-classic-chai-380g-wm0169.jpg",
+    "HinhAnh": "/images/products/dau-goi-cao-cap-romano-classic-chai-380g-wm0169.png",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-cao-cap-classic-380g--s10016873?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10016873-20241105030127-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10016873-20241105030127-thumb-1.png",
+    "localImage": "/images/products/dau-goi-cao-cap-romano-classic-chai-380g-wm0169.png"
   },
   {
     "MaSP": "WM0170",
@@ -2205,9 +2374,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 71400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-chong-gau-selsun-anti-dandruff-shampoo-100ml-wm0170.jpg",
+    "HinhAnh": "/images/products/dau-goi-chong-gau-selsun-anti-dandruff-shampoo-100ml-wm0170.png",
     "sourceUrl": "https://winmart.vn/products/selsun-dau-goi-tri-gau-100ml--s10016912?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10016912-20230926075438-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10016912-20230926075438-thumb-1.png",
+    "localImage": "/images/products/dau-goi-chong-gau-selsun-anti-dandruff-shampoo-100ml-wm0170.png"
   },
   {
     "MaSP": "WM0171",
@@ -2220,7 +2390,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-xa-pantene-muot-ma-ong-a-650ml-wm0171.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dau-xa-muot-ma-ong-a-650ml--s10016921?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430432771.jpeg",
+    "localImage": "/images/products/dau-xa-pantene-muot-ma-ong-a-650ml-wm0171.jpg"
   },
   {
     "MaSP": "WM0172",
@@ -2231,9 +2402,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 141750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-pantene-pro-v-cham-soc-toc-hu-ton-10-670g-wm0172.jpg",
+    "HinhAnh": "/images/products/dau-goi-pantene-pro-v-cham-soc-toc-hu-ton-10-670g-wm0172.png",
     "sourceUrl": "https://winmart.vn/products/pantene-dau-goi-cham-soc-hu-ton-650g--s10016917?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/82318073-04902430467759_ptn-shm-650ml-tdc-fop.png",
+    "localImage": "/images/products/dau-goi-pantene-pro-v-cham-soc-toc-hu-ton-10-670g-wm0172.png"
   },
   {
     "MaSP": "WM0173",
@@ -2244,9 +2416,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 103125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/kem-u-danh-cho-toc-phuc-hoi-loreal-200ml-wm0173.jpg",
+    "HinhAnh": "/images/products/kem-u-danh-cho-toc-phuc-hoi-loreal-200ml-wm0173.png",
     "sourceUrl": "https://winmart.vn/products/loreal-kem-u-danh-cho-toc-phuc-hoi-200ml--s10016951?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10016951-20230926080220-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10016951-20230926080220-thumb-1.png",
+    "localImage": "/images/products/kem-u-danh-cho-toc-phuc-hoi-loreal-200ml-wm0173.png"
   },
   {
     "MaSP": "WM0174",
@@ -2257,9 +2430,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 177000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-for-boss-perfumed-shampoo-gold-650g-wm0174.jpg",
+    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-x-men-for-boss-perfumed-shampoo-gold-650g-wm0174.png",
     "sourceUrl": "https://winmart.vn/products/x-men-dau-goi-boss-luxury-650g--s10016963?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/10016963-luxury_shampoo-keratin_650ml-20250217205955-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/10016963-luxury_shampoo-keratin_650ml-20250217205955-thumb-1.png",
+    "localImage": "/images/products/dau-goi-nuoc-hoa-x-men-for-boss-perfumed-shampoo-gold-650g-wm0174.png"
   },
   {
     "MaSP": "WM0175",
@@ -2272,7 +2446,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/wax-tao-kieu-toc-gatsby-mat-hard-75g-wm0175.jpg",
     "sourceUrl": "https://winmart.vn/products/gatsby-gel-tao-kieu-toc-den-75g--s10016970?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/wax-tao-kieu-toc-gatsby-mat-hard-75g-20221014062053-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/wax-tao-kieu-toc-gatsby-mat-hard-75g-20221014062053-og-thumb-1.jpg",
+    "localImage": "/images/products/wax-tao-kieu-toc-gatsby-mat-hard-75g-wm0175.jpg"
   },
   {
     "MaSP": "WM0176",
@@ -2283,9 +2458,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 170850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-cao-cap-romano-vip-650g-wm0176.jpg",
+    "HinhAnh": "/images/products/dau-goi-nuoc-hoa-cao-cap-romano-vip-650g-wm0176.png",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-cao-cap-vip-650g--s10017158?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10017158-20241105030402-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10017158-20241105030402-thumb-1.png",
+    "localImage": "/images/products/dau-goi-nuoc-hoa-cao-cap-romano-vip-650g-wm0176.png"
   },
   {
     "MaSP": "WM0177",
@@ -2298,7 +2474,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thuoc-nhuom-nam-bigen-101-mau-den-wm0177.jpg",
     "sourceUrl": "https://winmart.vn/products/bigen-thuoc-nhuom-nam-101-den--s10017222?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thuoc-nhuom-nam-bigen-101-mau-den-20221014063025-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thuoc-nhuom-nam-bigen-101-mau-den-20221014063025-og-thumb-1.jpg",
+    "localImage": "/images/products/thuoc-nhuom-nam-bigen-101-mau-den-wm0177.jpg"
   },
   {
     "MaSP": "WM0178",
@@ -2309,9 +2486,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 157500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-olive-duong-toc-chac-khoe-purite-by-provence-650ml-wm0178.jpg",
+    "HinhAnh": "/images/products/dau-goi-olive-duong-toc-chac-khoe-purite-by-provence-650ml-wm0178.png",
     "sourceUrl": "https://winmart.vn/products/oliv-dg-nuoi-duong-toc-chac-khoe-650ml--s10319413?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/oliv_-dg-oliv-chac-khoe-ngan-gay-rung-650ml-st-oliv-mem-min-250ml-20241003072314-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/oliv_-dg-oliv-chac-khoe-ngan-gay-rung-650ml-st-oliv-mem-min-250ml-20241003072314-thumb-1.png",
+    "localImage": "/images/products/dau-goi-olive-duong-toc-chac-khoe-purite-by-provence-650ml-wm0178.png"
   },
   {
     "MaSP": "WM0179",
@@ -2322,9 +2500,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 141750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-xa-duong-chat-ngan-rung-toc-pantene-hair-fall-control-conditioner-650ml-wm0179.jpg",
+    "HinhAnh": "/images/products/dau-xa-duong-chat-ngan-rung-toc-pantene-hair-fall-control-conditione-wm0179.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dau-xa-ngan-rung-toc-650ml--s10056817?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430432795.jpeg",
+    "localImage": "/images/products/dau-xa-duong-chat-ngan-rung-toc-pantene-hair-fall-control-conditione-wm0179.jpg"
   },
   {
     "MaSP": "WM0180",
@@ -2337,7 +2516,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-xa-tresemme-keratin-smooth-chai-620g-wm0180.jpg",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-xa-keratin-smooth-620g--s10134107?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/8934868153337_1-20241104030005.jpg",
+    "localImage": "/images/products/dau-xa-tresemme-keratin-smooth-chai-620g-wm0180.jpg"
   },
   {
     "MaSP": "WM0181",
@@ -2348,9 +2528,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 134250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-xa-tresemme-salon-detox-gung-va-tra-xanh-chai-620g-wm0181.jpg",
+    "HinhAnh": "/images/products/dau-xa-tresemme-salon-detox-gung-va-tra-xanh-chai-620g-wm0181.png",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-xa-salon-detox-620g--s10134111?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868136132-20230425042335-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868136132-20230425042335-thumb-1.png",
+    "localImage": "/images/products/dau-xa-tresemme-salon-detox-gung-va-tra-xanh-chai-620g-wm0181.png"
   },
   {
     "MaSP": "WM0182",
@@ -2363,7 +2544,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-nhat-ban-mem-muot-chai-450ml-wm0182.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dg-nhat-ban-mem-muot-450ml--s10600115?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430754613-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430754613-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-pantene-nhat-ban-mem-muot-chai-450ml-wm0182.jpg"
   },
   {
     "MaSP": "WM0183",
@@ -2376,7 +2558,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-clear-men-mat-lanh-bac-ha-180g-170g-wm0183.jpg",
     "sourceUrl": "https://winmart.vn/products/clear-men-dg-mat-lanh-bac-ha-180g170g--s10601171?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868168607_1-20230424030058-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868168607_1-20230424030058-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-clear-men-mat-lanh-bac-ha-180g-170g-wm0183.jpg"
   },
   {
     "MaSP": "WM0184",
@@ -2387,9 +2570,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 177525,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-clear-mat-lanh-bac-ha-chai-880g-wm0184.jpg",
+    "HinhAnh": "/images/products/dau-goi-clear-mat-lanh-bac-ha-chai-880g-wm0184.png",
     "sourceUrl": "https://winmart.vn/products/clear-dg-mat-lanh-bac-ha-900g880g--s10601169?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/8934868152590-01-20250415104059-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/8934868152590-01-20250415104059-thumb-1.png",
+    "localImage": "/images/products/dau-goi-clear-mat-lanh-bac-ha-chai-880g-wm0184.png"
   },
   {
     "MaSP": "WM0185",
@@ -2400,9 +2584,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 201000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-clear-men-cool-sport-mat-lanh-bac-ha-chai-900g-wm0185.jpg",
+    "HinhAnh": "/images/products/dau-goi-clear-men-cool-sport-mat-lanh-bac-ha-chai-900g-wm0185.png",
     "sourceUrl": "https://winmart.vn/products/clear-men-dau-goi-mat-lanh-bac-ha-900g--s10601174?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/8934868170426-20230424030835-removebg-preview-20230731043830.png",
+    "localImage": "/images/products/dau-goi-clear-men-cool-sport-mat-lanh-bac-ha-chai-900g-wm0185.png"
   },
   {
     "MaSP": "WM0186",
@@ -2413,9 +2598,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 160500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-nam-clear-men-sach-sau-tri-gau-ngua-vi-khuan-630g-wm0186.jpg",
+    "HinhAnh": "/images/products/dau-goi-nam-clear-men-sach-sau-tri-gau-ngua-vi-khuan-630g-wm0186.png",
     "sourceUrl": "https://winmart.vn/products/clear-men-dau-goi-sach-sau-650g630g--s10601177?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10601177-20230811104607.png",
+    "localImage": "/images/products/dau-goi-nam-clear-men-sach-sau-tri-gau-ngua-vi-khuan-630g-wm0186.png"
   },
   {
     "MaSP": "WM0187",
@@ -2428,7 +2614,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-xa-pantene-muot-ma-ong-a-chai-300ml-wm0187.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dx-muot-ma-ong-a-300ml--s10604723?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430790581.jpeg",
+    "localImage": "/images/products/dau-xa-pantene-muot-ma-ong-a-chai-300ml-wm0187.jpg"
   },
   {
     "MaSP": "WM0188",
@@ -2441,7 +2628,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-duong-chat-ngan-rung-toc-chai-900g-wm0188.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dg-ngan-rung-toc-900g--s10604726?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430822350.jpeg",
+    "localImage": "/images/products/dau-goi-pantene-duong-chat-ngan-rung-toc-chai-900g-wm0188.jpg"
   },
   {
     "MaSP": "WM0189",
@@ -2454,7 +2642,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-muot-ma-ong-a-chai-900g-wm0189.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dg-muot-ma-ong-a-900g--s10604727?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430822367-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430822367-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-pantene-muot-ma-ong-a-chai-900g-wm0189.jpg"
   },
   {
     "MaSP": "WM0190",
@@ -2467,7 +2656,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-pantene-ngan-rung-toc-300g-wm0190.jpg",
     "sourceUrl": "https://winmart.vn/products/pantene-dg-ngan-rung-toc-300g--s10604719?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430775762-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430775762-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-pantene-ngan-rung-toc-300g-wm0190.jpg"
   },
   {
     "MaSP": "WM0191",
@@ -2478,9 +2668,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 223425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mat-na-toc-phuc-hoi-hu-ton-tsubaki-hu-180g-wm0191.jpg",
+    "HinhAnh": "/images/products/mat-na-toc-phuc-hoi-hu-ton-tsubaki-hu-180g-wm0191.png",
     "sourceUrl": "https://winmart.vn/products/tsubaki-mat-na-toc-phuc-hoi-hu-ton-180g--s10616374?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10616374_aw-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10616374_aw-thumb-1.png",
+    "localImage": "/images/products/mat-na-toc-phuc-hoi-hu-ton-tsubaki-hu-180g-wm0191.png"
   },
   {
     "MaSP": "WM0192",
@@ -2493,7 +2684,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gel-vuot-toc-gatsby-classy-dry-75g-wm0192.jpg",
     "sourceUrl": "https://winmart.vn/products/gatsby-gel-vuot-toc-classy-dry-75g--s10617592?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gel-vuot-toc-gatsby-classy-dry-75g-20221014062058-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gel-vuot-toc-gatsby-classy-dry-75g-20221014062058-og-thumb-1.jpg",
+    "localImage": "/images/products/gel-vuot-toc-gatsby-classy-dry-75g-wm0192.jpg"
   },
   {
     "MaSP": "WM0193",
@@ -2506,7 +2698,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xit-toc-sieu-cung-gatsby-160g-wm0193.jpg",
     "sourceUrl": "https://winmart.vn/products/gatsby-xit-toc-sieu-cung-sh-250ml166g--s10617599?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xit-toc-sieu-cung-gatsby-160g-20221014063218-og.jpg",
+    "localImage": "/images/products/xit-toc-sieu-cung-gatsby-160g-wm0193.jpg"
   },
   {
     "MaSP": "WM0194",
@@ -2519,7 +2712,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vuot-toc-perfect-raise-gatsgy-75g-wm0194.jpg",
     "sourceUrl": "https://winmart.vn/products/gatsby-gel-vuot-toc-perfect-raise-75g--s10617593?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vuot-toc-perfect-raise-gatsgy-75g-20221014062057-og.jpg",
+    "localImage": "/images/products/vuot-toc-perfect-raise-gatsgy-75g-wm0194.jpg"
   },
   {
     "MaSP": "WM0195",
@@ -2530,9 +2724,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 141750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-sach-gau-clear-mat-lanh-bac-ha-630g-wm0195.jpg",
+    "HinhAnh": "/images/products/dau-goi-sach-gau-clear-mat-lanh-bac-ha-630g-wm0195.png",
     "sourceUrl": "https://winmart.vn/products/clear-dau-goi-mat-lanh-bac-ha-630g--s10628548?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/8934868152583_1-20230424024457-removebg-preview-20230524043117.png",
+    "localImage": "/images/products/dau-goi-sach-gau-clear-mat-lanh-bac-ha-630g-wm0195.png"
   },
   {
     "MaSP": "WM0196",
@@ -2543,9 +2738,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 129375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-sach-gau-clear-hoa-anh-dao-bang-lanh-630g-wm0196.jpg",
+    "HinhAnh": "/images/products/dau-goi-sach-gau-clear-hoa-anh-dao-bang-lanh-630g-wm0196.png",
     "sourceUrl": "https://winmart.vn/products/clear-dau-goi-hoa-anh-dao-630g--s10628549?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/01/8934868153818_1-20250121151414.png",
+    "localImage": "/images/products/dau-goi-sach-gau-clear-hoa-anh-dao-bang-lanh-630g-wm0196.png"
   },
   {
     "MaSP": "WM0197",
@@ -2558,7 +2754,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-head-shoulder-da-dau-ngua-chai-850ml-wm0197.jpg",
     "sourceUrl": "https://winmart.vn/products/hs-dau-goi-da-dau-ngua-850ml--s10628559?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430876193-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430876193-thumb-1.jpeg",
+    "localImage": "/images/products/dau-goi-head-shoulder-da-dau-ngua-chai-850ml-wm0197.jpg"
   },
   {
     "MaSP": "WM0198",
@@ -2571,7 +2768,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-clear-men-3in1-mat-lanh-chai-630g-wm0198.jpg",
     "sourceUrl": "https://winmart.vn/products/clear-men-dg-3in1-mat-lanh-630g--s10160075?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/8934868163411_1-20230731035731-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/8934868163411_1-20230731035731-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-clear-men-3in1-mat-lanh-chai-630g-wm0198.jpg"
   },
   {
     "MaSP": "WM0199",
@@ -2582,9 +2780,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 216750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-tresemme-vao-nep-muot-ma-chai-850g-wm0199.jpg",
+    "HinhAnh": "/images/products/dau-goi-tresemme-vao-nep-muot-ma-chai-850g-wm0199.png",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-goi-vao-nep-muot-ma-850g--s10160086?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868153290-20230425043413-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868153290-20230425043413-thumb-1.png",
+    "localImage": "/images/products/dau-goi-tresemme-vao-nep-muot-ma-chai-850g-wm0199.png"
   },
   {
     "MaSP": "WM0200",
@@ -2595,9 +2794,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 134250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-tresemme-salon-detox-chai-640g-wm0200.jpg",
+    "HinhAnh": "/images/products/dau-goi-tresemme-salon-detox-chai-640g-wm0200.png",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-goi-salon-detox-640g--s10160089?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868143314_1-20230425073548-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868143314_1-20230425073548-thumb-1.png",
+    "localImage": "/images/products/dau-goi-tresemme-salon-detox-chai-640g-wm0200.png"
   },
   {
     "MaSP": "WM0201",
@@ -2610,7 +2810,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-sach-gau-romano-classic-chai-650g-wm0201.jpg",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-sach-gau-classic-650g--s10629925?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10629925-romano-dau-goi-sach-gau-classic-650g-20231101050348.jpg",
+    "localImage": "/images/products/dau-goi-sach-gau-romano-classic-chai-650g-wm0201.jpg"
   },
   {
     "MaSP": "WM0202",
@@ -2621,9 +2822,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 150975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-goi-huong-nuoc-hoa-romano-gentleman-toc-chac-khoe-chai-650g-wm0202.jpg",
+    "HinhAnh": "/images/products/dau-goi-huong-nuoc-hoa-romano-gentleman-toc-chac-khoe-chai-650g-wm0202.png",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-gentleman-650g--s10629930?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10629930-20241105030516.png",
+    "localImage": "/images/products/dau-goi-huong-nuoc-hoa-romano-gentleman-toc-chac-khoe-chai-650g-wm0202.png"
   },
   {
     "MaSP": "WM0203",
@@ -2634,9 +2836,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 182250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-xa-tresemme-ngan-ngua-toc-gay-rung-salon-rebon-chai-620g-wm0203.jpg",
+    "HinhAnh": "/images/products/dau-xa-tresemme-ngan-ngua-toc-gay-rung-salon-rebon-chai-620g-wm0203.png",
     "sourceUrl": "https://winmart.vn/products/tresemme-dau-xa-salon-rebond-620g--s10161327?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10161327-20230811104208.png",
+    "localImage": "/images/products/dau-xa-tresemme-ngan-ngua-toc-gay-rung-salon-rebon-chai-620g-wm0203.png"
   },
   {
     "MaSP": "WM0204",
@@ -2649,7 +2852,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kem-xa-dove-phuc-hoi-hu-ton-170g-wm0204.jpg",
     "sourceUrl": "https://winmart.vn/products/dove-kem-xa-phuc-hoi-hu-ton-170g--s10161323?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10161323-dove-ir-hc-170g-20250930170418.jpg",
+    "localImage": "/images/products/kem-xa-dove-phuc-hoi-hu-ton-170g-wm0204.jpg"
   },
   {
     "MaSP": "WM0205",
@@ -2662,7 +2866,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-romano-vip-vision-650g-wm0205.jpg",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-vip-vision-650g--s10161784?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10161784-romano-dau-goi-vip-vision-650g-20231101043526-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10161784-romano-dau-goi-vip-vision-650g-20231101043526-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-romano-vip-vision-650g-wm0205.jpg"
   },
   {
     "MaSP": "WM0206",
@@ -2675,7 +2880,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-ogx-biotin-collagen-lam-day-toc-385ml-wm0206.jpg",
     "sourceUrl": "https://winmart.vn/products/ogx-dx-biotincollagen-lam-day-toc-375ml--s10162212?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/google-shopping-dau-goi-ogx-biotin-collagen-lam-day-toc-385ml-1_img_358x358_843626_fit_center-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/google-shopping-dau-goi-ogx-biotin-collagen-lam-day-toc-385ml-1_img_358x358_843626_fit_center-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-ogx-biotin-collagen-lam-day-toc-385ml-wm0206.jpg"
   },
   {
     "MaSP": "WM0207",
@@ -2688,7 +2894,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-ogx-biotin-collagen-lam-day-toc-chai-385ml-wm0207.jpg",
     "sourceUrl": "https://winmart.vn/products/ogx-dg-biotincollagen-lam-day-toc-375ml--s10162211?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-ogx-biotin-collagen-lam-day-toc-chai-385ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-ogx-biotin-collagen-lam-day-toc-chai-385ml-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-ogx-biotin-collagen-lam-day-toc-chai-385ml-wm0207.jpg"
   },
   {
     "MaSP": "WM0208",
@@ -2701,7 +2908,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-duoc-lieu-thai-duong-7-chai-250ml-wm0208.jpg",
     "sourceUrl": "https://winmart.vn/products/thai-duong-dgoi-duoc-lieu-7plus-250ml--s10162215?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-duoc-lieu-thai-duong-7-chai-250ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-duoc-lieu-thai-duong-7-chai-250ml-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-duoc-lieu-thai-duong-7-chai-250ml-wm0208.jpg"
   },
   {
     "MaSP": "WM0209",
@@ -2714,7 +2922,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-cao-cap-cho-nam-romano-attitude-650g-wm0209.jpg",
     "sourceUrl": "https://winmart.vn/products/romano-dau-goi-sach-gau-attitude-650g--s10170549?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-cao-cap-cho-nam-romano-attitude-650g-.webp"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-cao-cap-cho-nam-romano-attitude-650g-.webp",
+    "localImage": "/images/products/dau-goi-cao-cap-cho-nam-romano-attitude-650g-wm0209.jpg"
   },
   {
     "MaSP": "WM0210",
@@ -2727,7 +2936,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-goi-duoc-lieu-thai-duong-7-480ml-wm0210.jpg",
     "sourceUrl": "https://winmart.vn/products/thai-duong-dau-goi-duoc-lieu-7-480ml--s10170562?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-duoc-lieu-thai-duong-7-480ml-20221007081314-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-goi-duoc-lieu-thai-duong-7-480ml-20221007081314-og-thumb-1.jpg",
+    "localImage": "/images/products/dau-goi-duoc-lieu-thai-duong-7-480ml-wm0210.jpg"
   },
   {
     "MaSP": "WM0211",
@@ -2738,9 +2948,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 876750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/noi-com-dien-lock-lock-ejr426wht-0-wm0211.jpg",
+    "HinhAnh": "/images/products/noi-com-dien-lock-lock-ejr426wht-0-wm0211.png",
     "sourceUrl": "https://winmart.vn/products/locklock-noi-com-dien-ejr426wht-0.--s10250290?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/lock_lock-no%CC%82%CC%80i-co%CC%9Bm-20230320010730-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/lock_lock-no%CC%82%CC%80i-co%CC%9Bm-20230320010730-thumb-1.png",
+    "localImage": "/images/products/noi-com-dien-lock-lock-ejr426wht-0-wm0211.png"
   },
   {
     "MaSP": "WM0212",
@@ -2751,9 +2962,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 338250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/may-vat-cam-lock-lock-ejj236blk-0-7-lit-wm0212.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/locklockvat-cam-0.7l-ejj236blkivy--s10250385?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428230714910250385-cai-dau-goi-giu-mau-tuc-nhuom-l-oreal-color-vive-330ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0213",
@@ -2766,7 +2978,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/am-dun-sieu-toc-lock-lock-1-7l-tt-ejk432-wm0213.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-am-dun-sieu-toc-1.7l-tt-ejk432--s10617214?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-am-dun-sieu-toc-1_f3adc0f3-dffd-4053-a623-4c68ebf3f8c3-og.7l%20tt%20ejk432"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-am-dun-sieu-toc-1_f3adc0f3-dffd-4053-a623-4c68ebf3f8c3-og.7l%20tt%20ejk432",
+    "localImage": "/images/products/am-dun-sieu-toc-lock-lock-1-7l-tt-ejk432-wm0213.jpg"
   },
   {
     "MaSP": "WM0214",
@@ -2779,7 +2992,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/noi-com-dien-tu-elmich-1-2l-rce1789-wm0214.jpg",
     "sourceUrl": "https://winmart.vn/products/elmich-noi-com-dien-tu-12l-rce1789--s10251172?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/noi-com-dien-tu-elmich-1-2l-rce1789-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/noi-com-dien-tu-elmich-1-2l-rce1789-thumb-1.jpg",
+    "localImage": "/images/products/noi-com-dien-tu-elmich-1-2l-rce1789-wm0214.jpg"
   },
   {
     "MaSP": "WM0215",
@@ -2792,7 +3006,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/noi-com-dien-co-sunhouse-shd8602-1-8-lit-wm0215.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-noi-com-dien-co-1.8l-shd8602--s10027383?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8936020951096_7d47f20e-2c98-4269-ad4d-4045add1ee17-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8936020951096_7d47f20e-2c98-4269-ad4d-4045add1ee17-og-thumb-1.jpg",
+    "localImage": "/images/products/noi-com-dien-co-sunhouse-shd8602-1-8-lit-wm0215.jpg"
   },
   {
     "MaSP": "WM0216",
@@ -2805,7 +3020,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ban-ui-hoi-nuoc-dang-dung-lock-lock-eni211-hong-phoi-trang-wm0216.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-ban-la-hoi-nuoc-hong-p.trang-eni211--s10092744?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-ban-la-hoi-nuoc-hong-p_3a9609b6-2832-4d1e-a4c5-e44cb9765a04-og.tr%E1%BA%AFng%20eni211"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-ban-la-hoi-nuoc-hong-p_3a9609b6-2832-4d1e-a4c5-e44cb9765a04-og.tr%E1%BA%AFng%20eni211",
+    "localImage": "/images/products/ban-ui-hoi-nuoc-dang-dung-lock-lock-eni211-hong-phoi-trang-wm0216.jpg"
   },
   {
     "MaSP": "WM0217",
@@ -2818,7 +3034,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/am-sieu-toc-sunhouse-shd1182-1-8l-1500w-wm0217.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-binh-sieu-toc-1.8l-shd1182--s10087715?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/12341863579678-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/12341863579678-og-thumb-1.jpg",
+    "localImage": "/images/products/am-sieu-toc-sunhouse-shd1182-1-8l-1500w-wm0217.jpg"
   },
   {
     "MaSP": "WM0218",
@@ -2831,7 +3048,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/am-sieu-toc-inox-happy-time-htd1088-wm0218.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-am-s.toc-inoxhappytimehtd1088--s10088808?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10088808-20230829063346-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10088808-20230829063346-thumb-1.jpeg",
+    "localImage": "/images/products/am-sieu-toc-inox-happy-time-htd1088-wm0218.jpg"
   },
   {
     "MaSP": "WM0219",
@@ -2844,7 +3062,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bep-tu-don-shd6802-2000w-wm0219.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-bep-tu-don-shd6802-2000w--s10167114?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bep-tu-don-shd6802-2000w-_9bddb331-40d7-4402-88eb-53937c54af7d-og.webp"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bep-tu-don-shd6802-2000w-_9bddb331-40d7-4402-88eb-53937c54af7d-og.webp",
+    "localImage": "/images/products/bep-tu-don-shd6802-2000w-wm0219.jpg"
   },
   {
     "MaSP": "WM0220",
@@ -2855,9 +3074,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/may-say-sunhouse-toc-shd2306-wm0220.jpg",
+    "HinhAnh": "/images/products/may-say-sunhouse-toc-shd2306-wm0220.png",
     "sourceUrl": "https://winmart.vn/products/sunhouse-may-say-toc-sunhouse-shd2306--s10167124?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/viber_image_2022-11-06_13-47-06-806-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/viber_image_2022-11-06_13-47-06-806-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/may-say-sunhouse-toc-shd2306-wm0220.png"
   },
   {
     "MaSP": "WM0221",
@@ -2868,9 +3088,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 36750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tham-xuyen-a-40-60cm-wm0221.jpg",
+    "HinhAnh": "/images/products/tham-xuyen-a-40-60cm-wm0221.png",
     "sourceUrl": "https://winmart.vn/products/xuyena-tham-4060cm--s10266096?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xuyen_a_tham_4060-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xuyen_a_tham_4060-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/tham-xuyen-a-40-60cm-wm0221.png"
   },
   {
     "MaSP": "WM0222",
@@ -2883,7 +3104,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-jug-1-0l-nap-mau-trang-hap810-lock-lock-wm0222.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-binh-nuoc-nhua-pet-1l-hap810--s10234677?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-jug-1.0l%20n%E1%BA%AFp%20m%C3%A0u%20tr%E1%BA%AFng%20(hap810)%20-%20lock&lock"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-jug-1.0l%20n%E1%BA%AFp%20m%C3%A0u%20tr%E1%BA%AFng%20(hap810)%20-%20lock&lock",
+    "localImage": "/images/products/binh-nuoc-jug-1-0l-nap-mau-trang-hap810-lock-lock-wm0222.jpg"
   },
   {
     "MaSP": "WM0223",
@@ -2894,9 +3116,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/binh-nuoc-pet-lock-lock-hap730-1-2l-wm0223.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ll-binh-nuoc-pet-1.2l-hap730--s10023987?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428256535110023987-cai-bonh-nuoc-the-thao-lock&lock-bisfree-abf-629-560ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0224",
@@ -2909,7 +3132,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dung-cu-bam-nho-thuc-pham-mini-lock-lock-cks321-wm0224.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-dung-cu-bam-nho-tp-mini-cks321--s10167126?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dung-cu-bam-nho-thuc-pham-mini-locklock-cks321-20221007080750-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dung-cu-bam-nho-thuc-pham-mini-locklock-cks321-20221007080750-og-thumb-1.jpg",
+    "localImage": "/images/products/dung-cu-bam-nho-thuc-pham-mini-lock-lock-cks321-wm0224.jpg"
   },
   {
     "MaSP": "WM0225",
@@ -2922,7 +3146,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-nhua-lock-lock-pet-1-5l-hap812-wm0225.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-binh-nuoc-nhua-pet-1.5l-hap812--s10235247?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/binh-nuoc-nhua-pet-locklock-hap812-1-5l-trang-e1598351818470-20231115025939-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/binh-nuoc-nhua-pet-locklock-hap812-1-5l-trang-e1598351818470-20231115025939-thumb-1.jpg",
+    "localImage": "/images/products/binh-nuoc-nhua-lock-lock-pet-1-5l-hap812-wm0225.jpg"
   },
   {
     "MaSP": "WM0226",
@@ -2935,7 +3160,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-37cm-etm802p-wm0226.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-g.tay-c.su-tu-nhien-37-cm-m-etm802p--s10026853?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/gang-tay-sao-su-lnl-37cm-20231115032342-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/gang-tay-sao-su-lnl-37cm-20231115032342-thumb-1.jpg",
+    "localImage": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-37cm-etm802p-wm0226.jpg"
   },
   {
     "MaSP": "WM0227",
@@ -2948,7 +3174,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-pet-lock-lock-hap731-1-5l-xanh-duong-wm0227.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-binh-dung-nuoc-15l-hap731--s10023988?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9594014826526-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9594014826526-og-thumb-1.jpg",
+    "localImage": "/images/products/binh-nuoc-pet-lock-lock-hap731-1-5l-xanh-duong-wm0227.jpg"
   },
   {
     "MaSP": "WM0228",
@@ -2959,9 +3186,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 554250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-cay-lau-nha-xoay-tay-360-do-lock-lock-mop-q2-1-wm0228.jpg",
+    "HinhAnh": "/images/products/bo-cay-lau-nha-xoay-tay-360-do-lock-lock-mop-q2-1-wm0228.png",
     "sourceUrl": "https://winmart.vn/products/ll-bo-cay-ln-360-do-xanh-dg-mop-q2-1--s10027124?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/bo-cay-lau-nha-xoay-tay-360-do-lock-and-lock-20230315013510-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/bo-cay-lau-nha-xoay-tay-360-do-lock-and-lock-20230315013510-thumb-1.png",
+    "localImage": "/images/products/bo-cay-lau-nha-xoay-tay-360-do-lock-lock-mop-q2-1-wm0228.png"
   },
   {
     "MaSP": "WM0229",
@@ -2974,7 +3202,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-cay-lau-nha-xoay-tay-lock-lock-corner-etm494-wm0229.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-bo-cay-lau-nha-corner-2-bong-etm494--s10314721?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-cay-lau-nha-xoay-tay-2-bong-lau-lock-lock-corner-etm494-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-cay-lau-nha-xoay-tay-2-bong-lau-lock-lock-corner-etm494-thumb-1.jpg",
+    "localImage": "/images/products/bo-cay-lau-nha-xoay-tay-lock-lock-corner-etm494-wm0229.jpg"
   },
   {
     "MaSP": "WM0230",
@@ -2987,7 +3216,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/goi-memory-foam-50d-lock-lock-hlw113-wm0230.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-goi-memory-foam-50d-hlw113--s10064937?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-goi-memory-foam-50d-hlw113_1d133354-aef4-4ff3-9227-3e62952119f4-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-goi-memory-foam-50d-hlw113_1d133354-aef4-4ff3-9227-3e62952119f4-og-thumb-1.jpg",
+    "localImage": "/images/products/goi-memory-foam-50d-lock-lock-hlw113-wm0230.jpg"
   },
   {
     "MaSP": "WM0231",
@@ -3000,7 +3230,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-nha-bep-lock-lock-2-mau-21cm-ckc313grn-wm0231.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-keo-nha-bep-2-mau-21cm-ckc313grn--s10270295?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/46fe5392ec37590d917bc446d813b14e-20230822033745-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/46fe5392ec37590d917bc446d813b14e-20230822033745-thumb-1.jpg",
+    "localImage": "/images/products/keo-nha-bep-lock-lock-2-mau-21cm-ckc313grn-wm0231.jpg"
   },
   {
     "MaSP": "WM0232",
@@ -3013,7 +3244,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-giu-nhiet-l-l-lhc6150-480ml-cac-mau-wm0232.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-binh-giu-nhiet-lhc6150-480ml-cac-mau--s10250950?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-binh-giu-nhiet-lhc6150-480ml-cac-mau_2961d14f-1bb4-4099-8d57-2f616e522b60-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/l-l-binh-giu-nhiet-lhc6150-480ml-cac-mau_2961d14f-1bb4-4099-8d57-2f616e522b60-og-thumb-1.jpg",
+    "localImage": "/images/products/binh-giu-nhiet-l-l-lhc6150-480ml-cac-mau-wm0232.jpg"
   },
   {
     "MaSP": "WM0233",
@@ -3024,9 +3256,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 96750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/khan-tam-bamboo-winmart-home-60-120-334g-wm0233.jpg",
+    "HinhAnh": "/images/products/khan-tam-bamboo-winmart-home-60-120-334g-wm0233.png",
     "sourceUrl": "https://winmart.vn/products/wmh-khan-tam-bamboo-cc-60120334g-gdpp--s10167095?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/khan-tam-bamboo-winmart-home-60-120-334g-wm0233.png"
   },
   {
     "MaSP": "WM0234",
@@ -3039,7 +3272,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm801p-co-l-39cm-hong-wm0234.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-gang-tay-cao-su-39cm-hong-etm801p--s10026852?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/gang-tay-sao-su-lnl-39cm-20231115032542-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/gang-tay-sao-su-lnl-39cm-20231115032542-thumb-1.jpg",
+    "localImage": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm801p-co-l-39cm-hong-wm0234.jpg"
   },
   {
     "MaSP": "WM0235",
@@ -3052,7 +3286,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm805p-size-m-35cm-wm0235.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-g.tay-c.su-tu-nhien-35-cm-s-etm805p--s10026854?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gang-tay-cao-su-tu-nhien-lock-lock-etm805p-size-m-35cm-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gang-tay-cao-su-tu-nhien-lock-lock-etm805p-size-m-35cm-thumb-1.jpg",
+    "localImage": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm805p-size-m-35cm-wm0235.jpg"
   },
   {
     "MaSP": "WM0236",
@@ -3063,9 +3298,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 36750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/khan-mat-bamboo-winmart-home-34-75-124g-wm0236.jpg",
+    "HinhAnh": "/images/products/khan-mat-bamboo-winmart-home-34-75-124g-wm0236.png",
     "sourceUrl": "https://winmart.vn/products/wmh-khan-mat-bamboo-cc-3475124g-gdpp--s10167097?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/khan-mat-bamboo-winmart-home-34-75-124g-wm0236.png"
   },
   {
     "MaSP": "WM0237",
@@ -3076,9 +3312,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/khan-tay-bamboo-winmart-home-28-42-60g-wm0237.jpg",
+    "HinhAnh": "/images/products/khan-tay-bamboo-winmart-home-28-42-60g-wm0237.png",
     "sourceUrl": "https://winmart.vn/products/wmh-khan-tay-bamboo-cc-284260g-gdpp--s10167096?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan_tay_khan_mat_khan_tam_bamboo_cao_cap_winmart_home-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/khan-tay-bamboo-winmart-home-28-42-60g-wm0237.png"
   },
   {
     "MaSP": "WM0238",
@@ -3091,7 +3328,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm803y-size-m-32cm-wm0238.jpg",
     "sourceUrl": "https://winmart.vn/products/ll-g.tay-c.su-m-32cm-etm803y--s10026855?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gang-tay-cao-su-tu-nhien-lock-lock-etm803y-size-m-32cm-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gang-tay-cao-su-tu-nhien-lock-lock-etm803y-size-m-32cm-thumb-1.jpg",
+    "localImage": "/images/products/gang-tay-cao-su-tu-nhien-lock-lock-etm803y-size-m-32cm-wm0238.jpg"
   },
   {
     "MaSP": "WM0239",
@@ -3102,9 +3340,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 993750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-cay-lau-nha-xoay-tay-360-do-lock-lock-mop-l003-xanh-la-wm0239.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ll-bo-cay-ln-360-do-xanh-la-mop-l003--s10027133?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428256187710027133-zbo-gang-tay-cao-su-tu-nhion-lock&lock-etm804y-26cm-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0240",
@@ -3117,7 +3356,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khan-lau-sieu-mem-viethop-vn02-30x30cm-wm0240.jpg",
     "sourceUrl": "https://winmart.vn/products/van-nang-khan-lau-sieu-mem3030-vn02--s10232170?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427283341810232170-cai-bo-5-dao-l%C3%A0m-bep-eco-imat-kn-5ps-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khan-lau-sieu-mem-viethop-vn02-30x30cm.jpg",
+    "localImage": "/images/products/khan-lau-sieu-mem-viethop-vn02-30x30cm-wm0240.jpg"
   },
   {
     "MaSP": "WM0241",
@@ -3130,7 +3370,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-thuc-pham-tron-hokkaido-500ml-wm0241.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-tron-500ml--s10250119?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10250119-20241117101027-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10250119-20241117101027-thumb-1.jpg",
+    "localImage": "/images/products/hop-thuc-pham-tron-hokkaido-500ml-wm0241.jpg"
   },
   {
     "MaSP": "WM0242",
@@ -3141,9 +3382,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 33150,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-tron-750ml-wm0242.jpg",
+    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-tron-750ml-wm0242.png",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-tron-750ml--s10250120?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-tron-750ml-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-tron-750ml-thumb-1.png",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-tron-750ml-wm0242.png"
   },
   {
     "MaSP": "WM0243",
@@ -3156,7 +3398,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-thuc-pham-tron-hokkaido-1000ml-wm0243.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-tron-1000ml--s10250121?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hop-thuc-pham-tron-hokkaido-1000ml.jpg",
+    "localImage": "/images/products/hop-thuc-pham-tron-hokkaido-1000ml-wm0243.jpg"
   },
   {
     "MaSP": "WM0244",
@@ -3169,7 +3412,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-500ml-wm0244.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-chu-nhat-500ml--s10250125?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hop-thuc-pham-hokkaido-chu-nhat-500ml.jpg",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-500ml-wm0244.jpg"
   },
   {
     "MaSP": "WM0245",
@@ -3180,9 +3424,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-1500ml-wm0245.jpg",
+    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-1500ml-wm0245.png",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-chu-nhat-1500ml--s10250128?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-chu-nhat-1500ml-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-chu-nhat-1500ml-thumb-1.png",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-1500ml-wm0245.png"
   },
   {
     "MaSP": "WM0246",
@@ -3195,7 +3440,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-2000ml-wm0246.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-chu-nhat-2000ml--s10250129?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-chu-nhat-2000ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-chu-nhat-2000ml-thumb-1.jpg",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-2000ml-wm0246.jpg"
   },
   {
     "MaSP": "WM0247",
@@ -3206,9 +3452,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 50850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-2500ml-wm0247.jpg",
+    "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-2500ml-wm0247.png",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-chu-nhat-2500ml--s10250130?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hop-thuc-pham-hokkaido-chu-nhat-2500ml.png",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-2500ml-wm0247.png"
   },
   {
     "MaSP": "WM0248",
@@ -3221,7 +3468,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-1000ml-wm0248.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-hop-tp-chu-nhat-1000ml--s10250127?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hop-thuc-pham-hokkaido-chu-nhat-1000ml.jpg",
+    "localImage": "/images/products/hop-thuc-pham-hokkaido-chu-nhat-1000ml-wm0248.jpg"
   },
   {
     "MaSP": "WM0249",
@@ -3234,7 +3482,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-hop-thuc-pham-hokkaido-cn-500-1000-2000ml-wm0249.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-bo-hop-tp-cn-500-1000-2000ml--s10250131?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-hop-thuc-pham-hokkaido-cn-500-1000-2000ml.jpg",
+    "localImage": "/images/products/bo-hop-thuc-pham-hokkaido-cn-500-1000-2000ml-wm0249.jpg"
   },
   {
     "MaSP": "WM0250",
@@ -3247,7 +3496,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-hop-thuc-pham-tron-hokkaido-500-1000-2000ml-wm0250.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-bo-hop-tp-tron-500-1000-2000ml--s10250133?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-hop-thuc-pham-tron-hokkaido-500-1000-2000ml.jpg",
+    "localImage": "/images/products/bo-hop-thuc-pham-tron-hokkaido-500-1000-2000ml-wm0250.jpg"
   },
   {
     "MaSP": "WM0251",
@@ -3260,7 +3510,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-hop-tp-tron-hokkaido-750-1500-2500ml-wm0251.jpg",
     "sourceUrl": "https://winmart.vn/products/hokkaido-bo-hop-tp-tron-750-1500-2500ml--s10250134?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-hop-tp-tron-hokkaido-750-1500-2500ml.jpg",
+    "localImage": "/images/products/bo-hop-tp-tron-hokkaido-750-1500-2500ml-wm0251.jpg"
   },
   {
     "MaSP": "WM0252",
@@ -3273,7 +3524,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-gao-sendai-inochi-12kg-wm0252.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-thung-gao-sendai-12kg--s10250264?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thung-gao-sendai-inochi-12kg.jpg",
+    "localImage": "/images/products/thung-gao-sendai-inochi-12kg-wm0252.jpg"
   },
   {
     "MaSP": "WM0253",
@@ -3286,7 +3538,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/va-canh-lon-inoc-kim-cuong-bep-xinh-wm0253.jpg",
     "sourceUrl": "https://winmart.vn/products/bep-xinh-va-canh-lon-inox-kim-cuong--s10250273?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/va-canh-lon-inoc-kim-cuong-bep-xinh-20221007080715-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/va-canh-lon-inoc-kim-cuong-bep-xinh-20221007080715-og-thumb-1.jpg",
+    "localImage": "/images/products/va-canh-lon-inoc-kim-cuong-bep-xinh-wm0253.jpg"
   },
   {
     "MaSP": "WM0254",
@@ -3299,7 +3552,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/muong-tre-em-bep-xinh-lon-vi-2-wm0254.jpg",
     "sourceUrl": "https://winmart.vn/products/bep-xinh-muong-tre-em-304-lon-vi-2--s10250275?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/muong-tre-em-bep-xinh-lon-vi-2-20221007080934-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/muong-tre-em-bep-xinh-lon-vi-2-20221007080934-og-thumb-1.jpg",
+    "localImage": "/images/products/muong-tre-em-bep-xinh-lon-vi-2-wm0254.jpg"
   },
   {
     "MaSP": "WM0255",
@@ -3310,9 +3564,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 142425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-an-beefsteak-kim-cuong-bep-xinh-wm0255.jpg",
+    "HinhAnh": "/images/products/bo-an-beefsteak-kim-cuong-bep-xinh-wm0255.png",
     "sourceUrl": "https://winmart.vn/products/bep-xinh-bo-an-beefsteak-kim-cuong--s10250279?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-an-beefsteak-kim-cuong-bep-xinh-20221007080645-og.png",
+    "localImage": "/images/products/bo-an-beefsteak-kim-cuong-bep-xinh-wm0255.png"
   },
   {
     "MaSP": "WM0256",
@@ -3325,7 +3580,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thot-inox-304-bep-xinh-size-lon-34x24-wm0256.jpg",
     "sourceUrl": "https://winmart.vn/products/bep-xinh-thot-inox-304-size-lon-34x24--s10250307?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thot-inox-304-bep-xinh-size-lon-34x24-.jpg",
+    "localImage": "/images/products/thot-inox-304-bep-xinh-size-lon-34x24-wm0256.jpg"
   },
   {
     "MaSP": "WM0257",
@@ -3336,9 +3592,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 16500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bat-nho-tre-em-inochi-amori-415-ml-wm0257.jpg",
+    "HinhAnh": "/images/products/bat-nho-tre-em-inochi-amori-415-ml-wm0257.png",
     "sourceUrl": "https://winmart.vn/products/inochi-bat-nho-tre-em-amori-415-ml--s10250337?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bat-nho-tre-em-inochi-amori-415-ml.png",
+    "localImage": "/images/products/bat-nho-tre-em-inochi-amori-415-ml-wm0257.png"
   },
   {
     "MaSP": "WM0258",
@@ -3351,7 +3608,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bat-to-tre-em-inochi-amori-850ml-wm0258.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-bat-to-tre-em-amori-850-ml--s10250338?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bat-to-tre-em-inochi-amori-850ml-20221007080901-og.jpg",
+    "localImage": "/images/products/bat-to-tre-em-inochi-amori-850ml-wm0258.jpg"
   },
   {
     "MaSP": "WM0259",
@@ -3364,7 +3622,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/coc-nuoc-inochi-nagoya-350ml-cao-wm0259.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-coc-nuoc-cao-amori-350ml--s10250339?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/coc-nuoc-inochi-nagoya-350ml-cao.jpg",
+    "localImage": "/images/products/coc-nuoc-inochi-nagoya-350ml-cao-wm0259.jpg"
   },
   {
     "MaSP": "WM0260",
@@ -3377,7 +3636,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/coc-nuoc-inochi-nagoya-350ml-thap-wm0260.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-coc-nuoc-thap-amori-350ml--s10250340?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/01/image-20240116023036.jpg",
+    "localImage": "/images/products/coc-nuoc-inochi-nagoya-350ml-thap-wm0260.jpg"
   },
   {
     "MaSP": "WM0261",
@@ -3390,7 +3650,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-cao-cap-inochi-biwa-1-2l-wm0261.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-binh-nuoc-cao-cap-biwa-1.2l--s10250447?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-cao-cap-biwa-1-2l-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-cao-cap-biwa-1-2l-thumb-1.jpg",
+    "localImage": "/images/products/binh-nuoc-cao-cap-inochi-biwa-1-2l-wm0261.jpg"
   },
   {
     "MaSP": "WM0262",
@@ -3403,7 +3664,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-cao-cap-inochi-biwa-1-6l-wm0262.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-binh-nuoc-cao-cap-biwa-1.6l--s10250448?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-cao-cap-inochi-biwa-1.6l"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-nuoc-cao-cap-inochi-biwa-1.6l",
+    "localImage": "/images/products/binh-nuoc-cao-cap-inochi-biwa-1-6l-wm0262.jpg"
   },
   {
     "MaSP": "WM0263",
@@ -3416,7 +3678,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ro-cao-cap-inochi-yoko-30cm-wm0263.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-ro-cao-cap-yoko-30cm--s10250451?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ro-cao-cap-inochi-yoko-30cm.jpg",
+    "localImage": "/images/products/ro-cao-cap-inochi-yoko-30cm-wm0263.jpg"
   },
   {
     "MaSP": "WM0264",
@@ -3429,7 +3692,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thau-nhua-cao-cap-inochi-yoko-35cm-wm0264.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-thau-cao-cap-yoko-35cm--s10250450?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thau-nhua-cao-cap-inochi-yoko-35cm.jpg",
+    "localImage": "/images/products/thau-nhua-cao-cap-inochi-yoko-35cm-wm0264.jpg"
   },
   {
     "MaSP": "WM0265",
@@ -3442,7 +3706,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ro-cao-cap-inochi-yoko-35cm-wm0265.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-ro-cao-cap-yoko-35cm--s10250452?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ro-cao-cap-inochi-yoko-35cm.jpg",
+    "localImage": "/images/products/ro-cao-cap-inochi-yoko-35cm-wm0265.jpg"
   },
   {
     "MaSP": "WM0266",
@@ -3455,7 +3720,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bat-com-2-bone-minh-chau-vien-vang-wm0266.jpg",
     "sourceUrl": "https://winmart.vn/products/minh-chau-bat-com-2-bone-vien-vang--s10250507?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bat-com-2-bone-minh-chau-vien-vang-.jpg",
+    "localImage": "/images/products/bat-com-2-bone-minh-chau-vien-vang-wm0266.jpg"
   },
   {
     "MaSP": "WM0267",
@@ -3468,7 +3734,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khay-da-thanh-kari-co-nap-inoch-wm0267.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-khay-da-thanh-kari-co-nap--s10250661?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/inochi-khay-da-thanh-kari-co-nap_b49925eb-2ee3-498c-964e-265246e85915-og.jpg",
+    "localImage": "/images/products/khay-da-thanh-kari-co-nap-inoch-wm0267.jpg"
   },
   {
     "MaSP": "WM0268",
@@ -3481,7 +3748,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khay-da-thanh-inochi-kari-don-wm0268.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-khay-da-thanh-kari-don--s10250660?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khay-da-thanh-inochi-kari-don.jpg",
+    "localImage": "/images/products/khay-da-thanh-inochi-kari-don-wm0268.jpg"
   },
   {
     "MaSP": "WM0269",
@@ -3494,7 +3762,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/muoi-xoi-com-chong-dinh-inochi-sendai-wm0269.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-muoi-xoi-com-chong-dinh-sendai--s10250696?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/muoi-xoi-com-chong-dinh-inochi-sendai-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/muoi-xoi-com-chong-dinh-inochi-sendai-thumb-1.jpg",
+    "localImage": "/images/products/muoi-xoi-com-chong-dinh-inochi-sendai-wm0269.jpg"
   },
   {
     "MaSP": "WM0270",
@@ -3507,7 +3776,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dao-thai-sunhouse-ecofamily-ks-kn165es-wm0270.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-dao-thai-ecofamily-ks-kn165es--s10250979?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dao-thai-sunhouse-ecofamily-ks-kn165es-20221014061925-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dao-thai-sunhouse-ecofamily-ks-kn165es-20221014061925-og-thumb-1.jpg",
+    "localImage": "/images/products/dao-thai-sunhouse-ecofamily-ks-kn165es-wm0270.jpg"
   },
   {
     "MaSP": "WM0271",
@@ -3520,7 +3790,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dao-lam-bep-da-nang-sunhouse-ecofamily-ks-kn165e-wm0271.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-dao-lam-bep-ecofamil-ks-kn165ek--s10250980?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dao-lam-bep-da-nang-sunhouse-ecofamily-ks-kn165e.jpg",
+    "localImage": "/images/products/dao-lam-bep-da-nang-sunhouse-ecofamily-ks-kn165e-wm0271.jpg"
   },
   {
     "MaSP": "WM0272",
@@ -3533,7 +3804,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dao-chat-ecofamily-sunhouse-ks-kn190ec-wm0272.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-dao-chat-ecofamily-ks-kn190ec--s10250981?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dao-chat-ecofamily-sunhouse-ks-kn190ec-20221014061926-og.jpg",
+    "localImage": "/images/products/dao-chat-ecofamily-sunhouse-ks-kn190ec-wm0272.jpg"
   },
   {
     "MaSP": "WM0273",
@@ -3546,7 +3818,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chao-can-inox-5-day-sunhouse-in26m4-wm0273.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-chao-can-inox-5-day-in26m4--s10250984?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sunhouse-chao-can-inox-5-day-in26m4_19f88692-eda4-4475-9c37-8f21206cbedf-og.jpg",
+    "localImage": "/images/products/chao-can-inox-5-day-sunhouse-in26m4-wm0273.jpg"
   },
   {
     "MaSP": "WM0274",
@@ -3559,7 +3832,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chao-can-sunhouse-inox-5-day-in20m4-wm0274.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-chao-can-inox-5-day-in20m4--s10250986?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sunhouse-chao-can-inox-5-day-in20m4_b4b96fb6-ca95-4786-9916-064e0b4c8fbb-og.jpg",
+    "localImage": "/images/products/chao-can-sunhouse-inox-5-day-in20m4-wm0274.jpg"
   },
   {
     "MaSP": "WM0275",
@@ -3572,7 +3846,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chao-can-inox-5-day-sunhouse-in24m4-wm0275.jpg",
     "sourceUrl": "https://winmart.vn/products/sunhouse-chao-can-inox-5-day-in24m4--s10250987?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8935259815018.jpg",
+    "localImage": "/images/products/chao-can-inox-5-day-sunhouse-in24m4-wm0275.jpg"
   },
   {
     "MaSP": "WM0276",
@@ -3585,7 +3860,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/giay-nuong-da-nang-giay-nen-20-22cm-winmart-home-wm0276.jpg",
     "sourceUrl": "https://winmart.vn/products/wmhome-giay-nuong-da-nangg.nen-2022cm--s10250996?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/03/giay-nuong-da-nang-winmarthome-20230313012932.jpg",
+    "localImage": "/images/products/giay-nuong-da-nang-giay-nen-20-22cm-winmart-home-wm0276.jpg"
   },
   {
     "MaSP": "WM0277",
@@ -3596,9 +3872,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 16575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/giay-tham-dau-20-22cm-winmart-home-wm0277.jpg",
+    "HinhAnh": "/images/products/giay-tham-dau-20-22cm-winmart-home-wm0277.png",
     "sourceUrl": "https://winmart.vn/products/wmhome-giay-tham-dau-2022cm--s10250997?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10250997-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10250997-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/giay-tham-dau-20-22cm-winmart-home-wm0277.png"
   },
   {
     "MaSP": "WM0278",
@@ -3611,7 +3888,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gang-tay-stahaus-tu-huy-sinh-hoc-thsh-sieu-dai-size-l-wm0278.jpg",
     "sourceUrl": "https://winmart.vn/products/stahaus-gang-tay-thsh-sieu-dai-size-l--s10250998?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10250998-20230810033026-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10250998-20230810033026-thumb-1.jpg",
+    "localImage": "/images/products/gang-tay-stahaus-tu-huy-sinh-hoc-thsh-sieu-dai-size-l-wm0278.jpg"
   },
   {
     "MaSP": "WM0279",
@@ -3624,7 +3902,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thot-tron-go-xa-cu-23cm-thanh-tu-wm0279.jpg",
     "sourceUrl": "https://winmart.vn/products/thanh-tu-thot-tron-go-xa-cu-23cm--s10251000?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thot-tron-go-xa-cu-23cm-thanh-tu.jpg",
+    "localImage": "/images/products/thot-tron-go-xa-cu-23cm-thanh-tu-wm0279.jpg"
   },
   {
     "MaSP": "WM0280",
@@ -3637,7 +3916,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thot-go-xa-cu-tron-thanh-tu-co-moc-inox-30cm-wm0280.jpg",
     "sourceUrl": "https://winmart.vn/products/thanh-tu-thot-tron-go-xa-cu-30cm--s10251001?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thanh-tu-thot-tron-go-xa-cu-30cm_0dac9881-9667-4e1d-bf79-d4c17268a6eb-og.jpg",
+    "localImage": "/images/products/thot-go-xa-cu-tron-thanh-tu-co-moc-inox-30cm-wm0280.jpg"
   },
   {
     "MaSP": "WM0281",
@@ -3650,7 +3930,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-thau-ro-xoay-da-nang-inochi-yoko-28cm-wm0281.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-bo-thau-ro-xoay-da-nang-yoko-28cm--s10250999?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-thau-ro-xoay-da-nang-inochi-yoko-28cm.jpg",
+    "localImage": "/images/products/bo-thau-ro-xoay-da-nang-inochi-yoko-28cm-wm0281.jpg"
   },
   {
     "MaSP": "WM0282",
@@ -3663,7 +3944,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thot-cong-nghiep-thanh-tu-go-xa-cu-19-28cm-wm0282.jpg",
     "sourceUrl": "https://winmart.vn/products/thanh-tu-thot-cn-go-xa-cu-1928cm--s10251002?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thot-cong-nghiep-thanh-tu-go-xa-cu-1928cm-20221007080719-og.jpg",
+    "localImage": "/images/products/thot-cong-nghiep-thanh-tu-go-xa-cu-19-28cm-wm0282.jpg"
   },
   {
     "MaSP": "WM0283",
@@ -3674,9 +3956,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 111750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thot-cong-nghiep-thanh-tu-go-xa-cu-27-36cm-wm0283.jpg",
+    "HinhAnh": "/images/products/thot-cong-nghiep-thanh-tu-go-xa-cu-27-36cm-wm0283.png",
     "sourceUrl": "https://winmart.vn/products/thanh-tu-thot-cn-go-xa-cu-2736cm--s10251004?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10251004-20221007085806-og.png",
+    "localImage": "/images/products/thot-cong-nghiep-thanh-tu-go-xa-cu-27-36cm-wm0283.png"
   },
   {
     "MaSP": "WM0284",
@@ -3689,7 +3972,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dua-go-cam-lai-can-vang-trang-thanh-tu-wm0284.jpg",
     "sourceUrl": "https://winmart.vn/products/thanh-tu-dua-go-cam-lai-can-vang-trang--s10251009?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dua-go-cam-lai-can-vang-trang-thanh-tu-20221007080741-og.jpg",
+    "localImage": "/images/products/dua-go-cam-lai-can-vang-trang-thanh-tu-wm0284.jpg"
   },
   {
     "MaSP": "WM0285",
@@ -3702,7 +3986,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-nuoc-kita-fami-inochi-500ml-wm0285.jpg",
     "sourceUrl": "https://winmart.vn/products/inochi-binh-nuoc-kita-fami-500ml--s10251228?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/binh-nuoc-kita-fami-inochi-500ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/binh-nuoc-kita-fami-inochi-500ml-thumb-1.jpg",
+    "localImage": "/images/products/binh-nuoc-kita-fami-inochi-500ml-wm0285.jpg"
   },
   {
     "MaSP": "WM0286",
@@ -3715,7 +4000,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-boc-thuc-pham-pvc-stahaus-30cm-x-100m-wm0286.jpg",
     "sourceUrl": "https://winmart.vn/products/stahaus-mang-boc-tp-pvc-30cm-x-100m--s10251277?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-boc-thuc-pham-pvc-stahaus-30cm-x-100m-20221007080918-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-boc-thuc-pham-pvc-stahaus-30cm-x-100m-20221007080918-og-thumb-1.jpg",
+    "localImage": "/images/products/mang-boc-thuc-pham-pvc-stahaus-30cm-x-100m-wm0286.jpg"
   },
   {
     "MaSP": "WM0287",
@@ -3728,7 +4014,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-boc-thuc-pham-stahaus-pvc-30cm-x-250m-wm0287.jpg",
     "sourceUrl": "https://winmart.vn/products/stahaus-mang-boc-tp-pvc-30cm-x-250m--s10251278?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-boc-thuc-pham-stahaus-pvc-30cm-x-250m-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-boc-thuc-pham-stahaus-pvc-30cm-x-250m-thumb-1.jpg",
+    "localImage": "/images/products/mang-boc-thuc-pham-stahaus-pvc-30cm-x-250m-wm0287.jpg"
   },
   {
     "MaSP": "WM0288",
@@ -3741,7 +4028,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-nhom-stahaus-30cmx5m-wm0288.jpg",
     "sourceUrl": "https://winmart.vn/products/stahaus-mang-nhom-30cmx5m--s10251279?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-nhom-stahaus-30cmx5m-20221007080841-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-nhom-stahaus-30cmx5m-20221007080841-og-thumb-1.jpg",
+    "localImage": "/images/products/mang-nhom-stahaus-30cmx5m-wm0288.jpg"
   },
   {
     "MaSP": "WM0289",
@@ -3752,9 +4040,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 296250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-1664-blanc-abv-5-lon-330ml-wm0289.jpg",
+    "HinhAnh": "/images/products/bia-1664-blanc-abv-5-lon-330ml-wm0289.png",
     "sourceUrl": "https://winmart.vn/products/blanc-bia-lon-330ml--s10195652?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/46-20250529080410-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/46-20250529080410-thumb-1.png",
+    "localImage": "/images/products/bia-1664-blanc-abv-5-lon-330ml-wm0289.png"
   },
   {
     "MaSP": "WM0290",
@@ -3765,9 +4054,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 323400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-sapporo-premium-abv-5-lon-330ml-wm0290.jpg",
+    "HinhAnh": "/images/products/bia-sapporo-premium-abv-5-lon-330ml-wm0290.png",
     "sourceUrl": "https://winmart.vn/products/sapporo-bia-lon-330ml--s10012014?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bia-sapporo-premium-lon-330ml-20230526095011-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bia-sapporo-premium-lon-330ml-20230526095011-thumb-1.png",
+    "localImage": "/images/products/bia-sapporo-premium-abv-5-lon-330ml-wm0290.png"
   },
   {
     "MaSP": "WM0291",
@@ -3778,9 +4068,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 249075,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-sapporo-premium-abv-5-lon-500ml-wm0291.jpg",
+    "HinhAnh": "/images/products/bia-sapporo-premium-abv-5-lon-500ml-wm0291.png",
     "sourceUrl": "https://winmart.vn/products/sapporo-bia-lon-500ml--s10194880?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260454-sapporo-500ml-thung-20230425083916-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260454-sapporo-500ml-thung-20230425083916-thumb-1.png",
+    "localImage": "/images/products/bia-sapporo-premium-abv-5-lon-500ml-wm0291.png"
   },
   {
     "MaSP": "WM0292",
@@ -3791,9 +4082,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 322575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-budweiser-abv-5-lon-cao-330ml-wm0292.jpg",
+    "HinhAnh": "/images/products/bia-budweiser-abv-5-lon-cao-330ml-wm0292.png",
     "sourceUrl": "https://winmart.vn/products/budweiser-bia-lon-cao-330ml--s10195647?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-330ml-thung-20261013093937-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-330ml-thung-20261013093937-thumb-1.png",
+    "localImage": "/images/products/bia-budweiser-abv-5-lon-cao-330ml-wm0292.png"
   },
   {
     "MaSP": "WM0293",
@@ -3806,7 +4098,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-truc-bach-habeco-abv-5-1-lon-sleek-330ml-wm0293.jpg",
     "sourceUrl": "https://winmart.vn/products/truc-bach-bia-lon-sleek-330ml--s10195953?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/251ad5ff6410e3db8bda77f0f1b3946c-20221014021929-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/251ad5ff6410e3db8bda77f0f1b3946c-20221014021929-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-truc-bach-habeco-abv-5-1-lon-sleek-330ml-wm0293.jpg"
   },
   {
     "MaSP": "WM0294",
@@ -3817,9 +4110,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 258825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-michelob-ultra-abv-4-2-lon-330ml-wm0294.jpg",
+    "HinhAnh": "/images/products/bia-michelob-ultra-abv-4-2-lon-330ml-wm0294.png",
     "sourceUrl": "https://winmart.vn/products/michelob-ultra-bia-lon-330ml--s10245135?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/michelob-ultra-330ml-thung-20261013093654-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/michelob-ultra-330ml-thung-20261013093654-thumb-1.png",
+    "localImage": "/images/products/bia-michelob-ultra-abv-4-2-lon-330ml-wm0294.png"
   },
   {
     "MaSP": "WM0295",
@@ -3830,9 +4124,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 276750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-budweiser-abv-5-lon-500ml-wm0295.jpg",
+    "HinhAnh": "/images/products/bia-budweiser-abv-5-lon-500ml-wm0295.png",
     "sourceUrl": "https://winmart.vn/products/budweiser-bia-lon-500ml--s10237363?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-500ml-thung-20261013093050-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-500ml-thung-20261013093050-thumb-1.png",
+    "localImage": "/images/products/bia-budweiser-abv-5-lon-500ml-wm0295.png"
   },
   {
     "MaSP": "WM0296",
@@ -3843,9 +4138,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-tuborg-ice-abv-4-3-lon-250ml-wm0296.jpg",
+    "HinhAnh": "/images/products/bia-tuborg-ice-abv-4-3-lon-250ml-wm0296.png",
     "sourceUrl": "https://winmart.vn/products/tuborg-ice-bia-lon-250ml-t20--s10245163?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/web-img-20261216012622-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/web-img-20261216012622-thumb-1.png",
+    "localImage": "/images/products/bia-tuborg-ice-abv-4-3-lon-250ml-wm0296.png"
   },
   {
     "MaSP": "WM0297",
@@ -3858,7 +4154,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-sai-gon-export-premium-lon-250ml-wm0297.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-sai-gon-export-premium-lon-250ml--s10245181?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10245181_lon_1_20261214102358-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10245181_lon_1_20261214102358-thumb-1.jpg",
+    "localImage": "/images/products/bia-sai-gon-export-premium-lon-250ml-wm0297.jpg"
   },
   {
     "MaSP": "WM0298",
@@ -3871,7 +4168,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/333-bia-pilsner-lon-250ml-wm0298.jpg",
     "sourceUrl": "https://winmart.vn/products/333-bia-pilsner-lon-250ml--s10245180?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10245180_lon_1_20261214102358-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10245180_lon_1_20261214102358-thumb-1.jpg",
+    "localImage": "/images/products/333-bia-pilsner-lon-250ml-wm0298.jpg"
   },
   {
     "MaSP": "WM0299",
@@ -3882,9 +4180,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 201000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-michelob-ultra-abv-4-2-lon-250ml-wm0299.jpg",
+    "HinhAnh": "/images/products/bia-michelob-ultra-abv-4-2-lon-250ml-wm0299.png",
     "sourceUrl": "https://winmart.vn/products/michelob-ultra-bia-lon-250ml--s10245134?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/michelob-ultra-250ml-thung-20261013093406-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/michelob-ultra-250ml-thung-20261013093406-thumb-1.png",
+    "localImage": "/images/products/bia-michelob-ultra-abv-4-2-lon-250ml-wm0299.png"
   },
   {
     "MaSP": "WM0300",
@@ -3895,9 +4194,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 341250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-sapporo-premium-loc-6-lon-x-650ml-wm0300.jpg",
+    "HinhAnh": "/images/products/bia-sapporo-premium-loc-6-lon-x-650ml-wm0300.png",
     "sourceUrl": "https://winmart.vn/products/sapporo-bia-lon-650ml--s10011934?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260355-sapporo-650ml-thung-20230425084140-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260355-sapporo-650ml-thung-20230425084140-thumb-1.png",
+    "localImage": "/images/products/bia-sapporo-premium-loc-6-lon-x-650ml-wm0300.png"
   },
   {
     "MaSP": "WM0301",
@@ -3910,7 +4210,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-ha-noi-habeco-abv-4-6-lon-330ml-wm0301.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-ha-noi-bia-lon-330ml--s10011898?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/annotation-2022-10-17-131216-20221017061236-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/annotation-2022-10-17-131216-20221017061236-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-ha-noi-habeco-abv-4-6-lon-330ml-wm0301.jpg"
   },
   {
     "MaSP": "WM0302",
@@ -3921,9 +4222,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 223500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-huda-abv-4-7-lon-330ml-wm0302.jpg",
+    "HinhAnh": "/images/products/bia-huda-abv-4-7-lon-330ml-wm0302.png",
     "sourceUrl": "https://winmart.vn/products/huda-bia-lon-330ml--s10011944?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/43-20250529080913-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/43-20250529080913-thumb-1.png",
+    "localImage": "/images/products/bia-huda-abv-4-7-lon-330ml-wm0302.png"
   },
   {
     "MaSP": "WM0303",
@@ -3934,9 +4236,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 806250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-budweiser-abv-5-chai-nhom-355ml-wm0303.jpg",
+    "HinhAnh": "/images/products/bia-budweiser-abv-5-chai-nhom-355ml-wm0303.png",
     "sourceUrl": "https://winmart.vn/products/budweiser-bia-alumi-chai-355ml--s10012004?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-alu-355ml-thung-20261013092847-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/10/budweiser-alu-355ml-thung-20261013092847-thumb-1.png",
+    "localImage": "/images/products/bia-budweiser-abv-5-chai-nhom-355ml-wm0303.png"
   },
   {
     "MaSP": "WM0304",
@@ -3949,7 +4252,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-corona-extra-abv-4-5-chai-330ml-wm0304.jpg",
     "sourceUrl": "https://winmart.vn/products/corona-extra-bia-chai-300ml330ml--s10011975?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10011975-20231124064747-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10011975-20231124064747-thumb-1.jpg",
+    "localImage": "/images/products/bia-corona-extra-abv-4-5-chai-330ml-wm0304.jpg"
   },
   {
     "MaSP": "WM0305",
@@ -3962,7 +4266,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-333-export-thung-24-lon-x-330ml-wm0305.jpg",
     "sourceUrl": "https://winmart.vn/products/333-bia-vang-lon-330ml--s10011891?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011891-1--20241117101937-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011891-1--20241117101937-thumb-1.jpg",
+    "localImage": "/images/products/bia-333-export-thung-24-lon-x-330ml-wm0305.jpg"
   },
   {
     "MaSP": "WM0306",
@@ -3975,7 +4280,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-heineken-abv-5-lon-cao-330ml-wm0306.jpg",
     "sourceUrl": "https://winmart.vn/products/heineken-bia-lon-cao-330ml--s10012012?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10012012_t24_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10012012_t24_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-heineken-abv-5-lon-cao-330ml-wm0306.jpg"
   },
   {
     "MaSP": "WM0307",
@@ -3988,7 +4294,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-tiger-crystal-bac-abv-4-6-lon-330ml-wm0307.jpg",
     "sourceUrl": "https://winmart.vn/products/tiger-bia-crystal-lon-330ml--s10012008?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/tiger-crystal-t20-20260918034603-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/tiger-crystal-t20-20260918034603-thumb-1.jpg",
+    "localImage": "/images/products/bia-tiger-crystal-bac-abv-4-6-lon-330ml-wm0307.jpg"
   },
   {
     "MaSP": "WM0308",
@@ -4001,7 +4308,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-lac-viet-abv-4-3-lon-sleek-330ml-wm0308.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-lac-viet-bia-lon-sleek-330ml--s10284438?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://winmart.vn/_next/static/media/placeholder.f4236750.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/10284438_thung-20251202082105.jpg",
+    "localImage": "/images/products/bia-lac-viet-abv-4-3-lon-sleek-330ml-wm0308.jpg"
   },
   {
     "MaSP": "WM0309",
@@ -4014,7 +4322,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-tiger-crystal-bac-abv-4-6-lon-250ml-wm0309.jpg",
     "sourceUrl": "https://winmart.vn/products/tiger-bia-crystal-lon-250ml--s10284417?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10284417_t_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10284417_t_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-tiger-crystal-bac-abv-4-6-lon-250ml-wm0309.jpg"
   },
   {
     "MaSP": "WM0310",
@@ -4027,7 +4336,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-tiger-abv-5-lon-250ml-wm0310.jpg",
     "sourceUrl": "https://winmart.vn/products/tiger-bia-lon-250ml--s10284416?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10284416_t_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10284416_t_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-tiger-abv-5-lon-250ml-wm0310.jpg"
   },
   {
     "MaSP": "WM0311",
@@ -4040,7 +4350,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-333-pilsner-abv-4-3-lon-cao-330ml-wm0311.jpg",
     "sourceUrl": "https://winmart.vn/products/333-bia-pilsner-lon-cao-330ml--s10284334?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10284334-2--20241117102107-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10284334-2--20241117102107-thumb-1.jpg",
+    "localImage": "/images/products/bia-333-pilsner-abv-4-3-lon-cao-330ml-wm0311.jpg"
   },
   {
     "MaSP": "WM0312",
@@ -4051,9 +4362,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-1664-blanc-abv-5-lon-250ml-wm0312.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/blanc-bia-lon-250ml--s10284711?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://winmart.vn/_next/static/media/placeholder.f4236750.png"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0313",
@@ -4066,7 +4378,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-tuborg-abv-4-6-lon-330ml-wm0313.jpg",
     "sourceUrl": "https://winmart.vn/products/tuborg-bia-lon-330ml--s10300005?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17370598637598-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/17370598637598-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-tuborg-abv-4-6-lon-330ml-wm0313.jpg"
   },
   {
     "MaSP": "WM0314",
@@ -4079,7 +4392,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-sai-gon-lager-abv-4-3-lon-330ml-wm0314.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-sai-gon-bia-lager-lon-330ml--s10301075?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10301075-2--20241117101430-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10301075-2--20241117101430-thumb-1.jpg",
+    "localImage": "/images/products/bia-sai-gon-lager-abv-4-3-lon-330ml-wm0314.jpg"
   },
   {
     "MaSP": "WM0315",
@@ -4092,7 +4406,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cider-strongbow-vi-dau-do-abv-4-5-lon-320ml-wm0315.jpg",
     "sourceUrl": "https://winmart.vn/products/strongbow-cider-dau-do-lon-320ml--s10601528?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strongbow-red-t24-20260918093501-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strongbow-red-t24-20260918093501-thumb-1.jpg",
+    "localImage": "/images/products/cider-strongbow-vi-dau-do-abv-4-5-lon-320ml-wm0315.jpg"
   },
   {
     "MaSP": "WM0316",
@@ -4105,7 +4420,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cider-strongbow-gold-apple-abv-5-lon-320ml-wm0316.jpg",
     "sourceUrl": "https://winmart.vn/products/strongbow-cider-gold-apple-lon-320ml--s10601525?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strong-gold-t24-20260918094240-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strong-gold-t24-20260918094240-thumb-1.jpg",
+    "localImage": "/images/products/cider-strongbow-gold-apple-abv-5-lon-320ml-wm0316.jpg"
   },
   {
     "MaSP": "WM0317",
@@ -4118,7 +4434,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-carlsberg-abv-5-lon-330ml-wm0317.jpg",
     "sourceUrl": "https://winmart.vn/products/carlsberg-bia-lon-330ml--s10604143?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bia-carlsberg-thung-24-lon-x-330ml-20221017064744-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bia-carlsberg-thung-24-lon-x-330ml-20221017064744-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-carlsberg-abv-5-lon-330ml-wm0317.jpg"
   },
   {
     "MaSP": "WM0318",
@@ -4131,7 +4448,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cider-strongbow-dark-fruit-abv-4-5-lon-320ml-wm0318.jpg",
     "sourceUrl": "https://winmart.vn/products/strongbow-cider-dark-fruit-lon-320ml--s10604941?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strongbow-dark-t24-20260918093205-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/strongbow-dark-t24-20260918093205-thumb-1.jpg",
+    "localImage": "/images/products/cider-strongbow-dark-fruit-abv-4-5-lon-320ml-wm0318.jpg"
   },
   {
     "MaSP": "WM0319",
@@ -4144,7 +4462,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-heineken-silver-abv-4-lon-cao-330ml-wm0319.jpg",
     "sourceUrl": "https://winmart.vn/products/heineken-bia-silver-lon-cao-330ml--s10620864?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10620864_t_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10620864_t_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-heineken-silver-abv-4-lon-cao-330ml-wm0319.jpg"
   },
   {
     "MaSP": "WM0320",
@@ -4155,9 +4474,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 196875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-red-ruby-abv-4-3-lon-330ml-wm0320.jpg",
+    "HinhAnh": "/images/products/bia-red-ruby-abv-4-3-lon-330ml-wm0320.png",
     "sourceUrl": "https://winmart.vn/products/red-ruby-bia-lon-330ml--s10150217?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10150217-t-20250425201050-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10150217-t-20250425201050-thumb-1.png",
+    "localImage": "/images/products/bia-red-ruby-abv-4-3-lon-330ml-wm0320.png"
   },
   {
     "MaSP": "WM0321",
@@ -4170,7 +4490,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-heineken-0-0-khong-con-abv-0-0-lon-cao-330ml-wm0321.jpg",
     "sourceUrl": "https://winmart.vn/products/heineken-bia-0.0-lon-cao-330ml--s10150464?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10150464_t_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10150464_t_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-heineken-0-0-khong-con-abv-0-0-lon-cao-330ml-wm0321.jpg"
   },
   {
     "MaSP": "WM0322",
@@ -4183,7 +4504,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-sai-gon-chill-abv-4-6-lon-330ml-wm0322.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-saigon-chill-lon-330ml--s10150635?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10150635-2--20241117101853-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10150635-2--20241117101853-thumb-1.jpg",
+    "localImage": "/images/products/bia-sai-gon-chill-abv-4-6-lon-330ml-wm0322.jpg"
   },
   {
     "MaSP": "WM0323",
@@ -4196,7 +4518,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-sai-gon-special-abv-4-9-lon-sleek-330ml-wm0323.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-sai-gon-special-sleek-lon-330ml--s10167037?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10167037-2--20241117101759-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10167037-2--20241117101759-thumb-1.jpg",
+    "localImage": "/images/products/bia-sai-gon-special-abv-4-9-lon-sleek-330ml-wm0323.jpg"
   },
   {
     "MaSP": "WM0324",
@@ -4209,7 +4532,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-tiger-abv-5-lon-cao-330ml-wm0324.jpg",
     "sourceUrl": "https://winmart.vn/products/tiger-bia-lon-cao-330ml--s10170930?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/tiger-sleek-t20-20260918035618-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/09/tiger-sleek-t20-20260918035618-thumb-1.jpg",
+    "localImage": "/images/products/bia-tiger-abv-5-lon-cao-330ml-wm0324.jpg"
   },
   {
     "MaSP": "WM0325",
@@ -4222,7 +4546,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-hoi-ha-noi-habeco-abv-4-1-lon-500ml-wm0325.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-ha-noi-bia-hoi-lon-500ml--s10195074?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/image_61ebaf2e8347b_biahn123-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/image_61ebaf2e8347b_biahn123-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-hoi-ha-noi-habeco-abv-4-1-lon-500ml-wm0325.jpg"
   },
   {
     "MaSP": "WM0326",
@@ -4235,7 +4560,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-heineken-silver-abv-4-lon-cao-250ml-wm0326.jpg",
     "sourceUrl": "https://winmart.vn/products/heineken-bia-silver-lon-cao-250ml--s10195649?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10195649_t_1_20261204101516-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10195649_t_1_20261204101516-thumb-1.jpg",
+    "localImage": "/images/products/bia-heineken-silver-abv-4-lon-cao-250ml-wm0326.jpg"
   },
   {
     "MaSP": "WM0327",
@@ -4248,7 +4574,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-1664-blanc-abv-5-chai-330ml-wm0327.jpg",
     "sourceUrl": "https://winmart.vn/products/blanc-bia-chai-330ml--s10195653?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/e12652bd1d6c1d6b9f9167b8c3dc0de5_b10c493b-e434-4746-95a2-b6de5654fe47-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/e12652bd1d6c1d6b9f9167b8c3dc0de5_b10c493b-e434-4746-95a2-b6de5654fe47-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-1664-blanc-abv-5-chai-330ml-wm0327.jpg"
   },
   {
     "MaSP": "WM0328",
@@ -4261,7 +4588,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-ha-noi-premium-habeco-abv-4-9-lon-sleek-330ml-wm0328.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-ha-noi-bia-premium-lon-sleek-330ml--s10195954?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thung-24-lon-bia-ha-noi-premium-lon-sleek-300ml-20221014061836-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thung-24-lon-bia-ha-noi-premium-lon-sleek-300ml-20221014061836-og-thumb-1.jpg",
+    "localImage": "/images/products/bia-ha-noi-premium-habeco-abv-4-9-lon-sleek-330ml-wm0328.jpg"
   },
   {
     "MaSP": "WM0329",
@@ -4272,9 +4600,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 385500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-sapporo-100-abv-4-3-lon-330ml-wm0329.jpg",
+    "HinhAnh": "/images/products/bia-sapporo-100-abv-4-3-lon-330ml-wm0329.png",
     "sourceUrl": "https://winmart.vn/products/sapporo-bia-100-lon-330ml--s10196046?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260485-sapporo-100-thung-20230425083737-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8936061260485-sapporo-100-thung-20230425083737-thumb-1.png",
+    "localImage": "/images/products/bia-sapporo-100-abv-4-3-lon-330ml-wm0329.png"
   },
   {
     "MaSP": "WM0330",
@@ -4285,9 +4614,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22200,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bia-dai-viet-den-abv-5-8-lon-330ml-wm0330.jpg",
+    "HinhAnh": "/images/products/bia-dai-viet-den-abv-5-8-lon-330ml-wm0330.png",
     "sourceUrl": "https://winmart.vn/products/dai-viet-bia-den-lon-330ml--s10196846?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bia-lon-black-dai-viet-330ml-20230228070919-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bia-lon-black-dai-viet-330ml-20230228070919-thumb-1.png",
+    "localImage": "/images/products/bia-dai-viet-den-abv-5-8-lon-330ml-wm0330.png"
   },
   {
     "MaSP": "WM0331",
@@ -4300,7 +4630,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-hoegaarden-rosee-vi-dao-abv-3-lon-sleek-500ml-wm0331.jpg",
     "sourceUrl": "https://winmart.vn/products/hoegaarden-bia-dao-lon-sleek-500ml-t12--s10197245?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10197245-20231124065535-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10197245-20231124065535-thumb-1.jpg",
+    "localImage": "/images/products/bia-hoegaarden-rosee-vi-dao-abv-3-lon-sleek-500ml-wm0331.jpg"
   },
   {
     "MaSP": "WM0332",
@@ -4313,7 +4644,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-sai-gon-export-premium-abv-4-2-lon-330ml-wm0332.jpg",
     "sourceUrl": "https://winmart.vn/products/bia-sai-gon-bia-export-premium-lon330ml--s10197691?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10197691-2--20241117102156-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10197691-2--20241117102156-thumb-1.jpg",
+    "localImage": "/images/products/bia-sai-gon-export-premium-abv-4-2-lon-330ml-wm0332.jpg"
   },
   {
     "MaSP": "WM0333",
@@ -4326,7 +4658,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-tang-luc-redbull-chai-150ml-wm0333.jpg",
     "sourceUrl": "https://winmart.vn/products/red-bull-nuoc-tang-luc-150ml--s10601161?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-uong-tang-luc-chai-redbull-145ml_f5c689ea-d74d-4081-9aa3-ced67f2f1c2c-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-uong-tang-luc-chai-redbull-145ml_f5c689ea-d74d-4081-9aa3-ced67f2f1c2c-og-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-tang-luc-redbull-chai-150ml-wm0333.jpg"
   },
   {
     "MaSP": "WM0334",
@@ -4339,7 +4672,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-tang-luc-redbull-nap-do-chai-145ml-wm0334.jpg",
     "sourceUrl": "https://winmart.vn/products/red-bull-nuoc-tang-luc-nap-do-150ml--s10622344?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-tang-luc-redbull-nap-do-chai-145ml_837e9ee8-8e48-41d2-8283-98e6bbb533d3-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-tang-luc-redbull-nap-do-chai-145ml_837e9ee8-8e48-41d2-8283-98e6bbb533d3-og-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-tang-luc-redbull-nap-do-chai-145ml-wm0334.jpg"
   },
   {
     "MaSP": "WM0335",
@@ -4352,7 +4686,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-tang-luc-red-bull-nap-den-150ml-wm0335.jpg",
     "sourceUrl": "https://winmart.vn/products/red-bull-nuoc-tang-luc-nap-den-150ml--s10622343?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-tang-luc-red-bull-nap-den-150ml_3ff5aab2-7113-43ef-b5f7-bc45f3c0bef4-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-tang-luc-red-bull-nap-den-150ml_3ff5aab2-7113-43ef-b5f7-bc45f3c0bef4-og-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-tang-luc-red-bull-nap-den-150ml-wm0335.jpg"
   },
   {
     "MaSP": "WM0336",
@@ -4365,7 +4700,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-uong-sua-trai-cay-huong-dau-nutri-boost-chai-1l-wm0336.jpg",
     "sourceUrl": "https://winmart.vn/products/nutri-boost-nuoc-ngot-dau-sua-1l--s10010687?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010687-20241109091127-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010687-20241109091127-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-uong-sua-trai-cay-huong-dau-nutri-boost-chai-1l-wm0336.jpg"
   },
   {
     "MaSP": "WM0337",
@@ -4378,7 +4714,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-uong-sua-trai-cay-bo-duong-huong-cam-nutri-boost-chai-1l-wm0337.jpg",
     "sourceUrl": "https://winmart.vn/products/nutri-boost-nuoc-ngot-cam-sua-1l--s10010686?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010686-20241109091107-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010686-20241109091107-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-uong-sua-trai-cay-bo-duong-huong-cam-nutri-boost-chai-1l-wm0337.jpg"
   },
   {
     "MaSP": "WM0338",
@@ -4391,7 +4728,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-chai-nuoc-ngot-coca-390ml-wm0338.jpg",
     "sourceUrl": "https://winmart.vn/products/coca-cola-nuoc-ngot-coca-390ml--s10011253?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011253-20241121073025-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011253-20241121073025-thumb-1.jpg",
+    "localImage": "/images/products/thung-24-chai-nuoc-ngot-coca-390ml-wm0338.jpg"
   },
   {
     "MaSP": "WM0339",
@@ -4404,7 +4742,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-6-chai-nuoc-giai-khat-huong-chanh-sprite-390ml-wm0339.jpg",
     "sourceUrl": "https://winmart.vn/products/sprite-nuoc-ngot-390ml--s10011255?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/a6308f1d-12fa-4bd1-93a8-3d510accffb1_20210908042617-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/a6308f1d-12fa-4bd1-93a8-3d510accffb1_20210908042617-og-thumb-1.jpg",
+    "localImage": "/images/products/loc-6-chai-nuoc-giai-khat-huong-chanh-sprite-390ml-wm0339.jpg"
   },
   {
     "MaSP": "WM0340",
@@ -4417,7 +4756,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/coca-cola-nc-zero-ss-pet-390ml-wm0340.jpg",
     "sourceUrl": "https://winmart.vn/products/coca-cola-nc-zero-ss.pet-390ml--s10194712?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10194712-20241129034515-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10194712-20241129034515-thumb-1.jpg",
+    "localImage": "/images/products/coca-cola-nc-zero-ss-pet-390ml-wm0340.jpg"
   },
   {
     "MaSP": "WM0341",
@@ -4430,7 +4770,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-chai-nuoc-giai-khat-huong-cam-fanta-chai-390ml-wm0341.jpg",
     "sourceUrl": "https://winmart.vn/products/fanta-nuoc-ngot-cam-chai-390ml--s10011254?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428430449010011254-t24-sot-mo-i-genoise-pesto-fiamma-lo-180g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/fanta-nuoc-ngot-cam-chai-390ml-t24_3e775093-fc76-4b85-8363-cedf088aece3-og.jpg",
+    "localImage": "/images/products/thung-24-chai-nuoc-giai-khat-huong-cam-fanta-chai-390ml-wm0341.jpg"
   },
   {
     "MaSP": "WM0342",
@@ -4441,9 +4782,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 213675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-isotonic-7-up-revive-500ml-wm0342.jpg",
+    "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-isotonic-7-up-revive-500ml-wm0342.png",
     "sourceUrl": "https://winmart.vn/products/revive-isotonic-chai-500ml--s10011240?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/thu%CC%80ng-revive-500ml-tray-20250812103255-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/thu%CC%80ng-revive-500ml-tray-20250812103255-thumb-1.png",
+    "localImage": "/images/products/thung-24-chai-nuoc-uong-isotonic-7-up-revive-500ml-wm0342.png"
   },
   {
     "MaSP": "WM0343",
@@ -4454,9 +4796,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 126750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-tea-tra-olong-vi-chanh-455ml-wm0343.jpg",
+    "HinhAnh": "/images/products/thung-24-chai-tea-tra-olong-vi-chanh-455ml-wm0343.png",
     "sourceUrl": "https://winmart.vn/products/tea-tra-yuzu-vi-chanh-450ml--s10604946?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/10/thung-tea-chanh-450ml-20251023174947-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/10/thung-tea-chanh-450ml-20251023174947-thumb-1.png",
+    "localImage": "/images/products/thung-24-chai-tea-tra-olong-vi-chanh-455ml-wm0343.png"
   },
   {
     "MaSP": "WM0344",
@@ -4469,7 +4812,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-6-chai-tra-chanh-day-va-hat-chia-fuzetea-450ml-wm0344.jpg",
     "sourceUrl": "https://winmart.vn/products/fuzetea-tra-passion-450ml--s10319014?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10319014-1--20241108085725-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10319014-1--20241108085725-thumb-1.jpg",
+    "localImage": "/images/products/loc-6-chai-tra-chanh-day-va-hat-chia-fuzetea-450ml-wm0344.jpg"
   },
   {
     "MaSP": "WM0345",
@@ -4480,9 +4824,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-6-chai-tra-chanh-voi-sa-fuzetea-450ml-wm0345.jpg",
+    "HinhAnh": "/images/products/loc-6-chai-tra-chanh-voi-sa-fuzetea-450ml-wm0345.png",
     "sourceUrl": "https://winmart.vn/products/fuzetea-tra-chanh-voi-sa-450ml--s10625458?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/68031db6-9a93-4181-8700-7778326e90b6_20210908041149-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/68031db6-9a93-4181-8700-7778326e90b6_20210908041149-og-thumb-1.png",
+    "localImage": "/images/products/loc-6-chai-tra-chanh-voi-sa-fuzetea-450ml-wm0345.png"
   },
   {
     "MaSP": "WM0346",
@@ -4495,7 +4840,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giai-khat-coca-cola-chai-1-5lit-wm0346.jpg",
     "sourceUrl": "https://winmart.vn/products/coca-cola-nuoc-ngot-coca-1.5l--s10011250?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011250-20241117102306-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011250-20241117102306-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-giai-khat-coca-cola-chai-1-5lit-wm0346.jpg"
   },
   {
     "MaSP": "WM0347",
@@ -4506,9 +4852,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 104250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/pepsi-ngk-c-gaz-v-chanh-k-calo-chai390ml-wm0347.jpg",
+    "HinhAnh": "/images/products/pepsi-ngk-c-gaz-v-chanh-k-calo-chai390ml-wm0347.png",
     "sourceUrl": "https://winmart.vn/products/pepsi-ngk-c.gaz-v.chanh-k.calo-chai390ml--s10196623?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/8934588673320-20240925085942-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/8934588673320-20240925085942-thumb-1.png",
+    "localImage": "/images/products/pepsi-ngk-c-gaz-v-chanh-k-calo-chai390ml-wm0347.png"
   },
   {
     "MaSP": "WM0348",
@@ -4519,9 +4866,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 71250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-vivant-500ml-wm0348.jpg",
+    "HinhAnh": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-vivant-500ml-wm0348.png",
     "sourceUrl": "https://winmart.vn/products/vinh-hao-nc-chua-khoang-vivant-500ml--s10615687?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10615687_t-20250425200356-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10615687_t-20250425200356-thumb-1.png",
+    "localImage": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-vivant-500ml-wm0348.png"
   },
   {
     "MaSP": "WM0349",
@@ -4532,9 +4880,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 4500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-soda-co-gas-schweppes-lon-330ml-wm0349.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/schweppes-nuoc-soda-320ml--s10011248?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427519481310011248-lon-nuoc-giai-khot-schweppes-tonic-lon-330ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0350",
@@ -4545,9 +4894,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 148500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-lon-nuoc-tang-luc-sting-huong-dau-330ml-320ml-wm0350.jpg",
+    "HinhAnh": "/images/products/thung-24-lon-nuoc-tang-luc-sting-huong-dau-330ml-320ml-wm0350.png",
     "sourceUrl": "https://winmart.vn/products/sting-ntl-huong-dau-lon-320ml--s10056551?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/slide45-20251228220808-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/slide45-20251228220808-thumb-1.png",
+    "localImage": "/images/products/thung-24-lon-nuoc-tang-luc-sting-huong-dau-330ml-320ml-wm0350.png"
   },
   {
     "MaSP": "WM0351",
@@ -4558,9 +4908,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giai-khat-co-gas-pepsico-chai-1-5-lit-wm0351.jpg",
+    "HinhAnh": "/images/products/nuoc-giai-khat-co-gas-pepsico-chai-1-5-lit-wm0351.png",
     "sourceUrl": "https://winmart.vn/products/pepsi-nuoc-ngot-chai-1.51.75l--s10011241?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/slide7-20251228220034-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/slide7-20251228220034-thumb-1.png",
+    "localImage": "/images/products/nuoc-giai-khat-co-gas-pepsico-chai-1-5-lit-wm0351.png"
   },
   {
     "MaSP": "WM0352",
@@ -4571,9 +4922,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tra-o-long-tea-plus-vi-chanh-1-lit-wm0352.jpg",
+    "HinhAnh": "/images/products/tra-o-long-tea-plus-vi-chanh-1-lit-wm0352.png",
     "sourceUrl": "https://winmart.vn/products/tea-tra-yuzu-vi-chanh-1l--s10165669?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10165669-20250425200246-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/10165669-20250425200246-thumb-1.png",
+    "localImage": "/images/products/tra-o-long-tea-plus-vi-chanh-1-lit-wm0352.png"
   },
   {
     "MaSP": "WM0353",
@@ -4586,7 +4938,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-khoang-thien-nhien-lavie-thung-24-chai-x-500ml-wm0353.jpg",
     "sourceUrl": "https://winmart.vn/products/la-vie-nuoc-khoang-500ml--s10011640?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lavie-20230704083437-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lavie-20230704083437-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-khoang-thien-nhien-lavie-thung-24-chai-x-500ml-wm0353.jpg"
   },
   {
     "MaSP": "WM0354",
@@ -4599,7 +4952,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tra-o-long-tea-plus-pepsico-thung-24-chai-x-350ml-wm0354.jpg",
     "sourceUrl": "https://winmart.vn/products/tea-tra-olong-chai-320ml--s10013198?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/05/1-tea-320-t24-20240528031842-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/05/1-tea-320-t24-20240528031842-thumb-1.jpg",
+    "localImage": "/images/products/tra-o-long-tea-plus-pepsico-thung-24-chai-x-350ml-wm0354.jpg"
   },
   {
     "MaSP": "WM0355",
@@ -4612,7 +4966,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-ngot-warrior-vi-dau-lon-325ml-wm0355.jpg",
     "sourceUrl": "https://winmart.vn/products/warrior-vi-dau-325320ml--s10632693?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/warrior-vi-dau-325ml-t24_23ee8481-2ecc-4b42-bf3b-2d1f6196624a-og.jpg",
+    "localImage": "/images/products/nuoc-ngot-warrior-vi-dau-lon-325ml-wm0355.jpg"
   },
   {
     "MaSP": "WM0356",
@@ -4623,9 +4978,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/rockstar-nuoc-tang-luc-250ml-wm0356.jpg",
+    "HinhAnh": "/images/products/rockstar-nuoc-tang-luc-250ml-wm0356.png",
     "sourceUrl": "https://winmart.vn/products/rockstar-nuoc-tang-luc-250ml--s10195621?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/bb-tet_lon-rockstar-utc-20251228213347.png",
+    "localImage": "/images/products/rockstar-nuoc-tang-luc-250ml-wm0356.png"
   },
   {
     "MaSP": "WM0357",
@@ -4638,7 +4994,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-ngot-warrior-vi-nho-lon-325ml-wm0357.jpg",
     "sourceUrl": "https://winmart.vn/products/warrior-vi-nho-325320ml--s10196076?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/warrior-vi-nho-325ml-t24_afded51d-3222-40db-baf0-cc157480539a-og1.jpg",
+    "localImage": "/images/products/nuoc-ngot-warrior-vi-nho-lon-325ml-wm0357.jpg"
   },
   {
     "MaSP": "WM0358",
@@ -4649,9 +5006,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 34875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-hoa-tan-3-trong-1-nescafe-sua-da-hop-200g-10-goi-x-20g-wm0358.jpg",
+    "HinhAnh": "/images/products/ca-phe-hoa-tan-3-trong-1-nescafe-sua-da-hop-200g-10-goi-x-20g-wm0358.png",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-sua-da-10s-hop-240g--s10406966?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/cafe-sua-da-20241213082420.png",
+    "localImage": "/images/products/ca-phe-hoa-tan-3-trong-1-nescafe-sua-da-hop-200g-10-goi-x-20g-wm0358.png"
   },
   {
     "MaSP": "WM0359",
@@ -4662,9 +5020,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 78750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-uong-dong-chai-aquafina-thung-24-chai-x-355ml-wm0359.jpg",
+    "HinhAnh": "/images/products/nuoc-uong-dong-chai-aquafina-thung-24-chai-x-355ml-wm0359.png",
     "sourceUrl": "https://winmart.vn/products/aquafina-nuoc-tinh-khiet-355ml--s10011215?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/04/thung-aquafina-355ml-20240419032534.png",
+    "localImage": "/images/products/nuoc-uong-dong-chai-aquafina-thung-24-chai-x-355ml-wm0359.png"
   },
   {
     "MaSP": "WM0360",
@@ -4675,9 +5034,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 82425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-aquafina-chai-500ml-wm0360.jpg",
+    "HinhAnh": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-aquafina-chai-500ml-wm0360.png",
     "sourceUrl": "https://winmart.vn/products/aquafina-nuoc-tinh-khiet-500ml--s10011216?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/04/thung-aquafina-500ml-20240419032440.png",
+    "localImage": "/images/products/thung-24-chai-nuoc-khoang-thien-nhien-aquafina-chai-500ml-wm0360.png"
   },
   {
     "MaSP": "WM0361",
@@ -4690,7 +5050,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-ngu-coc-gao-lut-huyet-rong-viet-ngu-coc-180ml-wm0361.jpg",
     "sourceUrl": "https://winmart.vn/products/viet-dai-nc-g.lut-h.rong-180mlloc4--s10403695?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/loc-4-hop-ngu-coc-gao-lut-huyet-rong-viet-ngu-coc-180ml-20230419082449.jpg",
+    "localImage": "/images/products/loc-4-hop-ngu-coc-gao-lut-huyet-rong-viet-ngu-coc-180ml-wm0361.jpg"
   },
   {
     "MaSP": "WM0362",
@@ -4703,7 +5064,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-gao-luc-huyet-rong-wm0362.jpg",
     "sourceUrl": "https://winmart.vn/products/xuan-an-ngu-coc-gao-lut-400g--s10150545?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-gao-luc-huyet-rong_a9b1af8f-8d92-4be5-ab09-0d4596e8ec70-og.jpg",
+    "localImage": "/images/products/ngu-coc-gao-luc-huyet-rong-wm0362.jpg"
   },
   {
     "MaSP": "WM0363",
@@ -4714,9 +5076,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 201750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-bo-sung-ion-pocari-sweat-350ml-wm0363.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/pocari-nuoc-uong-ion-350ml--s10011532?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0364",
@@ -4727,9 +5090,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 6675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hong-tra-c2-vi-dao-chai-500ml-wm0364.jpg",
+    "HinhAnh": "/images/products/hong-tra-c2-vi-dao-chai-500ml-wm0364.png",
     "sourceUrl": "https://winmart.vn/products/c2-tra-den-vi-dao-455ml--s10620676?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10620676-min-20230915072713.png",
+    "localImage": "/images/products/hong-tra-c2-vi-dao-chai-500ml-wm0364.png"
   },
   {
     "MaSP": "WM0365",
@@ -4742,7 +5106,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-uong-tang-luc-viet-redbull-lon-250ml-wm0365.jpg",
     "sourceUrl": "https://winmart.vn/products/red-bull-nuoc-tang-luc-viet-250ml--s10011210?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011210-20241109110010-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10011210-20241109110010-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-uong-tang-luc-viet-redbull-lon-250ml-wm0365.jpg"
   },
   {
     "MaSP": "WM0366",
@@ -4755,7 +5120,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-vi-dau-pororo-235ml-wm0366.jpg",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-vi-dau-sua-235ml--s10011392?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553293110011392-t-thung-24-chai-nuoc-uong-vi-sua-pororo-235ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553293110011392-t-thung-24-chai-nuoc-uong-vi-sua-pororo-235ml-og-thumb-1.jpg",
+    "localImage": "/images/products/thung-24-chai-nuoc-uong-vi-dau-pororo-235ml-wm0366.jpg"
   },
   {
     "MaSP": "WM0367",
@@ -4768,7 +5134,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-huong-vi-trai-cay-nhiet-doi-pororo-235ml-wm0367.jpg",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-trai-cay-sua-235ml--s10011394?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553457010011394-t-thung-24-chai-nuoc-uong-vi-dou-pororo-235ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553457010011394-t-thung-24-chai-nuoc-uong-vi-dou-pororo-235ml-og-thumb-1.jpg",
+    "localImage": "/images/products/thung-24-chai-nuoc-uong-huong-vi-trai-cay-nhiet-doi-pororo-235ml-wm0367.jpg"
   },
   {
     "MaSP": "WM0368",
@@ -4781,7 +5148,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-vi-sua-pororo-235ml-wm0368.jpg",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-vi-sua-235ml--s10011395?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553183710011395-t-thung-24-chai-nuoc-uong-huong-vi-too-pororo-235ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427553183710011395-t-thung-24-chai-nuoc-uong-huong-vi-too-pororo-235ml-og-thumb-1.jpg",
+    "localImage": "/images/products/thung-24-chai-nuoc-uong-vi-sua-pororo-235ml-wm0368.jpg"
   },
   {
     "MaSP": "WM0369",
@@ -4792,9 +5160,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 378750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-huong-vi-tao-pororo-235ml-wm0369.jpg",
+    "HinhAnh": "/images/products/thung-24-chai-nuoc-uong-huong-vi-tao-pororo-235ml-wm0369.png",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-vi-tao-sua-235ml--s10011393?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011393-min-20230915062804.png",
+    "localImage": "/images/products/thung-24-chai-nuoc-uong-huong-vi-tao-pororo-235ml-wm0369.png"
   },
   {
     "MaSP": "WM0370",
@@ -4805,9 +5174,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-dua-cocofresh-hop-1l-wm0370.jpg",
+    "HinhAnh": "/images/products/nuoc-dua-cocofresh-hop-1l-wm0370.png",
     "sourceUrl": "https://winmart.vn/products/cocofresh-nuoc-dua-tuoi-1l--s10624799?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10624799-min-20230915073120.png",
+    "localImage": "/images/products/nuoc-dua-cocofresh-hop-1l-wm0370.png"
   },
   {
     "MaSP": "WM0371",
@@ -4820,7 +5190,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-uong-pororo-huong-vi-chuoi-235ml-wm0371.jpg",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-vi-chuoi-sua-235ml--s10150448?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-uong-pororo-huong-vi-chuoi-235ml-20221007081202-og.jpg",
+    "localImage": "/images/products/nuoc-uong-pororo-huong-vi-chuoi-235ml-wm0371.jpg"
   },
   {
     "MaSP": "WM0372",
@@ -4833,7 +5204,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-vi-viet-quat-pororo-235ml-wm0372.jpg",
     "sourceUrl": "https://winmart.vn/products/pororo-nuoc-vi-viet-quat-sua-235ml--s10150449?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162443652583710150449-cha-nuoc-uong-pororo-huong-vi-viet-quat-og.jpg",
+    "localImage": "/images/products/nuoc-vi-viet-quat-pororo-235ml-wm0372.jpg"
   },
   {
     "MaSP": "WM0373",
@@ -4844,9 +5216,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thuc-pham-bo-sung-nuoc-cam-c-vitt-vitamin-c-140ml-wm0373.jpg",
+    "HinhAnh": "/images/products/thuc-pham-bo-sung-nuoc-cam-c-vitt-vitamin-c-140ml-wm0373.png",
     "sourceUrl": "https://winmart.vn/products/tpbs-nuoc-cam-vitamin-c-140ml-c-vitt--s10197232?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/cam-20230822032028-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/cam-20230822032028-thumb-1.png",
+    "localImage": "/images/products/thuc-pham-bo-sung-nuoc-cam-c-vitt-vitamin-c-140ml-wm0373.png"
   },
   {
     "MaSP": "WM0374",
@@ -4857,9 +5230,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 53175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-hoa-tan-dam-da-hai-hoa-3-trong-1-nescafe-hop-340g-wm0374.jpg",
+    "HinhAnh": "/images/products/ca-phe-hoa-tan-dam-da-hai-hoa-3-trong-1-nescafe-hop-340g-wm0374.png",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-3in1-dam-da-hai-hoa-2016g--s10012783?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/cafe-3in1-20241213082317-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/cafe-3in1-20241213082317-thumb-1.png",
+    "localImage": "/images/products/ca-phe-hoa-tan-dam-da-hai-hoa-3-trong-1-nescafe-hop-340g-wm0374.png"
   },
   {
     "MaSP": "WM0375",
@@ -4872,7 +5246,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thuc-pham-bo-sung-nuoc-luu-c-vitt-vitamin-c-140ml-wm0375.jpg",
     "sourceUrl": "https://winmart.vn/products/tpbs-nuoc-luu-vitamin-c-140ml-c-vitt--s10197233?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/8851123237062-20230822032220-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/8851123237062-20230822032220-thumb-1.jpg",
+    "localImage": "/images/products/thuc-pham-bo-sung-nuoc-luu-c-vitt-vitamin-c-140ml-wm0375.jpg"
   },
   {
     "MaSP": "WM0376",
@@ -4883,9 +5258,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thuc-pham-bo-sung-nuoc-chanh-c-vitt-vitamin-c-140ml-wm0376.jpg",
+    "HinhAnh": "/images/products/thuc-pham-bo-sung-nuoc-chanh-c-vitt-vitamin-c-140ml-wm0376.png",
     "sourceUrl": "https://winmart.vn/products/tpbs-nuoc-chanh-vitamin-c-140ml-c-vitt--s10197234?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/chanh-20230822032132-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/chanh-20230822032132-thumb-1.png",
+    "localImage": "/images/products/thuc-pham-bo-sung-nuoc-chanh-c-vitt-vitamin-c-140ml-wm0376.png"
   },
   {
     "MaSP": "WM0377",
@@ -4896,9 +5272,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 59250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thuc-uong-dinh-duong-tu-lua-mach-ovaltine-lo-400g-wm0377.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ovaltine-sua-tu-lua-mach-lo-400g--s10013312?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427578295210013312-lo-loc-4-hop-thuc-uong-lya-mach-vi-su-cu-la-ovaltine-110ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0378",
@@ -4911,7 +5288,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tra-nestea-vi-vai-huong-hoa-lai-144g-wm0378.jpg",
     "sourceUrl": "https://winmart.vn/products/nestle-nestea-tra-vi-vai-lai-144g--s10194833?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tra-nestea-vi-vai-huong-hoa-lai-144g_aeebcb2a-9a15-430a-9719-045900b74f21-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tra-nestea-vi-vai-huong-hoa-lai-144g_aeebcb2a-9a15-430a-9719-045900b74f21-og-thumb-1.jpg",
+    "localImage": "/images/products/tra-nestea-vi-vai-huong-hoa-lai-144g-wm0378.jpg"
   },
   {
     "MaSP": "WM0379",
@@ -4924,7 +5302,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-hoa-tan-rang-xay-dam-vi-3-trong-1-nescafe-hop-340g-wm0379.jpg",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-3in1-vi-rang-dam-2016g--s10012784?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10012784-20241210072150.jpg",
+    "localImage": "/images/products/ca-phe-hoa-tan-rang-xay-dam-vi-3-trong-1-nescafe-hop-340g-wm0379.jpg"
   },
   {
     "MaSP": "WM0380",
@@ -4935,9 +5314,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 43050,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-sai-gon-wake-up-goi-384g-wm0380.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/wake-up-cafe-sai-gon-456g-2419g--s10012913?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0381",
@@ -4950,7 +5330,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-den-birdy-lon-170ml-wm0381.jpg",
     "sourceUrl": "https://winmart.vn/products/birdy-ca-phe-den-lon-170ml--s10012924?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/birdy-ca-phe-den-lon-170ml-t30_ca14877c-0f13-4860-98b6-5456ee6b8d83-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/birdy-ca-phe-den-lon-170ml-t30_ca14877c-0f13-4860-98b6-5456ee6b8d83-og-thumb-1.jpg",
+    "localImage": "/images/products/ca-phe-den-birdy-lon-170ml-wm0381.jpg"
   },
   {
     "MaSP": "WM0382",
@@ -4963,7 +5344,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-sua-birdy-lon-170ml-wm0382.jpg",
     "sourceUrl": "https://winmart.vn/products/birdy-ca-phe-sua-lon-170ml--s10012923?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10012923-20230912093706-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10012923-20230912093706-thumb-1.jpg",
+    "localImage": "/images/products/ca-phe-sua-birdy-lon-170ml-wm0382.jpg"
   },
   {
     "MaSP": "WM0383",
@@ -4974,9 +5356,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 65325,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-3-trong-1-gold-original-vinacafe-480g-wm0383.jpg",
+    "HinhAnh": "/images/products/ca-phe-3-trong-1-gold-original-vinacafe-480g-wm0383.png",
     "sourceUrl": "https://winmart.vn/products/vinacafe-cafe-3in1-gold-original-480g--s10013007?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/24-goi_10013007-20250815062211-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/08/24-goi_10013007-20250815062211-thumb-1.png",
+    "localImage": "/images/products/ca-phe-3-trong-1-gold-original-vinacafe-480g-wm0383.png"
   },
   {
     "MaSP": "WM0384",
@@ -4989,7 +5372,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tra-sen-tui-loc-phuc-long-hop-50g-wm0384.jpg",
     "sourceUrl": "https://winmart.vn/products/phuc-long-tra-sen-tui-loc-50g--s10013155?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tra-sen-tui-loc-phuc-long-hop-50g_8c007ff8-3844-4c64-ac44-ff07c3a09154-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tra-sen-tui-loc-phuc-long-hop-50g_8c007ff8-3844-4c64-ac44-ff07c3a09154-og-thumb-1.jpg",
+    "localImage": "/images/products/tra-sen-tui-loc-phuc-long-hop-50g-wm0384.jpg"
   },
   {
     "MaSP": "WM0385",
@@ -5002,7 +5386,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-dinh-duong-nutifood-goi-500g-wm0385.jpg",
     "sourceUrl": "https://winmart.vn/products/nutifood-n.coc-dd-bo-sung-canxi-goi-500g--s10013307?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/ncdd-canxi-20260330074609.jpg",
+    "localImage": "/images/products/ngu-coc-dinh-duong-nutifood-goi-500g-wm0385.jpg"
   },
   {
     "MaSP": "WM0386",
@@ -5013,9 +5398,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7800,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-uong-dong-chai-aquafina-1-5-lit-wm0386.jpg",
+    "HinhAnh": "/images/products/nuoc-uong-dong-chai-aquafina-1-5-lit-wm0386.png",
     "sourceUrl": "https://winmart.vn/products/aquafina-nuoc-tinh-khiet-1.5l--s10011217?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011217-1--20230914022420.png",
+    "localImage": "/images/products/nuoc-uong-dong-chai-aquafina-1-5-lit-wm0386.png"
   },
   {
     "MaSP": "WM0387",
@@ -5026,9 +5412,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 33375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-dao-vfresh-vinamilkhop-1-lit-wm0387.jpg",
+    "HinhAnh": "/images/products/nuoc-dao-vfresh-vinamilkhop-1-lit-wm0387.png",
     "sourceUrl": "https://winmart.vn/products/vnm-necta-dao-1l--s10011177?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011177-20230927041647.png",
+    "localImage": "/images/products/nuoc-dao-vfresh-vinamilkhop-1-lit-wm0387.png"
   },
   {
     "MaSP": "WM0388",
@@ -5039,9 +5426,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 42675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-nho-ep-vfresh-vinamilk-hop-1-lit-wm0388.jpg",
+    "HinhAnh": "/images/products/nuoc-nho-ep-vfresh-vinamilk-hop-1-lit-wm0388.png",
     "sourceUrl": "https://winmart.vn/products/vnm-nuoc-ep-nho-1l--s10011178?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011178-20230927035958.png",
+    "localImage": "/images/products/nuoc-nho-ep-vfresh-vinamilk-hop-1-lit-wm0388.png"
   },
   {
     "MaSP": "WM0389",
@@ -5052,9 +5440,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 36000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-tao-ep-vfresh-hop-1-lit-wm0389.jpg",
+    "HinhAnh": "/images/products/nuoc-tao-ep-vfresh-hop-1-lit-wm0389.png",
     "sourceUrl": "https://winmart.vn/products/vnm-nuoc-ep-tao-1l--s10011180?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011180-20230927085912-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10011180-20230927085912-thumb-1.png",
+    "localImage": "/images/products/nuoc-tao-ep-vfresh-hop-1-lit-wm0389.png"
   },
   {
     "MaSP": "WM0390",
@@ -5065,9 +5454,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-trai-cay-cao-cap-fruit-love-kiwi-tao-hop-1l-wm0390.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vfresh-nuoc-kiwi-tao-fruitlove-1l--s10150722?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427276332010150722-hop-phu-mai-vinamilk-hu%CC%A3p-120g-(8-mio%CC%81ng)-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0391",
@@ -5080,7 +5470,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-sang-tao-1-trung-nguyen-goi-340g-wm0391.jpg",
     "sourceUrl": "https://winmart.vn/products/trung-nguyen-cafexay-sang-tao1-goi-340g--s10013011?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013011-20241119114050-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10013011-20241119114050-thumb-1.jpg",
+    "localImage": "/images/products/ca-phe-sang-tao-1-trung-nguyen-goi-340g-wm0391.jpg"
   },
   {
     "MaSP": "WM0392",
@@ -5093,7 +5484,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-nescafe-gold-blend-hop-100g-wm0392.jpg",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-hoa-tan-gold-100g--s10013091?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10013091-20241210072756-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10013091-20241210072756-thumb-1.jpg",
+    "localImage": "/images/products/ca-phe-nescafe-gold-blend-hop-100g-wm0392.jpg"
   },
   {
     "MaSP": "WM0393",
@@ -5106,7 +5498,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tra-viet-quat-va-hoa-atiso-do-nestea-berry-hibiscus-hop-140g-wm0393.jpg",
     "sourceUrl": "https://winmart.vn/products/nestea-tra-viet-quat-atiiso-do-120g--s10624798?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tra-viet-quat-va-hoa-atiso-do-nestea-berry-hibiscus-hop-140g-20221007081122-og.jpg",
+    "localImage": "/images/products/tra-viet-quat-va-hoa-atiso-do-nestea-berry-hibiscus-hop-140g-wm0393.jpg"
   },
   {
     "MaSP": "WM0394",
@@ -5117,9 +5510,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-pho-sua-da-maccoffee-24gx10-240g-wm0394.jpg",
+    "HinhAnh": "/images/products/ca-phe-pho-sua-da-maccoffee-24gx10-240g-wm0394.png",
     "sourceUrl": "https://winmart.vn/products/ca-phe-sua-da-maccoffee-hop-240g--s10012928?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/maccoffee-cà-phe-phó-sũa-dá-24gx10--20230707030351.png",
+    "localImage": "/images/products/ca-phe-pho-sua-da-maccoffee-24gx10-240g-wm0394.png"
   },
   {
     "MaSP": "WM0395",
@@ -5132,7 +5526,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-chon-me-trang-goi-500g-wm0395.jpg",
     "sourceUrl": "https://winmart.vn/products/me-trang-cafe-chon-ti-bot-500g--s10203886?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-phe-chon-me-trang-goi-500g_71bfa876-1ce9-4da5-965e-4e24589433c6-og.jpg",
+    "localImage": "/images/products/ca-phe-chon-me-trang-goi-500g-wm0395.jpg"
   },
   {
     "MaSP": "WM0396",
@@ -5143,9 +5538,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 178350,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-den-hoa-tan-g7-200g-100-goix2g-wm0396.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/g7-cafe-hoa-tan-den-g2g100-200g--s10206088?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0397",
@@ -5158,7 +5554,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cafe-viet-den-da-nescafe-hop-240g-wm0397.jpg",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-viet-den-da-hop-240g--s10012785?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10012785-20241210075123-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10012785-20241210075123-thumb-1.jpg",
+    "localImage": "/images/products/cafe-viet-den-da-nescafe-hop-240g-wm0397.jpg"
   },
   {
     "MaSP": "WM0398",
@@ -5171,7 +5568,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-hoa-tan-nescafe-nguyen-chat-red-cup-lo-200g-wm0398.jpg",
     "sourceUrl": "https://winmart.vn/products/nescafe-cafe-tan-nchat-red-cup-lo-200g--s10012787?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10012787-20241210074953-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10012787-20241210074953-thumb-1.jpg",
+    "localImage": "/images/products/ca-phe-hoa-tan-nescafe-nguyen-chat-red-cup-lo-200g-wm0398.jpg"
   },
   {
     "MaSP": "WM0399",
@@ -5182,9 +5580,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 62100,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-hoa-tan-3in1-g7-hop-288g-wm0399.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/g7-cafe-hoa-tan-3in1-288g-1816g--s10012821?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428423469710012821-hop-g%C3%A0-ta-huynh-de-benh-minh-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0400",
@@ -5195,9 +5594,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 68100,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-hoa-tan-3in1-g7-hop-336g-wm0400.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/g7-cafe-hoa-tan-3in1-336g-2116g--s10012822?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428423463010012822-hop-g%C3%A0-ta-tha-vuon-nguyon-con-benh-minh-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0401",
@@ -5208,9 +5608,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 153075,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-hoa-tan-3in1-g7-goi-800g-wm0401.jpg",
+    "HinhAnh": "/images/products/ca-phe-hoa-tan-3in1-g7-goi-800g-wm0401.png",
     "sourceUrl": "https://winmart.vn/products/g7-cafe-hoa-tan-3in1-800g-5016g--s10012823?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10012823-20230825085828.png",
+    "localImage": "/images/products/ca-phe-hoa-tan-3in1-g7-goi-800g-wm0401.png"
   },
   {
     "MaSP": "WM0402",
@@ -5223,7 +5624,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-den-hoa-tan-g7-hop-30g-wm0402.jpg",
     "sourceUrl": "https://winmart.vn/products/g7-cafe-hoa-tan-den-30g-152g--s10012824?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-phe-den-hoa-tan-g7-hop-30g_356def82-47c5-49f0-8d25-ceff8062696f-og.jpg",
+    "localImage": "/images/products/ca-phe-den-hoa-tan-g7-hop-30g-wm0402.jpg"
   },
   {
     "MaSP": "WM0403",
@@ -5236,7 +5638,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-phe-passiona-g7-trung-nguyen-hop-224g-wm0403.jpg",
     "sourceUrl": "https://winmart.vn/products/trung-nguyen-legend-passiona-cafe-224g--s10012826?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-phe-passiona-g7-trung-nguyen-hop-224g-20221007081023-og.jpg",
+    "localImage": "/images/products/ca-phe-passiona-g7-trung-nguyen-hop-224g-wm0403.jpg"
   },
   {
     "MaSP": "WM0404",
@@ -5247,9 +5650,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67725,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-phe-cappuccino-g7-trung-nguyen-hop-216g-wm0404.jpg",
+    "HinhAnh": "/images/products/ca-phe-cappuccino-g7-trung-nguyen-hop-216g-wm0404.png",
     "sourceUrl": "https://winmart.vn/products/trung-nguyen-cafe-cappu-hazenut-216g--s10012827?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10012827-20230825085854.png",
+    "localImage": "/images/products/ca-phe-cappuccino-g7-trung-nguyen-hop-216g-wm0404.png"
   },
   {
     "MaSP": "WM0405",
@@ -5260,9 +5664,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 95175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/neptune-gao-st25-special-5kg-wm0405.jpg",
+    "HinhAnh": "/images/products/neptune-gao-st25-special-5kg-wm0405.png",
     "sourceUrl": "https://winmart.vn/products/neptune-gao-st25-special-5kg--s10198642?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10198642-20260108113018-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10198642-20260108113018-thumb-1.png",
+    "localImage": "/images/products/neptune-gao-st25-special-5kg-wm0405.png"
   },
   {
     "MaSP": "WM0406",
@@ -5273,9 +5678,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 47250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/lix-nrc-sieu-sach-tra-xanh-3-5kg-3-6kg-wm0406.jpg",
+    "HinhAnh": "/images/products/lix-nrc-sieu-sach-tra-xanh-3-5kg-3-6kg-wm0406.png",
     "sourceUrl": "https://winmart.vn/products/lix-nrc-sieu-sach-tra-xanh-3.5kg3.6kg--s10334816?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/screenshot_1-20240726061805-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/screenshot_1-20240726061805-thumb-1.png",
+    "localImage": "/images/products/lix-nrc-sieu-sach-tra-xanh-3-5kg-3-6kg-wm0406.png"
   },
   {
     "MaSP": "WM0407",
@@ -5286,9 +5692,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 89250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/lix-nuoc-giat-huong-nang-ha-3-3kg-3-1kg-wm0407.jpg",
+    "HinhAnh": "/images/products/lix-nuoc-giat-huong-nang-ha-3-3kg-3-1kg-wm0407.png",
     "sourceUrl": "https://winmart.vn/products/lix-nuoc-giat-huong-nang-ha-33kg31kg--s10333557?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/lix-1-1-20250207091638-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/02/lix-1-1-20250207091638-thumb-1.png",
+    "localImage": "/images/products/lix-nuoc-giat-huong-nang-ha-3-3kg-3-1kg-wm0407.png"
   },
   {
     "MaSP": "WM0408",
@@ -5299,9 +5706,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 91875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/chante-nuoc-giat-xa-huong-cao-cap-3-4kg-wm0408.jpg",
+    "HinhAnh": "/images/products/chante-nuoc-giat-xa-huong-cao-cap-3-4kg-wm0408.png",
     "sourceUrl": "https://winmart.vn/products/chante-nuoc-giat-xa-huong-cao-cap-34kg--s10171315?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/02/chante-20240227022918-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/02/chante-20240227022918-thumb-1.png",
+    "localImage": "/images/products/chante-nuoc-giat-xa-huong-cao-cap-3-4kg-wm0408.png"
   },
   {
     "MaSP": "WM0409",
@@ -5312,9 +5720,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 33675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hat-nem-meizan-vi-heo-1kg-wm0409.jpg",
+    "HinhAnh": "/images/products/hat-nem-meizan-vi-heo-1kg-wm0409.png",
     "sourceUrl": "https://winmart.vn/products/meizan-hat-nem-thit-xotcr-heo-1kg--s10141530?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/meizan_vi-heo_1kg-01-20230526065320-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/meizan_vi-heo_1kg-01-20230526065320-thumb-1.png",
+    "localImage": "/images/products/hat-nem-meizan-vi-heo-1kg-wm0409.png"
   },
   {
     "MaSP": "WM0410",
@@ -5325,9 +5734,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 59250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tam-gervenne-trang-da-tinh-chat-sua-de-900g-wm0410.jpg",
+    "HinhAnh": "/images/products/sua-tam-gervenne-trang-da-tinh-chat-sua-de-900g-wm0410.png",
     "sourceUrl": "https://winmart.vn/products/gervenne-st-dau-tay-hoa-ly-900g--s10017423?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10017423-1-20241105025853-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10017423-1-20241105025853-thumb-1.png",
+    "localImage": "/images/products/sua-tam-gervenne-trang-da-tinh-chat-sua-de-900g-wm0410.png"
   },
   {
     "MaSP": "WM0411",
@@ -5340,7 +5750,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tam-trang-da-gervenne-huong-hoa-lily-tim-chai-900g-wm0411.jpg",
     "sourceUrl": "https://winmart.vn/products/gervenne-stam-viet-quat-hoa-lan-900g--s10086768?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10086768-gervenne-stam-t-da-s-de-h-ly-tim-900g-20231101034828-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/11/10086768-gervenne-stam-t-da-s-de-h-ly-tim-900g-20231101034828-thumb-1.jpg",
+    "localImage": "/images/products/sua-tam-trang-da-gervenne-huong-hoa-lily-tim-chai-900g-wm0411.jpg"
   },
   {
     "MaSP": "WM0412",
@@ -5351,9 +5762,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/green-ace-dau-dau-nanh-2l-wm0412.jpg",
+    "HinhAnh": "/images/products/green-ace-dau-dau-nanh-2l-wm0412.png",
     "sourceUrl": "https://winmart.vn/products/green-ace-dau-dau-nanh-2l--s10198354?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/untitled-20240927020231-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/untitled-20240927020231-thumb-1.png",
+    "localImage": "/images/products/green-ace-dau-dau-nanh-2l-wm0412.png"
   },
   {
     "MaSP": "WM0413",
@@ -5364,9 +5776,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 146250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-30-goi-pho-ga-an-lien-vifon-65g-wm0413.jpg",
+    "HinhAnh": "/images/products/thung-30-goi-pho-ga-an-lien-vifon-65g.jpg",
     "sourceUrl": "https://winmart.vn/products/vifon-pho-thit-ga-vifon-65g--s10007959?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427278467710007959-t-tuong-ot-vifon-chai-290g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/thung-30-goi-pho-ga-an-lien-vifon-65g.jpg"
   },
   {
     "MaSP": "WM0414",
@@ -5379,7 +5792,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-nutimilk100-co-duong-180ml-wm0414.jpg",
     "sourceUrl": "https://winmart.vn/products/nutimilk100-sttt-co-duong-180ml--s10170370?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nutimilk-stts-cd-180-ml-20260330072336-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nutimilk-stts-cd-180-ml-20260330072336-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-nutimilk100-co-duong-180ml-wm0414.jpg"
   },
   {
     "MaSP": "WM0415",
@@ -5392,7 +5806,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-xa-vai-downy-huong-huyen-bi-tui-3-5l-wm0415.jpg",
     "sourceUrl": "https://winmart.vn/products/downy-nuoc-xa-huyen-bi-tui-35l--s10160979?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430918077-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4902430918077-thumb-1.jpeg",
+    "localImage": "/images/products/nuoc-xa-vai-downy-huong-huyen-bi-tui-3-5l-wm0415.jpg"
   },
   {
     "MaSP": "WM0416",
@@ -5405,7 +5820,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/omo-ng-cua-truoc-khu-mui-am-moc-3-8kg-wm0416.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-ng-cua-truoc-khu-mui-am-moc-3.8kg--s10275943?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10275947-sgc-2-20250928212700-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10275947-sgc-2-20250928212700-thumb-1.jpg",
+    "localImage": "/images/products/omo-ng-cua-truoc-khu-mui-am-moc-3-8kg-wm0416.jpg"
   },
   {
     "MaSP": "WM0417",
@@ -5416,9 +5832,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-st25-giong-cay-trong-tw-tui-3kg-wm0417.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vinaseed-gao-st25-tui-3kg--s10141040?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427264225210141040-g1-gao-tron-chou-huong-vinaseed-tyi-5kg-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0418",
@@ -5429,9 +5846,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 82425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-meizan-2l-wm0418.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-meizan-2l-wm0418.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-dau-nanh-chai-2l--s10010076?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010076_sbo-2l_00-20260119035143-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010076_sbo-2l_00-20260119035143-thumb-1.png",
+    "localImage": "/images/products/dau-dau-nanh-meizan-2l-wm0418.png"
   },
   {
     "MaSP": "WM0419",
@@ -5444,7 +5862,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuvi-st-cacao-luc-mach-180ml-wm0419.jpg",
     "sourceUrl": "https://winmart.vn/products/nuvi-st-cacao-luc-mach-180ml--s10266305?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/stlm-cacao-180ml-20260330071241-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/stlm-cacao-180ml-20260330071241-thumb-1.jpg",
+    "localImage": "/images/products/nuvi-st-cacao-luc-mach-180ml-wm0419.jpg"
   },
   {
     "MaSP": "WM0420",
@@ -5457,7 +5876,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/omo-ng-matic-sach-thom-vuot-troi-3-9kg-wm0420.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-ng-matic-sach-thom-vuot-troi-3.9kg--s10334952?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/06/sgc_3900ml_1000x1000-20250627030927-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/06/sgc_3900ml_1000x1000-20250627030927-thumb-1.jpg",
+    "localImage": "/images/products/omo-ng-matic-sach-thom-vuot-troi-3-9kg-wm0420.jpg"
   },
   {
     "MaSP": "WM0421",
@@ -5470,7 +5890,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dove-kem-u-phuc-hoi-huton-ceramide-300ml-wm0421.jpg",
     "sourceUrl": "https://winmart.vn/products/dove-kem-u-phuc-hoi-huton-ceramide-300ml--s10171482?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10171482-dove-ir-mask-fop-_jpg-20250930170144-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10171482-dove-ir-mask-fop-_jpg-20250930170144-thumb-1.jpg",
+    "localImage": "/images/products/dove-kem-u-phuc-hoi-huton-ceramide-300ml-wm0421.jpg"
   },
   {
     "MaSP": "WM0422",
@@ -5481,9 +5902,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-meizan-1l-wm0422.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-meizan-1l-wm0422.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-dau-nanh-chai-1l--s10010075?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010075_sbo-1l_00-20260118233159-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010075_sbo-1l_00-20260118233159-thumb-1.png",
+    "localImage": "/images/products/dau-dau-nanh-meizan-1l-wm0422.png"
   },
   {
     "MaSP": "WM0423",
@@ -5494,9 +5916,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 86250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/kokomi-dai-mi-90-huong-vi-suon-90g-wm0423.jpg",
+    "HinhAnh": "/images/products/kokomi-dai-mi-90-huong-vi-suon-90g-wm0423.png",
     "sourceUrl": "https://winmart.vn/products/kokomi-dai-mi-90-huong-vi-suon-90g--s10142312?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/f037c79372128576e66303c1b5514fe9-20261217100447-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/f037c79372128576e66303c1b5514fe9-20261217100447-thumb-1.png",
+    "localImage": "/images/products/kokomi-dai-mi-90-huong-vi-suon-90g-wm0423.png"
   },
   {
     "MaSP": "WM0424",
@@ -5507,9 +5930,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48450,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vi-4-hop-vang-sua-monte-so-co-la-55g-wm0424.jpg",
+    "HinhAnh": "/images/products/vi-4-hop-vang-sua-monte-so-co-la-55g-wm0424.png",
     "sourceUrl": "https://winmart.vn/products/zott-vang-sua-monte-socola-55g4--s10005297?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sudhj_ea1f98f4-0d08-4d50-bdaa-694121f95a1a-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sudhj_ea1f98f4-0d08-4d50-bdaa-694121f95a1a-og-thumb-1.png",
+    "localImage": "/images/products/vi-4-hop-vang-sua-monte-so-co-la-55g-wm0424.png"
   },
   {
     "MaSP": "WM0425",
@@ -5520,9 +5944,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 82425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/giay-ve-sinh-panda-lua-3-lop-10-cuon-co-loi-wm0425.jpg",
+    "HinhAnh": "/images/products/giay-ve-sinh-panda-lua-3-lop-10-cuon-co-loi-wm0425.png",
     "sourceUrl": "https://winmart.vn/products/panda-gvs-lua-3-lop-10-cuon-co-loi--s10162386?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/panda-gvs-lua-3-lop-10-cuon-co-loi-20230727063802-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/panda-gvs-lua-3-lop-10-cuon-co-loi-20230727063802-thumb-1.png",
+    "localImage": "/images/products/giay-ve-sinh-panda-lua-3-lop-10-cuon-co-loi-wm0425.png"
   },
   {
     "MaSP": "WM0426",
@@ -5533,9 +5958,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 86925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-thuong-hang-neptune-light-can-2-lit-wm0426.jpg",
+    "HinhAnh": "/images/products/dau-an-thuong-hang-neptune-light-can-2-lit-wm0426.png",
     "sourceUrl": "https://winmart.vn/products/neptune-light-dau-an-thuong-hang-2l--s10170265?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/07/1-20260701061744-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/07/1-20260701061744-thumb-1.png",
+    "localImage": "/images/products/dau-an-thuong-hang-neptune-light-can-2-lit-wm0426.png"
   },
   {
     "MaSP": "WM0427",
@@ -5548,7 +5974,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chin-su-n-mam-ca-com-bien-dong-mb-720ml-wm0427.jpg",
     "sourceUrl": "https://winmart.vn/products/chin-su-n.mam-ca-com-bien-dong-mb-720ml--s10198296?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10198296-20241114100047-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10198296-20241114100047-thumb-1.jpg",
+    "localImage": "/images/products/chin-su-n-mam-ca-com-bien-dong-mb-720ml-wm0427.jpg"
   },
   {
     "MaSP": "WM0428",
@@ -5561,7 +5988,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-mam-ca-com-thuan-phat-30n-chai-620ml-wm0428.jpg",
     "sourceUrl": "https://winmart.vn/products/thuan-phat-nuoc-mam-ca-com-30n-610ml--s10603567?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-mam-ca-com-thuan-phat-30n-chai-620ml-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-mam-ca-com-thuan-phat-30n-chai-620ml-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-mam-ca-com-thuan-phat-30n-chai-620ml-wm0428.jpg"
   },
   {
     "MaSP": "WM0429",
@@ -5572,9 +6000,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 120750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-o-liu-olivoila-pomace-chai-750ml-wm0429.jpg",
+    "HinhAnh": "/images/products/dau-o-liu-olivoila-pomace-chai-750ml-wm0429.png",
     "sourceUrl": "https://winmart.vn/products/olivoila-dau-o-liu-pomace-chai-750ml--s10142026?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/olivoila-pomace-750ml_mockup_spain-20230613012225-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/olivoila-pomace-750ml_mockup_spain-20230613012225-thumb-1.png",
+    "localImage": "/images/products/dau-o-liu-olivoila-pomace-chai-750ml-wm0429.png"
   },
   {
     "MaSP": "WM0430",
@@ -5587,7 +6016,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xot-mayonnaise-simply-cham-va-tron-deu-ngon-chai-230g-wm0430.jpg",
     "sourceUrl": "https://winmart.vn/products/simply-mayonnaise-cham-tron-230g--s10140940?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10140940-20241117094442-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10140940-20241117094442-thumb-1.jpg",
+    "localImage": "/images/products/xot-mayonnaise-simply-cham-va-tron-deu-ngon-chai-230g-wm0430.jpg"
   },
   {
     "MaSP": "WM0431",
@@ -5600,7 +6030,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-mam-ca-com-thuan-phat-40-do-dam-chai-610ml-wm0431.jpg",
     "sourceUrl": "https://winmart.vn/products/thuan-phat-nuoc-mam-ca-com-40n-610ml--s10603569?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10603569-20241109092542-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10603569-20241109092542-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-mam-ca-com-thuan-phat-40-do-dam-chai-610ml-wm0431.jpg"
   },
   {
     "MaSP": "WM0432",
@@ -5613,7 +6044,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tuong-ot-cay-vua-nam-duong-255g-wm0432.jpg",
     "sourceUrl": "https://winmart.vn/products/nam-duong-tuong-ot-cay-vua-255g--s10141980?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10141980-20241110105443-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10141980-20241110105443-thumb-1.jpg",
+    "localImage": "/images/products/tuong-ot-cay-vua-nam-duong-255g-wm0432.jpg"
   },
   {
     "MaSP": "WM0433",
@@ -5624,9 +6056,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-tuong-dam-dac-nam-duong-chai-500ml-wm0433.jpg",
+    "HinhAnh": "/images/products/nuoc-tuong-dam-dac-nam-duong-chai-500ml-wm0433.png",
     "sourceUrl": "https://winmart.vn/products/nam-duong-nuoc-tuong-dam-dac-500ml--s10327429?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nuoc-tuong-dam-dac-nam-duong-chinh-hieu-con-meo-den-chai-500ml-202209082020158386-20230526072906-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nuoc-tuong-dam-dac-nam-duong-chinh-hieu-con-meo-den-chai-500ml-202209082020158386-20230526072906-thumb-1.png",
+    "localImage": "/images/products/nuoc-tuong-dam-dac-nam-duong-chai-500ml-wm0433.png"
   },
   {
     "MaSP": "WM0434",
@@ -5639,7 +6072,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tuong-ot-vifon-chai-560g-wm0434.jpg",
     "sourceUrl": "https://winmart.vn/products/vifon-tuong-ot-chai-500ml--s10008751?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tuong-ot-vifon-chai-560g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tuong-ot-vifon-chai-560g-thumb-1.jpg",
+    "localImage": "/images/products/tuong-ot-vifon-chai-560g-wm0434.jpg"
   },
   {
     "MaSP": "WM0435",
@@ -5650,9 +6084,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12075,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nam-duong-tuong-ca-500g-wm0435.jpg",
+    "HinhAnh": "/images/products/nam-duong-tuong-ca-500g-wm0435.png",
     "sourceUrl": "https://winmart.vn/products/nam-duong-tuong-ca-500g--s10141529?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/tuong-ca-500g-1-copy-20230531021439-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/tuong-ca-500g-1-copy-20230531021439-thumb-1.png",
+    "localImage": "/images/products/nam-duong-tuong-ca-500g-wm0435.png"
   },
   {
     "MaSP": "WM0436",
@@ -5665,7 +6100,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-cham-toi-ot-ly-son-nam-ngu-300ml-wm0436.jpg",
     "sourceUrl": "https://winmart.vn/products/nam-ngu-nuoc-cham-ot-toi-ly-son-300mlt12--s10142201?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/sa2b8c253effc4127a6258c5a051197c8a-20230727045132-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/sa2b8c253effc4127a6258c5a051197c8a-20230727045132-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-cham-toi-ot-ly-son-nam-ngu-300ml-wm0436.jpg"
   },
   {
     "MaSP": "WM0437",
@@ -5678,7 +6114,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-dau-nanh-tuong-an-chai-2l-wm0437.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-dau-nanh-chai-2l--s10010116?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427292884910010116-cha-dau-mo-tuong-an-chai-1-lot-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427292884910010116-cha-dau-mo-tuong-an-chai-1-lot-og-thumb-1.jpg",
+    "localImage": "/images/products/dau-dau-nanh-tuong-an-chai-2l-wm0437.jpg"
   },
   {
     "MaSP": "WM0438",
@@ -5689,9 +6126,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 37425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-1l-wm0438.jpg",
+    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-1l-wm0438.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-an-cao-cap-gold-1l--s10010069?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010069_gold-1l_00-20260118232730-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010069_gold-1l_00-20260118232730-thumb-1.png",
+    "localImage": "/images/products/dau-an-cao-cap-meizan-gold-1l-wm0438.png"
   },
   {
     "MaSP": "WM0439",
@@ -5702,9 +6140,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 189000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-oliu-olivoila-extra-virgin-chai750ml-wm0439.jpg",
+    "HinhAnh": "/images/products/dau-oliu-olivoila-extra-virgin-chai750ml-wm0439.png",
     "sourceUrl": "https://winmart.vn/products/olivoila-dau-oliu-extra-virgin-chai750ml--s10010139?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/olivoila-extra-750ml_mockup_spain-1--20230526034808-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/olivoila-extra-750ml_mockup_spain-1--20230526034808-thumb-1.png",
+    "localImage": "/images/products/dau-oliu-olivoila-extra-virgin-chai750ml-wm0439.png"
   },
   {
     "MaSP": "WM0440",
@@ -5715,9 +6154,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 46875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-gao-luc-nguyen-chat-simply-rbo-1-lit-wm0440.jpg",
+    "HinhAnh": "/images/products/dau-gao-luc-nguyen-chat-simply-rbo-1-lit-wm0440.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-gao-lut-rbo-1l--s10308404?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/rbo-1l_10308404-20251206094059-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/rbo-1l_10308404-20251206094059-thumb-1.png",
+    "localImage": "/images/products/dau-gao-luc-nguyen-chat-simply-rbo-1-lit-wm0440.png"
   },
   {
     "MaSP": "WM0441",
@@ -5728,9 +6168,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 74175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-2l-wm0441.jpg",
+    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-2l-wm0441.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-an-cao-cap-gold-2l--s10010070?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010070_gold-2l_00-20260118232801-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010070_gold-2l_00-20260118232801-thumb-1.png",
+    "localImage": "/images/products/dau-an-cao-cap-meizan-gold-2l-wm0441.png"
   },
   {
     "MaSP": "WM0442",
@@ -5743,7 +6184,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-an-tuong-an-chai-1-lit-wm0442.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-cooking-1l--s10010151?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010151-20241109111039-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010151-20241109111039-thumb-1.jpg",
+    "localImage": "/images/products/dau-an-tuong-an-chai-1-lit-wm0442.jpg"
   },
   {
     "MaSP": "WM0443",
@@ -5754,9 +6196,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ot-dac-biet-cay-nam-duong-chai-250g-wm0443.jpg",
+    "HinhAnh": "/images/products/tuong-ot-dac-biet-cay-nam-duong-chai-250g-wm0443.png",
     "sourceUrl": "https://winmart.vn/products/nam-duong-tuong-ot-dac-biet-cay-250g255--s10327431?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/to-dac-biet-cay-250g-20230526073724-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/to-dac-biet-cay-250g-20230526073724-thumb-1.png",
+    "localImage": "/images/products/tuong-ot-dac-biet-cay-nam-duong-chai-250g-wm0443.png"
   },
   {
     "MaSP": "WM0444",
@@ -5767,9 +6210,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10800,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ot-dac-biet-cay-nam-duong-400g-wm0444.jpg",
+    "HinhAnh": "/images/products/tuong-ot-dac-biet-cay-nam-duong-400g-wm0444.png",
     "sourceUrl": "https://winmart.vn/products/nam-duong-tuong-ot-dac-biet-cay-400gr--s10622833?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/todbc_400g-20230526072009-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/todbc_400g-20230526072009-thumb-1.png",
+    "localImage": "/images/products/tuong-ot-dac-biet-cay-nam-duong-400g-wm0444.png"
   },
   {
     "MaSP": "WM0445",
@@ -5780,9 +6224,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 46425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-nanh-tuong-an-chai-1l-wm0445.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-nanh-chai-1l--s10010117?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427292546710010117-cha-dau-u-liu-extra-virgin-tuong-an-chai-500ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0446",
@@ -5793,9 +6238,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ot-heinz-chai-300g-wm0446.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/heinz-tuong-ot-heinz-chai-300g--s10008930?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428401597910008930-cha-xyc-xoch-tiet-trung-cao-boi-tum-sua-3-coy*-20g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0447",
@@ -5806,9 +6252,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ca-chua-heinz-chai-300g-wm0447.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/heinz-tuong-ca-chua-heinz-chai-300g--s10008931?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428401662510008931-cha-khan-giay-lua-2-lop-hensley-hop-200-to-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0448",
@@ -5819,9 +6266,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 180750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-5l-wm0448.jpg",
+    "HinhAnh": "/images/products/dau-an-cao-cap-meizan-gold-5l-wm0448.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-an-cao-cap-gold-5l--s10010071?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010071_gold-5l-20260119035306-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010071_gold-5l-20260119035306-thumb-1.png",
+    "localImage": "/images/products/dau-an-cao-cap-meizan-gold-5l-wm0448.png"
   },
   {
     "MaSP": "WM0449",
@@ -5832,9 +6280,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 66000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-o-liu-extra-virgin-olivoila-chai-250ml-wm0449.jpg",
+    "HinhAnh": "/images/products/dau-o-liu-extra-virgin-olivoila-chai-250ml-wm0449.png",
     "sourceUrl": "https://winmart.vn/products/olivoila-dau-oliu-extra-virgin-chai250ml--s10010082?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/olivoila-extra-12x250ml_spain-20230526034312-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/olivoila-extra-12x250ml_spain-20230526034312-thumb-1.png",
+    "localImage": "/images/products/dau-o-liu-extra-virgin-olivoila-chai-250ml-wm0449.png"
   },
   {
     "MaSP": "WM0450",
@@ -5845,9 +6294,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/duong-vang-bien-hoa-thien-nhien-1kg-wm0450.jpg",
+    "HinhAnh": "/images/products/duong-vang-bien-hoa-thien-nhien-1kg-wm0450.png",
     "sourceUrl": "https://winmart.vn/products/bien-hoa-duong-mia-thien-nhien-1kg--s10401819?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10401819-20230911041458-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10401819-20230911041458-thumb-1.png",
+    "localImage": "/images/products/duong-vang-bien-hoa-thien-nhien-1kg-wm0450.png"
   },
   {
     "MaSP": "WM0451",
@@ -5860,7 +6310,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sot-muoi-kim-chi-han-quoc-miwon-180g-wm0451.jpg",
     "sourceUrl": "https://winmart.vn/products/miwon-sot-muoi-kim-chi-han-quoc-180g-t40--s10141666?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sot-muoi-kim-chi-han-quoc-miwon-180g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sot-muoi-kim-chi-han-quoc-miwon-180g-thumb-1.jpg",
+    "localImage": "/images/products/sot-muoi-kim-chi-han-quoc-miwon-180g-wm0451.jpg"
   },
   {
     "MaSP": "WM0452",
@@ -5871,9 +6322,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 214875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-can-simply-chai-5l-wm0452.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-can-simply-chai-5l-wm0452.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-dau-nanh-can-5l--s10010067?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sbo-5l_10010067-20251206093810-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sbo-5l_10010067-20251206093810-thumb-1.png",
+    "localImage": "/images/products/dau-dau-nanh-can-simply-chai-5l-wm0452.png"
   },
   {
     "MaSP": "WM0453",
@@ -5884,9 +6336,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 201600,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-meizan-5l-wm0453.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-meizan-5l-wm0453.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-dau-nanh-can-5l--s10010077?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010077_sbo-5l_00-20260118233142-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10010077_sbo-5l_00-20260118233142-thumb-1.png",
+    "localImage": "/images/products/dau-dau-nanh-meizan-5l-wm0453.png"
   },
   {
     "MaSP": "WM0454",
@@ -5899,7 +6352,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xot-mayonnaise-ottogi-chai-240g-wm0454.jpg",
     "sourceUrl": "https://winmart.vn/products/otoki-sot-mayonnaise-chai-240g--s10008877?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xot-mayonnaise-ottogi-chai-240g_fb745fb5-7582-4128-bc29-4ccacf3f6cfc-og.jpg",
+    "localImage": "/images/products/xot-mayonnaise-ottogi-chai-240g-wm0454.jpg"
   },
   {
     "MaSP": "WM0455",
@@ -5912,7 +6366,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-dung-hoan-chinh-barona-lau-rieu-cua-230g-wm0455.jpg",
     "sourceUrl": "https://winmart.vn/products/barona-ndhc-lau-rieu-cua-230g--s10141167?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-dung-hoan-chinh-barona-lau-rieu-cua-230g.jpg",
+    "localImage": "/images/products/nuoc-dung-hoan-chinh-barona-lau-rieu-cua-230g-wm0455.jpg"
   },
   {
     "MaSP": "WM0456",
@@ -5923,9 +6378,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 74175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-olive-kiddy-cho-tre-em-chai-250ml-wm0456.jpg",
+    "HinhAnh": "/images/products/dau-an-olive-kiddy-cho-tre-em-chai-250ml-wm0456.png",
     "sourceUrl": "https://winmart.vn/products/kiddy-dau-an-cho-tre-em-olive-chai-250ml--s10010168?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/imgpsh_fullsize_anim-2--20230526040151.png",
+    "localImage": "/images/products/dau-an-olive-kiddy-cho-tre-em-chai-250ml-wm0456.png"
   },
   {
     "MaSP": "WM0457",
@@ -5936,9 +6392,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 109875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/huong-duong-simply-2l-wm0457.jpg",
+    "HinhAnh": "/images/products/huong-duong-simply-2l-wm0457.png",
     "sourceUrl": "https://winmart.vn/products/simply-huong-duong-2l--s10405275?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sfo-2l_10405275-20251206094124-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sfo-2l_10405275-20251206094124-thumb-1.png",
+    "localImage": "/images/products/huong-duong-simply-2l-wm0457.png"
   },
   {
     "MaSP": "WM0458",
@@ -5949,9 +6406,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 100500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-gao-nguyen-chat-simply-chai-2l-wm0458.jpg",
+    "HinhAnh": "/images/products/dau-gao-nguyen-chat-simply-chai-2l-wm0458.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-gao-lut-rbo-2l--s10405276?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/rbo-2l_10405276-20251206094216-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/rbo-2l_10405276-20251206094216-thumb-1.png",
+    "localImage": "/images/products/dau-gao-nguyen-chat-simply-chai-2l-wm0458.png"
   },
   {
     "MaSP": "WM0459",
@@ -5962,9 +6420,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 57675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-huong-duong-chai-simply-chai-1l-wm0459.jpg",
+    "HinhAnh": "/images/products/dau-huong-duong-chai-simply-chai-1l-wm0459.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-huong-duong-chai-1l--s10010073?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sfo-1l_10010073-20251206093919-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sfo-1l_10010073-20251206093919-thumb-1.png",
+    "localImage": "/images/products/dau-huong-duong-chai-simply-chai-1l-wm0459.png"
   },
   {
     "MaSP": "WM0460",
@@ -5975,9 +6434,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 43425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-me-thom-hao-hang-meizan-chai-250ml-wm0460.jpg",
+    "HinhAnh": "/images/products/dau-me-thom-hao-hang-meizan-chai-250ml-wm0460.png",
     "sourceUrl": "https://winmart.vn/products/meizan-dau-me-thom-hao-hang-chai250ml--s10010140?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/07/10010140-20250725064255.png",
+    "localImage": "/images/products/dau-me-thom-hao-hang-meizan-chai-250ml-wm0460.png"
   },
   {
     "MaSP": "WM0461",
@@ -5988,9 +6448,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-tuong-toi-ot-chinsu-330ml-wm0461.jpg",
+    "HinhAnh": "/images/products/nuoc-tuong-toi-ot-chinsu-330ml-wm0461.png",
     "sourceUrl": "https://winmart.vn/products/chin-su-nuoc-tuong-toi-ot-330ml--s10141669?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/frame_500x500-20261222035429.png",
+    "localImage": "/images/products/nuoc-tuong-toi-ot-chinsu-330ml-wm0461.png"
   },
   {
     "MaSP": "WM0462",
@@ -6001,9 +6462,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21150,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hat-nem-aji-ngon-goi-400g-wm0462.jpg",
+    "HinhAnh": "/images/products/hat-nem-aji-ngon-goi-400g-wm0462.png",
     "sourceUrl": "https://winmart.vn/products/aji-ngon-hat-nem-goi-400g--s10009041?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10009041-20230825084854.png",
+    "localImage": "/images/products/hat-nem-aji-ngon-goi-400g-wm0462.png"
   },
   {
     "MaSP": "WM0463",
@@ -6014,9 +6476,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ot-chin-su-chai-eo-500g-wm0463.jpg",
+    "HinhAnh": "/images/products/tuong-ot-chin-su-chai-eo-500g-wm0463.png",
     "sourceUrl": "https://winmart.vn/products/chin-su-tuong-ot-chai-eo-500g--s10180851?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/frame_500x500-20261222035429.png",
+    "localImage": "/images/products/tuong-ot-chin-su-chai-eo-500g-wm0463.png"
   },
   {
     "MaSP": "WM0464",
@@ -6027,9 +6490,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 218625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-thuong-hang-neptune-light-chai-5l-wm0464.jpg",
+    "HinhAnh": "/images/products/dau-an-thuong-hang-neptune-light-chai-5l-wm0464.png",
     "sourceUrl": "https://winmart.vn/products/neptune-light-dau-an-thuong-hang-5l--s10170266?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/07/1-20260701061847-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/07/1-20260701061847-thumb-1.png",
+    "localImage": "/images/products/dau-an-thuong-hang-neptune-light-chai-5l-wm0464.png"
   },
   {
     "MaSP": "WM0465",
@@ -6042,7 +6506,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-o-liu-extra-virgin-latino-bella-chai-250ml-wm0465.jpg",
     "sourceUrl": "https://winmart.vn/products/latino-bella-d.oliu-etra-chai250ml--s10010059?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-o-liu-extra-virgin-latino-bella-chai-250ml_08593cda-9133-4753-b9ad-f02e3e5be3f9-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-o-liu-extra-virgin-latino-bella-chai-250ml_08593cda-9133-4753-b9ad-f02e3e5be3f9-og-thumb-1.jpg",
+    "localImage": "/images/products/dau-o-liu-extra-virgin-latino-bella-chai-250ml-wm0465.jpg"
   },
   {
     "MaSP": "WM0466",
@@ -6055,7 +6520,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sot-gia-vi-ca-thit-kho-barona-goi-80g-wm0466.jpg",
     "sourceUrl": "https://winmart.vn/products/barona-sot-gia-vi-cathit-kho-g80g--s10009043?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sot-gia-vi-ca-thit-kho-barona-goi-80g.jpg",
+    "localImage": "/images/products/sot-gia-vi-ca-thit-kho-barona-goi-80g-wm0466.jpg"
   },
   {
     "MaSP": "WM0467",
@@ -6066,9 +6532,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 57675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-hat-cai-simply-chai-1-lit-wm0467.jpg",
+    "HinhAnh": "/images/products/dau-hat-cai-simply-chai-1-lit-wm0467.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-hat-cai-chai-1l--s10010072?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/cno-1l_10010072-20251206093851.png",
+    "localImage": "/images/products/dau-hat-cai-simply-chai-1-lit-wm0467.png"
   },
   {
     "MaSP": "WM0468",
@@ -6079,9 +6546,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49800,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-ngot-mi-chinh-miwon-goi-1kg-wm0468.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/miwon-bot-ngot-mi-chinh-goi-1kg--s10008566?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0469",
@@ -6094,7 +6562,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xot-suon-xao-chua-ngot-barona-goi-80g-wm0469.jpg",
     "sourceUrl": "https://winmart.vn/products/barona-sot-suon-xao-chua-ngot-goi-80g--s10009044?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xot-suon-xao-chua-ngot-barona-goi-80g.jpg",
+    "localImage": "/images/products/xot-suon-xao-chua-ngot-barona-goi-80g-wm0469.jpg"
   },
   {
     "MaSP": "WM0470",
@@ -6105,9 +6574,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 15150,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-cham-me-rang-kewpie-chai-180ml-wm0470.jpg",
+    "HinhAnh": "/images/products/nuoc-cham-me-rang-kewpie-chai-180ml-wm0470.png",
     "sourceUrl": "https://winmart.vn/products/kewpie-nuoc-cham-me-rang-chai-180ml--s10009101?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10009101-min-20230915062555.png",
+    "localImage": "/images/products/nuoc-cham-me-rang-kewpie-chai-180ml-wm0470.png"
   },
   {
     "MaSP": "WM0471",
@@ -6120,7 +6590,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tuong-ot-chua-ngot-cholimex-pet-2-1kg-wm0471.jpg",
     "sourceUrl": "https://winmart.vn/products/cholimex-tuong-ot-chua-ngot-pet-2.1kg--s10008692?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tuong-ot-chua-ngot-cholimex-pet-2.1kg",
+    "localImage": "/images/products/tuong-ot-chua-ngot-cholimex-pet-2-1kg-wm0471.jpg"
   },
   {
     "MaSP": "WM0472",
@@ -6131,9 +6602,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 50625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ca-chai-pet-cholimex-chai-2-1kg-wm0472.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cholimex-tuong-ca-chai-pet-2.1kg--s10008695?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428517575810008695-cha-tuong-ot-cholimex-chai-830g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0473",
@@ -6144,9 +6616,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tuong-ot-cholimex-chai-2-1kg-wm0473.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cholimex-tuong-ot-chai-pet-2.1kg--s10008739?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/162428517270910008739-cha-dau-hao-miwon-chungjungone-chai-260g-20230817072646-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0474",
@@ -6159,7 +6632,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xot-gia-vi-hoan-chinh-barona-ga-chien-nuoc-mam-80g-wm0474.jpg",
     "sourceUrl": "https://winmart.vn/products/barona-xot-gvhc-ga-chien-nuoc-mam-80g--s10141164?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xot-gia-vi-hoan-chinh-barona-ga-chien-nuoc-mam-80g.jpg",
+    "localImage": "/images/products/xot-gia-vi-hoan-chinh-barona-ga-chien-nuoc-mam-80g-wm0474.jpg"
   },
   {
     "MaSP": "WM0475",
@@ -6170,9 +6644,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 59025,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hat-nem-thit-than-xuong-ong-tuy-knorr-900g-wm0475.jpg",
+    "HinhAnh": "/images/products/hat-nem-thit-than-xuong-ong-tuy-knorr-900g-wm0475.png",
     "sourceUrl": "https://winmart.vn/products/knorr-hat-nem-thit-bx-xuong-ong-900g--s10008782?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/10008782-20230404041826__2_-removebg-preview-20230427094842.png",
+    "localImage": "/images/products/hat-nem-thit-than-xuong-ong-tuy-knorr-900g-wm0475.png"
   },
   {
     "MaSP": "WM0476",
@@ -6183,9 +6658,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 208500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-ran-o-liu-hanoli-chai-1l-wm0476.jpg",
+    "HinhAnh": "/images/products/dau-ran-o-liu-hanoli-chai-1l-wm0476.png",
     "sourceUrl": "https://winmart.vn/products/hanoli-dau-ran-o-liu-hanoli-chai-1l--s10010208?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10010208-20230911101901.png",
+    "localImage": "/images/products/dau-ran-o-liu-hanoli-chai-1l-wm0476.png"
   },
   {
     "MaSP": "WM0477",
@@ -6196,9 +6672,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 51975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-ngot-mi-chinh-ajinomoto-goi-1kg-wm0477.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ajinomoto-bot-ngot-mi-chinh-1kg--s10008599?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0478",
@@ -6209,9 +6686,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-hao-maggi-chai-820g-wm0478.jpg",
+    "HinhAnh": "/images/products/dau-hao-maggi-chai-820g-wm0478.png",
     "sourceUrl": "https://winmart.vn/products/maggi-dau-hao-chai-820g--s10008709?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10008709-maggi-dau-hao-chai-820g-20250920111436.png",
+    "localImage": "/images/products/dau-hao-maggi-chai-820g-wm0478.png"
   },
   {
     "MaSP": "WM0479",
@@ -6222,9 +6700,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19800,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-hao-maggi-chai-350g-wm0479.jpg",
+    "HinhAnh": "/images/products/dau-hao-maggi-chai-350g-wm0479.png",
     "sourceUrl": "https://winmart.vn/products/maggi-dau-hao-chai-350g--s10008707?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10008707-maggi-dau-hao-chai-350g-20250920110906.png",
+    "localImage": "/images/products/dau-hao-maggi-chai-350g-wm0479.png"
   },
   {
     "MaSP": "WM0480",
@@ -6235,9 +6714,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-hao-maggi-chai-530g-wm0480.jpg",
+    "HinhAnh": "/images/products/dau-hao-maggi-chai-530g-wm0480.png",
     "sourceUrl": "https://winmart.vn/products/maggi-dau-hao-chai-530g--s10008708?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10008708-maggi-dau-hao-chai-530g-20250920111309-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10008708-maggi-dau-hao-chai-530g-20250920111309-thumb-1.png",
+    "localImage": "/images/products/dau-hao-maggi-chai-530g-wm0480.png"
   },
   {
     "MaSP": "WM0481",
@@ -6248,9 +6728,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 74550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-me-ottogi-chai-110ml-wm0481.jpg",
+    "HinhAnh": "/images/products/dau-me-ottogi-chai-110ml-wm0481.png",
     "sourceUrl": "https://winmart.vn/products/otoki-dau-me-110ml--s10008903?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/cs-20230817072838-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/cs-20230817072838-thumb-1.png",
+    "localImage": "/images/products/dau-me-ottogi-chai-110ml-wm0481.png"
   },
   {
     "MaSP": "WM0482",
@@ -6261,9 +6742,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 53100,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-simply-chai-1-lit-wm0482.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-simply-chai-1-lit-wm0482.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-dau-nanh-chai-1l--s10010065?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sbo-1l_10010065-20251206093706.png",
+    "localImage": "/images/products/dau-dau-nanh-simply-chai-1-lit-wm0482.png"
   },
   {
     "MaSP": "WM0483",
@@ -6276,7 +6758,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-thuc-vat-cai-lan-tinh-luyen-chai-2l-wm0483.jpg",
     "sourceUrl": "https://winmart.vn/products/cai-lan-dau-thuc-vat-tinh-luyen-chai-2l--s10010080?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-thuc-vat-cai-lan-tinh-luyen-chai-2l.jpg",
+    "localImage": "/images/products/dau-thuc-vat-cai-lan-tinh-luyen-chai-2l-wm0483.jpg"
   },
   {
     "MaSP": "WM0484",
@@ -6287,9 +6770,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-an-hao-hang-cai-lan-chai-1l-wm0484.jpg",
+    "HinhAnh": "/images/products/dau-an-hao-hang-cai-lan-chai-1l-wm0484.png",
     "sourceUrl": "https://winmart.vn/products/cai-lan-dau-an-hao-hang-chai-1l--s10010079?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/chai-dau-caiilannew2-copy-20230526032504.png",
+    "localImage": "/images/products/dau-an-hao-hang-cai-lan-chai-1l-wm0484.png"
   },
   {
     "MaSP": "WM0485",
@@ -6302,7 +6786,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-thuc-vat-cai-lan-tinh-luyen-can-5l-wm0485.jpg",
     "sourceUrl": "https://winmart.vn/products/cai-lan-dau-thuc-vat-tinh-luyen-can-5l--s10010081?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10010081_can_1_20261214102122.jpg",
+    "localImage": "/images/products/dau-thuc-vat-cai-lan-tinh-luyen-can-5l-wm0485.jpg"
   },
   {
     "MaSP": "WM0486",
@@ -6315,7 +6800,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-nanh-tuong-an-can-5l-wm0486.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-nanh-can-5l--s10010115?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-nanh-tuong-an-can-5l_783036bc-8581-42f3-8ac3-e2429e60cc84-og.jpg",
+    "localImage": "/images/products/dau-nanh-tuong-an-can-5l-wm0486.jpg"
   },
   {
     "MaSP": "WM0487",
@@ -6328,7 +6814,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-an-tuong-an-can-5l-wm0487.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-an-danh-tieng-can-5l--s10010153?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-nanh-tuong-an-can-5l_783036bc-8581-42f3-8ac3-e2429e60cc84-og.jpg",
+    "localImage": "/images/products/dau-an-tuong-an-can-5l-wm0487.jpg"
   },
   {
     "MaSP": "WM0488",
@@ -6341,7 +6828,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-an-danh-tieng-tuong-an-chai-2l-wm0488.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-an-danh-tieng-chai-2l--s10010152?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/unnamed-2--20230615025807-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/unnamed-2--20230615025807-thumb-1.jpg",
+    "localImage": "/images/products/dau-an-danh-tieng-tuong-an-chai-2l-wm0488.jpg"
   },
   {
     "MaSP": "WM0489",
@@ -6352,9 +6840,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 102750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-me-tuong-an-chai-1l-lit-wm0489.jpg",
+    "HinhAnh": "/images/products/dau-me-tuong-an-chai-1l-lit-wm0489.png",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-me-chai-1l--s10010159?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10010159-min-20230915100520-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10010159-min-20230915100520-thumb-1.png",
+    "localImage": "/images/products/dau-me-tuong-an-chai-1l-lit-wm0489.png"
   },
   {
     "MaSP": "WM0490",
@@ -6367,7 +6856,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-o-liu-extra-virgin-tuong-an-chai-250ml-wm0490.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-oliu-extra-virgin-chai250ml--s10010162?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427292480210010162-cha-dau-dau-phong-tuong-an-1-lot-og.jpg",
+    "localImage": "/images/products/dau-o-liu-extra-virgin-tuong-an-chai-250ml-wm0490.jpg"
   },
   {
     "MaSP": "WM0491",
@@ -6380,7 +6870,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-o-liu-extra-virgin-tuong-an-chai-500ml-wm0491.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-oliu-extra-virgin-chai500ml--s10010163?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-o-liu-extra-virgin-tuong-an-chai-500ml_af6a384f-2535-407b-8283-1e5b4964bf5a-og.jpg",
+    "localImage": "/images/products/dau-o-liu-extra-virgin-tuong-an-chai-500ml-wm0491.jpg"
   },
   {
     "MaSP": "WM0492",
@@ -6393,7 +6884,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-ran-o-liu-hanoli-chai-3l-wm0492.jpg",
     "sourceUrl": "https://winmart.vn/products/hanoli-dau-ran-o-liu-hanoli-chai-3l--s10010209?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9553474191390-og.jpg",
+    "localImage": "/images/products/dau-ran-o-liu-hanoli-chai-3l-wm0492.jpg"
   },
   {
     "MaSP": "WM0493",
@@ -6404,9 +6896,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 105750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-dau-nanh-simply-chai-2l-wm0493.jpg",
+    "HinhAnh": "/images/products/dau-dau-nanh-simply-chai-2l-wm0493.png",
     "sourceUrl": "https://winmart.vn/products/simply-dau-dau-nanh-chai-2l--s10010066?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/12/sbo-2l_10010066-20251206093745.png",
+    "localImage": "/images/products/dau-dau-nanh-simply-chai-2l-wm0493.png"
   },
   {
     "MaSP": "WM0494",
@@ -6419,7 +6912,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-hao-lee-kum-kee-kum-chun-chai-255g-wm0494.jpg",
     "sourceUrl": "https://winmart.vn/products/lee-kum-kee-dau-hao-kum-chun-chai-255g--s10140855?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/lee-kum-kee-dau-hao-kum-chun-chai-255-12-20230727064705.jpg",
+    "localImage": "/images/products/dau-hao-lee-kum-kee-kum-chun-chai-255g-wm0494.jpg"
   },
   {
     "MaSP": "WM0495",
@@ -6432,7 +6926,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-an-tuong-an-gold-chai-2l-wm0495.jpg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-dau-an-gold-2l--s10600401?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-an-tuong-an-gold-chai-2l_2ee63e51-1c61-4c84-bde3-75adc705d3a4-og.jpg",
+    "localImage": "/images/products/dau-an-tuong-an-gold-chai-2l-wm0495.jpg"
   },
   {
     "MaSP": "WM0496",
@@ -6445,7 +6940,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-chen-sunlight-thien-nhien-lo-hoi-tui-2kg-wm0496.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nrc-t.nhien-tui-21kg2kg--s10640562?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10640562-20241109092229-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10640562-20241109092229-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-rua-chen-sunlight-thien-nhien-lo-hoi-tui-2kg-wm0496.jpg"
   },
   {
     "MaSP": "WM0497",
@@ -6456,9 +6952,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 153750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-ariel-downy-huong-oai-tui-3-9kg-wm0497.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-ariel-downy-huong-oai-tui-3-9kg-wm0497.png",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-downy-h.oai-huong-3.9kg4.1kg--s10171075?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/10/ariel-3-9kg-oai-huong-20231025064000-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/10/ariel-3-9kg-oai-huong-20231025064000-thumb-1.png",
+    "localImage": "/images/products/nuoc-giat-ariel-downy-huong-oai-tui-3-9kg-wm0497.png"
   },
   {
     "MaSP": "WM0498",
@@ -6469,9 +6966,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 39825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-xong-duoi-muoi-jumbo-120g-wm0498.jpg",
+    "HinhAnh": "/images/products/bo-xong-duoi-muoi-jumbo-120g-wm0498.png",
     "sourceUrl": "https://winmart.vn/products/jumbo-vape-bo-xong-duoi-muoi-l5-lily--s10020071?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10020071-20230926071638-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10020071-20230926071638-thumb-1.png",
+    "localImage": "/images/products/bo-xong-duoi-muoi-jumbo-120g-wm0498.png"
   },
   {
     "MaSP": "WM0499",
@@ -6484,7 +6982,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xit-con-trung-jumpo-vape-huong-lai-chai-600ml-wm0499.jpg",
     "sourceUrl": "https://winmart.vn/products/jumbo-vape-xit-c.trung-g4-hoa-lai-600ml--s10020111?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10020111-20230912032746-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10020111-20230912032746-thumb-1.jpeg",
+    "localImage": "/images/products/xit-con-trung-jumpo-vape-huong-lai-chai-600ml-wm0499.jpg"
   },
   {
     "MaSP": "WM0500",
@@ -6497,7 +6996,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-xit-con-trung-jumbo-vape-huong-lavender-dang-chai-600ml-wm0500.jpg",
     "sourceUrl": "https://winmart.vn/products/jumbo-vape-xit-c.trung-g3-lavender-600ml--s10020112?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/xit-con-trung-jumpo-vape-huong-lavender-chai-600ml2-20230419043704.jpg",
+    "localImage": "/images/products/binh-xit-con-trung-jumbo-vape-huong-lavender-dang-chai-600ml-wm0500.jpg"
   },
   {
     "MaSP": "WM0501",
@@ -6510,7 +7010,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-xit-con-trung-raid-khong-mui-600ml-wm0501.jpg",
     "sourceUrl": "https://winmart.vn/products/raid-xit-con-trung-khong-mui-600ml--s10020078?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/binh-xit-con-trung-raid-khong-mui-600ml-20221014061954-og.jpg",
+    "localImage": "/images/products/binh-xit-con-trung-raid-khong-mui-600ml-wm0501.jpg"
   },
   {
     "MaSP": "WM0502",
@@ -6523,7 +7024,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-xit-con-trung-jumbo-vape-huong-cam-chanh-dang-chai-600ml-wm0502.jpg",
     "sourceUrl": "https://winmart.vn/products/jumbo-vape-xit-c.trung-g-cam-chanh-600ml--s10020110?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10020110-20230912033358.jpeg",
+    "localImage": "/images/products/binh-xit-con-trung-jumbo-vape-huong-cam-chanh-dang-chai-600ml-wm0502.jpg"
   },
   {
     "MaSP": "WM0503",
@@ -6534,9 +7036,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 54750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/binh-xit-muoi-jumbo-vape-fa-khong-mui-600ml-wm0503.jpg",
+    "HinhAnh": "/images/products/binh-xit-muoi-jumbo-vape-fa-khong-mui-600ml-wm0503.png",
     "sourceUrl": "https://winmart.vn/products/jumbo-vape-xit-c.trung-g1-odourless600ml--s10326623?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/xit-20230613035643.png",
+    "localImage": "/images/products/binh-xit-muoi-jumbo-vape-fa-khong-mui-600ml-wm0503.png"
   },
   {
     "MaSP": "WM0504",
@@ -6549,7 +7052,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-xit-con-trung-ars-jet-gold-600ml-wm0504.jpg",
     "sourceUrl": "https://winmart.vn/products/ars-binh-xit-con-trung-jet-gold-s-600ml--s10162292?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ars-binh-xit-con-trung-jet-gold-s-600ml_4320dba6-228b-412b-81cb-247f634e51c2-og.jpg",
+    "localImage": "/images/products/binh-xit-con-trung-ars-jet-gold-600ml-wm0504.jpg"
   },
   {
     "MaSP": "WM0505",
@@ -6562,7 +7066,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/binh-xit-ruoi-muoi-a-jet-blue-chai-600ml-wm0505.jpg",
     "sourceUrl": "https://winmart.vn/products/ars-binh-xit-ruoimuoi-jet-blue-s-600ml--s10162293?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/ars-binh-xit-ruoi-muoi-jet-blue-s-600ml_33a04fd9-a606-4f31-8ff6-eead7d235b-20230613035306.jpg",
+    "localImage": "/images/products/binh-xit-ruoi-muoi-a-jet-blue-chai-600ml-wm0505.jpg"
   },
   {
     "MaSP": "WM0506",
@@ -6575,7 +7080,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dung-dich-xong-duoi-muoi-ars-nomat-p60-45ml-wm0506.jpg",
     "sourceUrl": "https://winmart.vn/products/ars-d.dich-xong-duoi-muoi-nomat-p60-45ml--s10162295?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/dung-dich-xong-duoi-muoi-ars-nomat-p60-45ml-20230816085020.jpg",
+    "localImage": "/images/products/dung-dich-xong-duoi-muoi-ars-nomat-p60-45ml-wm0506.jpg"
   },
   {
     "MaSP": "WM0507",
@@ -6586,9 +7092,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 129000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/hygiene-ng-huong-hoa-mau-don-3l-wm0507.jpg",
+    "HinhAnh": "/images/products/hygiene-ng-huong-hoa-mau-don-3l-wm0507.png",
     "sourceUrl": "https://winmart.vn/products/hygiene-ng-huong-hoa-mau-don-3l--s10277770?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10277770_g1_1_20261109034546.png",
+    "localImage": "/images/products/hygiene-ng-huong-hoa-mau-don-3l-wm0507.png"
   },
   {
     "MaSP": "WM0508",
@@ -6601,7 +7108,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-quan-ao-em-be-d-nee-honey-star-can-3l-wm0508.jpg",
     "sourceUrl": "https://winmart.vn/products/d-nee-nuoc-giat-quan-ao-em-be-hong-3l--s10019414?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-giat-quan-ao-em-be-d-nee-honey-star-can-3l-20221007081046-og.jpg",
+    "localImage": "/images/products/nuoc-giat-quan-ao-em-be-d-nee-honey-star-can-3l-wm0508.jpg"
   },
   {
     "MaSP": "WM0509",
@@ -6614,7 +7122,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-quan-ao-em-be-d-nee-lovely-sky-can-3l-wm0509.jpg",
     "sourceUrl": "https://winmart.vn/products/d-nee-nuoc-giat-quan-ao-em-be-xanh-3l--s10019415?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/dne_11zon-20230816092243.jpeg",
+    "localImage": "/images/products/nuoc-giat-quan-ao-em-be-d-nee-lovely-sky-can-3l-wm0509.jpg"
   },
   {
     "MaSP": "WM0510",
@@ -6627,7 +7136,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-dam-dac-essence-dang-chai-1-9l-wm0510.jpg",
     "sourceUrl": "https://winmart.vn/products/essence-nuoc-giat-tim-19l--s10019433?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10261563605022-og.jpg",
+    "localImage": "/images/products/nuoc-giat-dam-dac-essence-dang-chai-1-9l-wm0510.jpg"
   },
   {
     "MaSP": "WM0511",
@@ -6638,9 +7148,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 31725,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-ariel-dam-me-tui-650g-wm0511.jpg",
+    "HinhAnh": "/images/products/bot-giat-ariel-dam-me-tui-650g-wm0511.png",
     "sourceUrl": "https://winmart.vn/products/ariel-bot-giat-dam-me-tui-650g--s10019562?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10019562-20230928073115.png",
+    "localImage": "/images/products/bot-giat-ariel-dam-me-tui-650g-wm0511.png"
   },
   {
     "MaSP": "WM0512",
@@ -6653,7 +7164,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-downy-cua-tren-2-5kg-wm0512.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-downy-cua-tren-2.5kg2.9kg--s10332741?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/10/ariel-2-5kg-downy-1--20231025103556.jpg",
+    "localImage": "/images/products/nuoc-giat-ariel-downy-cua-tren-2-5kg-wm0512.jpg"
   },
   {
     "MaSP": "WM0513",
@@ -6666,7 +7178,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bot-giat-omo-he-bot-thong-minh-tui-3kg-wm0513.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-bot-giat-thong-minh-3kg29kg--s10406729?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10406729-20241110105943.jpg",
+    "localImage": "/images/products/bot-giat-omo-he-bot-thong-minh-tui-3kg-wm0513.jpg"
   },
   {
     "MaSP": "WM0514",
@@ -6677,9 +7190,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 31725,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-thong-minh-omo-goi-800g-770g-wm0514.jpg",
+    "HinhAnh": "/images/products/bot-giat-thong-minh-omo-goi-800g-770g-wm0514.png",
     "sourceUrl": "https://winmart.vn/products/omo-bot-giat-thong-minh-800g770g--s10406728?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868169543-20230424093310.png",
+    "localImage": "/images/products/bot-giat-thong-minh-omo-goi-800g-770g-wm0514.png"
   },
   {
     "MaSP": "WM0515",
@@ -6692,7 +7206,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-sach-nhanh-tui-3-6kg-wm0515.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-sach-nhanh-tui-3.5kg3.65kg--s10614741?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10614741-20241204101536.jpg",
+    "localImage": "/images/products/nuoc-giat-ariel-sach-nhanh-tui-3-6kg-wm0515.jpg"
   },
   {
     "MaSP": "WM0516",
@@ -6705,7 +7220,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-huong-downy-tui-3-25kg-wm0516.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-huong-downy-tui-3.2kg3.65kg--s10614742?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10614742-20241204104217.jpg",
+    "localImage": "/images/products/nuoc-giat-ariel-huong-downy-tui-3-25kg-wm0516.jpg"
   },
   {
     "MaSP": "WM0517",
@@ -6716,9 +7232,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 111525,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-hoa-nang-tui-2-4kg-wm0517.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-hoa-nang-tui-2-4kg-wm0517.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-h.hoa-nang-24kg--s10617318?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10617318-20240911031701.png",
+    "localImage": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-hoa-nang-tui-2-4kg-wm0517.png"
   },
   {
     "MaSP": "WM0518",
@@ -6729,9 +7246,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 110475,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-nuoc-hoa-huyen-dieu-tui-2-4kg-wm0518.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-nuoc-hoa-huyen-dieu-tui-2-4kg-wm0518.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-h.hoa-h.dieu-24kg--s10617319?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10617319-20240911031735.png",
+    "localImage": "/images/products/nuoc-giat-xa-maxkleen-ultra-kep-huong-nuoc-hoa-huyen-dieu-tui-2-4kg-wm0518.png"
   },
   {
     "MaSP": "WM0519",
@@ -6742,9 +7260,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 110100,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-omo-ngat-ngay-hong-2-6kg-wm0519.jpg",
+    "HinhAnh": "/images/products/bot-giat-omo-ngat-ngay-hong-2-6kg-wm0519.png",
     "sourceUrl": "https://winmart.vn/products/omo-bg-comfort-tdt-ngat-ngay-hong-26kg--s10617635?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868169468-20230424093927.png",
+    "localImage": "/images/products/bot-giat-omo-ngat-ngay-hong-2-6kg-wm0519.png"
   },
   {
     "MaSP": "WM0520",
@@ -6755,9 +7274,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 182250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-omo-comfort-nong-nan-vang-5-5kg-wm0520.jpg",
+    "HinhAnh": "/images/products/bot-giat-omo-comfort-nong-nan-vang-5-5kg-wm0520.png",
     "sourceUrl": "https://winmart.vn/products/omo-bg-comfort-tdt-nong-nan-vang-53kg--s10617640?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868169505-20230424093444.png",
+    "localImage": "/images/products/bot-giat-omo-comfort-nong-nan-vang-5-5kg-wm0520.png"
   },
   {
     "MaSP": "WM0521",
@@ -6768,9 +7288,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 157575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-omo-tinh-dau-thom-nong-nan-tui-4kg-wm0521.jpg",
+    "HinhAnh": "/images/products/bot-giat-omo-tinh-dau-thom-nong-nan-tui-4kg-wm0521.png",
     "sourceUrl": "https://winmart.vn/products/omo-bot-giat-tdt-nong-nan-vang-3.9kg--s10626464?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868169499-20230424093719.png",
+    "localImage": "/images/products/bot-giat-omo-tinh-dau-thom-nong-nan-tui-4kg-wm0521.png"
   },
   {
     "MaSP": "WM0522",
@@ -6781,9 +7302,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 160500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-giat-omo-tinh-dau-thom-ngat-ngay-hong-tui-4kg-wm0522.jpg",
+    "HinhAnh": "/images/products/bot-giat-omo-tinh-dau-thom-ngat-ngay-hong-tui-4kg-wm0522.png",
     "sourceUrl": "https://winmart.vn/products/omo-bot-giat-tdt-ngat-ngay-hong-3.9kg--s10626465?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868169444-20230424095143.png",
+    "localImage": "/images/products/bot-giat-omo-tinh-dau-thom-ngat-ngay-hong-tui-4kg-wm0522.png"
   },
   {
     "MaSP": "WM0523",
@@ -6794,9 +7316,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 107550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-huong-nuoc-hoa-surf-tui-3-1kg-wm0523.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-huong-nuoc-hoa-surf-tui-3-1kg-wm0523.png",
     "sourceUrl": "https://winmart.vn/products/surf-nuoc-giat-huong-nuoc-hoa-tui-31kg--s10160963?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868159230_1-20230425041610.png",
+    "localImage": "/images/products/nuoc-giat-huong-nuoc-hoa-surf-tui-3-1kg-wm0523.png"
   },
   {
     "MaSP": "WM0524",
@@ -6809,7 +7332,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-omo-comfort-tinh-dau-thom-tui-2-8kg-wm0524.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-ng-comfort-t.dau-thom-tui29kg2.8kg--s10161174?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10161174-20241110105733.jpg",
+    "localImage": "/images/products/nuoc-giat-omo-comfort-tinh-dau-thom-tui-2-8kg-wm0524.jpg"
   },
   {
     "MaSP": "WM0525",
@@ -6822,7 +7346,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-omo-ben-dep-cua-truoc-tui-2-9kg-wm0525.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-ng-ben-dep-cua-truoc-tui-29kg28kg--s10161177?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/07/omo-matic-2-7kg-20250718100501.jpg",
+    "localImage": "/images/products/nuoc-giat-omo-ben-dep-cua-truoc-tui-2-9kg-wm0525.jpg"
   },
   {
     "MaSP": "WM0526",
@@ -6833,9 +7358,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 154650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-nang-3-8kg-wm0526.jpg",
+    "HinhAnh": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-nang-3-8kg-wm0526.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-hoa-nang-tui-3.8kg--s10161635?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10161635-20240911031122.png",
+    "localImage": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-nang-3-8kg-wm0526.png"
   },
   {
     "MaSP": "WM0527",
@@ -6846,9 +7372,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 154650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-huyen-dieu-3-8kg-wm0527.jpg",
+    "HinhAnh": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-huyen-dieu-3-8kg-wm0527.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-h.dieu-tui-3.8kg--s10161636?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10161636-20240911031205.png",
+    "localImage": "/images/products/tui-nuoc-giat-xa-maxkleen-huong-hoa-huyen-dieu-3-8kg-wm0527.png"
   },
   {
     "MaSP": "WM0528",
@@ -6861,7 +7388,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-omo-ben-dep-cua-truoc-tui-2-8kg-wm0528.jpg",
     "sourceUrl": "https://winmart.vn/products/omo-ng-may-chuyen-dung-c.truoc-28kg--s10161777?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10161777-20241110105921.jpg",
+    "localImage": "/images/products/nuoc-giat-omo-ben-dep-cua-truoc-tui-2-8kg-wm0528.jpg"
   },
   {
     "MaSP": "WM0529",
@@ -6874,7 +7402,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-cua-truoc-dam-me-ariel-goi-3-05kg-wm0529.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-nuoc-giat-cua-truoc-dam-me-305kg--s10162261?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10162261-20241204103913.jpg",
+    "localImage": "/images/products/nuoc-giat-cua-truoc-dam-me-ariel-goi-3-05kg-wm0529.jpg"
   },
   {
     "MaSP": "WM0530",
@@ -6887,7 +7416,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-cua-truoc-tuoi-mat-ariel-tui-3-2kg-wm0530.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-nuoc-giat-cua-truoc-tuoi-mat-32kg--s10162262?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10162262-20241204104427.jpg",
+    "localImage": "/images/products/nuoc-giat-cua-truoc-tuoi-mat-ariel-tui-3-2kg-wm0530.jpg"
   },
   {
     "MaSP": "WM0531",
@@ -6898,9 +7428,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 153750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-ariel-sach-nhanh-tui-4-1kg-wm0531.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-ariel-sach-nhanh-tui-4-1kg-wm0531.png",
     "sourceUrl": "https://winmart.vn/products/ariel-nuoc-giat-sach-nhanh-tui-4.1kg--s10170504?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/10/ariel-4-1kg-nang-som-20231025063705.png",
+    "localImage": "/images/products/nuoc-giat-ariel-sach-nhanh-tui-4-1kg-wm0531.png"
   },
   {
     "MaSP": "WM0532",
@@ -6911,9 +7442,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 153750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-ariel-downy-dam-me-tui-3-9kg-wm0532.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-ariel-downy-dam-me-tui-3-9kg-wm0532.png",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-downy-dam-me-tui-3.9kg4.1kg--s10170503?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/10/ariel-3-9kg-dny-20231025063840.png",
+    "localImage": "/images/products/nuoc-giat-ariel-downy-dam-me-tui-3-9kg-wm0532.png"
   },
   {
     "MaSP": "WM0533",
@@ -6926,7 +7458,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-huong-hoa-oai-huong-tui-3-2kg-wm0533.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-h.oai-huong-tui-3.2kg3.65kg--s10170510?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10170510-1--20241204103658.jpg",
+    "localImage": "/images/products/nuoc-giat-ariel-huong-hoa-oai-huong-tui-3-2kg-wm0533.jpg"
   },
   {
     "MaSP": "WM0534",
@@ -6937,9 +7470,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 111525,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-xa-thien-nhien-maxkleen-tui-2-2kg-wm0534.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-xa-thien-nhien-maxkleen-tui-2-2kg-wm0534.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-thien-nhien-2.2kg--s10170554?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10170554-20240911031330.png",
+    "localImage": "/images/products/nuoc-giat-xa-thien-nhien-maxkleen-tui-2-2kg-wm0534.png"
   },
   {
     "MaSP": "WM0535",
@@ -6950,9 +7484,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 154650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-thien-nhien-3-6kg-wm0535.jpg",
+    "HinhAnh": "/images/products/nuoc-giat-xa-maxkleen-thien-nhien-3-6kg-wm0535.png",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-giat-xa-thien-nhien-3.6kg--s10170555?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/10170555-20240911031408.png",
+    "localImage": "/images/products/nuoc-giat-xa-maxkleen-thien-nhien-3-6kg-wm0535.png"
   },
   {
     "MaSP": "WM0536",
@@ -6965,7 +7500,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-cua-truoc-winmart-home-tinh-dau-thom-tui-2-9kg-wm0536.jpg",
     "sourceUrl": "https://winmart.vn/products/wmhome-ng-cua-truoc-tinh-dau-tui-2.9kg--s10170724?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ng-tinh-dau-thom-2-9kg_1b1d746b-248c-4aba-bcde-36f6cae5f535-og.jpg",
+    "localImage": "/images/products/nuoc-giat-cua-truoc-winmart-home-tinh-dau-thom-tui-2-9kg-wm0536.jpg"
   },
   {
     "MaSP": "WM0537",
@@ -6978,7 +7514,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-cua-truoc-downy-oai-huong-3-05kg-wm0537.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-cua-truoc-dowy-oai-huong-305kg--s10171090?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4987176134660.jpeg",
+    "localImage": "/images/products/nuoc-giat-ariel-cua-truoc-downy-oai-huong-3-05kg-wm0537.jpg"
   },
   {
     "MaSP": "WM0538",
@@ -6991,7 +7528,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-cua-truoc-huong-sen-nhai-tui-3-7kg-wm0538.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-cua-truoc-huong-sen-nhai-37kg--s10171088?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4987176134684.jpeg",
+    "localImage": "/images/products/nuoc-giat-ariel-cua-truoc-huong-sen-nhai-tui-3-7kg-wm0538.jpg"
   },
   {
     "MaSP": "WM0539",
@@ -7004,7 +7542,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-cua-truoc-huong-downy-nang-som-tui-3-9kg-wm0539.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-cua-truoc-dowy-nang-som-39kg--s10171089?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4987176134707.jpeg",
+    "localImage": "/images/products/nuoc-giat-ariel-cua-truoc-huong-downy-nang-som-tui-3-9kg-wm0539.jpg"
   },
   {
     "MaSP": "WM0540",
@@ -7017,7 +7556,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-giat-ariel-cua-truoc-downy-oai-huong-tui-3-7kg-wm0540.jpg",
     "sourceUrl": "https://winmart.vn/products/ariel-ng-cua-truoc-dowy-oai-huong-37kg--s10171091?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/12/10171091-20241204104311.jpg",
+    "localImage": "/images/products/nuoc-giat-ariel-cua-truoc-downy-oai-huong-tui-3-7kg-wm0540.jpg"
   },
   {
     "MaSP": "WM0541",
@@ -7030,7 +7570,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-san-gift-pink-sakura-can-3-8kg-wm0541.jpg",
     "sourceUrl": "https://winmart.vn/products/gift-nuoc-lau-san-pink-sakura-38kg--s10019680?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/gift-floor-clearner-sakura-3-8kg_renew-2022_fa-ol-26april-2022-20240816013931.jpg",
+    "localImage": "/images/products/nuoc-lau-san-gift-pink-sakura-can-3-8kg-wm0541.jpg"
   },
   {
     "MaSP": "WM0542",
@@ -7041,9 +7582,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-huong-lily-gift-chai-1l-wm0542.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-huong-lily-gift-chai-1l-wm0542.png",
     "sourceUrl": "https://winmart.vn/products/gift-nuoc-lau-san-huong-lily-1l--s10019677?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10019677-20230926065607.png",
+    "localImage": "/images/products/nuoc-lau-san-huong-lily-gift-chai-1l-wm0542.png"
   },
   {
     "MaSP": "WM0543",
@@ -7056,7 +7598,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-kinh-gift-540ml-580ml-wm0543.jpg",
     "sourceUrl": "https://winmart.vn/products/gift-nuoc-lau-kinh-540ml--s10019689?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/580ml.jpg",
+    "localImage": "/images/products/nuoc-lau-kinh-gift-540ml-580ml-wm0543.jpg"
   },
   {
     "MaSP": "WM0544",
@@ -7069,7 +7612,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-kinh-gift-800ml-wm0544.jpg",
     "sourceUrl": "https://winmart.vn/products/gift-nuoc-lau-kinh-800ml--s10019688?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-lau-kinh-gift-800ml-20221007080721-og.jpg",
+    "localImage": "/images/products/nuoc-lau-kinh-gift-800ml-wm0544.jpg"
   },
   {
     "MaSP": "WM0545",
@@ -7080,9 +7624,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 62250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-huong-hoa-dien-vy-tui-3-6kg-wm0545.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-huong-hoa-dien-vy-tui-3-6kg-wm0545.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-huong-hoa-dien-vy-tui-36kg--s10161896?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/8934868158639_1-20240819095756.png",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-huong-hoa-dien-vy-tui-3-6kg-wm0545.png"
   },
   {
     "MaSP": "WM0546",
@@ -7093,9 +7638,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 27000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thao-moc-huong-hoa-bac-ha-1kg-wm0546.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thao-moc-huong-hoa-bac-ha-1kg-wm0546.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-tdtm-hh-b.ha-re0121-1kg--s10170660?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868162407_1-20230425030123.png",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thao-moc-huong-hoa-bac-ha-1kg-wm0546.png"
   },
   {
     "MaSP": "WM0547",
@@ -7106,9 +7652,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 27000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thien-nhien-huong-hoa-lily-chai-1kg-wm0547.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thien-nhien-huong-hoa-lily-chai-1kg-wm0547.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-tdtm-lily-ht-re0121-1kg--s10170661?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868162445_1-20230425025532.png",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thien-nhien-huong-hoa-lily-chai-1kg-wm0547.png"
   },
   {
     "MaSP": "WM0548",
@@ -7119,9 +7666,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 72750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-huong-hoa-lily-can-3-6kg-wm0548.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-huong-hoa-lily-can-3-6kg-wm0548.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-tdtm-lily-ht-re0121-3.6kg--s10170662?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868162452_1-20230425025633.png",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-huong-hoa-lily-can-3-6kg-wm0548.png"
   },
   {
     "MaSP": "WM0549",
@@ -7132,9 +7680,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-sa-chanh-chai-1kg-wm0549.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-sa-chanh-chai-1kg-wm0549.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-tdtm-sa-chanh-re0121-1kg--s10170663?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868162421_1-20230425030451.png",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-tinh-dau-sa-chanh-chai-1kg-wm0549.png"
   },
   {
     "MaSP": "WM0550",
@@ -7147,7 +7696,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thao-moc-sa-chanh-tui-3-4kg-wm0550.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-tdtm-sa-chanh-tui-3.4kg--s10170664?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/8934868172703_1-20240819095625.jpg",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-tinh-dau-thao-moc-sa-chanh-tui-3-4kg-wm0550.jpg"
   },
   {
     "MaSP": "WM0551",
@@ -7158,9 +7708,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 20625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-kinh-sunlight-sieu-nhanh-sach-trong-suot-520ml-wm0551.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-kinh-sunlight-sieu-nhanh-sach-trong-suot-520ml-wm0551.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nuoc-lau-kinh-sieu-nhanh-520ml--s10171186?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/8934868171850_1-20230510064652.png",
+    "localImage": "/images/products/nuoc-lau-kinh-sunlight-sieu-nhanh-sach-trong-suot-520ml-wm0551.png"
   },
   {
     "MaSP": "WM0552",
@@ -7173,7 +7724,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-san-sunlight-que-cam-bergamot-ngan-con-trung-tui-3-4kg-wm0552.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nls-huong-que-tui-3.4kg--s10171188?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/8934868172734_1-20240722094523.jpg",
+    "localImage": "/images/products/nuoc-lau-san-sunlight-que-cam-bergamot-ngan-con-trung-tui-3-4kg-wm0552.jpg"
   },
   {
     "MaSP": "WM0553",
@@ -7186,7 +7738,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-chen-suzy-huong-bac-ha-chai-2-1kg-wm0553.jpg",
     "sourceUrl": "https://winmart.vn/products/suzy-nuoc-rua-chen-huong-bac-ha-21kg--s10019906?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10019906-20241109092324-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10019906-20241109092324-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-rua-chen-suzy-huong-bac-ha-chai-2-1kg-wm0553.jpg"
   },
   {
     "MaSP": "WM0554",
@@ -7199,7 +7752,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-chen-sunlight-tra-xanh-chai-750g-wm0554.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nuoc-rua-chen-tra-xanh-750g--s10622313?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/8934868182573_1-20241022074233.jpg",
+    "localImage": "/images/products/nuoc-rua-chen-sunlight-tra-xanh-chai-750g-wm0554.jpg"
   },
   {
     "MaSP": "WM0555",
@@ -7210,9 +7764,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 26625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-muoi-khoang-va-lo-hoi-chai-750g-wm0555.jpg",
+    "HinhAnh": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-muoi-khoang-va-lo-hoi-chai-75-wm0555.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nrc-thien-nhien-chai-750g--s10622318?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/8934868182634_1-20241022030333.png",
+    "localImage": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-muoi-khoang-va-lo-hoi-chai-75-wm0555.png"
   },
   {
     "MaSP": "WM0556",
@@ -7223,9 +7778,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 59250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-rua-chen-suzy-tinh-chat-muoi-bien-can-2-1kg-wm0556.jpg",
+    "HinhAnh": "/images/products/nuoc-rua-chen-suzy-tinh-chat-muoi-bien-can-2-1kg-wm0556.png",
     "sourceUrl": "https://winmart.vn/products/suzy-nuoc-rua-chen-muoi-bien-21kg--s10626195?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10626195-20230927070632.png",
+    "localImage": "/images/products/nuoc-rua-chen-suzy-tinh-chat-muoi-bien-can-2-1kg-wm0556.png"
   },
   {
     "MaSP": "WM0557",
@@ -7236,9 +7792,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21600,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-rua-chen-chanh-sunlight-chai-750g-wm0557.jpg",
+    "HinhAnh": "/images/products/nuoc-rua-chen-chanh-sunlight-chai-750g-wm0557.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nuoc-rua-chen-chanh-chai-750g--s10638822?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868147404-20230425031742.png",
+    "localImage": "/images/products/nuoc-rua-chen-chanh-sunlight-chai-750g-wm0557.png"
   },
   {
     "MaSP": "WM0558",
@@ -7251,7 +7808,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-chen-sunlight-khu-mui-tanh-matcha-tui-2kg-wm0558.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nrc-tra-xanh-tui-21kg2kg--s10640563?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10640563-20241109092253.jpg",
+    "localImage": "/images/products/nuoc-rua-chen-sunlight-khu-mui-tanh-matcha-tui-2kg-wm0558.jpg"
   },
   {
     "MaSP": "WM0559",
@@ -7264,7 +7822,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vien-rua-chen-5-trong-1-sunlight-28-vien-wm0559.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-vien-rua-chen-5-in-1-28-vien--s10161895?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/10161895-20230403045222-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/10161895-20230403045222-thumb-1.jpg",
+    "localImage": "/images/products/vien-rua-chen-5-trong-1-sunlight-28-vien-wm0559.jpg"
   },
   {
     "MaSP": "WM0560",
@@ -7277,7 +7836,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-rua-chen-bat-sunlight-tra-xanh-khu-mui-tanh-tui-3-4kg-wm0560.jpg",
     "sourceUrl": "https://winmart.vn/products/sunlight-nrc-k.mui-tanh-matcha-3.43.3kg--s10171190?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/8934868182627_1-20241022073634-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/8934868182627_1-20241022073634-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-rua-chen-bat-sunlight-tra-xanh-khu-mui-tanh-tui-3-4kg-wm0560.jpg"
   },
   {
     "MaSP": "WM0561",
@@ -7288,9 +7848,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 69675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-lo-hoi-tui-3-4kg-wm0561.jpg",
+    "HinhAnh": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-lo-hoi-tui-3-4kg-wm0561.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-nrc-t.nhien-mkl.hoi-3.43.3kg--s10171191?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/8934868182689_1-20241022033402.png",
+    "localImage": "/images/products/nuoc-rua-chen-bat-sunlight-thien-nhien-lo-hoi-tui-3-4kg-wm0561.png"
   },
   {
     "MaSP": "WM0562",
@@ -7303,7 +7864,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dung-dich-tay-vet-ban-co-ao-essence-dang-chai-220ml-wm0562.jpg",
     "sourceUrl": "https://winmart.vn/products/essence-tay-co-ao-220ml--s10019436?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dung-dich-tay-vet-ban-co-ao-essence-dang-chai-220ml.jpg",
+    "localImage": "/images/products/dung-dich-tay-vet-ban-co-ao-essence-dang-chai-220ml-wm0562.jpg"
   },
   {
     "MaSP": "WM0563",
@@ -7316,7 +7878,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tay-nha-tam-sieu-sach-gift-chai-900ml-wm0563.jpg",
     "sourceUrl": "https://winmart.vn/products/gift-tay-nha-tam-sieu-sach-900ml--s10019675?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/06/nuoc-tay-rua-phong-tam-sieu-sach-gift-900ml-20230622082036.jpg",
+    "localImage": "/images/products/tay-nha-tam-sieu-sach-gift-chai-900ml-wm0563.jpg"
   },
   {
     "MaSP": "WM0564",
@@ -7327,9 +7890,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 50250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-tay-rua-nha-tam-sieu-tay-duck-mr-muscle-1-8l-wm0564.jpg",
+    "HinhAnh": "/images/products/nuoc-tay-rua-nha-tam-sieu-tay-duck-mr-muscle-1-8l-wm0564.png",
     "sourceUrl": "https://winmart.vn/products/duck-tay-nha-tam-mr-muslce-pro-18l--s10019710?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10019710-20230926070413.png",
+    "localImage": "/images/products/nuoc-tay-rua-nha-tam-sieu-tay-duck-mr-muscle-1-8l-wm0564.png"
   },
   {
     "MaSP": "WM0565",
@@ -7340,9 +7904,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tay-bon-cau-duck-mr-muslce-pro-chai-900ml-wm0565.jpg",
+    "HinhAnh": "/images/products/tay-bon-cau-duck-mr-muslce-pro-chai-900ml-wm0565.png",
     "sourceUrl": "https://winmart.vn/products/duck-tay-nha-tam-mr-muslce-pro-900ml--s10019708?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10019708-20230926070844.png",
+    "localImage": "/images/products/tay-bon-cau-duck-mr-muslce-pro-chai-900ml-wm0565.png"
   },
   {
     "MaSP": "WM0566",
@@ -7353,9 +7918,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nuoc-lau-bep-gift-chai-520ml-540ml-wm0566.jpg",
+    "HinhAnh": "/images/products/nuoc-lau-bep-gift-chai-520ml-540ml-wm0566.png",
     "sourceUrl": "https://winmart.vn/products/gift-nuoc-lau-bep-520ml--s10019692?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10019692-20230926070016.png",
+    "localImage": "/images/products/nuoc-lau-bep-gift-chai-520ml-540ml-wm0566.png"
   },
   {
     "MaSP": "WM0567",
@@ -7368,7 +7934,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-bep-mr-muscle-chai-500ml-wm0567.jpg",
     "sourceUrl": "https://winmart.vn/products/duck-nuoc-lau-bep-mr-muscle-500ml--s10019827?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-lau-bep-mr-muscle-chai-500ml.jpg",
+    "localImage": "/images/products/nuoc-lau-bep-mr-muscle-chai-500ml-wm0567.jpg"
   },
   {
     "MaSP": "WM0568",
@@ -7381,7 +7948,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-bep-suzy-chai-500ml-wm0568.jpg",
     "sourceUrl": "https://winmart.vn/products/suzy-nuoc-lau-bep-500ml--s10314242?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-lau-bep-suzy-chai-500ml.jpg",
+    "localImage": "/images/products/nuoc-lau-bep-suzy-chai-500ml-wm0568.jpg"
   },
   {
     "MaSP": "WM0569",
@@ -7392,9 +7960,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vien-treo-bon-cau-vim-huong-lavender-55g-wm0569.jpg",
+    "HinhAnh": "/images/products/vien-treo-bon-cau-vim-huong-lavender-55g-wm0569.png",
     "sourceUrl": "https://winmart.vn/products/vim-vien-treo-bon-cau-lavender-55g--s10613380?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/hi-sgc-vim-block-lavender-20240826081139.png",
+    "localImage": "/images/products/vien-treo-bon-cau-vim-huong-lavender-55g-wm0569.png"
   },
   {
     "MaSP": "WM0570",
@@ -7405,9 +7974,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vien-tay-bon-cau-huong-chanh-vim-55g-wm0570.jpg",
+    "HinhAnh": "/images/products/vien-tay-bon-cau-huong-chanh-vim-55g-wm0570.png",
     "sourceUrl": "https://winmart.vn/products/vim-vien-tay-bon-cau-huong-chanh-55g--s10160130?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/hi-sgc-vim-block-chanh-20240819100524.png",
+    "localImage": "/images/products/vien-tay-bon-cau-huong-chanh-vim-55g-wm0570.png"
   },
   {
     "MaSP": "WM0571",
@@ -7420,7 +7990,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-be-mat-da-nang-maxkleen-chai-520ml-wm0571.jpg",
     "sourceUrl": "https://winmart.vn/products/maxkleen-nuoc-lau-be-mat-da-nang-520ml--s10170558?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/08/4025-95752-20240821024027.jpg",
+    "localImage": "/images/products/nuoc-lau-be-mat-da-nang-maxkleen-chai-520ml-wm0571.jpg"
   },
   {
     "MaSP": "WM0572",
@@ -7431,9 +8002,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tay-rua-bon-cau-vim-than-hoat-tinh-chai-880ml-wm0572.jpg",
+    "HinhAnh": "/images/products/tay-rua-bon-cau-vim-than-hoat-tinh-chai-880ml-wm0572.png",
     "sourceUrl": "https://winmart.vn/products/vim-t.s-lvdr-than-h.tinh-re0121-870ml--s10170675?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/8934868161448-20230425080707.png",
+    "localImage": "/images/products/tay-rua-bon-cau-vim-than-hoat-tinh-chai-880ml-wm0572.png"
   },
   {
     "MaSP": "WM0573",
@@ -7444,9 +8016,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 25875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/toilet-xanh-bien-vim-chai-880ml-wm0573.jpg",
+    "HinhAnh": "/images/products/toilet-xanh-bien-vim-chai-880ml-wm0573.png",
     "sourceUrl": "https://winmart.vn/products/vim-toilet-xanh-bien-880ml--s10170676?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10170676-20230907094248.png",
+    "localImage": "/images/products/toilet-xanh-bien-vim-chai-880ml-wm0573.png"
   },
   {
     "MaSP": "WM0574",
@@ -7457,9 +8030,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vim-trang-sang-huong-chanh-sa-870ml-wm0574.jpg",
+    "HinhAnh": "/images/products/vim-trang-sang-huong-chanh-sa-870ml-wm0574.png",
     "sourceUrl": "https://winmart.vn/products/vim-tr.sang-h.chanh-sa-re0121-870ml--s10170677?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10170677-20230811104359.png",
+    "localImage": "/images/products/vim-trang-sang-huong-chanh-sa-870ml-wm0574.png"
   },
   {
     "MaSP": "WM0575",
@@ -7470,9 +8044,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 26250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/kem-tay-sunlight-chuyen-dung-sieu-sach-sieu-sang-690g-wm0575.jpg",
+    "HinhAnh": "/images/products/kem-tay-sunlight-chuyen-dung-sieu-sach-sieu-sang-690g-wm0575.png",
     "sourceUrl": "https://winmart.vn/products/sunlight-kem-tay-chuyen-dung-690g--s10171184?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/8934868171829_1-20230510064518.png",
+    "localImage": "/images/products/kem-tay-sunlight-chuyen-dung-sieu-sach-sieu-sang-690g-wm0575.png"
   },
   {
     "MaSP": "WM0576",
@@ -7483,9 +8058,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19275,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nui-hinh-xoan-meizan-goi-300g-wm0576.jpg",
+    "HinhAnh": "/images/products/nui-hinh-xoan-meizan-goi-300g-wm0576.png",
     "sourceUrl": "https://winmart.vn/products/meizan-nui-cao-cap-hinh-xoan-300g--s10622828?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nui-cao-cap-meizan-hinh-xoan-300g-20230526080933-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nui-cao-cap-meizan-hinh-xoan-300g-20230526080933-thumb-1.png",
+    "localImage": "/images/products/nui-hinh-xoan-meizan-goi-300g-wm0576.png"
   },
   {
     "MaSP": "WM0577",
@@ -7498,7 +8074,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-khoai-tay-vi-cua-be-rau-ram-cung-dinh-79g-wm0577.jpg",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-k.tay-cua-be-rau-ram-goi80g--s10007766?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428198754810007766-t-thung-24-mo-ly-an-lien-khoai-toy-cung-donh-micoem-vi-thit-ham-nam-65g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-an-lien-khoai-tay-cung-dinh-micoem-vi-cua-be-rau-ram-goi-80g.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-khoai-tay-vi-cua-be-rau-ram-cung-dinh-79g-wm0577.jpg"
   },
   {
     "MaSP": "WM0578",
@@ -7509,9 +8086,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 240300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-30-goi-mi-an-lien-khoai-tay-cung-dinh-micoem-vi-ga-ham-79g-wm0578.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-khoai-tay-vi-ga-ham-80g--s10007768?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428198362610007768-t-thung-30-gui-mo-an-lien-khoai-toy-cung-donh-micoem-vi-lau-tum-chua-cay--80g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0579",
@@ -7522,9 +8100,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 240300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-30-goi-mi-khoai-tay-huong-vi-thit-ham-nam-cung-dinh-79g-wm0579.jpg",
+    "HinhAnh": "/images/products/thung-30-goi-mi-khoai-tay-huong-vi-thit-ham-nam-cung-dinh-79g-wm0579.png",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-k.tay-thit-h.nam-80g--s10007769?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://winmart.vn/_next/static/media/placeholder.f4236750.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-micoem-khoai-tay-thit-huong-nam-79g.png",
+    "localImage": "/images/products/thung-30-goi-mi-khoai-tay-huong-vi-thit-ham-nam-cung-dinh-79g-wm0579.png"
   },
   {
     "MaSP": "WM0580",
@@ -7535,9 +8114,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 240300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-30-goi-mi-an-lien-khoai-tay-cung-dinh-micoem-vi-suon-heo-ham-mang-79g-wm0580.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-k.tay-suon-h.mang-79g--s10007767?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428197187210007767-t--dau-rou-muc-mien-ha-long-gui-500g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0581",
@@ -7550,7 +8130,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-shin-nongshim-ly-75g-wm0581.jpg",
     "sourceUrl": "https://winmart.vn/products/nongshim-mi-shin-nong-shim-68g--s10008051?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-nongshim-shin-nong-shim-coc-68g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-nongshim-shin-nong-shim-coc-68g-thumb-1.jpg",
+    "localImage": "/images/products/mi-shin-nongshim-ly-75g-wm0581.jpg"
   },
   {
     "MaSP": "WM0582",
@@ -7563,7 +8144,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hoang-gia-mien-cua-vifon-goi-105g-wm0582.jpg",
     "sourceUrl": "https://winmart.vn/products/hoang-gia-mien-cua-vifon-105g--s10141807?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hoang-gia-mien-cua-vifon-goi-105g_36cd27b2-38b3-4bce-a6ff-85cf968e6c34-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hoang-gia-mien-cua-vifon-goi-105g_36cd27b2-38b3-4bce-a6ff-85cf968e6c34-og-thumb-1.jpg",
+    "localImage": "/images/products/hoang-gia-mien-cua-vifon-goi-105g-wm0582.jpg"
   },
   {
     "MaSP": "WM0583",
@@ -7574,9 +8156,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-an-lien-bongoyang-hanil-food-goi-200g-wm0583.jpg",
+    "HinhAnh": "/images/products/mi-an-lien-bongoyang-hanil-food-goi-200g.jpg",
     "sourceUrl": "https://winmart.vn/products/bongoyang-mi-bongoyang-goi-200g--s10008042?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428560099310008042-g1-bia-budweiser-thung-24-chai-355ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/mi-an-lien-bongoyang-hanil-food-goi-200g.jpg"
   },
   {
     "MaSP": "WM0584",
@@ -7587,9 +8170,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 45750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-spaghetti-olivoila-soi-n-5-500g-wm0584.jpg",
+    "HinhAnh": "/images/products/mi-spaghetti-olivoila-soi-n-5-500g-wm0584.png",
     "sourceUrl": "https://winmart.vn/products/olivoila-mi-spagetti-n5-500g--s10140937?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/hop-mi-olivoila-20230526084355-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/hop-mi-olivoila-20230526084355-thumb-1.png",
+    "localImage": "/images/products/mi-spaghetti-olivoila-soi-n-5-500g-wm0584.png"
   },
   {
     "MaSP": "WM0585",
@@ -7600,9 +8184,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-an-lien-koreno-jumbo-vi-kim-chi-paldo-tui-1kg-wm0585.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-kim-chi-jumbo-1kg--s10007824?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427573252610007824-g1-my-ly-anlien-koreno-vi-kim-chi-65g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0586",
@@ -7613,9 +8198,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-vi-bo-cay-paldo-goi-1kg-wm0586.jpg",
+    "HinhAnh": "/images/products/mi-vi-bo-cay-paldo-goi-1kg.jpg",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-vi-bo-cay-jumbo-1kg--s10007837?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427573340910007837-g1-mo-an-lien-koreno-jumbo-vi-kim-chi-paldo-tyi-1kg-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/mi-vi-bo-cay-paldo-goi-1kg.jpg"
   },
   {
     "MaSP": "WM0587",
@@ -7628,7 +8214,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-an-lien-vi-tom-chua-cay-reeva-goi-65g-wm0587.jpg",
     "sourceUrl": "https://winmart.vn/products/3-mien-mi-tom-chua-cay-goi-65g--s10008076?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427539911710008076-t-do-choi-dat-nan-regis-726e-2-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-tom-chua-cay-reeva-goi-65g-20221014063017-og.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-an-lien-vi-tom-chua-cay-reeva-goi-65g-wm0587.jpg"
   },
   {
     "MaSP": "WM0588",
@@ -7641,7 +8228,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chao-thit-ga-vifon-goi-70g-wm0588.jpg",
     "sourceUrl": "https://winmart.vn/products/vifon-chao-thit-ga-70g--s10007983?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10007983-20230912081429-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10007983-20230912081429-thumb-1.jpeg",
+    "localImage": "/images/products/chao-thit-ga-vifon-goi-70g-wm0588.jpg"
   },
   {
     "MaSP": "WM0589",
@@ -7654,7 +8242,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chao-thit-bam-vifon-goi-70g-wm0589.jpg",
     "sourceUrl": "https://winmart.vn/products/vifon-chao-thit-bam-70g--s10007984?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427281480910007984-g1-choo-thit-bam-vifon-gui-70g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427281480910007984-g1-choo-thit-bam-vifon-gui-70g-og-thumb-1.jpg",
+    "localImage": "/images/products/chao-thit-bam-vifon-goi-70g-wm0589.jpg"
   },
   {
     "MaSP": "WM0590",
@@ -7665,9 +8254,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 259275,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bun-rieu-cua-an-lien-vifon-thung-30-goi-x-80g-wm0590.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vifon-bun-rieu-cua-an-lien-goi-80g--s10007955?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427282317210007955-t-thung-30-gui-byn-tum-an-lien-vifon-gui-65g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0591",
@@ -7678,9 +8268,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nui-ong-meizan-goi-400g-wm0591.jpg",
+    "HinhAnh": "/images/products/nui-ong-meizan-goi-400g-wm0591.png",
     "sourceUrl": "https://winmart.vn/products/meizan-nui-cao-cap-400g--s10622824?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nui-cao-cap-meizan-ong-dai-400g-20230526080009-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/nui-cao-cap-meizan-ong-dai-400g-20230526080009-thumb-1.png",
+    "localImage": "/images/products/nui-ong-meizan-goi-400g-wm0591.png"
   },
   {
     "MaSP": "WM0592",
@@ -7693,7 +8284,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-xao-tuong-den-vifon-khay-90g-wm0592.jpg",
     "sourceUrl": "https://winmart.vn/products/vifon-mi-tron-tuong-den-90g--s10228994?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vifon-mi-xao-phu-gia-tuong-den-90g-t18_f2cc29a5-e8a2-44c3-afa3-3d9bdeda27f8-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vifon-mi-xao-phu-gia-tuong-den-90g-t18_f2cc29a5-e8a2-44c3-afa3-3d9bdeda27f8-og-thumb-1.jpg",
+    "localImage": "/images/products/mi-xao-tuong-den-vifon-khay-90g-wm0592.jpg"
   },
   {
     "MaSP": "WM0593",
@@ -7704,9 +8296,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 167250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-ly-mi-lien-khoai-tay-cung-dinh-micoem-vi-lau-tom-chua-cay-71g-wm0593.jpg",
+    "HinhAnh": "/images/products/thung-24-ly-mi-lien-khoai-tay-cung-dinh-micoem-vi-lau-tom-chua-cay-7-wm0593.jpg",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-k.tay-lau-tom-ch.cay-ly-65g--s10008238?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-khoai-tay-cung-dinh-vi-lau-tom-chua-cay-micoem-65g-20221007081221-og.jpg",
+    "localImage": "/images/products/thung-24-ly-mi-lien-khoai-tay-cung-dinh-micoem-vi-lau-tom-chua-cay-7-wm0593.jpg"
   },
   {
     "MaSP": "WM0594",
@@ -7717,9 +8310,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 192450,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-30-goi-banh-da-cua-vifon-60g-wm0594.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vifon-banh-da-cua-vifon-goi-60g--s10007951?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0595",
@@ -7730,9 +8324,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7275,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bun-bo-hue-vifon-goi-65g-wm0595.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vifon-bun-bo-hue-goi-65g--s10008475?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0596",
@@ -7743,9 +8338,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 116250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/3-mien-gold-mi-tom-chua-cay-db-75g-wm0596.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/3-mien-gold-mi-tom-chua-cay-db-75g--s10327500?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0597",
@@ -7756,9 +8352,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 218550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-khoai-tay-omachi-special-bo-ham-xot-vang-thung-30-goi-x-92g-wm0597.jpg",
+    "HinhAnh": "/images/products/mi-khoai-tay-omachi-special-bo-ham-xot-vang-thung-30-goi-x-92g-wm0597.png",
     "sourceUrl": "https://winmart.vn/products/omachi-mi-khoai-tay-bo-ham-xot-92gr--s10315457?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/mockup-5--20261209090957.png",
+    "localImage": "/images/products/mi-khoai-tay-omachi-special-bo-ham-xot-vang-thung-30-goi-x-92g-wm0597.png"
   },
   {
     "MaSP": "WM0598",
@@ -7771,7 +8368,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-tron-khoai-tay-sot-spaghetti-omachi-91g-wm0598.jpg",
     "sourceUrl": "https://winmart.vn/products/omachi-mi-tron-k.tay-xot-spaghetti-90g--s10007928?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10007928-2--20241109090159.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-tron-khoai-tay-sot-spaghetti-omachi-91g-wm0598.jpg"
   },
   {
     "MaSP": "WM0599",
@@ -7784,7 +8382,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bun-tuoi-safoco-goi-300g-wm0599.jpg",
     "sourceUrl": "https://winmart.vn/products/safoco-bun-tuoi-safoco-goi-300g--s10007846?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bun-tuoi-safoco-goi-300g_de532e11-46e5-467b-aed8-3bba91a54543-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bun-tuoi-safoco-goi-300g_de532e11-46e5-467b-aed8-3bba91a54543-og-thumb-1.jpg",
+    "localImage": "/images/products/bun-tuoi-safoco-goi-300g-wm0599.jpg"
   },
   {
     "MaSP": "WM0600",
@@ -7795,9 +8394,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-trang-tinh-nguyen-200g-wm0600.jpg",
+    "HinhAnh": "/images/products/banh-trang-tinh-nguyen-200g-wm0600.png",
     "sourceUrl": "https://winmart.vn/products/tinh-nguyen-banh-trang-200g--s10281008?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/tinh-nguyen-banh-trang-200g-20230727064859-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/tinh-nguyen-banh-trang-200g-20230727064859-thumb-1.png",
+    "localImage": "/images/products/banh-trang-tinh-nguyen-200g-wm0600.png"
   },
   {
     "MaSP": "WM0601",
@@ -7810,7 +8410,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-goi-mi-spaghetti-bistro-xot-kem-pho-mai-kieu-y-100g-wm0601.jpg",
     "sourceUrl": "https://winmart.vn/products/bistro-mi-spaghetti-xot-phomai-y100g--s10602866?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-bistro-spaghetti-xot-phomai-y-100g-20221014063257-og.jpg",
+    "localImage": "/images/products/thung-24-goi-mi-spaghetti-bistro-xot-kem-pho-mai-kieu-y-100g-wm0601.jpg"
   },
   {
     "MaSP": "WM0602",
@@ -7823,7 +8424,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-hao-hao-mini-handy-tom-chua-cay-47g-wm0602.jpg",
     "sourceUrl": "https://winmart.vn/products/hao-hao-mi-mini-handy-tom-chua-cay-47g--s10250282?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10250282-20241119120548.jpg",
+    "localImage": "/images/products/mi-hao-hao-mini-handy-tom-chua-cay-47g-wm0602.jpg"
   },
   {
     "MaSP": "WM0603",
@@ -7836,7 +8438,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mien-an-lien-phu-huong-vi-thit-bam-acecook-goi-58g-wm0603.jpg",
     "sourceUrl": "https://winmart.vn/products/phu-huong-mien-vi-thit-bam-55g--s10007935?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mien-an-lien-phu-huong-vi-thit-bam-acecook-goi-58g_f614343b-c531-4ab2-8afa-facbdcfc2b5d-og.jpg",
+    "localImage": "/images/products/mien-an-lien-phu-huong-vi-thit-bam-acecook-goi-58g-wm0603.jpg"
   },
   {
     "MaSP": "WM0604",
@@ -7849,7 +8452,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mien-an-lien-phu-huong-vi-suon-heo-acecook-goi-58g-wm0604.jpg",
     "sourceUrl": "https://winmart.vn/products/phu-huong-mien-vi-suon-heo-55g--s10007936?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mien-an-lien-phu-huong-vi-suon-heo-acecook-goi-58g_23bde912-498f-456b-84a5-2adb9db67b32-og.jpg",
+    "localImage": "/images/products/mien-an-lien-phu-huong-vi-suon-heo-acecook-goi-58g-wm0604.jpg"
   },
   {
     "MaSP": "WM0605",
@@ -7860,9 +8464,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mien-phu-huong-huong-vi-ga-goi-53g-wm0605.jpg",
+    "HinhAnh": "/images/products/mien-phu-huong-huong-vi-ga-goi-53g-wm0605.png",
     "sourceUrl": "https://winmart.vn/products/phu-huong-mien-vi-ga-53g--s10141178?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mien-phu-huong-huong-vi-ga-goi-53g_933c885c-25ef-47f6-b757-15007ea116ce-og.png",
+    "localImage": "/images/products/mien-phu-huong-huong-vi-ga-goi-53g-wm0605.png"
   },
   {
     "MaSP": "WM0606",
@@ -7875,7 +8480,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-20-goi-mi-acecook-an-lien-siukay-cay-7-cap-do-vi-hai-san-128g-wm0606.jpg",
     "sourceUrl": "https://winmart.vn/products/acecook-mi-siukay-hai-san-128g--s10403135?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10403135-20230829095433.jpeg",
+    "localImage": "/images/products/thung-20-goi-mi-acecook-an-lien-siukay-cay-7-cap-do-vi-hai-san-128g-wm0606.jpg"
   },
   {
     "MaSP": "WM0607",
@@ -7888,7 +8494,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-goi-mi-an-lien-siukay-cay-7-cap-do-vi-bo-acecook-127g-wm0607.jpg",
     "sourceUrl": "https://winmart.vn/products/acecook-mi-siukay-vi-bo-127g--s10600866?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428618604810600866-t-pho-gui-de-nhat-pho-huong-vi-pho-nghou-acecook-gui-64g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-goi-an-lien-siukay-cay-7-cap-do-vi-bo-acecook-goi-127g_eb7a0b42-5ee1-4f43-8bb5-ea2b8e94ba73-og.jpg",
+    "localImage": "/images/products/thung-24-goi-mi-an-lien-siukay-cay-7-cap-do-vi-bo-acecook-127g-wm0607.jpg"
   },
   {
     "MaSP": "WM0608",
@@ -7899,9 +8506,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 192750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-goi-mi-spaghetti-bistro-xot-bo-bam-kieu-y-95g-wm0608.jpg",
+    "HinhAnh": "/images/products/thung-24-goi-mi-spaghetti-bistro-xot-bo-bam-kieu-y-95g-wm0608.png",
     "sourceUrl": "https://winmart.vn/products/bistro-mi-spaghetti-xot-bo-bam-y-95g--s10602865?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428563379010602865-t-tat-ngan-nam-bizmen-bsc1602-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-spaghetti-bistro-xot-bo-bam-y-95g-20221014063338-og.png",
+    "localImage": "/images/products/thung-24-goi-mi-spaghetti-bistro-xot-bo-bam-kieu-y-95g-wm0608.png"
   },
   {
     "MaSP": "WM0609",
@@ -7914,7 +8522,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-xao-kho-an-lien-vi-ga-cay-samyang-140g-wm0609.jpg",
     "sourceUrl": "https://winmart.vn/products/samyang-mi-buldak-truyen-thong-140g--s10224005?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10224005-20230831064948-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10224005-20230831064948-thumb-1.jpg",
+    "localImage": "/images/products/mi-xao-kho-an-lien-vi-ga-cay-samyang-140g-wm0609.jpg"
   },
   {
     "MaSP": "WM0610",
@@ -7927,7 +8536,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-kho-ga-cay-samyang-ly-70g-wm0610.jpg",
     "sourceUrl": "https://winmart.vn/products/samyang-mi-ly-kho-ga-cay-70g--s10224006?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10224006-20230810072227-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10224006-20230810072227-thumb-1.jpg",
+    "localImage": "/images/products/mi-kho-ga-cay-samyang-ly-70g-wm0610.jpg"
   },
   {
     "MaSP": "WM0611",
@@ -7938,9 +8548,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-kho-ga-cay-vi-pho-mai-samyang-goi-140g-wm0611.jpg",
+    "HinhAnh": "/images/products/mi-kho-ga-cay-vi-pho-mai-samyang-goi-140g-wm0611.png",
     "sourceUrl": "https://winmart.vn/products/samyang-mi-kho-ga-cay-vi-pho-mai-140g--s10224007?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/mi-samyang-20230707062142.png",
+    "localImage": "/images/products/mi-kho-ga-cay-vi-pho-mai-samyang-goi-140g-wm0611.png"
   },
   {
     "MaSP": "WM0612",
@@ -7953,7 +8564,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-y-angel-hair-barilla-hop-500g-wm0612.jpg",
     "sourceUrl": "https://winmart.vn/products/barilla-mi-soi-capellini-n.1-hop-500g--s10007756?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-soi-barilla-capellini-hop-500g.jpg",
+    "localImage": "/images/products/mi-y-angel-hair-barilla-hop-500g-wm0612.jpg"
   },
   {
     "MaSP": "WM0613",
@@ -7964,9 +8576,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-spaghettini-n-3-barilla-hop-500g-wm0613.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/barilla-mi-spaghettini-n.3-hop-500g--s10007757?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0614",
@@ -7979,7 +8592,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-spaghetti-barilla-so-5-hop-500g-wm0614.jpg",
     "sourceUrl": "https://winmart.vn/products/barilla-mi-spaghetti-so-5-hop-500g--s10007758?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/mi-20240918065554.jpg",
+    "localImage": "/images/products/mi-spaghetti-barilla-so-5-hop-500g-wm0614.jpg"
   },
   {
     "MaSP": "WM0615",
@@ -7990,9 +8604,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 240300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-an-lien-khoai-tay-cung-dinh-micoem-vi-lau-tom-chua-cay-goi-80g-wm0615.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cung-dinh-mi-k.tay-lau-tom-c.cay-85g--s10007770?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0616",
@@ -8005,7 +8620,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-an-lien-vi-ga-nam-micoem-70g-wm0616.jpg",
     "sourceUrl": "https://winmart.vn/products/micoem-mi-ga-nam-micoem-goi-70g--s10007779?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-ga-nam-micoem-goi-70g.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-an-lien-vi-ga-nam-micoem-70g-wm0616.jpg"
   },
   {
     "MaSP": "WM0617",
@@ -8018,7 +8634,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-trung-soi-lon-safoco-goi-500g-wm0617.jpg",
     "sourceUrl": "https://winmart.vn/products/safoco-mi-trung-soi-lon-safoco-goi-500g--s10007811?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10007811_g1_1_20261214101903.jpg",
+    "localImage": "/images/products/mi-trung-soi-lon-safoco-goi-500g-wm0617.jpg"
   },
   {
     "MaSP": "WM0618",
@@ -8031,7 +8648,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-tom-chanh-omni-goi-75g-wm0618.jpg",
     "sourceUrl": "https://winmart.vn/products/omni-mi-tom-chanh-omni-goi-75g--s10007820?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-tom-chanh-omni-goi-75g-20221014063324-og.jpg",
+    "localImage": "/images/products/mi-tom-chanh-omni-goi-75g-wm0618.jpg"
   },
   {
     "MaSP": "WM0619",
@@ -8042,9 +8660,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-koreno-vi-tom-goi-1kg-wm0619.jpg",
+    "HinhAnh": "/images/products/mi-koreno-vi-tom-goi-1kg-wm0619.png",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-vi-tom-jumbo-1kg--s10007825?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10007825-20230825084450.png",
+    "localImage": "/images/products/mi-koreno-vi-tom-goi-1kg-wm0619.png"
   },
   {
     "MaSP": "WM0620",
@@ -8057,7 +8676,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-tom-chanh-omni-hop-75g-wm0620.jpg",
     "sourceUrl": "https://winmart.vn/products/omni-mi-tom-chanh-omni-hop-75g--s10007832?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-tom-chanh-omni-hop-75g-20221014063256-og.jpg",
+    "localImage": "/images/products/mi-tom-chanh-omni-hop-75g-wm0620.jpg"
   },
   {
     "MaSP": "WM0621",
@@ -8068,9 +8688,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-goi-mi-vi-ga-koreno-paldo-100g-wm0621.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-vi-ga-100g--s10007836?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0622",
@@ -8083,7 +8704,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-vi-bo-cay-koreno-paldo-goi-100g-wm0622.jpg",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-vi-bo-cay-100g--s10007834?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-vi-bo-cay-koreno-paldo-t24-goix100g_6f8b9cae-c6fb-4c25-910e-a1bc2a06848f-og.jpg",
+    "localImage": "/images/products/mi-vi-bo-cay-koreno-paldo-goi-100g-wm0622.jpg"
   },
   {
     "MaSP": "WM0623",
@@ -8094,9 +8716,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-an-lien-koreno-vi-ga-paldo-tui-1kg-wm0623.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/koreno-mi-vi-ga-jumbo-1kg--s10007838?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427573451710007838-g1-mo-vi-bu-cay-paldo-gui-1kg-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0624",
@@ -8109,7 +8732,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-huong-vi-thit-bam-de-nhat-goi-83g-wm0624.jpg",
     "sourceUrl": "https://winmart.vn/products/de-nhat-mi-gia-huong-vi-thit-bam-83g--s10007891?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428616348110007891-t-thung-24-ly-mo-handy-hao-hao-tum-chua-cay--67g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-goi-an-lien-de-nhat-mi-gia-vi-thit-bam-acecook-82g_4b9a6185-2357-44d3-a958-94676f39f97c-og.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-huong-vi-thit-bam-de-nhat-goi-83g-wm0624.jpg"
   },
   {
     "MaSP": "WM0625",
@@ -8122,7 +8746,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-tom-chua-cay-hao-hao-vina-acecook-75g-wm0625.jpg",
     "sourceUrl": "https://winmart.vn/products/hao-hao-mi-tom-chua-cay-75g--s10007893?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10007893-1--20241119115711-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10007893-1--20241119115711-thumb-1.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-tom-chua-cay-hao-hao-vina-acecook-75g-wm0625.jpg"
   },
   {
     "MaSP": "WM0626",
@@ -8133,9 +8758,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-y-spaghetti-so-3-pasta-zara-goi-500g-wm0626.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/pasta-zara-mi-y-spaghetti-so-3-goi-500g--s10007919?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427569550410007919-g1-pate-royal-gan-g%C3%A0-vit-vi-cognac-180g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0627",
@@ -8148,7 +8774,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-24-goi-mi-an-lien-udon-nhat-ban-acecook-75g-wm0627.jpg",
     "sourceUrl": "https://winmart.vn/products/acecook-mi-udon-nhat-ban-vina-75g--s10007905?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-goi-an-lien-udon-nhat-ban-acecook-75g_e6c0d4d1-762f-4407-8fe5-44f87e5a319d-og.jpg",
+    "localImage": "/images/products/thung-24-goi-mi-an-lien-udon-nhat-ban-acecook-75g-wm0627.jpg"
   },
   {
     "MaSP": "WM0628",
@@ -8159,9 +8786,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thung-24-ly-mi-huong-vi-lau-thai-tom-modern-vina-acecook-67g-wm0628.jpg",
+    "HinhAnh": "/images/products/thung-24-ly-mi-huong-vi-lau-thai-tom-modern-vina-acecook-67g-wm0628.png",
     "sourceUrl": "https://winmart.vn/products/modern-mi-ly-h.vi-lau-thai-tom-67g--s10007902?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10007902-20230825084537.png",
+    "localImage": "/images/products/thung-24-ly-mi-huong-vi-lau-thai-tom-modern-vina-acecook-67g-wm0628.png"
   },
   {
     "MaSP": "WM0629",
@@ -8174,7 +8802,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-spaghetti-so-25-santa-lucia-goi-500g-wm0629.jpg",
     "sourceUrl": "https://winmart.vn/products/santa-lucia-mi-spaghetti-so-25-500g--s10008033?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9627248656414-og.jpg",
+    "localImage": "/images/products/mi-spaghetti-so-25-santa-lucia-goi-500g-wm0629.jpg"
   },
   {
     "MaSP": "WM0630",
@@ -8187,7 +8816,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-an-lien-koreno-vi-kim-chi-paldo-goi-100g-wm0630.jpg",
     "sourceUrl": "https://winmart.vn/products/koreno-paldo-mi-vi-kim-chi-100g--s10007821?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-vi-kim-chi-koreno-paldo-t24-goix100g_71f0ea04-73a9-42e7-b7b5-81c78597050d-og.jpg",
+    "localImage": "/images/products/mi-an-lien-koreno-vi-kim-chi-paldo-goi-100g-wm0630.jpg"
   },
   {
     "MaSP": "WM0631",
@@ -8200,7 +8830,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-xao-kho-vi-tom-xao-chua-ngot-hao-hao-75g-wm0631.jpg",
     "sourceUrl": "https://winmart.vn/products/hao-hao-mi-xao-kho-tom-xao-c.ngot-75g--s10007896?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10007896-1--20241119115605-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10007896-1--20241119115605-thumb-1.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-xao-kho-vi-tom-xao-chua-ngot-hao-hao-75g-wm0631.jpg"
   },
   {
     "MaSP": "WM0632",
@@ -8213,7 +8844,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-goi-an-lien-khoai-tay-vi-xot-bo-ham-omachi-thung-30-goi-x-80g-wm0632.jpg",
     "sourceUrl": "https://winmart.vn/products/omachi-mi-dd-k.tay-xot-bo-ham-81g--s10007927?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-1--20230711045524-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-1--20230711045524-thumb-1.jpg",
+    "localImage": "/images/products/mi-goi-an-lien-khoai-tay-vi-xot-bo-ham-omachi-thung-30-goi-x-80g-wm0632.jpg"
   },
   {
     "MaSP": "WM0633",
@@ -8226,7 +8858,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-wm0633.jpg",
     "sourceUrl": "https://winmart.vn/products/omachi-mi-dd-k.tay-suon-ngu-qua-80g--s10007925?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-20230711044116-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-20230711044116-thumb-1.jpg",
+    "localImage": "/images/products/mi-an-lien-khoai-tay-suon-ngu-qua-omachi-thung-30-goi-x-80g-wm0633.jpg"
   },
   {
     "MaSP": "WM0634",
@@ -8239,7 +8872,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-tron-tuong-den-samyang-goi-140g-wm0634.jpg",
     "sourceUrl": "https://winmart.vn/products/samyang-mi-tron-tuong-tau-140g--s10008049?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10008049-20230906070019-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10008049-20230906070019-thumb-1.jpeg",
+    "localImage": "/images/products/mi-tron-tuong-den-samyang-goi-140g-wm0634.jpg"
   },
   {
     "MaSP": "WM0635",
@@ -8252,7 +8886,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-goi-an-lien-cay-shin-ramyun-nongshim-114g-wm0635.jpg",
     "sourceUrl": "https://winmart.vn/products/nongshim-mi-shin-ramyun-goi-120g--s10008050?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10008050-20230831063612.jpg",
+    "localImage": "/images/products/mi-goi-an-lien-cay-shin-ramyun-nongshim-114g-wm0635.jpg"
   },
   {
     "MaSP": "WM0636",
@@ -8265,7 +8900,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-udon-nguyen-vi-bon-go-jang-hanil-food-goi-225g-wm0636.jpg",
     "sourceUrl": "https://winmart.vn/products/hanil-food-mi-udon-nguyen-bon-gojang225g--s10008129?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10008129_g1_1_20261214101903.jpg",
+    "localImage": "/images/products/mi-udon-nguyen-vi-bon-go-jang-hanil-food-goi-225g-wm0636.jpg"
   },
   {
     "MaSP": "WM0637",
@@ -8278,7 +8914,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-tron-an-lien-jjajangmen-paldo-goi-200g-wm0637.jpg",
     "sourceUrl": "https://winmart.vn/products/paldo-mi-tron-jjajangmen-paldo-goi-200g--s10008219?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/648436100590-20230817033316.jpg",
+    "localImage": "/images/products/mi-tron-an-lien-jjajangmen-paldo-goi-200g-wm0637.jpg"
   },
   {
     "MaSP": "WM0638",
@@ -8289,9 +8926,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 0,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mi-chay-rau-nam-vifon-goi-65g-wm0638.jpg",
+    "HinhAnh": "/images/products/mi-chay-rau-nam-vifon-goi-65g-wm0638.png",
     "sourceUrl": "https://winmart.vn/products/vifon-mi-chay-rau-nam-vifon-goi-65g--s10008254?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/vifon-mi-chay-rau-nam-vifon-goi-65g-20230727064916.png",
+    "localImage": "/images/products/mi-chay-rau-nam-vifon-goi-65g-wm0638.png"
   },
   {
     "MaSP": "WM0639",
@@ -8304,7 +8942,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-tom-chanh-omni-ly-65g-wm0639.jpg",
     "sourceUrl": "https://winmart.vn/products/omni-mi-tom-chanh-omni-65g--s10008262?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-tom-chanh-omni-ly-65g-20221014063409-og-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-tom-chanh-omni-ly-65g-20221014063409-og-thumb-1.jpeg",
+    "localImage": "/images/products/mi-tom-chanh-omni-ly-65g-wm0639.jpg"
   },
   {
     "MaSP": "WM0640",
@@ -8317,7 +8956,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-30-goi-mi-lau-thai-huong-vi-tom-vina-80g-81g-wm0640.jpg",
     "sourceUrl": "https://winmart.vn/products/acecook-mi-lau-thai-huong-vi-tom--s10008252?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428615952910008252-t-thung-24-gui-mien-an-lien-phy-huong-vi-suon-heo-acecook-58g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-goi-an-lien-lau-thai-vi-tom-acecook-goi-80g_d0f4d289-14b9-42a6-b862-fa27ac6b4f0f-og.jpg",
+    "localImage": "/images/products/thung-30-goi-mi-lau-thai-huong-vi-tom-vina-80g-81g-wm0640.jpg"
   },
   {
     "MaSP": "WM0641",
@@ -8330,7 +8970,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thung-40-goi-mi-xao-kho-vi-cay-nong-goreng-pedas-indomie-79g-wm0641.jpg",
     "sourceUrl": "https://winmart.vn/products/indomie-mi-xao-kho-vi-cay-nong-79g--s10008343?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428347664210008343-t-bung-tay-trang-ipek-cotton-pads-120-mieng-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-xao-kho-indomie-vi-cay-nong-79g-20221007081020-og.jpg",
+    "localImage": "/images/products/thung-40-goi-mi-xao-kho-vi-cay-nong-goreng-pedas-indomie-79g-wm0641.jpg"
   },
   {
     "MaSP": "WM0642",
@@ -8343,7 +8984,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mi-xao-kho-vi-bo-cay-indomie-goi-91g-wm0642.jpg",
     "sourceUrl": "https://winmart.vn/products/indomie-mi-xao-kho-vi-bo-cay-91g--s10008344?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-xao-kho-vi-bo-cay-indomie-goi-91g-20221007081140-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mi-xao-kho-vi-bo-cay-indomie-goi-91g-20221007081140-og-thumb-1.jpg",
+    "localImage": "/images/products/mi-xao-kho-vi-bo-cay-indomie-goi-91g-wm0642.jpg"
   },
   {
     "MaSP": "WM0643",
@@ -8356,7 +8998,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cam-ruot-vang-uc-wm0643.jpg",
     "sourceUrl": "https://winmart.vn/products/wmnk-cam-ruot-vang-uc--s10628789?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10628789_kg_1_20261214103044-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10628789_kg_1_20261214103044-thumb-1.jpg",
+    "localImage": "/images/products/cam-ruot-vang-uc-wm0643.jpg"
   },
   {
     "MaSP": "WM0644",
@@ -8369,7 +9012,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tao-envy-xuat-xu-my-3trai-hop-wm0644.jpg",
     "sourceUrl": "https://winmart.vn/products/tao-envy-xuat-xu-my-3traihop--s10235283?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/h%E1%BB%99p)_e9efd5c6-a538-482c-8082-b085e139b53a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/h%E1%BB%99p)_e9efd5c6-a538-482c-8082-b085e139b53a-og-thumb-1.jpg",
+    "localImage": "/images/products/tao-envy-xuat-xu-my-3trai-hop-wm0644.jpg"
   },
   {
     "MaSP": "WM0645",
@@ -8382,7 +9026,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nam-dong-co-nam-huong-200g-wm0645.jpg",
     "sourceUrl": "https://winmart.vn/products/nam-dong-co-nam-huong-200g--s10241087?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-dong-co-nam-huong-200g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-dong-co-nam-huong-200g-thumb-1.jpg",
+    "localImage": "/images/products/nam-dong-co-nam-huong-200g-wm0645.jpg"
   },
   {
     "MaSP": "WM0646",
@@ -8395,7 +9040,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/combo-hanh-la-ngo-ri-50g-wm0646.jpg",
     "sourceUrl": "https://winmart.vn/products/combo-hanh-la-ngo-ri-50g--s10242901?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/combo-hanh-la-ngo-ri-50g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/combo-hanh-la-ngo-ri-50g-thumb-1.jpg",
+    "localImage": "/images/products/combo-hanh-la-ngo-ri-50g-wm0646.jpg"
   },
   {
     "MaSP": "WM0647",
@@ -8408,7 +9054,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cai-cuc-300g-wm0647.jpg",
     "sourceUrl": "https://winmart.vn/products/cai-cuc-300g--s10281706?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cai-cuc-300g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cai-cuc-300g-thumb-1.jpg",
+    "localImage": "/images/products/cai-cuc-300g-wm0647.jpg"
   },
   {
     "MaSP": "WM0648",
@@ -8421,7 +9068,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-tay-xanh-200g-wm0648.jpg",
     "sourceUrl": "https://winmart.vn/products/mang-tay-xanh-200g--s10281713?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-tay-xanh-200g_043c8f87-784d-433a-a39d-89e23c94dda4-og-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-tay-xanh-200g_043c8f87-784d-433a-a39d-89e23c94dda4-og-thumb-1.jpeg",
+    "localImage": "/images/products/mang-tay-xanh-200g-wm0648.jpg"
   },
   {
     "MaSP": "WM0649",
@@ -8434,7 +9082,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/can-tay-nho-100g-wm0649.jpg",
     "sourceUrl": "https://winmart.vn/products/can-tay-nho-100g--s10281772?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/can-tay-nho-100g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/can-tay-nho-100g-thumb-1.jpg",
+    "localImage": "/images/products/can-tay-nho-100g-wm0649.jpg"
   },
   {
     "MaSP": "WM0650",
@@ -8447,7 +9096,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cai-cuc-wineco-goi-300g-wm0650.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-cai-cuc-l1-300gr--s10281828?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cai-cuc-wineco-goi-300g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cai-cuc-wineco-goi-300g-thumb-1.jpg",
+    "localImage": "/images/products/cai-cuc-wineco-goi-300g-wm0650.jpg"
   },
   {
     "MaSP": "WM0651",
@@ -8460,7 +9110,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gia-do-wineco-300g-wm0651.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-gia-do-l1-300gr--s10281835?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gia-do-wineco-300g_30d1ca80-a65f-45af-b099-154e806a4be4-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gia-do-wineco-300g_30d1ca80-a65f-45af-b099-154e806a4be4-og-thumb-1.jpg",
+    "localImage": "/images/products/gia-do-wineco-300g-wm0651.jpg"
   },
   {
     "MaSP": "WM0652",
@@ -8473,7 +9124,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/rau-mam-cai-ngot-wineco-100g-wm0652.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-rau-mam-cai-ngot-l1-100gr--s10281839?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/rau-mam-cai-ngot_89e225a4-748a-4b71-9e65-1d2c54c2027d-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/rau-mam-cai-ngot_89e225a4-748a-4b71-9e65-1d2c54c2027d-og-thumb-1.jpg",
+    "localImage": "/images/products/rau-mam-cai-ngot-wineco-100g-wm0652.jpg"
   },
   {
     "MaSP": "WM0653",
@@ -8486,7 +9138,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/rau-mam-cai-xanh-wineco-100g-wm0653.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-rau-mam-cai-xanh-l1-100gr--s10281840?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/rau-mam-cai-xanh-4_d696a374-8733-4ef8-90a9-97fd18d0f104-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/rau-mam-cai-xanh-4_d696a374-8733-4ef8-90a9-97fd18d0f104-og-thumb-1.jpg",
+    "localImage": "/images/products/rau-mam-cai-xanh-wineco-100g-wm0653.jpg"
   },
   {
     "MaSP": "WM0654",
@@ -8499,7 +9152,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nam-hon-hop-300g-wm0654.jpg",
     "sourceUrl": "https://winmart.vn/products/nam-hon-hop-300g--s10281865?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-hon-hop-300g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-hon-hop-300g-thumb-1.jpg",
+    "localImage": "/images/products/nam-hon-hop-300g-wm0654.jpg"
   },
   {
     "MaSP": "WM0655",
@@ -8512,7 +9166,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hanh-la-wineco-goi-100g-wm0655.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-hanh-la-l1-100gr--s10281879?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/wineco-hanh-la-100gr_95efa486-d78d-4345-a205-d879215add94-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/wineco-hanh-la-100gr_95efa486-d78d-4345-a205-d879215add94-og-thumb-1.jpg",
+    "localImage": "/images/products/hanh-la-wineco-goi-100g-wm0655.jpg"
   },
   {
     "MaSP": "WM0656",
@@ -8525,7 +9180,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nam-dong-trung-ha-thao-tuoi-100g-wm0656.jpg",
     "sourceUrl": "https://winmart.vn/products/nam-dong-trung-ha-thao-tuoi-100g-lt--s10282226?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/nam-dong-trung-ha-thao-tuoi-100g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/nam-dong-trung-ha-thao-tuoi-100g-thumb-1.jpg",
+    "localImage": "/images/products/nam-dong-trung-ha-thao-tuoi-100g-wm0656.jpg"
   },
   {
     "MaSP": "WM0657",
@@ -8538,7 +9194,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hung-lang-50g-wm0657.jpg",
     "sourceUrl": "https://winmart.vn/products/hung-lang-50g--s10282397?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hung-lang-50g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hung-lang-50g-thumb-1.jpg",
+    "localImage": "/images/products/hung-lang-50g-wm0657.jpg"
   },
   {
     "MaSP": "WM0658",
@@ -8551,7 +9208,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hung-bac-ha-50g-wm0658.jpg",
     "sourceUrl": "https://winmart.vn/products/hung-bac-ha-50g--s10282396?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hung-bac-ha-50g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/hung-bac-ha-50g-thumb-1.jpg",
+    "localImage": "/images/products/hung-bac-ha-50g-wm0658.jpg"
   },
   {
     "MaSP": "WM0659",
@@ -8562,9 +9220,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 5175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mui-tau-ngo-gai-50g-wm0659.jpg",
+    "HinhAnh": "/images/products/mui-tau-ngo-gai-50g-wm0659.webp",
     "sourceUrl": "https://winmart.vn/products/mui-tau-ngo-gai-50g--s10282402?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mui-tau-ngo-gai-50g.webp"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mui-tau-ngo-gai-50g.webp",
+    "localImage": "/images/products/mui-tau-ngo-gai-50g-wm0659.webp"
   },
   {
     "MaSP": "WM0660",
@@ -8577,7 +9236,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/rau-ram-50g-wm0660.jpg",
     "sourceUrl": "https://winmart.vn/products/rau-ram-50g--s10282403?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/rau-ram-50g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/rau-ram-50g-thumb-1.jpg",
+    "localImage": "/images/products/rau-ram-50g-wm0660.jpg"
   },
   {
     "MaSP": "WM0661",
@@ -8590,7 +9250,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/rau-ngo-50g-wm0661.jpg",
     "sourceUrl": "https://winmart.vn/products/rau-ngo-50g--s10282404?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/rau-ngo-50g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/rau-ngo-50g-thumb-1.jpg",
+    "localImage": "/images/products/rau-ngo-50g-wm0661.jpg"
   },
   {
     "MaSP": "WM0662",
@@ -8603,7 +9264,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thi-la-50g-wm0662.jpg",
     "sourceUrl": "https://winmart.vn/products/thi-la-50g--s10282405?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thi-la-50g_04aeae6f-f85d-438b-9a67-4e5224b88fa0-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thi-la-50g_04aeae6f-f85d-438b-9a67-4e5224b88fa0-og-thumb-1.jpg",
+    "localImage": "/images/products/thi-la-50g-wm0662.jpg"
   },
   {
     "MaSP": "WM0663",
@@ -8616,7 +9278,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/la-sung-100g-wm0663.jpg",
     "sourceUrl": "https://winmart.vn/products/la-sung-100g--s10283125?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/la-sung-100g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/la-sung-100g-thumb-1.jpg",
+    "localImage": "/images/products/la-sung-100g-wm0663.jpg"
   },
   {
     "MaSP": "WM0664",
@@ -8629,7 +9292,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cai-lan-500g-wm0664.jpg",
     "sourceUrl": "https://winmart.vn/products/cai-lan-500g--s10283519?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/cai-lan-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/cai-lan-500g-thumb-1.jpg",
+    "localImage": "/images/products/cai-lan-500g-wm0664.jpg"
   },
   {
     "MaSP": "WM0665",
@@ -8640,9 +9304,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/combo-nam-thuy-tien-biovegi-200g-wm0665.jpg",
+    "HinhAnh": "/images/products/combo-nam-thuy-tien-biovegi-200g-wm0665.png",
     "sourceUrl": "https://winmart.vn/products/combo-nam-linh-chi-thuy-tien-250g--s10283694?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/combo-nam-thuy-tien-biovegi-200g-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/combo-nam-thuy-tien-biovegi-200g-thumb-1.png",
+    "localImage": "/images/products/combo-nam-thuy-tien-biovegi-200g-wm0665.png"
   },
   {
     "MaSP": "WM0666",
@@ -8653,9 +9318,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nam-dong-trung-ha-thao-bo-goc-50g-wm0666.jpg",
+    "HinhAnh": "/images/products/nam-dong-trung-ha-thao-bo-goc-50g-wm0666.png",
     "sourceUrl": "https://winmart.vn/products/nam-dong-trung-ha-thao-bo-goc-50gr--s10283797?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/nam-dong-trung-ha-thao-bo-goc-50g-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/nam-dong-trung-ha-thao-bo-goc-50g-thumb-1.png",
+    "localImage": "/images/products/nam-dong-trung-ha-thao-bo-goc-50g-wm0666.png"
   },
   {
     "MaSP": "WM0667",
@@ -8668,7 +9334,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bap-cai-tim-wm0667.jpg",
     "sourceUrl": "https://winmart.vn/products/bap-cai-tim--s10053857?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bap-cai-tim-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bap-cai-tim-thumb-1.jpg",
+    "localImage": "/images/products/bap-cai-tim-wm0667.jpg"
   },
   {
     "MaSP": "WM0668",
@@ -8679,9 +9346,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cai-thao-wm0668.jpg",
+    "HinhAnh": "/images/products/cai-thao.jpg",
     "sourceUrl": "https://winmart.vn/products/cai-thao--s10053860?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428528568010053860-kg-cai-xanh-(cai-canh)-l1-vineco-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/cai-thao.jpg"
   },
   {
     "MaSP": "WM0669",
@@ -8692,9 +9360,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 37425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sup-lo-bong-cai-xanh-wm0669.jpg",
+    "HinhAnh": "/images/products/sup-lo-bong-cai-xanh.jpg",
     "sourceUrl": "https://winmart.vn/products/sup-lo-bong-cai-xanh--s10053922?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427337001710053922-kg-syp-lo-(bung-cai)-xanh-l1-mt-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/sup-lo-bong-cai-xanh.jpg"
   },
   {
     "MaSP": "WM0670",
@@ -8705,9 +9374,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nam-kim-cham-150g-wm0670.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/nam-kim-cham-150g--s10053991?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428165402310053991-g1-nam-mo-yoshimoto-nou-khay-150g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0671",
@@ -8720,7 +9390,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-cu-thai-san-kim-boi-goi-500g-wm0671.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-cu-thai-san-500g--s10053999?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-cu-thai-san-kim-boi-goi-500g.jpg",
+    "localImage": "/images/products/mang-cu-thai-san-kim-boi-goi-500g-wm0671.jpg"
   },
   {
     "MaSP": "WM0672",
@@ -8733,7 +9404,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-chua-thai-san-kim-boi-goi-300g-wm0672.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-chua-thai-san-300g--s10054000?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-chua-thai-san-kim-boi-goi-300g.jpg",
+    "localImage": "/images/products/mang-chua-thai-san-kim-boi-goi-300g-wm0672.jpg"
   },
   {
     "MaSP": "WM0673",
@@ -8744,9 +9416,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 28425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mang-nua-tuoi-kim-boi-tui-500g-wm0673.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-nua-tuoi-500g--s10054001?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0674",
@@ -8759,7 +9432,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-wm0674.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-luoi-lon-kho-nau-ngay-500g--s10054002?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-luoi-lon-kho-nau-ngay-kim-boi-500g.jpg",
+    "localImage": "/images/products/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-wm0674.jpg"
   },
   {
     "MaSP": "WM0675",
@@ -8772,7 +9446,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-ong-kho-nau-ngay-kim-boi-goi-500g-wm0675.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-ong-kho-nau-ngay-500g--s10054003?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-ong-kho-nau-ngay-kim-boi-goi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-ong-kho-nau-ngay-kim-boi-goi-500g-thumb-1.jpg",
+    "localImage": "/images/products/mang-ong-kho-nau-ngay-kim-boi-goi-500g-wm0675.jpg"
   },
   {
     "MaSP": "WM0676",
@@ -8785,7 +9460,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-nua-kho-nau-ngay-kim-boi-goi-500g-wm0676.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-nua-kho-nau-ngay-500g--s10054004?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-nua-kho-nau-ngay-kim-boi-goi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-nua-kho-nau-ngay-kim-boi-goi-500g-thumb-1.jpg",
+    "localImage": "/images/products/mang-nua-kho-nau-ngay-kim-boi-goi-500g-wm0676.jpg"
   },
   {
     "MaSP": "WM0677",
@@ -8796,9 +9472,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mang-lay-tay-bac-kim-boi-goi-300g-wm0677.jpg",
+    "HinhAnh": "/images/products/mang-lay-tay-bac-kim-boi-goi-300g-wm0677.png",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-lay-tay-bac-300g--s10054005?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-lay-tay-bac-kim-boi-goi-300g.png",
+    "localImage": "/images/products/mang-lay-tay-bac-kim-boi-goi-300g-wm0677.png"
   },
   {
     "MaSP": "WM0678",
@@ -8809,9 +9486,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mang-truc-quan-thu-kim-boi-300g-wm0678.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-truc-quan-tu-300g--s10054007?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0679",
@@ -8824,7 +9502,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-giang-dac-san-kim-boi-goi-300g-wm0679.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-giang-dac-san-300g--s10054008?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-giang-dac-san-kim-boi-goi-300g.jpg",
+    "localImage": "/images/products/mang-giang-dac-san-kim-boi-goi-300g-wm0679.jpg"
   },
   {
     "MaSP": "WM0680",
@@ -8837,7 +9516,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-dang-dac-san-kim-boi-goi-500g-wm0680.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-dang-dac-san-500g--s10054009?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-dang-dac-san-kim-boi-goi-500g.jpg",
+    "localImage": "/images/products/mang-dang-dac-san-kim-boi-goi-500g-wm0680.jpg"
   },
   {
     "MaSP": "WM0681",
@@ -8848,9 +9528,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bap-cai-trang-wm0681.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bap-cai-trang--s10054020?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0682",
@@ -8861,9 +9542,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nam-bunapi-biovegi-hop-100g-wm0682.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/nam-bunapi-nam-thuy-tien-trang-125g--s10054024?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0683",
@@ -8874,9 +9556,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nam-bunashimeji-biovegi-hop-100g-wm0683.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/nam-bunashimeji-nam-thuy-tien-nau-125--s10054025?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428563492710054025-g1-tat-cao-nam-bizmen-bsc1606-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0684",
@@ -8889,7 +9572,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/la-voi-tuoi-hop-200g-wm0684.jpg",
     "sourceUrl": "https://winmart.vn/products/la-voi-tuoi-200g--s10054242?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/10054242-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/10054242-thumb-1.jpg",
+    "localImage": "/images/products/la-voi-tuoi-hop-200g-wm0684.jpg"
   },
   {
     "MaSP": "WM0685",
@@ -8902,7 +9586,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bup-mang-tuoi-kim-boi-goi-500g-wm0685.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-bup-mang-tuoi-500g--s10053998?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bup-mang-tuoi-kim-boi-goi-500g.jpg",
+    "localImage": "/images/products/bup-mang-tuoi-kim-boi-goi-500g-wm0685.jpg"
   },
   {
     "MaSP": "WM0686",
@@ -8915,7 +9600,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sup-lo-trang-wineco-wm0686.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-sup-lo-bong-cai-trang-l1--s10054669?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sup-lo-bong-cai-trang_99701381-f13a-4c30-9c63-ad01afd4d2f7-og.jpg",
+    "localImage": "/images/products/sup-lo-trang-wineco-wm0686.jpg"
   },
   {
     "MaSP": "WM0687",
@@ -8926,9 +9612,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 20625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bap-cai-trai-tim-wineco-wm0687.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/wineco-bap-cai-trai-tim-l1--s10054729?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0688",
@@ -8941,7 +9628,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/can-tay-lon-wineco-wm0688.jpg",
     "sourceUrl": "https://winmart.vn/products/wineco-can-tay-lon-l1--s10054767?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/can-tay-wineco.jpg",
+    "localImage": "/images/products/can-tay-lon-wineco-wm0688.jpg"
   },
   {
     "MaSP": "WM0689",
@@ -8954,7 +9642,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-soi-kho-nau-ngay-kim-boi-goi-500g-wm0689.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-soi-kho-nau-ngay-500g--s10402905?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-soi-kho-nau-ngay-kim-boi-goi-500g.jpg",
+    "localImage": "/images/products/mang-soi-kho-nau-ngay-kim-boi-goi-500g-wm0689.jpg"
   },
   {
     "MaSP": "WM0690",
@@ -8967,7 +9656,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-truc-dac-san-goi-300g-wm0690.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-truc-dac-san-goi-300g--s10404853?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/mang-truc-dac-san-goi-300g.jpg",
+    "localImage": "/images/products/mang-truc-dac-san-goi-300g-wm0690.jpg"
   },
   {
     "MaSP": "WM0691",
@@ -8980,7 +9670,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-wm0691.jpg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-truc-dai-yen-tu-500g--s10140758?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-thumb-1.jpg",
+    "localImage": "/images/products/mang-luoi-lon-kho-nau-ngay-kim-boi-500g-wm0691.jpg"
   },
   {
     "MaSP": "WM0692",
@@ -8993,7 +9684,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chanh-co-hat-250g-wm0692.jpg",
     "sourceUrl": "https://winmart.vn/products/chanh-co-hat-250g--s10236467?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/chanh-co-hat-250g_0ede30d9-a9aa-4ac0-a17e-2188947029dc-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/chanh-co-hat-250g_0ede30d9-a9aa-4ac0-a17e-2188947029dc-og-thumb-1.jpg",
+    "localImage": "/images/products/chanh-co-hat-250g-wm0692.jpg"
   },
   {
     "MaSP": "WM0693",
@@ -9006,7 +9698,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/khoai-lang-mat-wm0693.jpg",
     "sourceUrl": "https://winmart.vn/products/khoai-lang-mat--s10240000?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/khoai-lang-mat.jpg",
+    "localImage": "/images/products/khoai-lang-mat-wm0693.jpg"
   },
   {
     "MaSP": "WM0694",
@@ -9019,7 +9712,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cu-nghe-100g-wm0694.jpg",
     "sourceUrl": "https://winmart.vn/products/cu-nghe-100g--s10241437?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/cu-nghe-100g.jpeg",
+    "localImage": "/images/products/cu-nghe-100g-wm0694.jpg"
   },
   {
     "MaSP": "WM0695",
@@ -9032,7 +9726,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cu-rieng-100g-wm0695.jpg",
     "sourceUrl": "https://winmart.vn/products/cu-rieng-100g--s10241438?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/cu-rieng-100g.jpg",
+    "localImage": "/images/products/cu-rieng-100g-wm0695.jpg"
   },
   {
     "MaSP": "WM0696",
@@ -9045,7 +9740,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cu-gung-100g-wm0696.jpg",
     "sourceUrl": "https://winmart.vn/products/cu-gung-100g--s10241435?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cu-gung-100g_1ac1e773-c510-4518-84e0-4c8aca6ea8a5-og.jpg",
+    "localImage": "/images/products/cu-gung-100g-wm0696.jpg"
   },
   {
     "MaSP": "WM0697",
@@ -9058,7 +9754,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chanh-tuoi-khong-hat-250g-wm0697.jpg",
     "sourceUrl": "https://winmart.vn/products/chanh-tuoi-khong-hat-250g--s10241439?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/chanh-tuoi-khong-hat-250g.jpg",
+    "localImage": "/images/products/chanh-tuoi-khong-hat-250g-wm0697.jpg"
   },
   {
     "MaSP": "WM0698",
@@ -9069,9 +9766,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-chua-beef-globalgap-khay-500g-wm0698.jpg",
+    "HinhAnh": "/images/products/ca-chua-beef-globalgap-khay-500g-wm0698.png",
     "sourceUrl": "https://winmart.vn/products/hfg-ca-chua-beef-globalgap-500g--s10241675?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-chua-beef-globalgap-khay-500g.png",
+    "localImage": "/images/products/ca-chua-beef-globalgap-khay-500g-wm0698.png"
   },
   {
     "MaSP": "WM0699",
@@ -9084,7 +9782,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ot-chuong-do-globalgap-400g-wm0699.jpg",
     "sourceUrl": "https://winmart.vn/products/hfg-ot-chuong-do-globalgap-400g--s10241681?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ot-chuong-do-globalgap-400g_a842a68c-9f8d-4c9b-98f2-40de150744c9-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ot-chuong-do-globalgap-400g_a842a68c-9f8d-4c9b-98f2-40de150744c9-og-thumb-1.jpg",
+    "localImage": "/images/products/ot-chuong-do-globalgap-400g-wm0699.jpg"
   },
   {
     "MaSP": "WM0700",
@@ -9097,7 +9796,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-chua-cherry-mix-300g-wm0700.jpg",
     "sourceUrl": "https://winmart.vn/products/hfg-ca-chua-cherry-mix-300g--s10242929?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ca-chua-cherry-mix-300g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ca-chua-cherry-mix-300g-thumb-1.jpg",
+    "localImage": "/images/products/ca-chua-cherry-mix-300g-wm0700.jpg"
   },
   {
     "MaSP": "WM0701",
@@ -9110,7 +9810,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ot-trai-cay-150g-wm0701.jpg",
     "sourceUrl": "https://winmart.vn/products/hfg-ot-trai-cay-150g--s10242928?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ot-trai-cay-150g.jpg",
+    "localImage": "/images/products/ot-trai-cay-150g-wm0701.jpg"
   },
   {
     "MaSP": "WM0702",
@@ -9123,7 +9824,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-rot-baby-200g-wm0702.jpg",
     "sourceUrl": "https://winmart.vn/products/ca-rot-baby-200g--s10242932?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ca-rot-baby-200g.jpg",
+    "localImage": "/images/products/ca-rot-baby-200g-wm0702.jpg"
   },
   {
     "MaSP": "WM0703",
@@ -9136,7 +9838,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ot-chuong-mau-baby-hfg-250g-wm0703.jpg",
     "sourceUrl": "https://winmart.vn/products/hfg-ot-chuong-mau-baby-250g--s10265802?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ot-chuong-mau-baby-hfg-gg-400g_6c923823-7703-4111-9036-991365715ad7-og.jpg",
+    "localImage": "/images/products/ot-chuong-mau-baby-hfg-250g-wm0703.jpg"
   },
   {
     "MaSP": "WM0704",
@@ -9147,9 +9850,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngo-ngot-uyen-uong-wm0704.jpg",
+    "HinhAnh": "/images/products/ngo-ngot-uyen-uong-wm0704.png",
     "sourceUrl": "https://winmart.vn/products/ngo-ngot-uyen-uong--s10281674?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngo-ngot-uyen-uong.png",
+    "localImage": "/images/products/ngo-ngot-uyen-uong-wm0704.png"
   },
   {
     "MaSP": "WM0705",
@@ -9160,9 +9864,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-bap-goi-300g-wm0705.jpg",
+    "HinhAnh": "/images/products/dau-bap-goi-300g-wm0705.png",
     "sourceUrl": "https://winmart.vn/products/dau-bap-300g--s10281714?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-bap-goi-300g_7448b3d9-5997-4bbe-bd19-e64495b21c70-og.png",
+    "localImage": "/images/products/dau-bap-goi-300g-wm0705.png"
   },
   {
     "MaSP": "WM0706",
@@ -9175,7 +9880,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bong-bi-nu-300g-wm0706.jpg",
     "sourceUrl": "https://winmart.vn/products/bong-bi-nu-300g--s10281752?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bong-bi-nu-300g.jpg",
+    "localImage": "/images/products/bong-bi-nu-300g-wm0706.jpg"
   },
   {
     "MaSP": "WM0707",
@@ -9186,9 +9892,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 18675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-cove-xanh-goi-500g-wm0707.jpg",
+    "HinhAnh": "/images/products/dau-cove-xanh-goi-500g-wm0707.png",
     "sourceUrl": "https://winmart.vn/products/dau-cove-xanh-500g--s10281755?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-cove-xanh-goi-500g_fe356ea1-4a64-415e-b3a4-a817039f0173-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-cove-xanh-goi-500g_fe356ea1-4a64-415e-b3a4-a817039f0173-og-thumb-1.png",
+    "localImage": "/images/products/dau-cove-xanh-goi-500g-wm0707.png"
   },
   {
     "MaSP": "WM0708",
@@ -9201,7 +9908,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dua-chuot-dai-500g-wm0708.jpg",
     "sourceUrl": "https://winmart.vn/products/dua-chuot-dai-500g--s10281758?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/dua-chuot-dai-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/dua-chuot-dai-500g-thumb-1.jpg",
+    "localImage": "/images/products/dua-chuot-dai-500g-wm0708.jpg"
   },
   {
     "MaSP": "WM0709",
@@ -9214,7 +9922,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chanh-khong-hat-500g-wm0709.jpg",
     "sourceUrl": "https://winmart.vn/products/chanh-khong-hat-500g--s10281774?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/chanh-khong-hat-500g.jpg",
+    "localImage": "/images/products/chanh-khong-hat-500g-wm0709.jpg"
   },
   {
     "MaSP": "WM0710",
@@ -9227,7 +9936,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cu-sa-100g-wm0710.jpg",
     "sourceUrl": "https://winmart.vn/products/cu-sa-100g--s10281775?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/1629651777576sa-cay-goi-100g-202012282251412312-og.jpg",
+    "localImage": "/images/products/cu-sa-100g-wm0710.jpg"
   },
   {
     "MaSP": "WM0711",
@@ -9240,7 +9950,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ot-sung-100g-wm0711.jpg",
     "sourceUrl": "https://winmart.vn/products/ot-sung-100g--s10281785?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/ot-sung-100g.jpg",
+    "localImage": "/images/products/ot-sung-100g-wm0711.jpg"
   },
   {
     "MaSP": "WM0712",
@@ -9251,9 +9962,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 3675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/quat-100g-wm0712.jpg",
+    "HinhAnh": "/images/products/quat-100g-wm0712.png",
     "sourceUrl": "https://winmart.vn/products/quat-100g--s10281786?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/quat-100g.png",
+    "localImage": "/images/products/quat-100g-wm0712.png"
   },
   {
     "MaSP": "WM0713",
@@ -9266,7 +9978,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hanh-cu-hai-duong-hop-300g-wm0713.jpg",
     "sourceUrl": "https://winmart.vn/products/hanh-cu-hai-duong-hop-300g--s10314435?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hanh-cu-hai-duong-hop-300g_4a77cff6-81c4-494c-8e27-042c870f1ecc-og.jpg",
+    "localImage": "/images/products/hanh-cu-hai-duong-hop-300g-wm0713.jpg"
   },
   {
     "MaSP": "WM0714",
@@ -9279,7 +9992,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/toi-cu-hai-duong-hop-300g-wm0714.jpg",
     "sourceUrl": "https://winmart.vn/products/toi-cu-hai-duong-hop-300g--s10314436?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/toi-cu-hai-duong-hop-300g_27bd64c5-5f3b-4885-bde0-a7b9314ea3df-og.jpg",
+    "localImage": "/images/products/toi-cu-hai-duong-hop-300g-wm0714.jpg"
   },
   {
     "MaSP": "WM0715",
@@ -9292,7 +10006,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tuoi-tiet-trung-devondale-nguyen-chat-6-hop-x-200ml-wm0715.jpg",
     "sourceUrl": "https://winmart.vn/products/devondale-sua-tt-nguyen-chat-200ml6--s10605370?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/10605370-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/10605370-thumb-1.jpg",
+    "localImage": "/images/products/sua-tuoi-tiet-trung-devondale-nguyen-chat-6-hop-x-200ml-wm0715.jpg"
   },
   {
     "MaSP": "WM0716",
@@ -9303,9 +10018,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 6000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-an-loveyogurt-tran-chau-duong-den-hop-100g-wm0716.jpg",
+    "HinhAnh": "/images/products/sua-chua-an-loveyogurt-tran-chau-duong-den-hop-100g-wm0716.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sca-tran-chau-duong-den-100g--s10194926?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/hu-sca-100g0031-20240717065738-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/hu-sca-100g0031-20240717065738-thumb-1.png",
+    "localImage": "/images/products/sua-chua-an-loveyogurt-tran-chau-duong-den-hop-100g-wm0716.png"
   },
   {
     "MaSP": "WM0717",
@@ -9318,7 +10034,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-an-vinamilk-love-yogurt-green-farm-it-duong-hop-100g-wm0717.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sca-green-farm-it-duong-100g--s10195211?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10195211-1--20241117102537-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10195211-1--20241117102537-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-an-vinamilk-love-yogurt-green-farm-it-duong-hop-100g-wm0717.jpg"
   },
   {
     "MaSP": "WM0718",
@@ -9329,9 +10046,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thuc-uong-lua-mach-vi-so-co-la-ovaltine-loc-4-hop-x-180ml-wm0718.jpg",
+    "HinhAnh": "/images/products/thuc-uong-lua-mach-vi-so-co-la-ovaltine-loc-4-hop-x-180ml-wm0718.png",
     "sourceUrl": "https://winmart.vn/products/ovaltine-sua-l.mach-socola-x2canxi-180ml--s10010599?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/ovaltine-20230914073313-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/ovaltine-20230914073313-thumb-1.png",
+    "localImage": "/images/products/thuc-uong-lua-mach-vi-so-co-la-ovaltine-loc-4-hop-x-180ml-wm0718.png"
   },
   {
     "MaSP": "WM0719",
@@ -9344,7 +10062,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/lof-malto-sua-lua-mach-socola-180ml-wm0719.jpg",
     "sourceUrl": "https://winmart.vn/products/lof-malto-sua-lua-mach-socola-180ml--s10196804?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/thung-20261215074342-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/thung-20261215074342-thumb-1.jpg",
+    "localImage": "/images/products/lof-malto-sua-lua-mach-socola-180ml-wm0719.jpg"
   },
   {
     "MaSP": "WM0720",
@@ -9355,9 +10074,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-4-chai-sua-chua-uong-co-duong-probi-vinamilk-130ml-wm0720.jpg",
+    "HinhAnh": "/images/products/loc-4-chai-sua-chua-uong-co-duong-probi-vinamilk-130ml-wm0720.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-co-duong-chai-130ml--s10005485?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/blockwarp_probi_cd_130ml_0001-shadow-20240717072137-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/07/blockwarp_probi_cd_130ml_0001-shadow-20240717072137-thumb-1.png",
+    "localImage": "/images/products/loc-4-chai-sua-chua-uong-co-duong-probi-vinamilk-130ml-wm0720.png"
   },
   {
     "MaSP": "WM0721",
@@ -9370,7 +10090,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-chai-sua-chua-uong-probi-light-it-duong-130ml-wm0721.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-light-it-duong-130ml--s10232509?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/blockwarp_probi_id_130ml_0001-20250514023653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/blockwarp_probi_id_130ml_0001-20250514023653-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-chai-sua-chua-uong-probi-light-it-duong-130ml-wm0721.jpg"
   },
   {
     "MaSP": "WM0722",
@@ -9381,9 +10102,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-men-song-vinamilk-probi-huong-viet-quat-loc-4-chai-x-130ml-wm0722.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-men-song-vinamilk-probi-huong-viet-quat-loc-4-chai-x-1-wm0722.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-h.-viet-quat-130ml--s10625998?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/hu-probi_cam-vq_0017-20250509024729-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/hu-probi_cam-vq_0017-20250509024729-thumb-1.png",
+    "localImage": "/images/products/sua-chua-uong-men-song-vinamilk-probi-huong-viet-quat-loc-4-chai-x-1-wm0722.png"
   },
   {
     "MaSP": "WM0723",
@@ -9396,7 +10118,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-lat-anchor-goi-227g-wm0723.jpg",
     "sourceUrl": "https://winmart.vn/products/anchor-bo-lat-goi-200g--s10005820?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-lat-anchor-goi-227g-20221014061825-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-lat-anchor-goi-227g-20221014061825-og-thumb-1.jpg",
+    "localImage": "/images/products/bo-lat-anchor-goi-227g-wm0723.jpg"
   },
   {
     "MaSP": "WM0724",
@@ -9407,9 +10130,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30225,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-vinamilk-probi-duong-700ml-wm0724.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-vinamilk-probi-duong-700ml-wm0724.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-duong-700ml--s10235838?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/new-probi-chai-700ml_cd-3-20250425025603-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/new-probi-chai-700ml_cd-3-20250425025603-thumb-1.png",
+    "localImage": "/images/products/sua-chua-uong-vinamilk-probi-duong-700ml-wm0724.png"
   },
   {
     "MaSP": "WM0725",
@@ -9422,7 +10146,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-uong-kun-vi-kem-dau-thung-24-tui-x-110ml-wm0725.jpg",
     "sourceUrl": "https://winmart.vn/products/kun-scu-huong-kem-dau-tui-110ml--s10326052?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/03/12-20250308073857-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/03/12-20250308073857-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-uong-kun-vi-kem-dau-thung-24-tui-x-110ml-wm0725.jpg"
   },
   {
     "MaSP": "WM0726",
@@ -9435,7 +10160,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-trai-cay-kun-vi-nho-thung-24-tui-x-110ml-wm0726.jpg",
     "sourceUrl": "https://winmart.vn/products/kun-sua-trai-cay-h.nho-tui-110ml--s10170145?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/03/10-20250308073251-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/03/10-20250308073251-thumb-1.jpg",
+    "localImage": "/images/products/sua-trai-cay-kun-vi-nho-thung-24-tui-x-110ml-wm0726.jpg"
   },
   {
     "MaSP": "WM0727",
@@ -9448,7 +10174,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-hoff-vi-nguyen-ban-vi-4-hop-55g-wm0727.jpg",
     "sourceUrl": "https://winmart.vn/products/hoff-sua-chua-huong-vi-nguyen-ban-55g--s10170422?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-hoff-vi-nguyen-ban-vi-4-hop-55g_1f754a1d-1ee2-48b5-b4ef-af37ad008430-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-hoff-vi-nguyen-ban-vi-4-hop-55g_1f754a1d-1ee2-48b5-b4ef-af37ad008430-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-hoff-vi-nguyen-ban-vi-4-hop-55g-wm0727.jpg"
   },
   {
     "MaSP": "WM0728",
@@ -9461,7 +10188,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-hoa-qua-hoff-vi-dau-tay-vi-4-hop-55g-wm0728.jpg",
     "sourceUrl": "https://winmart.vn/products/hoff-sua-chua-vi-dau-tay-55g--s10170423?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-hoa-qua-hoff-vi-dau-tay-vi-4-hop-55g_743b0753-ec25-4c17-adc5-fda21575bfa5-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-hoa-qua-hoff-vi-dau-tay-vi-4-hop-55g_743b0753-ec25-4c17-adc5-fda21575bfa5-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-hoa-qua-hoff-vi-dau-tay-vi-4-hop-55g-wm0728.jpg"
   },
   {
     "MaSP": "WM0729",
@@ -9474,7 +10202,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-tuoi-nguyen-chat-farmers-union-greek-style-loc-2-hop-x-140g-wm0729.jpg",
     "sourceUrl": "https://winmart.vn/products/greek-sua-chua-an-nguyen-chat-140g--s10623201?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/26953775513630-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/26953775513630-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-tuoi-nguyen-chat-farmers-union-greek-style-loc-2-hop-x-140g-wm0729.jpg"
   },
   {
     "MaSP": "WM0730",
@@ -9487,7 +10216,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-an-vi-mat-ong-farmers-union-greek-style-loc-2-hop-x-140g-wm0730.jpg",
     "sourceUrl": "https://winmart.vn/products/greek-sua-chua-an-mat-ong-140g--s10623202?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-an-vi-mat-ong-farmers-union-greek-style-loc-2-hop-x-140g_e3e75036-60ad-497d-b0f1-b565ebb4625b-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-an-vi-mat-ong-farmers-union-greek-style-loc-2-hop-x-140g_e3e75036-60ad-497d-b0f1-b565ebb4625b-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-an-vi-mat-ong-farmers-union-greek-style-loc-2-hop-x-140g-wm0730.jpg"
   },
   {
     "MaSP": "WM0731",
@@ -9500,7 +10230,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-cam-co-thach-nuvi-170ml-wm0731.jpg",
     "sourceUrl": "https://winmart.vn/products/nuvi-sua-chua-uong-cam-co-thach-170ml--s10195097?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/cam-20260330070457-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/cam-20260330070457-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-chua-uong-cam-co-thach-nuvi-170ml-wm0731.jpg"
   },
   {
     "MaSP": "WM0732",
@@ -9513,7 +10244,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-dau-co-thach-nuvi-wm0732.jpg",
     "sourceUrl": "https://winmart.vn/products/nuvi-sua-chua-uong-dau-co-thach-170ml--s10195096?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/dau-20260330070113-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/dau-20260330070113-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-chua-uong-dau-co-thach-nuvi-wm0732.jpg"
   },
   {
     "MaSP": "WM0733",
@@ -9526,7 +10258,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-lua-mach-cacao-nuvi-co-thach-170ml-wm0733.jpg",
     "sourceUrl": "https://winmart.vn/products/nuvi-sua-lua-mach-cacao-co-thach-170ml--s10194701?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nuvi_wcm-20260330070740-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/nuvi_wcm-20260330070740-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-lua-mach-cacao-nuvi-co-thach-170ml-wm0733.jpg"
   },
   {
     "MaSP": "WM0734",
@@ -9537,9 +10270,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-len-men-bentagen-khong-beo-loc-4-85ml-wm0734.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-len-men-bentagen-khong-beo-loc-4-85ml.jpg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-khong-beo-85ml--s10005270?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428567448410005270-g4-bo-dao-chanh-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/sua-chua-uong-len-men-bentagen-khong-beo-loc-4-85ml.jpg"
   },
   {
     "MaSP": "WM0735",
@@ -9550,9 +10284,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-uong-len-men-huong-tu-nhien-betagen-loc-4-chai-x-85ml-wm0735.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-h.tu-nhien-85ml--s10005268?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428567717110005268-g4-sua-chua-uong-lon-men-betagen-huong-tu-nhion-chai-300ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0736",
@@ -9563,9 +10298,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17400,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-len-men-bentagen-huong-dua-loc-4-85ml-wm0736.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-huong-dua-85ml--s10005283?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428567535710005283-g4-ngu-coc-dinh-duong-vinacafo-gui-500g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0737",
@@ -9578,7 +10314,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-co-duong-vinamilk-green-farm-180ml-wm0737.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sttt-co-duong-g.farm-180ml--s10170495?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427179648710170495-g4-loc-4-hop-sua-tuoi-tiet-trung-cu-duong-vinamilk-green-farm-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427179648710170495-g4-loc-4-hop-sua-tuoi-tiet-trung-cu-duong-vinamilk-green-farm-180ml-og-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-co-duong-vinamilk-green-farm-180ml-wm0737.jpg"
   },
   {
     "MaSP": "WM0738",
@@ -9591,7 +10328,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-it-duong-vinamilk-green-farm-180ml-wm0738.jpg",
     "sourceUrl": "https://winmart.vn/products/vnm-sttt-rat-it.d-green-farm-100-180ml--s10170497?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427179461210170497-g4-loc-4-hop-sua-tuoi-tiet-trung-ot-duong-vinamilk-green-farm-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427179461210170497-g4-loc-4-hop-sua-tuoi-tiet-trung-ot-duong-vinamilk-green-farm-180ml-og-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-it-duong-vinamilk-green-farm-180ml-wm0738.jpg"
   },
   {
     "MaSP": "WM0739",
@@ -9604,7 +10342,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-khong-duong-vinamilk-green-farm-180ml-wm0739.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sttt-kd-green-farm-180ml--s10195215?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8934673100588_d89cdaaf-1d46-4877-aaaa-86b4bd038e19-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8934673100588_d89cdaaf-1d46-4877-aaaa-86b4bd038e19-og-thumb-1.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-tuoi-tiet-trung-khong-duong-vinamilk-green-farm-180ml-wm0739.jpg"
   },
   {
     "MaSP": "WM0740",
@@ -9615,9 +10354,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 23025,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dau-nanh-hat-oc-cho-vinamilk-loc-4-hop-x-180ml-wm0740.jpg",
+    "HinhAnh": "/images/products/sua-dau-nanh-hat-oc-cho-vinamilk-loc-4-hop-x-180ml-wm0740.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-dau-nanh-oc-cho-180ml--s10406972?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/oc-cho-180ml-loc-front-view-pln-20250514025809-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/oc-cho-180ml-loc-front-view-pln-20250514025809-thumb-1.png",
+    "localImage": "/images/products/sua-dau-nanh-hat-oc-cho-vinamilk-loc-4-hop-x-180ml-wm0740.png"
   },
   {
     "MaSP": "WM0741",
@@ -9628,9 +10368,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 23025,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dau-nanh-hanh-nhan-vinamilk-4-hop-x-180ml-wm0741.jpg",
+    "HinhAnh": "/images/products/sua-dau-nanh-hanh-nhan-vinamilk-4-hop-x-180ml.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-dau-nanh-hanh-nhan-180ml--s10625163?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427267556910625163-g4-loc-4-hop-sua-tuoi-tiet-trung-vinamilk-cu-duong-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/sua-dau-nanh-hanh-nhan-vinamilk-4-hop-x-180ml.jpg"
   },
   {
     "MaSP": "WM0742",
@@ -9641,9 +10382,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/pho-mai-vinamilk-hop-120g-8-mieng-wm0742.jpg",
+    "HinhAnh": "/images/products/pho-mai-vinamilk-hop-120g-8-mieng-wm0742.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-pho-mai-hop-120g--s10005761?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/pho-mai-20250425024100-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/04/pho-mai-20250425024100-thumb-1.png",
+    "localImage": "/images/products/pho-mai-vinamilk-hop-120g-8-mieng-wm0742.png"
   },
   {
     "MaSP": "WM0743",
@@ -9656,7 +10398,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tuoi-tiet-trung-vinamilk-co-duong-hop-1-lit-wm0743.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-tiet-trung-co-duong-hop-1l--s10010487?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010487-20241117102843.jpg",
+    "localImage": "/images/products/sua-tuoi-tiet-trung-vinamilk-co-duong-hop-1-lit-wm0743.jpg"
   },
   {
     "MaSP": "WM0744",
@@ -9669,7 +10412,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-tuoi-tiet-trung-vinamilk-khong-duong-hop-1-lit-wm0744.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-tiet-trung-k.duong-hop-1l--s10010491?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10010491-1--20241117102653.jpg",
+    "localImage": "/images/products/sua-tuoi-tiet-trung-vinamilk-khong-duong-hop-1-lit-wm0744.jpg"
   },
   {
     "MaSP": "WM0745",
@@ -9682,7 +10426,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pho-mai-con-bo-cuoi-8m-112g-wm0745.jpg",
     "sourceUrl": "https://winmart.vn/products/con-bo-cuoi-pho-mai-8m-112g--s10170491?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10170491-20241108072415.jpg",
+    "localImage": "/images/products/pho-mai-con-bo-cuoi-8m-112g-wm0745.jpg"
   },
   {
     "MaSP": "WM0746",
@@ -9693,9 +10438,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-dutch-lady-blue-380g-wm0746.jpg",
+    "HinhAnh": "/images/products/sua-dac-dutch-lady-blue-380g-wm0746.png",
     "sourceUrl": "https://winmart.vn/products/dutch-lady-sua-dac-blue-380g--s10616907?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/tin-blue-20260330095733.png",
+    "localImage": "/images/products/sua-dac-dutch-lady-blue-380g-wm0746.png"
   },
   {
     "MaSP": "WM0747",
@@ -9706,9 +10452,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 44250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-8-hop-sua-lua-mach-nestle-milo-180ml-wm0747.jpg",
+    "HinhAnh": "/images/products/loc-8-hop-sua-lua-mach-nestle-milo-180ml-wm0747.png",
     "sourceUrl": "https://winmart.vn/products/milo-sua-lua-mach-nestle-180ml8--s10196200?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/09/10196200-20250916112421.png",
+    "localImage": "/images/products/loc-8-hop-sua-lua-mach-nestle-milo-180ml-wm0747.png"
   },
   {
     "MaSP": "WM0748",
@@ -9721,7 +10468,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pho-mai-vuong-belcube-vi-sua-con-bo-cuoi-goi-125g-wm0748.jpg",
     "sourceUrl": "https://winmart.vn/products/belcube-pho-mai-vuong-vi-sua-goi-125g--s10005784?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/3-20230518040401.jpg",
+    "localImage": "/images/products/pho-mai-vuong-belcube-vi-sua-con-bo-cuoi-goi-125g-wm0748.jpg"
   },
   {
     "MaSP": "WM0749",
@@ -9734,7 +10482,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-vinamilk-lon-380g-wm0749.jpg",
     "sourceUrl": "https://winmart.vn/products/vnm-ong-tho-sua-dac-chu-xanh-380g--s10010455?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10010447-20230831034643.jpeg",
+    "localImage": "/images/products/sua-dac-co-duong-ong-tho-vinamilk-lon-380g-wm0749.jpg"
   },
   {
     "MaSP": "WM0750",
@@ -9745,9 +10494,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 56175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/kem-dac-co-duong-vinamilk-ngoi-sao-phuong-nam-hop-1-284kg-wm0750.jpg",
+    "HinhAnh": "/images/products/kem-dac-co-duong-vinamilk-ngoi-sao-phuong-nam-hop-1-284kg-wm0750.png",
     "sourceUrl": "https://winmart.vn/products/ns-phuong-nam-vnm-sd-co-duong-xanh-1284g--s10010458?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10010458-20230927025059.png",
+    "localImage": "/images/products/kem-dac-co-duong-vinamilk-ngoi-sao-phuong-nam-hop-1-284kg-wm0750.png"
   },
   {
     "MaSP": "WM0751",
@@ -9760,7 +10510,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-do-lon-380g-wm0751.jpg",
     "sourceUrl": "https://winmart.vn/products/vnm-ong-tho-sua-dac-c.duong-do-380g--s10010459?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10010459-20230912100123.jpeg",
+    "localImage": "/images/products/sua-dac-co-duong-ong-tho-do-lon-380g-wm0751.jpg"
   },
   {
     "MaSP": "WM0752",
@@ -9771,9 +10522,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 27900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-trang-lon-380g-wm0752.jpg",
+    "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-trang-lon-380g.jpg",
     "sourceUrl": "https://winmart.vn/products/vnm-ong-tho-sua-dac-trang-c.duong-380g--s10010460?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/sua-dac-co-duong-ong-tho-trang-lon-380g.jpg"
   },
   {
     "MaSP": "WM0753",
@@ -9786,7 +10538,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-nguyen-kem-dutch-lady-hop-380g-wm0753.jpg",
     "sourceUrl": "https://winmart.vn/products/dutch-lady-sua-dac-co-dg-ng.kem-lon-380g--s10010462?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/sua-dac-co-duong-dutch-lady-nguyen-kem-lon-380g-202311041327551308-20261217100710-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/sua-dac-co-duong-dutch-lady-nguyen-kem-lon-380g-202311041327551308-20261217100710-thumb-1.jpg",
+    "localImage": "/images/products/sua-dac-co-duong-nguyen-kem-dutch-lady-hop-380g-wm0753.jpg"
   },
   {
     "MaSP": "WM0754",
@@ -9797,9 +10550,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-co-duong-hoan-hao-380g-wm0754.jpg",
+    "HinhAnh": "/images/products/sua-dac-co-duong-hoan-hao-380g-wm0754.png",
     "sourceUrl": "https://winmart.vn/products/hoan-hao-sua-dac-co-duong-370gr--s10010465?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/hoan-hao-380-20260330095610-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/03/hoan-hao-380-20260330095610-thumb-1.png",
+    "localImage": "/images/products/sua-dac-co-duong-hoan-hao-380g-wm0754.png"
   },
   {
     "MaSP": "WM0755",
@@ -9810,9 +10564,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 67425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-hop-1-284kg-wm0755.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ong-tho-vnm-scd-do-1284g--s10010855?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0756",
@@ -9823,9 +10578,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 47175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/creamer-dac-co-duong-ngoi-sao-phuong-nam-vinamilk-hop-1-284kg-wm0756.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ns-phuong-nam-sua-dac-cd-xanh-bien-1284g--s10322798?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0757",
@@ -9838,7 +10594,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-do-tuyp-165g-wm0757.jpg",
     "sourceUrl": "https://winmart.vn/products/vnm-ong-tho-sua-dac-c.duong-do-165g--s10141113?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427179787510141113-hop-sua-dac-cu-duong-eng-tho-do-tuyp-165g-og.jpg",
+    "localImage": "/images/products/sua-dac-co-duong-ong-tho-do-tuyp-165g-wm0757.jpg"
   },
   {
     "MaSP": "WM0758",
@@ -9851,7 +10608,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/creamer-dac-sua-pha-che-nutimilk-hop-1284g-wm0758.jpg",
     "sourceUrl": "https://winmart.vn/products/nutimilk-kem-sua-dac-pha-che-1284g--s10141581?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/nutimilk-creamerdặc-sữa-pha-chế1284grt12-20241024151625.jpg",
+    "localImage": "/images/products/creamer-dac-sua-pha-che-nutimilk-hop-1284g-wm0758.jpg"
   },
   {
     "MaSP": "WM0759",
@@ -9864,7 +10622,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/creamer-dac-sua-pha-che-nutimilk-hop-380g-wm0759.jpg",
     "sourceUrl": "https://winmart.vn/products/nutimilk-kem-sua-dac-pha-che-hop-380g--s10141580?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/nutimilk-creamer-dặc-sữa-pha-chế-380gt24-20241024151528.jpg",
+    "localImage": "/images/products/creamer-dac-sua-pha-che-nutimilk-hop-380g-wm0759.jpg"
   },
   {
     "MaSP": "WM0760",
@@ -9877,7 +10636,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-do-hop-giay-380g-wm0760.jpg",
     "sourceUrl": "https://winmart.vn/products/ong-tho-sdcd-ong-tho-do-hg-380g--s10603576?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427588654710603576-hop-sua-dac-cu-duong-eng-tho-do-lon-380g-og.jpg",
+    "localImage": "/images/products/sua-dac-co-duong-ong-tho-do-hop-giay-380g-wm0760.jpg"
   },
   {
     "MaSP": "WM0761",
@@ -9888,9 +10648,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-co-duong-ong-tho-chu-xanh-hop-giay-380g-wm0761.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ong-tho-sdcd-chu-xanh-hg-380g--s10603577?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427588760910603577-hop-sua-dac-eng-tho-do-cu-duong-vi-6-x-40g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0762",
@@ -9903,7 +10664,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-dac-co-duong-ngoi-sao-phuong-nam-hop-giay-380g-xanh-la-wm0762.jpg",
     "sourceUrl": "https://winmart.vn/products/ns-phuong-nam-sdcd-xanh-la-hg-380g--s10603574?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10603574-20230810101540-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10603574-20230810101540-thumb-1.jpg",
+    "localImage": "/images/products/sua-dac-co-duong-ngoi-sao-phuong-nam-hop-giay-380g-xanh-la-wm0762.jpg"
   },
   {
     "MaSP": "WM0763",
@@ -9914,9 +10676,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 13500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-dac-tai-loc-vinamilk-380g-wm0763.jpg",
+    "HinhAnh": "/images/products/sua-dac-tai-loc-vinamilk-380g-wm0763.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-sua-dac-tai-loc-380g-t48--s10142082?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/vinamilk-sua-dac-tai-loc-380g-t48-20230727064829.png",
+    "localImage": "/images/products/sua-dac-tai-loc-vinamilk-380g-wm0763.png"
   },
   {
     "MaSP": "WM0764",
@@ -9927,9 +10690,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 4725,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-nong-trai-ba-vi-love-in-farm-co-duong-hop-100g-wm0764.jpg",
+    "HinhAnh": "/images/products/sua-chua-nong-trai-ba-vi-love-in-farm-co-duong-hop-100g-wm0764.png",
     "sourceUrl": "https://winmart.vn/products/loff-sua-chua-ba-vi-co-duong-100g--s10005226?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10005226_hop_1_20261207012409.png",
+    "localImage": "/images/products/sua-chua-nong-trai-ba-vi-love-in-farm-co-duong-hop-100g-wm0764.png"
   },
   {
     "MaSP": "WM0765",
@@ -9940,9 +10704,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vi-4-hop-vang-sua-mixxi-huong-vani-75g-wm0765.jpg",
+    "HinhAnh": "/images/products/vi-4-hop-vang-sua-mixxi-huong-vani-75g.jpg",
     "sourceUrl": "https://winmart.vn/products/mixxi-vang-sua-kem-vani-75g60g--s10005234?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/vi-4-hop-vang-sua-mixxi-huong-vani-75g.jpg"
   },
   {
     "MaSP": "WM0766",
@@ -9953,9 +10718,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-men-song-probi-vinamilk-loc-5-chai-x-65ml-wm0766.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-men-song-probi-vinamilk-loc-5-chai-x-65ml-wm0766.png",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-co-duong-chai-65ml--s10005253?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/05/blockwarp_probi_cd_65ml_0001-shadow-20250509025949.png",
+    "localImage": "/images/products/sua-chua-uong-men-song-probi-vinamilk-loc-5-chai-x-65ml-wm0766.png"
   },
   {
     "MaSP": "WM0767",
@@ -9966,9 +10732,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-vi-cam-yomost-170ml-wm0767.jpg",
+    "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-vi-cam-yomost-170ml-wm0767.png",
     "sourceUrl": "https://winmart.vn/products/yomost-sua-chua-uong-cam-170ml--s10005259?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/04/yomost-170-cam-20260403153550.png",
+    "localImage": "/images/products/loc-4-hop-sua-chua-uong-vi-cam-yomost-170ml-wm0767.png"
   },
   {
     "MaSP": "WM0768",
@@ -9979,9 +10746,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-vi-dau-yomost-loc-4-hop-x-170ml-wm0768.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-vi-dau-yomost-loc-4-hop-x-170ml-wm0768.png",
     "sourceUrl": "https://winmart.vn/products/yomost-sua-chua-uong-dau-170ml--s10005260?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/04/yomost-170-dau-20260403153847.png",
+    "localImage": "/images/products/sua-chua-uong-vi-dau-yomost-loc-4-hop-x-170ml-wm0768.png"
   },
   {
     "MaSP": "WM0769",
@@ -9992,9 +10760,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 22950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thuc-uong-tu-sua-chua-vi-luu-yomost-loc-4-hop-x-170ml-wm0769.jpg",
+    "HinhAnh": "/images/products/thuc-uong-tu-sua-chua-vi-luu-yomost-loc-4-hop-x-170ml-wm0769.png",
     "sourceUrl": "https://winmart.vn/products/yomost-sua-chua-uong-luu-170ml--s10005262?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/04/yomost-170-luu-20260403154320-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/04/yomost-170-luu-20260403154320-thumb-1.png",
+    "localImage": "/images/products/thuc-uong-tu-sua-chua-vi-luu-yomost-loc-4-hop-x-170ml-wm0769.png"
   },
   {
     "MaSP": "WM0770",
@@ -10005,9 +10774,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-len-men-bentagen-huong-dau-85ml-wm0770.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-h.dau-85ml--s10005269?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428567850810005269-g4-sua-chua-uong-lon-men-betagen-huong-dou-chai-300ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0771",
@@ -10018,9 +10788,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19650,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-len-men-bentagen-huong-cam-85ml-wm0771.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-huong-cam-85ml--s10005271?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0772",
@@ -10033,7 +10804,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vang-sua-uong-huong-vani-zott-monte-loc-4-chai-x-95ml-wm0772.jpg",
     "sourceUrl": "https://winmart.vn/products/zott-vang-sua-uong-monte-h.vani-95ml--s10005278?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vang-sua-uong-huong-vani-zott-monte-loc-4-chai-x-95ml_91b4a885-ae0c-4381-9a5a-404539a64dbf-og.jpg",
+    "localImage": "/images/products/vang-sua-uong-huong-vani-zott-monte-loc-4-chai-x-95ml-wm0772.jpg"
   },
   {
     "MaSP": "WM0773",
@@ -10046,7 +10818,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-uong-len-men-yakult-loc-5-chai-x-65ml-wm0773.jpg",
     "sourceUrl": "https://winmart.vn/products/yakult-sua-chua-uong-len-men-65ml--s10005277?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427171188210005277-g5-sua-uong-lon-men-yakult-loc-5-chai-x-65ml-og.jpg",
+    "localImage": "/images/products/sua-uong-len-men-yakult-loc-5-chai-x-65ml-wm0773.jpg"
   },
   {
     "MaSP": "WM0774",
@@ -10057,9 +10830,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 57000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vi-4-hop-vang-sua-huong-vani-zott-monte-55g-wm0774.jpg",
+    "HinhAnh": "/images/products/vi-4-hop-vang-sua-huong-vani-zott-monte-55g-wm0774.png",
     "sourceUrl": "https://winmart.vn/products/zott-vang-sua-monte-huong-vani-55g--s10005279?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/1_21bcf60a-cc04-4d0d-a414-dbde938ce666-og.png",
+    "localImage": "/images/products/vi-4-hop-vang-sua-huong-vani-zott-monte-55g-wm0774.png"
   },
   {
     "MaSP": "WM0775",
@@ -10072,7 +10846,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-uong-len-men-betagen-huong-tu-nhien-chai-400ml-wm0775.jpg",
     "sourceUrl": "https://winmart.vn/products/betagen-scu-len-men-tu-nhien-400ml--s10005284?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/betagen_11zon-20230822094739.jpeg",
+    "localImage": "/images/products/sua-uong-len-men-betagen-huong-tu-nhien-chai-400ml-wm0775.jpg"
   },
   {
     "MaSP": "WM0776",
@@ -10085,7 +10860,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-uong-men-song-huong-dau-probi-vinamilk-loc-5-chai-x-65ml-wm0776.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-huong-dau-chai-65ml--s10005288?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427275875310005288-g5-loc-5-chai-sua-chua-uong-men-song-huong-dua-gang-probi-65ml-og.jpg",
+    "localImage": "/images/products/sua-chua-uong-men-song-huong-dau-probi-vinamilk-loc-5-chai-x-65ml-wm0776.jpg"
   },
   {
     "MaSP": "WM0777",
@@ -10098,7 +10874,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-chua-uong-men-song-huong-dua-gang-probi-loc-5-chai-x-65ml-wm0777.jpg",
     "sourceUrl": "https://winmart.vn/products/vinamilk-scu-probi-huong-dua-gang-65ml--s10005289?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-uong-men-song-vinamilk-proby-huong-dua-gang-loc-5-chai-65ml_c3692873-e06a-4ad8-96b4-e46c25f6bd2a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-uong-men-song-vinamilk-proby-huong-dua-gang-loc-5-chai-65ml_c3692873-e06a-4ad8-96b4-e46c25f6bd2a-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-chua-uong-men-song-huong-dua-gang-probi-loc-5-chai-x-65ml-wm0777.jpg"
   },
   {
     "MaSP": "WM0778",
@@ -10109,9 +10886,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-tiet-trung-fristi-dutch-lady-huong-tao-loc-6-hop-x-80ml-wm0778.jpg",
+    "HinhAnh": "/images/products/sua-tiet-trung-fristi-dutch-lady-huong-tao-loc-6-hop-x-80ml-wm0778.png",
     "sourceUrl": "https://winmart.vn/products/fristi-sua-chua-uong-huong-tao-80ml--s10005295?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10005295-20230814101654-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10005295-20230814101654-thumb-1.png",
+    "localImage": "/images/products/sua-tiet-trung-fristi-dutch-lady-huong-tao-loc-6-hop-x-80ml-wm0778.png"
   },
   {
     "MaSP": "WM0779",
@@ -10122,9 +10900,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-men-song-huong-vanilla-tu-nhien-th-true-yogurt-loc-4-hop-x-100ml-wm0779.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-men-song-huong-vanilla-tu-nhien-th-true-yogurt-loc-4-h-wm0779.jpg",
     "sourceUrl": "https://winmart.vn/products/th-milk-scu-men-song-huong-vani-100ml--s10005300?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-uong-men-song-huong-vanilla-tu-nhien-th-true-yogurt-loc-4-hop-x-100ml_2208a0fb-6eb2-417a-8b95-ce2f86c7114c-og.jpg",
+    "localImage": "/images/products/sua-chua-uong-men-song-huong-vanilla-tu-nhien-th-true-yogurt-loc-4-h-wm0779.jpg"
   },
   {
     "MaSP": "WM0780",
@@ -10135,9 +10914,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-th-milk-huong-viet-quat-100ml-wm0780.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/th-milk-scu-huong-viet-quat-100ml--s10005303?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0781",
@@ -10150,7 +10930,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/loc-4-hop-sua-chua-uong-th-milk-huong-cam-180ml-wm0781.jpg",
     "sourceUrl": "https://winmart.vn/products/th-milk-sua-chua-uong-huong-cam-180ml--s10005316?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/loc-4-hop-sua-chua-uong-th-milk-huong-cam-180ml-20221014063448-og.jpg",
+    "localImage": "/images/products/loc-4-hop-sua-chua-uong-th-milk-huong-cam-180ml-wm0781.jpg"
   },
   {
     "MaSP": "WM0782",
@@ -10161,9 +10942,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-tiet-trung-huong-dau-tu-nhien-th-true-yogurt-loc-4-hop-x-180ml-wm0782.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-tiet-trung-huong-dau-tu-nhien-th-true-yogurt-loc-4-hop-wm0782.png",
     "sourceUrl": "https://winmart.vn/products/th-milk-sua-chua-uong-huong-dau-180ml--s10005317?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10005317_g4_1_20261207012409.png",
+    "localImage": "/images/products/sua-chua-uong-tiet-trung-huong-dau-tu-nhien-th-true-yogurt-loc-4-hop-wm0782.png"
   },
   {
     "MaSP": "WM0783",
@@ -10174,9 +10956,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 27150,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sua-chua-uong-tiet-trung-huong-viet-quat-tu-nhien-th-true-yogurt-loc-4-hop-x-180ml-wm0783.jpg",
+    "HinhAnh": "/images/products/sua-chua-uong-tiet-trung-huong-viet-quat-tu-nhien-th-true-yogurt-loc-wm0783.jpg",
     "sourceUrl": "https://winmart.vn/products/th-milk-scu-huong-viet-quat-180ml--s10005318?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sua-chua-uong-tiet-trung-huong-viet-quat-tu-nhien-th-true-yogurt-loc-4-hop-x-180ml_6abb131c-c265-4ae8-b0af-f26b6870620f-og.jpg",
+    "localImage": "/images/products/sua-chua-uong-tiet-trung-huong-viet-quat-tu-nhien-th-true-yogurt-loc-wm0783.jpg"
   },
   {
     "MaSP": "WM0784",
@@ -10187,9 +10970,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 74850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/pho-mai-sua-chua-kids-mix-premium-hoa-qua-vi-6-hop-50g-wm0784.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kidsmix-pmai-sua-chua-hqua-premium-50g--s10005324?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0785",
@@ -10202,7 +10986,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pacow-thit-than-bo-uc-striploin-250g-wm0785.jpg",
     "sourceUrl": "https://winmart.vn/products/pacow-thit-than-bo-uc-striploin-250g--s10181529?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162520176443610181529-kh-thit-than-bo-uc-striploin--pacow-250g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162520176443610181529-kh-thit-than-bo-uc-striploin--pacow-250g-og-thumb-1.jpg",
+    "localImage": "/images/products/pacow-thit-than-bo-uc-striploin-250g-wm0785.jpg"
   },
   {
     "MaSP": "WM0786",
@@ -10213,9 +10998,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 116175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ba-chi-bo-my-thien-vuong-acefoods-khay-500g-wm0786.jpg",
+    "HinhAnh": "/images/products/ba-chi-bo-my-thien-vuong-acefoods-khay-500g-wm0786.png",
     "sourceUrl": "https://winmart.vn/products/acefoods-ba-chi-bo-my-thien-vuong-500g--s10404843?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/qwsdfg-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/qwsdfg-thumb-1.png",
+    "localImage": "/images/products/ba-chi-bo-my-thien-vuong-acefoods-khay-500g-wm0786.png"
   },
   {
     "MaSP": "WM0787",
@@ -10228,7 +11014,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ba-chi-bo-uc-kiaora-cat-lat-375g-wm0787.jpg",
     "sourceUrl": "https://winmart.vn/products/kiaora-ba-chi-bo-uc-cat-lat-khay-375g--s10140201?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-uc-kiaora-cat-lat-400g_845ec8ab-3ddb-4ac4-9c79-bf16c1c626ba-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-uc-kiaora-cat-lat-400g_845ec8ab-3ddb-4ac4-9c79-bf16c1c626ba-og-thumb-1.jpg",
+    "localImage": "/images/products/ba-chi-bo-uc-kiaora-cat-lat-375g-wm0787.jpg"
   },
   {
     "MaSP": "WM0788",
@@ -10241,7 +11028,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ba-chi-bo-my-cat-lat-kiaora-khay-500g-wm0788.jpg",
     "sourceUrl": "https://winmart.vn/products/kiaora-ba-chi-bo-my-cat-lat-khay-500g--s10281255?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-my-cat-lat-kiaora-khay-500g_5e2d828e-ff74-4f4b-83f1-1afd6623dd6b-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-my-cat-lat-kiaora-khay-500g_5e2d828e-ff74-4f4b-83f1-1afd6623dd6b-og-thumb-1.jpg",
+    "localImage": "/images/products/ba-chi-bo-my-cat-lat-kiaora-khay-500g-wm0788.jpg"
   },
   {
     "MaSP": "WM0789",
@@ -10254,7 +11042,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-suon-st-louis-s-wm0789.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-suon-st.-louis--s10281592?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281592_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281592_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-suon-st-louis-s-wm0789.jpg"
   },
   {
     "MaSP": "WM0790",
@@ -10267,7 +11056,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-thit-suon-than-suon-non-s-wm0790.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-suon-than-suon-non--s10281593?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281593_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281593_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-thit-suon-than-suon-non-s-wm0790.jpg"
   },
   {
     "MaSP": "WM0791",
@@ -10280,7 +11070,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-bap-gio-cuon-s-wm0791.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-bap-gio-cuon--s10281594?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281594_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281594_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-bap-gio-cuon-s-wm0791.jpg"
   },
   {
     "MaSP": "WM0792",
@@ -10293,7 +11084,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-thit-nac-nong-s-wm0792.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-nac-nong--s10281597?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281597_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10281597_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-thit-nac-nong-s-wm0792.jpg"
   },
   {
     "MaSP": "WM0793",
@@ -10306,7 +11098,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-phi-le-uc-ga-wm0793.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-phi-le-uc-ga--s10283198?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283198_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283198_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-phi-le-uc-ga-wm0793.jpg"
   },
   {
     "MaSP": "WM0794",
@@ -10319,7 +11112,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-canh-ga-wm0794.jpg",
     "sourceUrl": "https://winmart.vn/products/meatdeli-canh-ga--s10283202?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283202_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283202_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-canh-ga-wm0794.jpg"
   },
   {
     "MaSP": "WM0795",
@@ -10332,7 +11126,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-xuong-uc-ga-wm0795.jpg",
     "sourceUrl": "https://winmart.vn/products/meatdeli-xuong-uc-ga--s10283206?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283206_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283206_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-xuong-uc-ga-wm0795.jpg"
   },
   {
     "MaSP": "WM0796",
@@ -10345,7 +11140,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-dui-ga-thao-khop-wm0796.jpg",
     "sourceUrl": "https://winmart.vn/products/meatdeli-dui-ga-thao-khop--s10283204?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283204_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283204_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-dui-ga-thao-khop-wm0796.jpg"
   },
   {
     "MaSP": "WM0797",
@@ -10358,7 +11154,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-uc-ga-slim-fit-wm0797.jpg",
     "sourceUrl": "https://winmart.vn/products/meatdeli-uc-ga-slimfit--s10283216?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283216_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283216_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-uc-ga-slim-fit-wm0797.jpg"
   },
   {
     "MaSP": "WM0798",
@@ -10371,7 +11168,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-dui-ga-rut-xuong-wm0798.jpg",
     "sourceUrl": "https://winmart.vn/products/meatdeli-dui-ga-rut-xuong--s10283205?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283205_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10283205_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-dui-ga-rut-xuong-wm0798.jpg"
   },
   {
     "MaSP": "WM0799",
@@ -10382,9 +11180,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 149625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thit-than-bo-wm0799.jpg",
+    "HinhAnh": "/images/products/thit-than-bo.jpg",
     "sourceUrl": "https://winmart.vn/products/than-bo--s10053675?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427317615510053675-kg-than-lung-bu-new-zealand-200g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/thit-than-bo.jpg"
   },
   {
     "MaSP": "WM0800",
@@ -10397,7 +11196,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xuong-duoi-heo-wm0800.jpg",
     "sourceUrl": "https://winmart.vn/products/xuong-duoi-heo--s10053791?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427172139810053791-kg-xuong-duui-heo-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427172139810053791-kg-xuong-duui-heo-og-thumb-1.jpg",
+    "localImage": "/images/products/xuong-duoi-heo-wm0800.jpg"
   },
   {
     "MaSP": "WM0801",
@@ -10410,7 +11210,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nac-vai-bo-my-thien-vuong-ace-foods-khay-500g-wm0801.jpg",
     "sourceUrl": "https://winmart.vn/products/acefoods-nac-vai-bo-my-thien-vuong-500g--s10404845?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788936623910404845-kh-nac-vai-bo-my-thien-vuong-ace-foods-goi--500g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788936623910404845-kh-nac-vai-bo-my-thien-vuong-ace-foods-goi--500g-og-thumb-1.jpg",
+    "localImage": "/images/products/nac-vai-bo-my-thien-vuong-ace-foods-khay-500g-wm0801.jpg"
   },
   {
     "MaSP": "WM0802",
@@ -10421,9 +11222,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 65325,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ba-chi-bo-uc-cat-lat-kiaora-khay-200g-wm0802.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kiaora-ba-chi-bo-uc-cat-lat-khay-200g--s10140199?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428321900410140199-kh-dau-an-huong-duong-kico-chai-2l-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0803",
@@ -10436,7 +11238,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gau-bo-uc-cat-lat-new-zealand-400g-wm0803.jpg",
     "sourceUrl": "https://winmart.vn/products/kiaora-gau-bo-uc-cat-lat-khay-375g--s10140200?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10140200-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10140200-thumb-1.jpg",
+    "localImage": "/images/products/gau-bo-uc-cat-lat-new-zealand-400g-wm0803.jpg"
   },
   {
     "MaSP": "WM0804",
@@ -10449,7 +11252,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-nac-vai-heo-s-wm0804.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-nac-vai-heo-s--s10140279?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10140279_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10140279_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-nac-vai-heo-s-wm0804.jpg"
   },
   {
     "MaSP": "WM0805",
@@ -10462,7 +11266,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thit-bo-new-zealand-hamburger-kiaora-khay-200g-wm0805.jpg",
     "sourceUrl": "https://winmart.vn/products/kiaora-thit-bo-hamburger-200g--s10601378?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thit-bo-new-zealand-hamburger-kiaora-khay-200g_d7cbf8b1-9e97-40e1-b3f9-c345f092d81a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/thit-bo-new-zealand-hamburger-kiaora-khay-200g_d7cbf8b1-9e97-40e1-b3f9-c345f092d81a-og-thumb-1.jpg",
+    "localImage": "/images/products/thit-bo-new-zealand-hamburger-kiaora-khay-200g-wm0805.jpg"
   },
   {
     "MaSP": "WM0806",
@@ -10475,7 +11280,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-heo-xay-chuan-ngon-s-wm0806.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-thit-heo-xay--s10617947?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617947_kg_1_20261215033647-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617947_kg_1_20261215033647-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-heo-xay-chuan-ngon-s-wm0806.jpg"
   },
   {
     "MaSP": "WM0807",
@@ -10488,7 +11294,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-chan-gio-heo-rut-xuong-s-wm0807.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-chan-gio-heo-rut-xuong--s10617950?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617950_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617950_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-chan-gio-heo-rut-xuong-s-wm0807.jpg"
   },
   {
     "MaSP": "WM0808",
@@ -10499,9 +11306,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49467,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/meatdeli-thit-vai-heo-s-wm0808.jpg",
+    "HinhAnh": "/images/products/meatdeli-thit-vai-heo-s-wm0808.png",
     "sourceUrl": "https://winmart.vn/products/meat-deli-thit-vai-heo--s10617956?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/web-img-1--20261216013140-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/web-img-1--20261216013140-thumb-1.png",
+    "localImage": "/images/products/meatdeli-thit-vai-heo-s-wm0808.png"
   },
   {
     "MaSP": "WM0809",
@@ -10514,7 +11322,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-nac-dam-heo-thit-nac-vai-s-wm0809.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-nac-dam-heo--s10617957?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617957_kg_1_20261215033647-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617957_kg_1_20261215033647-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-nac-dam-heo-thit-nac-vai-s-wm0809.jpg"
   },
   {
     "MaSP": "WM0810",
@@ -10527,7 +11336,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-nac-than-heo-s-wm0810.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-nac-than-heo--s10617958?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617958_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617958_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-nac-than-heo-s-wm0810.jpg"
   },
   {
     "MaSP": "WM0811",
@@ -10540,7 +11350,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-nac-dui-heo-s-wm0811.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-nac-dui-heo--s10617962?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617962_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617962_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-nac-dui-heo-s-wm0811.jpg"
   },
   {
     "MaSP": "WM0812",
@@ -10553,7 +11364,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-thit-heo-xay-dac-biet-wm0812.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-thit-heo-xay-dac-biet--s10617963?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617963_kg_1_20261215031553-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617963_kg_1_20261215031553-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-thit-heo-xay-dac-biet-wm0812.jpg"
   },
   {
     "MaSP": "WM0813",
@@ -10566,7 +11378,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-xuong-heo-chuan-ngon-wcm-s-wm0813.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-xuong-heo--s10618635?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10618635_kg_1_20261215033647-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10618635_kg_1_20261215033647-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-xuong-heo-chuan-ngon-wcm-s-wm0813.jpg"
   },
   {
     "MaSP": "WM0814",
@@ -10579,7 +11392,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-thit-ba-roi-heo-s-wm0814.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-ba-roi-heo--s10617959?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617959_kg_1_20261215033647-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10617959_kg_1_20261215033647-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-thit-ba-roi-heo-s-wm0814.jpg"
   },
   {
     "MaSP": "WM0815",
@@ -10590,9 +11404,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 141675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ba-chi-bo-cat-lat-new-zealand-kiaora-475g-wm0815.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ba-chi-bo-cat-lat-new-zealand-khay-475g--s10626463?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428578045910626463-kh-trung-vit-ba-huon-hop-10-qua-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0816",
@@ -10605,7 +11420,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/meatdeli-pre-thit-nac-dam-dau-gion-s-wm0816.jpg",
     "sourceUrl": "https://winmart.vn/products/meat-deli-sig-nac-dam-dau-gion--s10183114?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10183114_kg_1_20261215031653-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10183114_kg_1_20261215031653-thumb-1.jpg",
+    "localImage": "/images/products/meatdeli-pre-thit-nac-dam-dau-gion-s-wm0816.jpg"
   },
   {
     "MaSP": "WM0817",
@@ -10616,9 +11432,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nom-sua-tinh-gia-nhat-minh-goi-350g-wm0817.jpg",
+    "HinhAnh": "/images/products/nom-sua-tinh-gia-nhat-minh-goi-350g.jpg",
     "sourceUrl": "https://winmart.vn/products/nhat-minh-nom-sua-tinh-gia-goi-350g--s10005597?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427611046910005597-g1-nho-den-kyoho-h%C3%A0n-quoc-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/nom-sua-tinh-gia-nhat-minh-goi-350g.jpg"
   },
   {
     "MaSP": "WM0818",
@@ -10631,7 +11448,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-hoi-nguyen-con-6-7kg-con-wm0818.jpg",
     "sourceUrl": "https://winmart.vn/products/ca-hoi-nauy-nguyen-con-6-8kgcon--s10053360?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428531490210053360-kg-c%C3%A0-rot-l1-mt-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428531490210053360-kg-c%C3%A0-rot-l1-mt-og-thumb-1.jpg",
+    "localImage": "/images/products/ca-hoi-nguyen-con-6-7kg-con-wm0818.jpg"
   },
   {
     "MaSP": "WM0819",
@@ -10644,7 +11462,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cua-dong-xay-wm0819.jpg",
     "sourceUrl": "https://winmart.vn/products/cua-dong-xay--s10053377?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cua-dong-xay_5c2d3388-7378-41b9-ba49-bdc6b4684ce2-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cua-dong-xay_5c2d3388-7378-41b9-ba49-bdc6b4684ce2-og-thumb-1.jpg",
+    "localImage": "/images/products/cua-dong-xay-wm0819.jpg"
   },
   {
     "MaSP": "WM0820",
@@ -10657,7 +11476,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nhong-tam-wm0820.jpg",
     "sourceUrl": "https://winmart.vn/products/nhong-tam-mv--s10053382?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nhong-tam-mv_2d639e35-f4fc-4261-8905-4d01abe1ebec-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nhong-tam-mv_2d639e35-f4fc-4261-8905-4d01abe1ebec-og-thumb-1.jpg",
+    "localImage": "/images/products/nhong-tam-wm0820.jpg"
   },
   {
     "MaSP": "WM0821",
@@ -10670,7 +11490,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-thac-lac-tuoi-wm0821.jpg",
     "sourceUrl": "https://winmart.vn/products/ca-thac-lac-tuoi--s10053414?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-thac-lac-tuoi_b9822ccd-bdfc-4f16-a496-dc994db1b69a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-thac-lac-tuoi_b9822ccd-bdfc-4f16-a496-dc994db1b69a-og-thumb-1.jpg",
+    "localImage": "/images/products/ca-thac-lac-tuoi-wm0821.jpg"
   },
   {
     "MaSP": "WM0822",
@@ -10683,7 +11504,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-basa-khong-dau-wm0822.jpg",
     "sourceUrl": "https://winmart.vn/products/ca-basa-khong-dau-0.5kg--s10053441?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-basa-khong-dau-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-basa-khong-dau-thumb-1.jpg",
+    "localImage": "/images/products/ca-basa-khong-dau-wm0822.jpg"
   },
   {
     "MaSP": "WM0823",
@@ -10694,9 +11516,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 65250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngheu-sach-lenger-khay-1-2kg-wm0823.jpg",
+    "HinhAnh": "/images/products/ngheu-sach-lenger-khay-1-2kg.jpg",
     "sourceUrl": "https://winmart.vn/products/lenger-ngao-ngheu-trang-sach-hop-1200g--s10053467?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428239615010053467-hop-sua-bap-non-lif-loc-4-hop-x-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/ngheu-sach-lenger-khay-1-2kg.jpg"
   },
   {
     "MaSP": "WM0824",
@@ -10707,9 +11530,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 32250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngheu-sach-lenger-khay-600g-wm0824.jpg",
+    "HinhAnh": "/images/products/ngheu-sach-lenger-khay-600g.jpg",
     "sourceUrl": "https://winmart.vn/products/lenger-ngao-ngheu-sach-hop-600g--s10053469?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428239669210053469-hop-sua-bap-non-lif-thung-48-hop-x-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/ngheu-sach-lenger-khay-600g.jpg"
   },
   {
     "MaSP": "WM0825",
@@ -10722,7 +11546,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hau-sua-song-18-20con-kg-wm0825.jpg",
     "sourceUrl": "https://winmart.vn/products/hau-sua-song-18-20conkg--s10140245?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kg-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kg-thumb-1.jpg",
+    "localImage": "/images/products/hau-sua-song-18-20con-kg-wm0825.jpg"
   },
   {
     "MaSP": "WM0826",
@@ -10735,7 +11560,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-hoi-uc-nguyen-con-wm0826.jpg",
     "sourceUrl": "https://winmart.vn/products/ca-hoi-uc-nguyen-con-5-7kgcon--s10628264?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-hoi-uc-nguyen-con-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-hoi-uc-nguyen-con-thumb-1.jpg",
+    "localImage": "/images/products/ca-hoi-uc-nguyen-con-wm0826.jpg"
   },
   {
     "MaSP": "WM0827",
@@ -10748,7 +11574,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-kim-sa-kitkool-240g-wm0827.jpg",
     "sourceUrl": "https://winmart.vn/products/kitkool-banh-bao-kim-sa-240g--s10183843?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/kitkool-banh-bao-kim-sa-240g-20230727064509-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/kitkool-banh-bao-kim-sa-240g-20230727064509-thumb-1.jpg",
+    "localImage": "/images/products/banh-bao-kim-sa-kitkool-240g-wm0827.jpg"
   },
   {
     "MaSP": "WM0828",
@@ -10761,7 +11588,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xuc-xich-lac-heo-cao-boi-pho-mai-hop-4-cay-15g-wm0828.jpg",
     "sourceUrl": "https://winmart.vn/products/hcb-xuc-xich-lac-p.mai-13g4-xot-4.3g--s10311975?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/heo-cao-boi-xanh-la_11zon-20230817071725-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/heo-cao-boi-xanh-la_11zon-20230817071725-thumb-1.jpeg",
+    "localImage": "/images/products/xuc-xich-lac-heo-cao-boi-pho-mai-hop-4-cay-15g-wm0828.jpg"
   },
   {
     "MaSP": "WM0829",
@@ -10774,7 +11602,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xuc-xich-lac-pho-mai-bap-bo-heo-cao-boi-64g-wm0829.jpg",
     "sourceUrl": "https://winmart.vn/products/hcb-xx-lac-pho-mai-bap-bo-413gxot-4g--s10321745?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/heo-cowboy-1--20230816074340-thumb-1.jpeg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/heo-cowboy-1--20230816074340-thumb-1.jpeg",
+    "localImage": "/images/products/xuc-xich-lac-pho-mai-bap-bo-heo-cao-boi-64g-wm0829.jpg"
   },
   {
     "MaSP": "WM0830",
@@ -10785,9 +11614,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 6825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/xuc-xich-lac-heo-cao-boi-thit-nuong-pho-mai-5-15g-wm0830.jpg",
+    "HinhAnh": "/images/products/xuc-xich-lac-heo-cao-boi-thit-nuong-pho-mai-5-15g-wm0830.png",
     "sourceUrl": "https://winmart.vn/products/hcb-xx-lac-t.nuong-p.mai-413gxot-4.5g--s10183381?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/xuc-xich-lac-heo-cao-boi-thit-nuong-pho-mai-5-15g-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/xuc-xich-lac-heo-cao-boi-thit-nuong-pho-mai-5-15g-thumb-1.png",
+    "localImage": "/images/products/xuc-xich-lac-heo-cao-boi-thit-nuong-pho-mai-5-15g-wm0830.png"
   },
   {
     "MaSP": "WM0831",
@@ -10798,9 +11628,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 25425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bich-6-goi-karo-banh-trung-cha-bong-pho-mai-26g-wm0831.jpg",
+    "HinhAnh": "/images/products/bich-6-goi-karo-banh-trung-cha-bong-pho-mai-26g.jpg",
     "sourceUrl": "https://winmart.vn/products/karo-banh-trung-cha-bong-phomai-26g--s10281742?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428327005210281742-g1-ngu-coc-dinh-duong-coco-chex-hop-170g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/bich-6-goi-karo-banh-trung-cha-bong-pho-mai-26g.jpg"
   },
   {
     "MaSP": "WM0832",
@@ -10811,9 +11642,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 25425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/loc-6-goi-banh-trung-karo-cha-bong-26g-wm0832.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/karo-banh-trung-cha-bong-26g--s10140247?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428327047510140247-g6-ngu-coc-dinh-duong-froot-loops-kellogg's-hop-160g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0833",
@@ -10824,9 +11656,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 77475,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/lap-xuong-vissan-3-bong-mai-goi-500g-wm0833.jpg",
+    "HinhAnh": "/images/products/lap-xuong-vissan-3-bong-mai-goi-500g-wm0833.png",
     "sourceUrl": "https://winmart.vn/products/vissan-lap-xuong-3-bong-mai-goi-500g--s10005949?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lap-xuong-vissan-3-bong-mai-goi-500g-20221007080809-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lap-xuong-vissan-3-bong-mai-goi-500g-20221007080809-og-thumb-1.png",
+    "localImage": "/images/products/lap-xuong-vissan-3-bong-mai-goi-500g-wm0833.png"
   },
   {
     "MaSP": "WM0834",
@@ -10839,7 +11672,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/lap-xuong-vissan-goi-500g-wm0834.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-lap-xuong-goi-500g--s10007405?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lap-xuong-vissan-goi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/lap-xuong-vissan-goi-500g-thumb-1.jpg",
+    "localImage": "/images/products/lap-xuong-vissan-goi-500g-wm0834.jpg"
   },
   {
     "MaSP": "WM0835",
@@ -10852,7 +11686,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/lap-xuong-tom-vissan-goi-500g-wm0835.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-lap-xuong-tom-goi-500g--s10007409?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9481363292190-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9481363292190-og-thumb-1.jpg",
+    "localImage": "/images/products/lap-xuong-tom-vissan-goi-500g-wm0835.jpg"
   },
   {
     "MaSP": "WM0836",
@@ -10865,7 +11700,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/lap-xuong-vissan-mai-que-lo-goi-200g-wm0836.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-lap-xuong-mai-que-lo-goi-200g--s10007401?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/26457902907422-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/26457902907422-og-thumb-1.jpg",
+    "localImage": "/images/products/lap-xuong-vissan-mai-que-lo-goi-200g-wm0836.jpg"
   },
   {
     "MaSP": "WM0837",
@@ -10876,9 +11712,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tra-sua-go-thai-son-330ml-wm0837.jpg",
+    "HinhAnh": "/images/products/tra-sua-go-thai-son-330ml.jpg",
     "sourceUrl": "https://winmart.vn/products/thai-son-tra-sua-go-330ml--s10240055?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/162427298711710240055-cha-tra-sua-vi-dou-toy-phyc-thinh-food-chai-20230817072042-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/tra-sua-go-thai-son-330ml.jpg"
   },
   {
     "MaSP": "WM0838",
@@ -10891,7 +11728,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tra-xanh-go-thai-son-330ml-wm0838.jpg",
     "sourceUrl": "https://winmart.vn/products/thai-son-tra-xanh-go-330ml--s10240056?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788934123010240056-cha-tra-xanh-go-thai-son-chai-330ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788934123010240056-cha-tra-xanh-go-thai-son-chai-330ml-og-thumb-1.jpg",
+    "localImage": "/images/products/tra-xanh-go-thai-son-330ml-wm0838.jpg"
   },
   {
     "MaSP": "WM0839",
@@ -10902,9 +11740,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 21600,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-trang-mam-ruoc-vi-goi-125g-wm0839.jpg",
+    "HinhAnh": "/images/products/banh-trang-mam-ruoc-vi-goi-125g.jpg",
     "sourceUrl": "https://winmart.vn/products/2g-vi-banh-trang-mam-ruoc-125g--s10240211?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427286233110240211-g1-dau-hu-trung-vi-nguyan-gui-1400g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/banh-trang-mam-ruoc-vi-goi-125g.jpg"
   },
   {
     "MaSP": "WM0840",
@@ -10917,7 +11756,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sua-bap-non-sai-gon-300ml-wm0840.jpg",
     "sourceUrl": "https://winmart.vn/products/sgm-sua-bap-300ml--s10240739?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788934225310240739-cha-sua-bap-non-sai-gon-chai-300ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788934225310240739-cha-sua-bap-non-sai-gon-chai-300ml-og-thumb-1.jpg",
+    "localImage": "/images/products/sua-bap-non-sai-gon-300ml-wm0840.jpg"
   },
   {
     "MaSP": "WM0841",
@@ -10928,9 +11768,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 25725,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-trang-sot-tom-vi-goi-125g-wm0841.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/2g-vi-banh-trang-sot-tom-125g--s10241258?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427285841710241258-g1-dau-hu-trung-vi-nguyan--gui-220g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0842",
@@ -10943,7 +11784,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-phong-tom-sa-giang-goi-200g-wm0842.jpg",
     "sourceUrl": "https://winmart.vn/products/sa-giang-banh-phong-tom-goi-200g--s10007888?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-phong-tom-sa-giang-goi-200g-20221014061916-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-phong-tom-sa-giang-goi-200g-20221014061916-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-phong-tom-sa-giang-goi-200g-wm0842.jpg"
   },
   {
     "MaSP": "WM0843",
@@ -10956,7 +11798,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-phong-tom-sa-giang-goi-100g-wm0843.jpg",
     "sourceUrl": "https://winmart.vn/products/sa-giang-banh-phong-tom-mini-15-100g--s10007889?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-phong-tom-sa-giang-goi-100g_dce565e8-8dc2-43b5-9f4a-7ad1e152176a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-phong-tom-sa-giang-goi-100g_dce565e8-8dc2-43b5-9f4a-7ad1e152176a-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-phong-tom-sa-giang-goi-100g-wm0843.jpg"
   },
   {
     "MaSP": "WM0844",
@@ -10969,7 +11812,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/da-ca-vi-trung-muoi-feddy-g-goi-25g-wm0844.jpg",
     "sourceUrl": "https://winmart.vn/products/feddy-da-ca-vi-trung-muoi-g-25g--s10281241?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/feddy-da-ca-vi-trung-muoi-g-25g_2c978a52-1039-48b4-9587-61cdc6f75009-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/feddy-da-ca-vi-trung-muoi-g-25g_2c978a52-1039-48b4-9587-61cdc6f75009-og-thumb-1.jpg",
+    "localImage": "/images/products/da-ca-vi-trung-muoi-feddy-g-goi-25g-wm0844.jpg"
   },
   {
     "MaSP": "WM0845",
@@ -10982,7 +11826,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/da-ca-vi-trung-muoi-feddy-goi-50g-wm0845.jpg",
     "sourceUrl": "https://winmart.vn/products/feddy-da-ca-vi-trung-muoi-g-50g--s10281242?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162520180313710281242-g1-da-ca-vi-trung-muoi-50g-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162520180313710281242-g1-da-ca-vi-trung-muoi-50g-og-thumb-1.jpg",
+    "localImage": "/images/products/da-ca-vi-trung-muoi-feddy-goi-50g-wm0845.jpg"
   },
   {
     "MaSP": "WM0846",
@@ -10995,7 +11840,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chan-ga-vi-mat-ong-chef-biggy-30g-wm0846.jpg",
     "sourceUrl": "https://winmart.vn/products/chef-biggy-chan-ga-vi-mat-ong-30g--s10282438?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-14--thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-14--thumb-1.jpg",
+    "localImage": "/images/products/chan-ga-vi-mat-ong-chef-biggy-30g-wm0846.jpg"
   },
   {
     "MaSP": "WM0847",
@@ -11008,7 +11854,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chan-ga-vi-cay-chef-biggy-30g-wm0847.jpg",
     "sourceUrl": "https://winmart.vn/products/chef-biggy-chan-ga-vi-cay-30g--s10282439?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-15--thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-15--thumb-1.jpg",
+    "localImage": "/images/products/chan-ga-vi-cay-chef-biggy-30g-wm0847.jpg"
   },
   {
     "MaSP": "WM0848",
@@ -11021,7 +11868,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/da-ca-trung-muoi-cay-feddy-50g-wm0848.jpg",
     "sourceUrl": "https://winmart.vn/products/feddy-da-ca-trung-muoi-cay-50g--s10283807?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/451ba5fee18d8c20e37d8fc81b0409b5-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/451ba5fee18d8c20e37d8fc81b0409b5-thumb-1.jpg",
+    "localImage": "/images/products/da-ca-trung-muoi-cay-feddy-50g-wm0848.jpg"
   },
   {
     "MaSP": "WM0849",
@@ -11034,7 +11882,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thach-den-tran-chau-thach-an-ly-280g-wm0849.jpg",
     "sourceUrl": "https://winmart.vn/products/thach-an-thach-den-tran-chau-ly-280g--s10283812?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thach-den-tran-chau-thach-an-ly-280g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thach-den-tran-chau-thach-an-ly-280g-thumb-1.jpg",
+    "localImage": "/images/products/thach-den-tran-chau-thach-an-ly-280g-wm0849.jpg"
   },
   {
     "MaSP": "WM0850",
@@ -11047,7 +11896,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thach-den-cao-bang-thach-an-480g-wm0850.jpg",
     "sourceUrl": "https://winmart.vn/products/thach-an-thach-den-cao-bang-480g--s10315702?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thach-den-cao-bang-thach-an-480g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thach-den-cao-bang-thach-an-480g-thumb-1.jpg",
+    "localImage": "/images/products/thach-den-cao-bang-thach-an-480g-wm0850.jpg"
   },
   {
     "MaSP": "WM0851",
@@ -11058,9 +11908,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 32925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/mang-muoi-ot-muoi-do-kim-boi-lo-750g-wm0851.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kim-boi-mang-muoi-ot-muoi-doi-lo-950g--s10054133?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0852",
@@ -11073,7 +11924,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bong-bi-thien-nhien-xanh-goi-100g-wm0852.jpg",
     "sourceUrl": "https://winmart.vn/products/thien-nhien-xanh-bong-bi-dong-xanh-100g--s10141079?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bong-bi-ez-life-goi-50g-202205141640116369.jpg",
+    "localImage": "/images/products/bong-bi-thien-nhien-xanh-goi-100g-wm0852.jpg"
   },
   {
     "MaSP": "WM0853",
@@ -11086,7 +11938,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-bong-keo-sach-ponnie-goi-100g-wm0853.jpg",
     "sourceUrl": "https://winmart.vn/products/ponnie-cha-bong-heo-sach-goi-100g--s10141688?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-bong-keo-sach-ponnie-goi-100g-20221007080739-og.jpg",
+    "localImage": "/images/products/cha-bong-keo-sach-ponnie-goi-100g-wm0853.jpg"
   },
   {
     "MaSP": "WM0854",
@@ -11099,7 +11952,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-bong-heo-sach-ponnie-hop-100g-wm0854.jpg",
     "sourceUrl": "https://winmart.vn/products/ponnie-cha-bong-heo-sach-hop-100g--s10141686?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-bong-heo-sach-ponnie-hop-100g-_3ada161b-9ff0-4465-a8cb-c598c868085e-og.jpg",
+    "localImage": "/images/products/cha-bong-heo-sach-ponnie-hop-100g-wm0854.jpg"
   },
   {
     "MaSP": "WM0855",
@@ -11112,7 +11966,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-phong-tom-hat-sen-sa-giang-100g-wm0855.jpg",
     "sourceUrl": "https://winmart.vn/products/sa-giang-banh-phong-tom-hat-sen-100g--s10141998?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-phong-tom-hat-sen-sa-giang-100g.jpg",
+    "localImage": "/images/products/banh-phong-tom-hat-sen-sa-giang-100g-wm0855.jpg"
   },
   {
     "MaSP": "WM0856",
@@ -11125,7 +11980,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-phong-tom-rau-cu-sa-giang-100g-wm0856.jpg",
     "sourceUrl": "https://winmart.vn/products/sa-giang-banh-phong-tom-rau-cu-100g--s10141997?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/sa-giang-banh-phong-tom-rau-cu-100g-20230727064500.jpg",
+    "localImage": "/images/products/banh-phong-tom-rau-cu-sa-giang-100g-wm0856.jpg"
   },
   {
     "MaSP": "WM0857",
@@ -11138,7 +11994,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thach-den-cao-bang-thach-an-230g-wm0857.jpg",
     "sourceUrl": "https://winmart.vn/products/thach-an-thach-den-cao-bang-230g--s10628239?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/thach-den-cao-bang-thach-an-230g.jpg",
+    "localImage": "/images/products/thach-den-cao-bang-thach-an-230g-wm0857.jpg"
   },
   {
     "MaSP": "WM0858",
@@ -11151,7 +12008,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/lap-suon-hun-khoi-cao-bang-tam-hoa-500g-wm0858.jpg",
     "sourceUrl": "https://winmart.vn/products/tam-hoa-lap-suon-hun-khoi-cao-bang-500g--s10639558?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/26991181692958-og.jpg",
+    "localImage": "/images/products/lap-suon-hun-khoi-cao-bang-tam-hoa-500g-wm0858.jpg"
   },
   {
     "MaSP": "WM0859",
@@ -11164,7 +12022,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kho-bo-vi-ca-ry-soi-200g-wm0859.jpg",
     "sourceUrl": "https://winmart.vn/products/kl_kho-bo-vi-ca-ry-soi-200-g--s10182025?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kl_kho-bo-vi-ca-ry-soi-200-g_70aa2cb0-cafc-4b5c-8031-fbd2e1f4d476-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kl_kho-bo-vi-ca-ry-soi-200-g_70aa2cb0-cafc-4b5c-8031-fbd2e1f4d476-og-thumb-1.jpg",
+    "localImage": "/images/products/kho-bo-vi-ca-ry-soi-200g-wm0859.jpg"
   },
   {
     "MaSP": "WM0860",
@@ -11177,7 +12036,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-com-lang-vong-hoa-doanh-goi-200g-wm0860.jpg",
     "sourceUrl": "https://winmart.vn/products/hoa-doanh-cha-com-200g--s10183101?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-61--thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-61--thumb-1.jpg",
+    "localImage": "/images/products/cha-com-lang-vong-hoa-doanh-goi-200g-wm0860.jpg"
   },
   {
     "MaSP": "WM0861",
@@ -11190,7 +12050,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/long-nhi-cha-com-ngon-300g-wm0861.jpg",
     "sourceUrl": "https://winmart.vn/products/long-nhi-cha-com-ngon-300g--s10183389?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-11-.jpg",
+    "localImage": "/images/products/long-nhi-cha-com-ngon-300g-wm0861.jpg"
   },
   {
     "MaSP": "WM0862",
@@ -11203,7 +12064,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/chan-ga-bach-thao-hey-yo-40g-wm0862.jpg",
     "sourceUrl": "https://winmart.vn/products/hey-yo-chan-ga-bach-thao-40g--s10183425?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/chan-ga-bach-thao-hey-yo-40g.jpg",
+    "localImage": "/images/products/chan-ga-bach-thao-hey-yo-40g-wm0862.jpg"
   },
   {
     "MaSP": "WM0863",
@@ -11214,9 +12076,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/chan-ga-nhat-tam-trang-hey-yo-40g-wm0863.jpg",
+    "HinhAnh": "/images/products/chan-ga-nhat-tam-trang-hey-yo-40g-wm0863.png",
     "sourceUrl": "https://winmart.vn/products/hey-yo-chan-ga-nhat-tam-trang-40g--s10183426?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/chan-ga-nhat-tam-trang-hey-yo-40g.png",
+    "localImage": "/images/products/chan-ga-nhat-tam-trang-hey-yo-40g-wm0863.png"
   },
   {
     "MaSP": "WM0864",
@@ -11229,7 +12092,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nem-bui-abc-kinh-bac-170g-wm0864.jpg",
     "sourceUrl": "https://winmart.vn/products/abc-nem-bui-kinh-bac-140g--s10184008?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/nem-bui-kinh-bac-170g-abc-20220411-20230822031652.jpg",
+    "localImage": "/images/products/nem-bui-abc-kinh-bac-170g-wm0864.jpg"
   },
   {
     "MaSP": "WM0865",
@@ -11242,7 +12106,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bong-nhai-bao-minh-goi-180g-wm0865.jpg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-banh-bong-nhai-vi-cam-goi-180g--s10005016?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/4ec8a07a-5658-4e6f-8220-dca1a398d281_20210908023355-og.jpg",
+    "localImage": "/images/products/banh-bong-nhai-bao-minh-goi-180g-wm0865.jpg"
   },
   {
     "MaSP": "WM0866",
@@ -11253,9 +12118,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 43500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-pia-chay-bao-minh-goi-300g-wm0866.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-banh-pia-chay-300g--s10223934?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0867",
@@ -11266,9 +12132,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mi-cha-bong-staff-goi-60g-wm0867.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/staff_banh-mi-cha-bong-60g--s10224919?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427348223910224919-g1-bonh-mo-mem-thit-xung-khui-staff-plus-gui-68g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0868",
@@ -11281,7 +12148,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bong-lan-maruto-cheese-210g-wm0868.jpg",
     "sourceUrl": "https://winmart.vn/products/maruto-banh-bong-lan-cheese-210g-t16--s10229121?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-bong-lan-maruto-cheese-210g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-bong-lan-maruto-cheese-210g-thumb-1.jpg",
+    "localImage": "/images/products/banh-bong-lan-maruto-cheese-210g-wm0868.jpg"
   },
   {
     "MaSP": "WM0869",
@@ -11294,7 +12162,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bong-lan-maruto-castella-191g-wm0869.jpg",
     "sourceUrl": "https://winmart.vn/products/maruto-banh-bong-lan-castella-191g--s10229123?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-bong-lan-maruto-castella-191g.jpg",
+    "localImage": "/images/products/banh-bong-lan-maruto-castella-191g-wm0869.jpg"
   },
   {
     "MaSP": "WM0870",
@@ -11305,9 +12174,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-pia-trung-bao-minh-goi-300g-wm0870.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-banh-pia-trung-300g--s10229623?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0871",
@@ -11318,9 +12188,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-com-sau-rieng-bao-minh-85g-wm0871.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-banh-com-sau-rieng-tran-75g--s10314442?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0872",
@@ -11331,9 +12202,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mi-tuoi-6-mui-kinh-do-vi-cha-bong-90g-wm0872.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kinh-do-bmt-6-mui-cha-bong-70g--s10315626?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0873",
@@ -11346,7 +12218,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-dau-hoang-gia-wm0873.jpg",
     "sourceUrl": "https://winmart.vn/products/hoang-giang-banh-dau-xanh-rong-vang-300g--s10325502?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-dau-hoang-gia.jpg",
+    "localImage": "/images/products/banh-dau-hoang-gia-wm0873.jpg"
   },
   {
     "MaSP": "WM0874",
@@ -11357,9 +12230,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-com-dau-xanh-tran-bao-minh-85g-wm0874.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-banh-com-dau-xanh-tran-75g--s10055438?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0875",
@@ -11370,9 +12244,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 18375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-sandwich-nho-bao-ngoc-goi-275g-wm0875.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-ngoc-sandwich-275g--s10055997?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428572806510055997-g1-bap-cai-troi-tim-l1-mt-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0876",
@@ -11383,9 +12258,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 15750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mi-sandwich-staff-goi-275g-wm0876.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/staff_banh-mi-sandwich-275g--s10140398?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427348251710140398-g1-bo-lau-nh%C3%A0-mega-easy-mop-360-do-2x-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0877",
@@ -11398,7 +12274,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-mi-tuoi-kinh-do-xot-pizza-xx-pho-mai-70g-wm0877.jpg",
     "sourceUrl": "https://winmart.vn/products/kinh-do-bmt-xot-pizza-xx-pho-mai-70g--s10140547?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/banh-mi-tuoi-kinh-do-xot-pizza-xx-pho-mai-70g.jpg",
+    "localImage": "/images/products/banh-mi-tuoi-kinh-do-xot-pizza-xx-pho-mai-70g-wm0877.jpg"
   },
   {
     "MaSP": "WM0878",
@@ -11409,9 +12286,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-sung-bo-bauli-moonfils-socola-45g-wm0878.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bauli-moonfils-banh-sung-bo-socola-45g--s10603099?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0879",
@@ -11422,9 +12300,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-sung-bo-bauli-moonfils-dau-45g-wm0879.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bauli-moonfils-banh-sung-bo-dau-45g--s10603101?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0880",
@@ -11435,9 +12314,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-sung-bo-bauli-moonfils-vanilla-47g-wm0880.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bauli-moonfils-banh-sung-bo-vani-45g--s10603100?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0881",
@@ -11450,7 +12330,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-pia-sau-rieng-thien-luong-chay-so-11-400g-wm0881.jpg",
     "sourceUrl": "https://winmart.vn/products/thien-luong-banh-pia-s.rieng-chay-11-400--s10607069?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162788936912510607069-g1-banh-pia-sau-rieng-thien-luong-chay-so-11-goi-400g-og.jpg",
+    "localImage": "/images/products/banh-pia-sau-rieng-thien-luong-chay-so-11-400g-wm0881.jpg"
   },
   {
     "MaSP": "WM0882",
@@ -11461,9 +12342,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 36675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-mi-hoa-cuc-otto-goi-300g-wm0882.jpg",
+    "HinhAnh": "/images/products/banh-mi-hoa-cuc-otto-goi-300g-wm0882.png",
     "sourceUrl": "https://winmart.vn/products/otto-banh-mi-hoa-cuc-290g--s10182336?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/2345tfd.png",
+    "localImage": "/images/products/banh-mi-hoa-cuc-otto-goi-300g-wm0882.png"
   },
   {
     "MaSP": "WM0883",
@@ -11476,7 +12358,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-ngon-vi-dau-nue-45g-wm0883.jpg",
     "sourceUrl": "https://winmart.vn/products/nue-banh-ngon-vi-dau-33g--s10183495?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/d7df7cedd57444d1b15be82daa528cb3.jpg",
+    "localImage": "/images/products/banh-ngon-vi-dau-nue-45g-wm0883.jpg"
   },
   {
     "MaSP": "WM0884",
@@ -11489,7 +12372,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-ngon-vi-pho-mai-nue-38g-wm0884.jpg",
     "sourceUrl": "https://winmart.vn/products/nue-banh-ngon-pho-mai-38g--s10183496?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/394e1db1935e4d398ff8f2b02069074c.jpg",
+    "localImage": "/images/products/banh-ngon-vi-pho-mai-nue-38g-wm0884.jpg"
   },
   {
     "MaSP": "WM0885",
@@ -11502,7 +12386,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-ngon-nue-vi-sua-tuoi-33g-wm0885.jpg",
     "sourceUrl": "https://winmart.vn/products/nue-banh-ngon-vi-sua-tuoi-33g--s10183498?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/nue-banh-ngon-vi-sua-tuoi-33g-20230727064756.jpg",
+    "localImage": "/images/products/banh-ngon-nue-vi-sua-tuoi-33g-wm0885.jpg"
   },
   {
     "MaSP": "WM0886",
@@ -11515,7 +12400,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sanwhich-khoai-tay-gao-lut-momiji-300g-wm0886.jpg",
     "sourceUrl": "https://winmart.vn/products/momiji-sanwhich-khoai-tay-gao-lut-300g--s10183560?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/momiji-sanwhich-khoai-tay-gao-lut-300g-20230727064008.jpg",
+    "localImage": "/images/products/sanwhich-khoai-tay-gao-lut-momiji-300g-wm0886.jpg"
   },
   {
     "MaSP": "WM0887",
@@ -11526,9 +12412,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 23025,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-bao-nhan-thit-heo-trung-cut-tho-phat-goi-250g-wm0887.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/tho-phat-bb-nhan-thit-heo-trung-cut-250g--s10005885?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0888",
@@ -11541,7 +12428,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-nhan-xiu-mai-phu-my-bakery-300g-wm0888.jpg",
     "sourceUrl": "https://winmart.vn/products/phu-my-bakery-banh-bao-nhan-xiu-mai-300g--s10007175?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-nhan-xiu-mai-phu-my-bakery-300g-20221014063339-og.jpg",
+    "localImage": "/images/products/banh-bao-nhan-xiu-mai-phu-my-bakery-300g-wm0888.jpg"
   },
   {
     "MaSP": "WM0889",
@@ -11554,7 +12442,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-malai-nhan-xiu-mai-thit-heo-300g-wm0889.jpg",
     "sourceUrl": "https://winmart.vn/products/malai-b.bao-nhan-xiu-mai-thit-heo-300g--s10007184?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10007184-malai-banh-bao-nhan-xiu-mai-heo-300gr.jpg",
+    "localImage": "/images/products/banh-bao-malai-nhan-xiu-mai-thit-heo-300g-wm0889.jpg"
   },
   {
     "MaSP": "WM0890",
@@ -11567,7 +12456,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-malai-xiu-mai-trung-cut-6-cai-300g-wm0890.jpg",
     "sourceUrl": "https://winmart.vn/products/malai-b.bao-xiu-mai-trung-cut-6cai-300g--s10007185?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10007185-malai-banh-bao-xiu-mai-trung-cut-6-cai-300gr.jpg",
+    "localImage": "/images/products/banh-bao-malai-xiu-mai-trung-cut-6-cai-300g-wm0890.jpg"
   },
   {
     "MaSP": "WM0891",
@@ -11580,7 +12470,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-chay-sua-dua-phu-my-bakery-200g-wm0891.jpg",
     "sourceUrl": "https://winmart.vn/products/phu-my-bakery-banh-bao-chay-sua-dua-200g--s10007187?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-chay-sua-dua-phu-my-bakery-200g-20221014063358-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/banh-bao-chay-sua-dua-phu-my-bakery-200g-20221014063358-og-thumb-1.jpg",
+    "localImage": "/images/products/banh-bao-chay-sua-dua-phu-my-bakery-200g-wm0891.jpg"
   },
   {
     "MaSP": "WM0892",
@@ -11593,7 +12484,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/banh-bao-chay-trang-malai-40-chiec-600g-wm0892.jpg",
     "sourceUrl": "https://winmart.vn/products/malai-banh-bao-chay-trang-40-chiec-600g--s10007204?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10007204-malai-banh-bao-chay-trang-40-chiec-600gr-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10007204-malai-banh-bao-chay-trang-40-chiec-600gr-thumb-1.jpg",
+    "localImage": "/images/products/banh-bao-chay-trang-malai-40-chiec-600g-wm0892.jpg"
   },
   {
     "MaSP": "WM0893",
@@ -11606,7 +12498,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nuoc-lau-nam-icook-ashima-goi-1l-wm0893.jpg",
     "sourceUrl": "https://winmart.vn/products/icook-nuoc-lau-nam-ashima-goi-1l--s10006637?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-lau-nam-icook-ashima-goi-1l-20221007080827-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nuoc-lau-nam-icook-ashima-goi-1l-20221007080827-og-thumb-1.jpg",
+    "localImage": "/images/products/nuoc-lau-nam-icook-ashima-goi-1l-wm0893.jpg"
   },
   {
     "MaSP": "WM0894",
@@ -11617,9 +12510,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 64125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/pho-mai-que-doi-dua-vang-khay-300g-wm0894.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/doi-dua-vang-pho-mai-que-khay-300g--s10006880?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428477451010006880-kh-dau-do-hat-nho-donavi-gui-200g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0895",
@@ -11630,9 +12524,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 38925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/banh-xep-han-quoc-bibigo-nhan-thit-350g-goi-10-cai-wm0895.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bibigo-banh-xep-hq-nhan-thit-350g--s10324982?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428525579510324982-g1-cha-giu-re-tum-cua-thuc-pham-cau-tre-gui-500g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0896",
@@ -11643,9 +12538,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ha-cao-mini-thuc-pham-cau-tre-goi-500g-wm0896.jpg",
+    "HinhAnh": "/images/products/ha-cao-mini-thuc-pham-cau-tre-goi-500g-wm0896.png",
     "sourceUrl": "https://winmart.vn/products/cau-tre-ha-cao-mini-goi-500g--s10006560?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10006560-20230928084031-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10006560-20230928084031-thumb-1.png",
+    "localImage": "/images/products/ha-cao-mini-thuc-pham-cau-tre-goi-500g-wm0896.png"
   },
   {
     "MaSP": "WM0897",
@@ -11658,7 +12554,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/xiu-mai-thuc-pham-cau-tre-goi-500g-wm0897.jpg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-xiu-mai-goi-500g--s10006563?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xiu-mai-thuc-pham-cau-tre-goi-500g_9fc23fe4-e906-4028-a19b-e2f70a00586a-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/xiu-mai-thuc-pham-cau-tre-goi-500g_9fc23fe4-e906-4028-a19b-e2f70a00586a-og-thumb-1.jpg",
+    "localImage": "/images/products/xiu-mai-thuc-pham-cau-tre-goi-500g-wm0897.jpg"
   },
   {
     "MaSP": "WM0898",
@@ -11671,7 +12568,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-gio-real-hai-san-goi-400g-wm0898.jpg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-real-hai-san-goi-400g--s10321761?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10321761-20230825104241-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10321761-20230825104241-thumb-1.jpg",
+    "localImage": "/images/products/cha-gio-real-hai-san-goi-400g-wm0898.jpg"
   },
   {
     "MaSP": "WM0899",
@@ -11684,7 +12582,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tom-su-tuoi-minh-tien-size-41-50-450g-wm0899.jpg",
     "sourceUrl": "https://winmart.vn/products/minh-tien-tom-su-tuoi-4150-450g--s10214488?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/50-450g-20221007080914-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/50-450g-20221007080914-og-thumb-1.jpg",
+    "localImage": "/images/products/tom-su-tuoi-minh-tien-size-41-50-450g-wm0899.jpg"
   },
   {
     "MaSP": "WM0900",
@@ -11695,9 +12594,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 164850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thit-bo-nuong-mong-fuji-200g-wm0900.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/fuji-thit-bo-nuong-mong-200g--s10315294?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428426927110315294-g1-tr%C3%A0-d%C3%A0o-v%C3%A0-hat-chia-fuzetea-loc-6-chai-450ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0901",
@@ -11708,9 +12608,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 164850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/thit-bo-fuji-nuong-xien-200g-wm0901.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/fuji-thit-bo-nuong-xien-200g--s10315295?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428426827110315295-g1-tr%C3%A0-d%C3%A0o-v%C3%A0-hat-chia-fuzetea-chai-450ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0902",
@@ -11723,7 +12624,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ba-chi-bo-my-cat-cuon-cham-sot-sukiyaki-orifood-khay-500g-wm0902.jpg",
     "sourceUrl": "https://winmart.vn/products/orifood-ba-chi-bo-my-500gsot-sukiyaki--s10170321?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-my-cat-cuon-cham-sot-sukiyaki-orifood-khay-500g_9ebde064-3004-4617-ae12-e18e9c44a575-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ba-chi-bo-my-cat-cuon-cham-sot-sukiyaki-orifood-khay-500g_9ebde064-3004-4617-ae12-e18e9c44a575-og-thumb-1.jpg",
+    "localImage": "/images/products/ba-chi-bo-my-cat-cuon-cham-sot-sukiyaki-orifood-khay-500g-wm0902.jpg"
   },
   {
     "MaSP": "WM0903",
@@ -11736,7 +12638,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nem-chua-vissan-cay-200g-wm0903.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-nem-chua-cay-200g--s10005925?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nem-chua-cay-vissan-200g-20221014063119-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nem-chua-cay-vissan-200g-20221014063119-og-thumb-1.jpg",
+    "localImage": "/images/products/nem-chua-vissan-cay-200g-wm0903.jpg"
   },
   {
     "MaSP": "WM0904",
@@ -11749,7 +12652,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nem-chua-uoc-le-thuy-hung-cay-200g-wm0904.jpg",
     "sourceUrl": "https://winmart.vn/products/thuy-hung-nem-chua-uoc-le-cay-200g--s10005926?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sdf-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sdf-thumb-1.jpg",
+    "localImage": "/images/products/nem-chua-uoc-le-thuy-hung-cay-200g-wm0904.jpg"
   },
   {
     "MaSP": "WM0905",
@@ -11762,7 +12666,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nem-chua-uoc-le-thuy-hung-goi-200g-wm0905.jpg",
     "sourceUrl": "https://winmart.vn/products/thuy-hung-nem-chua-uoc-le-goi-200g--s10005927?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9599105433630-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9599105433630-og-thumb-1.jpg",
+    "localImage": "/images/products/nem-chua-uoc-le-thuy-hung-goi-200g-wm0905.jpg"
   },
   {
     "MaSP": "WM0906",
@@ -11775,7 +12680,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gio-bo-vissan-cay-500g-wm0906.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-gio-bo-cay-500g--s10005928?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gio-bo-vissan-cay-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gio-bo-vissan-cay-500g-thumb-1.jpg",
+    "localImage": "/images/products/gio-bo-vissan-cay-500g-wm0906.jpg"
   },
   {
     "MaSP": "WM0907",
@@ -11786,9 +12692,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 43800,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gio-lua-vissan-cay-250g-wm0907.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vissan-gio-lua-cay-250g--s10005941?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427259338710005941-cai-giu-lua-vissan-coy-500g-og-thumb-1.png"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0908",
@@ -11801,7 +12708,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gio-bo-dac-biet-vissan-cay-500g-wm0908.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-gio-bo-dac-biet-cay-500g--s10006004?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427259734310006004-cai-giu-hoa-vissan-coy-500g-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gio-bo-dac-biet-vissan-cay-500g.jpg",
+    "localImage": "/images/products/gio-bo-dac-biet-vissan-cay-500g-wm0908.jpg"
   },
   {
     "MaSP": "WM0909",
@@ -11812,9 +12720,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 61500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cha-gio-re-cau-tre-tom-cua-hai-san-500g-wm0909.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-re-tom-cua-hai-san500g--s10007073?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428525381710007073-g1-ho-cao-tum-cua-thuc-pham-cau-tre-gui-500g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0910",
@@ -11827,7 +12736,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-gio-dac-biet-hai-san-thuc-pham-cau-tre-goi-500g-wm0910.jpg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-dac-biet-hai-san-goi500g--s10007065?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-gio-dac-biet-hai-san-thuc-pham-cau-tre-goi-500g_cc3f8ffe-5595-40e8-a77b-448ffef35aae-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-gio-dac-biet-hai-san-thuc-pham-cau-tre-goi-500g_cc3f8ffe-5595-40e8-a77b-448ffef35aae-og-thumb-1.jpg",
+    "localImage": "/images/products/cha-gio-dac-biet-hai-san-thuc-pham-cau-tre-goi-500g-wm0910.jpg"
   },
   {
     "MaSP": "WM0911",
@@ -11840,7 +12750,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gio-tai-ha-noi-foods-300g-wm0911.jpg",
     "sourceUrl": "https://winmart.vn/products/ha-noi-foods-gio-tai-300g--s10306496?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gio-tai-ha-noi-foods-300g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gio-tai-ha-noi-foods-300g-thumb-1.jpg",
+    "localImage": "/images/products/gio-tai-ha-noi-foods-300g-wm0911.jpg"
   },
   {
     "MaSP": "WM0912",
@@ -11851,9 +12762,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 53475,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cha-gio-real-thit-goi-400g-wm0912.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-real-thit-goi-400g--s10321760?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428525299110321760-g1-ho-cao-cau-tre-thuong-hang-gui-300g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0913",
@@ -11864,9 +12776,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 45000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cha-lua-bi-g-ot-xiem-xanh-200g-wm0913.jpg",
+    "HinhAnh": "/images/products/cha-lua-bi-g-ot-xiem-xanh-200g-wm0913.png",
     "sourceUrl": "https://winmart.vn/products/g-cha-lua-bi-ot-xiem-xanh-200g--s10632525?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10632525_cai_1_20261207012409-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10632525_cai_1_20261207012409-thumb-1.png",
+    "localImage": "/images/products/cha-lua-bi-g-ot-xiem-xanh-200g-wm0913.png"
   },
   {
     "MaSP": "WM0914",
@@ -11877,9 +12790,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 55425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gio-tai-luoi-xao-thu-hang-food-goi-250g-wm0914.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ngoc-thom-gio-tai-luoi-xao-goi-250g--s10638307?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427307967710638307-g1-bot-suong-sa-thuan-phot-gui-25g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0915",
@@ -11892,7 +12806,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-gio-da-xop-chay-cau-tre-goi-400g-wm0915.jpg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-da-xop-chay-400g--s10170217?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-gio-da-xop-chay-cau-tre-goi-400g-20221007080652-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-gio-da-xop-chay-cau-tre-goi-400g-20221007080652-og-thumb-1.jpg",
+    "localImage": "/images/products/cha-gio-da-xop-chay-cau-tre-goi-400g-wm0915.jpg"
   },
   {
     "MaSP": "WM0916",
@@ -11905,7 +12820,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-gio-da-xop-tom-thit-cau-tre-goi-400g-wm0916.jpg",
     "sourceUrl": "https://winmart.vn/products/cau-tre-cha-gio-da-xop-tom-thit-400g--s10170216?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/162520175530810170216-g1-cha-gio-da-xop-tom-thit-cau-tre-400g-20230816065841-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/162520175530810170216-g1-cha-gio-da-xop-tom-thit-cau-tre-400g-20230816065841-thumb-1.jpg",
+    "localImage": "/images/products/cha-gio-da-xop-tom-thit-cau-tre-goi-400g-wm0916.jpg"
   },
   {
     "MaSP": "WM0917",
@@ -11916,9 +12832,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 70950,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cha-nuong-ngoc-thom-300g-wm0917.jpg",
+    "HinhAnh": "/images/products/cha-nuong-ngoc-thom-300g-wm0917.png",
     "sourceUrl": "https://winmart.vn/products/ngoc-thom-cha-nuong-300g--s10182350?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/10/10182350-20251009080233-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2025/10/10182350-20251009080233-thumb-1.png",
+    "localImage": "/images/products/cha-nuong-ngoc-thom-300g-wm0917.png"
   },
   {
     "MaSP": "WM0918",
@@ -11929,9 +12846,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 27675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-vien-kitkool-200g-wm0918.jpg",
+    "HinhAnh": "/images/products/ca-vien-kitkool-200g-wm0918.png",
     "sourceUrl": "https://winmart.vn/products/kitkool-ca-vien-200g--s10183332?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-vien-kitkool-200g-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-vien-kitkool-200g-thumb-1.png",
+    "localImage": "/images/products/ca-vien-kitkool-200g-wm0918.png"
   },
   {
     "MaSP": "WM0919",
@@ -11942,9 +12860,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 30375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tom-vien-kikool-goi-200g-wm0919.jpg",
+    "HinhAnh": "/images/products/tom-vien-kikool-goi-200g-wm0919.png",
     "sourceUrl": "https://winmart.vn/products/kitkooltom-vien-200g--s10183333?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tom-vien-kikool-goi-200g-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tom-vien-kikool-goi-200g-thumb-1.png",
+    "localImage": "/images/products/tom-vien-kikool-goi-200g-wm0919.png"
   },
   {
     "MaSP": "WM0920",
@@ -11955,9 +12874,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/muc-vien-kitkool-200g-wm0920.jpg",
+    "HinhAnh": "/images/products/muc-vien-kitkool-200g-wm0920.png",
     "sourceUrl": "https://winmart.vn/products/kitkool-muc-vien-200g--s10183582?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/kitkool-muc-vien-200g-20230727063756-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/kitkool-muc-vien-200g-20230727063756-thumb-1.png",
+    "localImage": "/images/products/muc-vien-kitkool-200g-wm0920.png"
   },
   {
     "MaSP": "WM0921",
@@ -11968,9 +12888,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 51750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/cha-ca-that-lat-kitkool-200g-wm0921.jpg",
+    "HinhAnh": "/images/products/cha-ca-that-lat-kitkool-200g-wm0921.png",
     "sourceUrl": "https://winmart.vn/products/kitkool-cha-ca-that-lat-200g--s10183584?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/kitkool-cha-ca-that-lat-200g-20230727063759.png",
+    "localImage": "/images/products/cha-ca-that-lat-kitkool-200g-wm0921.png"
   },
   {
     "MaSP": "WM0922",
@@ -11981,9 +12902,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 48000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vien-hai-san-rau-cu-thabifood-goi-500g-wm0922.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/thabifood-vien-hai-san-rau-cu-goi-500g--s10006509?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0923",
@@ -11996,7 +12918,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/cha-muc-gia-tay-doi-dua-vang-goi-480g-wm0923.jpg",
     "sourceUrl": "https://winmart.vn/products/doi-dua-vang-cha-muc-gia-tay-goi-480g--s10006550?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/cha-muc-gia-tay-doi-dua-vang-goi-480g-20221007080852-og.jpg",
+    "localImage": "/images/products/cha-muc-gia-tay-doi-dua-vang-goi-480g-wm0923.jpg"
   },
   {
     "MaSP": "WM0924",
@@ -12009,7 +12932,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-vien-xi-tin-goi-340g-wm0924.jpg",
     "sourceUrl": "https://winmart.vn/products/sgfood-bo-vien-xi-tin-goi-340g--s10006757?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-vien-xi-tin-goi-340g.jpg",
+    "localImage": "/images/products/bo-vien-xi-tin-goi-340g-wm0924.jpg"
   },
   {
     "MaSP": "WM0925",
@@ -12022,7 +12946,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gao-ngoc-nuong-st-25-dac-san-3kg-wm0925.jpg",
     "sourceUrl": "https://winmart.vn/products/ngoc-nuong-gao-st-25-dac-san-3kg-vns--s10141993?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10141993-20241109090819-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/11/10141993-20241109090819-thumb-1.jpg",
+    "localImage": "/images/products/gao-ngoc-nuong-st-25-dac-san-3kg-wm0925.jpg"
   },
   {
     "MaSP": "WM0926",
@@ -12033,9 +12958,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 104925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-ngoc-nuong-lua-tom-st25-5kg-wm0926.jpg",
+    "HinhAnh": "/images/products/gao-ngoc-nuong-lua-tom-st25-5kg-wm0926.png",
     "sourceUrl": "https://winmart.vn/products/ngoc-nuong-gao-lua-tom-st25-5kg_vns--s10141515?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-lua-tom-st25-5kg_vns-20230426094537-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-lua-tom-st25-5kg_vns-20230426094537-thumb-1.png",
+    "localImage": "/images/products/gao-ngoc-nuong-lua-tom-st25-5kg-wm0926.png"
   },
   {
     "MaSP": "WM0927",
@@ -12048,7 +12974,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tao-mi-yuk-godbawee-50g-36-wm0927.jpg",
     "sourceUrl": "https://winmart.vn/products/godbawee-tao-mi-yuk-50g--s10224000?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tao-mi-yuk-godbawee-50g36-20221007080823-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tao-mi-yuk-godbawee-50g36-20221007080823-og-thumb-1.jpg",
+    "localImage": "/images/products/tao-mi-yuk-godbawee-50g-36-wm0927.jpg"
   },
   {
     "MaSP": "WM0928",
@@ -12061,7 +12988,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tao-bien-godbawee-goi-3-x-15g-wm0928.jpg",
     "sourceUrl": "https://winmart.vn/products/godbawee-tao-bien-vi-truyen-thong-5g3--s10010284?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tao-bien-godbawee-goi-3-x-15g_d453dab6-8aac-4993-ad06-d44a7ae8181f-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tao-bien-godbawee-goi-3-x-15g_d453dab6-8aac-4993-ad06-d44a7ae8181f-og-thumb-1.jpg",
+    "localImage": "/images/products/tao-bien-godbawee-goi-3-x-15g-wm0928.jpg"
   },
   {
     "MaSP": "WM0929",
@@ -12074,7 +13002,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-nguyen-chat-an-lien-xuan-an-800g-wm0929.jpg",
     "sourceUrl": "https://winmart.vn/products/xuan-an-yen-mach-uc-nchat-hop-800g--s10223984?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10223984-20230831064822-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10223984-20230831064822-thumb-1.jpg",
+    "localImage": "/images/products/yen-mach-nguyen-chat-an-lien-xuan-an-800g-wm0929.jpg"
   },
   {
     "MaSP": "WM0930",
@@ -12087,7 +13016,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-nguyen-chat-oganic-xuan-an-goi-400g-wm0930.jpg",
     "sourceUrl": "https://winmart.vn/products/xuan-an-yen-mach-nchat-oganic-400g--s10131094?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-41--20261215072538-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/12/viber_image_2023-01-05_17-05-54-489_1-removebg-preview-41--20261215072538-thumb-1.jpg",
+    "localImage": "/images/products/yen-mach-nguyen-chat-oganic-xuan-an-goi-400g-wm0930.jpg"
   },
   {
     "MaSP": "WM0931",
@@ -12098,9 +13028,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 79875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-tam-soc-trang-vinafood1-tui-3-5kg-wm0931.jpg",
+    "HinhAnh": "/images/products/gao-tam-soc-trang-vinafood1-tui-3-5kg-wm0931.png",
     "sourceUrl": "https://winmart.vn/products/vinafood1-gao-dac-san-tam-soctrang-3.5kg--s10086841?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/gao-tam-20230926064926-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/gao-tam-20230926064926-thumb-1.png",
+    "localImage": "/images/products/gao-tam-soc-trang-vinafood1-tui-3-5kg-wm0931.png"
   },
   {
     "MaSP": "WM0932",
@@ -12113,7 +13044,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gao-tam-go-cong-vinafood1-tui-3kg-wm0932.jpg",
     "sourceUrl": "https://winmart.vn/products/vinafood1-gao-dac-san-tam-go-cong-3.5kg--s10086842?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-tam-go-cong-vinafood1-tui-3kg_d1526e95-8fd4-488a-9ae8-d930397066d1-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-tam-go-cong-vinafood1-tui-3kg_d1526e95-8fd4-488a-9ae8-d930397066d1-og-thumb-1.jpg",
+    "localImage": "/images/products/gao-tam-go-cong-vinafood1-tui-3kg-wm0932.jpg"
   },
   {
     "MaSP": "WM0933",
@@ -12126,7 +13058,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-an-sang-milo-nestle-hop-330g-wm0933.jpg",
     "sourceUrl": "https://winmart.vn/products/milo-nestle-ngu-coc-an-sang-h300--s10015556?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10015556-20230831063904-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10015556-20230831063904-thumb-1.jpg",
+    "localImage": "/images/products/ngu-coc-an-sang-milo-nestle-hop-330g-wm0933.jpg"
   },
   {
     "MaSP": "WM0934",
@@ -12139,7 +13072,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/kho-ca-com-sua-an-vinh-khay-200g-wm0934.jpg",
     "sourceUrl": "https://winmart.vn/products/an-vinh-kho-ca-com-sua-200g--s10053595?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kho-ca-com-sua-an-vinh-khay-200g_104f5b36-adbf-48de-b704-4671b0f4d1d3-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/kho-ca-com-sua-an-vinh-khay-200g_104f5b36-adbf-48de-b704-4671b0f4d1d3-og-thumb-1.jpg",
+    "localImage": "/images/products/kho-ca-com-sua-an-vinh-khay-200g-wm0934.jpg"
   },
   {
     "MaSP": "WM0935",
@@ -12150,9 +13084,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 86175,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-dinh-duong-mueslix-orchard-beauty-kellogg-s-hop-375g-wm0935.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/kelloggs-n.coc-dd-muesli-355g--s10015539?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428326879110015539-hop-nuoc-cham-mo-rang-kewpie-chai-180ml-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0936",
@@ -12163,9 +13098,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-mi-da-dung-meizan-goi-1kg-wm0936.jpg",
+    "HinhAnh": "/images/products/bot-mi-da-dung-meizan-goi-1kg-wm0936.png",
     "sourceUrl": "https://winmart.vn/products/meizan-bot-my-da-dung-1kg-mb--s10010027?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bmdd_mz_1kg-20230525104035-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bmdd_mz_1kg-20230525104035-thumb-1.png",
+    "localImage": "/images/products/bot-mi-da-dung-meizan-goi-1kg-wm0936.png"
   },
   {
     "MaSP": "WM0937",
@@ -12178,7 +13114,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-an-sang-koko-krunch-vi-so-co-la-nestle-hop-330g-wm0937.jpg",
     "sourceUrl": "https://winmart.vn/products/krunch-nestle-ngu-coc-kokoscl-300g--s10013752?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013752-20230831063836-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013752-20230831063836-thumb-1.jpg",
+    "localImage": "/images/products/ngu-coc-an-sang-koko-krunch-vi-so-co-la-nestle-hop-330g-wm0937.jpg"
   },
   {
     "MaSP": "WM0938",
@@ -12191,7 +13128,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-mat-ong-honey-stars-hop-300g-wm0938.jpg",
     "sourceUrl": "https://winmart.vn/products/honey-stars-ngu-coc-matong-300g--s10015558?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/ngu-coc-mat-ong-honey-stars-hop-20230816082543-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/ngu-coc-mat-ong-honey-stars-hop-20230816082543-thumb-1.jpg",
+    "localImage": "/images/products/ngu-coc-mat-ong-honey-stars-hop-300g-wm0938.jpg"
   },
   {
     "MaSP": "WM0939",
@@ -12202,9 +13140,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-mi-da-dung-meizan-goi-500g-wm0939.jpg",
+    "HinhAnh": "/images/products/bot-mi-da-dung-meizan-goi-500g-wm0939.png",
     "sourceUrl": "https://winmart.vn/products/meizan-bot-my-da-dung-500g-mb--s10010026?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bmdd_mz_500g-20230525103450-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bmdd_mz_500g-20230525103450-thumb-1.png",
+    "localImage": "/images/products/bot-mi-da-dung-meizan-goi-500g-wm0939.png"
   },
   {
     "MaSP": "WM0940",
@@ -12215,9 +13154,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 35925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ca-com-say-gion-an-lien-an-vinh-hop-100g-wm0940.jpg",
+    "HinhAnh": "/images/products/ca-com-say-gion-an-lien-an-vinh-hop-100g.jpg",
     "sourceUrl": "https://winmart.vn/products/an-vinh-ca-com-say-gion-an-lien-hop-100g--s10214390?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428590907310214390-hop-muc-xo-tam-say-giun-an-lien-an-vinh-gui-100g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/ca-com-say-gion-an-lien-an-vinh-hop-100g.jpg"
   },
   {
     "MaSP": "WM0941",
@@ -12230,7 +13170,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tao-bien-vi-truyen-thong-kimnori-goi-40g-wm0941.jpg",
     "sourceUrl": "https://winmart.vn/products/kimnori-tao-bien-truyen-thong-40g--s10010265?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10010265_g1_1_20261214102358-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10010265_g1_1_20261214102358-thumb-1.jpg",
+    "localImage": "/images/products/tao-bien-vi-truyen-thong-kimnori-goi-40g-wm0941.jpg"
   },
   {
     "MaSP": "WM0942",
@@ -12241,9 +13182,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9975,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bot-chien-xu-miwon-goi-100g-wm0942.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/miwon-bot-chien-xu-miwon-goi-100g--s10008569?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428182052510008569-g1-lo-kim-cuon-com-miwon-gui-10g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0943",
@@ -12254,9 +13196,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 28875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/rong-bien-gion-tron-gia-vi-miwon-30g-wm0943.jpg",
+    "HinhAnh": "/images/products/rong-bien-gion-tron-gia-vi-miwon-30g-wm0943.png",
     "sourceUrl": "https://winmart.vn/products/miwon-rong-bien-gion-tron-gia-vi-30g40g--s10181045?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10181045-20230825090940-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10181045-20230825090940-thumb-1.png",
+    "localImage": "/images/products/rong-bien-gion-tron-gia-vi-miwon-30g-wm0943.png"
   },
   {
     "MaSP": "WM0944",
@@ -12267,9 +13210,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 45300,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bong-ca-chay-an-nhien-goi-150g-wm0944.jpg",
+    "HinhAnh": "/images/products/bong-ca-chay-an-nhien-goi-150g-wm0944.png",
     "sourceUrl": "https://winmart.vn/products/an-nhien-bong-ca-chay-an-nhien-goi-150g--s10011027?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/an-nhien-bong-ca-chay-an-nhien-goi-150g-20230727063842-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/an-nhien-bong-ca-chay-an-nhien-goi-150g-20230727063842-thumb-1.png",
+    "localImage": "/images/products/bong-ca-chay-an-nhien-goi-150g-wm0944.png"
   },
   {
     "MaSP": "WM0945",
@@ -12282,7 +13226,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/suon-non-lua-mach-chay-an-nhien-150g-wm0945.jpg",
     "sourceUrl": "https://winmart.vn/products/an-nhien-suon-non-lua-mach-chay-150g--s10327437?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/an-nhien-suon-non-lua-mach-chay-150g-t30-20230727063843-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/an-nhien-suon-non-lua-mach-chay-150g-t30-20230727063843-thumb-1.jpg",
+    "localImage": "/images/products/suon-non-lua-mach-chay-an-nhien-150g-wm0945.jpg"
   },
   {
     "MaSP": "WM0946",
@@ -12293,9 +13238,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 127500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-giong-nhat-bao-minh-tui-5kg-wm0946.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-gao-giong-nhat-tui-5kg--s10009734?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428573497410009734-g1-gao-thoi-lan-sua-bao-minh-tyi-5kg-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0947",
@@ -12306,9 +13252,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 136200,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-seng-cu-bao-minh-tui-5kg-wm0947.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bao-minh-gao-seng-cu-tui-5kg--s10009735?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428573390410009735-g1-bonh-my-paket-bao-ngoc-gui-108g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0948",
@@ -12321,7 +13268,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hat-sen-thu-dung-goi-500g-wm0948.jpg",
     "sourceUrl": "https://winmart.vn/products/thu-dung-hat-sen-thu-dung-goi-500g--s10010319?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-sen-thu-dung-goi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-sen-thu-dung-goi-500g-thumb-1.jpg",
+    "localImage": "/images/products/hat-sen-thu-dung-goi-500g-wm0948.jpg"
   },
   {
     "MaSP": "WM0949",
@@ -12334,7 +13282,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dau-xanh-boc-vo-thu-dung-goi-500g-wm0949.jpg",
     "sourceUrl": "https://winmart.vn/products/thu-dung-dau-xanh-boc-vo-goi-500g--s10010324?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-xanh-boc-vo-thu-dung-goi-500g-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dau-xanh-boc-vo-thu-dung-goi-500g-thumb-1.jpg",
+    "localImage": "/images/products/dau-xanh-boc-vo-thu-dung-goi-500g-wm0949.jpg"
   },
   {
     "MaSP": "WM0950",
@@ -12347,7 +13296,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hat-lac-nhan-thu-dung-500g-wm0950.jpg",
     "sourceUrl": "https://winmart.vn/products/thu-dung-hat-lac-nhan-500g--s10010435?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/lac-truoc-20230815045910-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/lac-truoc-20230815045910-thumb-1.jpg",
+    "localImage": "/images/products/hat-lac-nhan-thu-dung-500g-wm0950.jpg"
   },
   {
     "MaSP": "WM0951",
@@ -12360,7 +13310,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gao-nep-cai-hoa-vang-vinafood1-tui-2kg-wm0951.jpg",
     "sourceUrl": "https://winmart.vn/products/vinafood1-gao-nep-cai-hoa-vang-2kg--s10308391?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9539433136158-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9539433136158-og-thumb-1.jpg",
+    "localImage": "/images/products/gao-nep-cai-hoa-vang-vinafood1-tui-2kg-wm0951.jpg"
   },
   {
     "MaSP": "WM0952",
@@ -12371,9 +13322,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 104250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-japonica-neptune-bich-5kg-wm0952.jpg",
+    "HinhAnh": "/images/products/gao-japonica-neptune-bich-5kg-wm0952.png",
     "sourceUrl": "https://winmart.vn/products/neptune-gao-japonica-tui-5kg--s10140936?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/neptune-japonica-5kg-a-20230526102506-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/neptune-japonica-5kg-a-20230526102506-thumb-1.png",
+    "localImage": "/images/products/gao-japonica-neptune-bich-5kg-wm0952.png"
   },
   {
     "MaSP": "WM0953",
@@ -12384,9 +13336,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 141750,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-st25-ngoc-nuong-tui-5kg-wm0953.jpg",
+    "HinhAnh": "/images/products/gao-st25-ngoc-nuong-tui-5kg-wm0953.png",
     "sourceUrl": "https://winmart.vn/products/ngoc-nuong-gao-st25-5kg_tv--s10141512?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-st25-5kg_tv-20230426082612-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-st25-5kg_tv-20230426082612-thumb-1.png",
+    "localImage": "/images/products/gao-st25-ngoc-nuong-tui-5kg-wm0953.png"
   },
   {
     "MaSP": "WM0954",
@@ -12397,9 +13350,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 86250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-ngoc-nuong-st25-3-kg-wm0954.jpg",
+    "HinhAnh": "/images/products/gao-ngoc-nuong-st25-3-kg-wm0954.png",
     "sourceUrl": "https://winmart.vn/products/ngoc-nuong-gao-st25-3-kg_tv--s10141757?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/-ngoc-nuong-gao-st25-3-kg_tv-20230426094849-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/-ngoc-nuong-gao-st25-3-kg_tv-20230426094849-thumb-1.png",
+    "localImage": "/images/products/gao-ngoc-nuong-st25-3-kg-wm0954.png"
   },
   {
     "MaSP": "WM0955",
@@ -12410,9 +13364,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 38700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-ngoc-nuong-luc-do-tui-1kg-wm0955.jpg",
+    "HinhAnh": "/images/products/gao-ngoc-nuong-luc-do-tui-1kg-wm0955.png",
     "sourceUrl": "https://winmart.vn/products/ngoc-nuong-gao-luc-do-1-kg--s10141772?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-luc-do-1-kg-20230426095003-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/ngoc-nuong-gao-luc-do-1-kg-20230426095003-thumb-1.png",
+    "localImage": "/images/products/gao-ngoc-nuong-luc-do-tui-1kg-wm0955.png"
   },
   {
     "MaSP": "WM0956",
@@ -12423,9 +13378,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 26625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/nep-sap-winmart-good-1kg-wm0956.jpg",
+    "HinhAnh": "/images/products/nep-sap-winmart-good-1kg-wm0956.png",
     "sourceUrl": "https://winmart.vn/products/wmgood-nep-sap-1kg-bm--s10141992?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/wmgood-nep-sap-1kg-bm-20230427041704-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/04/wmgood-nep-sap-1kg-bm-20230427041704-thumb-1.png",
+    "localImage": "/images/products/nep-sap-winmart-good-1kg-wm0956.png"
   },
   {
     "MaSP": "WM0957",
@@ -12436,9 +13392,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 110700,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-st25-bao-minh-lua-ruong-ruoi-3kg-wm0957.jpg",
+    "HinhAnh": "/images/products/gao-st25-bao-minh-lua-ruong-ruoi-3kg-wm0957.png",
     "sourceUrl": "https://winmart.vn/products/bao-minh-gao-st25-lua-ruong-ruoi-3kg--s10142024?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-st25-bao-minh-lua-ruong-ruoi-3kg-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-st25-bao-minh-lua-ruong-ruoi-3kg-thumb-1.png",
+    "localImage": "/images/products/gao-st25-bao-minh-lua-ruong-ruoi-3kg-wm0957.png"
   },
   {
     "MaSP": "WM0958",
@@ -12451,7 +13408,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/gao-nep-vinaseed-hoa-vang-dac-biet-2kg-wm0958.jpg",
     "sourceUrl": "https://winmart.vn/products/vinaseed-gao-nep-hoa-vang-db-2kg--s10605190?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-nep-vinaseed-hoa-vang-dac-biet-2kg-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/gao-nep-vinaseed-hoa-vang-dac-biet-2kg-thumb-1.jpg",
+    "localImage": "/images/products/gao-nep-vinaseed-hoa-vang-dac-biet-2kg-wm0958.jpg"
   },
   {
     "MaSP": "WM0959",
@@ -12462,9 +13420,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 41025,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/gao-phuc-tho-cay-trong-vinaseed-hop-1kg-wm0959.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vinaseed-gao-phuc-tho-cay-trong-1kg--s10605189?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427264330310605189-hop-gao-st25-giong-coy-trong-tw-tyi-3kg-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0960",
@@ -12477,7 +13436,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nam-huong-dong-nam-viet-200g-wm0960.jpg",
     "sourceUrl": "https://winmart.vn/products/dong-nam-viet-nam-huong-200g--s10627955?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-huong-dong-nam-viet-200g.webp",
+    "localImage": "/images/products/nam-huong-dong-nam-viet-200g-wm0960.jpg"
   },
   {
     "MaSP": "WM0961",
@@ -12490,7 +13450,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nam-huong-dong-nam-viet-100g-wm0961.jpg",
     "sourceUrl": "https://winmart.vn/products/dong-nam-viet-nam-huong-100g--s10627954?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nam-huong-dong-nam-viet-100g.jpeg",
+    "localImage": "/images/products/nam-huong-dong-nam-viet-100g-wm0961.jpg"
   },
   {
     "MaSP": "WM0962",
@@ -12501,9 +13462,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 54600,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-an-sang-corn-flakes-nestle-hop-275g-wm0962.jpg",
+    "HinhAnh": "/images/products/ngu-coc-an-sang-corn-flakes-nestle-hop-275g-wm0962.png",
     "sourceUrl": "https://winmart.vn/products/nestle-ngu-coc-an-sang-hop-275g--s10011078?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10011078-20230825085714.png",
+    "localImage": "/images/products/ngu-coc-an-sang-corn-flakes-nestle-hop-275g-wm0962.png"
   },
   {
     "MaSP": "WM0963",
@@ -12516,7 +13478,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-uc-nguyen-chat-xuan-an-goi-400g-wm0963.jpg",
     "sourceUrl": "https://winmart.vn/products/xuan-an-yen-mach-uc-nchat-goi-400g--s10013397?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/10013397-20230831063807.jpg",
+    "localImage": "/images/products/yen-mach-uc-nguyen-chat-xuan-an-goi-400g-wm0963.jpg"
   },
   {
     "MaSP": "WM0964",
@@ -12529,7 +13492,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-kellogg-s-as-corn-flake-500g-wm0964.jpg",
     "sourceUrl": "https://winmart.vn/products/kelloggs-ngu-coc-as-corn-flakes-500g--s10015532?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-kelloggs-as-corn-flake-500g-20221014063135-og.jpg",
+    "localImage": "/images/products/ngu-coc-kellogg-s-as-corn-flake-500g-wm0964.jpg"
   },
   {
     "MaSP": "WM0965",
@@ -12540,9 +13504,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 75375,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-dinh-duong-froot-loops-kellogg-s-hop-160g-wm0965.jpg",
+    "HinhAnh": "/images/products/ngu-coc-dinh-duong-froot-loops-kellogg-s-hop-160g-wm0965.png",
     "sourceUrl": "https://winmart.vn/products/kelloggs-ngu-coc-dd-froot-loops-150g--s10015542?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10015542-20230926041357.png",
+    "localImage": "/images/products/ngu-coc-dinh-duong-froot-loops-kellogg-s-hop-160g-wm0965.png"
   },
   {
     "MaSP": "WM0966",
@@ -12553,9 +13518,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 106500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-dinh-duong-froot-loops-hop-300g-wm0966.jpg",
+    "HinhAnh": "/images/products/ngu-coc-dinh-duong-froot-loops-hop-300g-wm0966.png",
     "sourceUrl": "https://winmart.vn/products/kelloggs-ngu-coc-dd-froot-loops-300g--s10015543?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10015543-min-20230915064916.png",
+    "localImage": "/images/products/ngu-coc-dinh-duong-froot-loops-hop-300g-wm0966.png"
   },
   {
     "MaSP": "WM0967",
@@ -12566,9 +13532,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 52125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-an-sang-nestle-honey-star-hop-150g-wm0967.jpg",
+    "HinhAnh": "/images/products/ngu-coc-an-sang-nestle-honey-star-hop-150g-wm0967.png",
     "sourceUrl": "https://winmart.vn/products/honey-stars-ngu-coc-an-sang-nestle-150g--s10015557?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/22-20241003085649.png",
+    "localImage": "/images/products/ngu-coc-an-sang-nestle-honey-star-hop-150g-wm0967.png"
   },
   {
     "MaSP": "WM0968",
@@ -12581,7 +13548,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-an-sang-milo-hop-170g-wm0968.jpg",
     "sourceUrl": "https://winmart.vn/products/milo-tpbs-n.coc-an-sang-milo-h150g-t18--s10015555?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/7cf24c1afe1e674372207b60fda636bd_89d0bcd4-5918-4e17-ad6e-9c3342d261e7-og.jpg",
+    "localImage": "/images/products/ngu-coc-an-sang-milo-hop-170g-wm0968.jpg"
   },
   {
     "MaSP": "WM0969",
@@ -12592,9 +13560,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 52875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-an-sang-koko-krunch-nestle-hop-170g-wm0969.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/krunch-tpbs-n.coc-an-sang-koko-h150g-t18--s10015554?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0970",
@@ -12607,7 +13576,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-trai-cay-calbee-482g-wm0970.jpg",
     "sourceUrl": "https://winmart.vn/products/calbee-ngu-coc-trai-cay-450g--s10140908?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-trai-cay-calbee-482g-20221014061906-og.jpg",
+    "localImage": "/images/products/ngu-coc-trai-cay-calbee-482g-wm0970.jpg"
   },
   {
     "MaSP": "WM0971",
@@ -12620,7 +13590,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-trai-cay-it-duong-calbee-600g-wm0971.jpg",
     "sourceUrl": "https://winmart.vn/products/calbee-ngu-coc-trai-cay-it-duong-600g--s10140909?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-trai-cay-it-duong-calbee-600g-20221014061906-og.jpg",
+    "localImage": "/images/products/ngu-coc-trai-cay-it-duong-calbee-600g-wm0971.jpg"
   },
   {
     "MaSP": "WM0972",
@@ -12633,7 +13604,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ngu-coc-trai-cay-calbee-700g-wm0972.jpg",
     "sourceUrl": "https://winmart.vn/products/calbee-ngu-coc-trai-cay-600g--s10140910?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-trai-cay-calbee-700g-20221007081222-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ngu-coc-trai-cay-calbee-700g-20221007081222-og-thumb-1.jpg",
+    "localImage": "/images/products/ngu-coc-trai-cay-calbee-700g-wm0972.jpg"
   },
   {
     "MaSP": "WM0973",
@@ -12644,9 +13616,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 92550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-bakalland-muesli-5-dried-fruits-honey-goi-300g-wm0973.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/ngu-coc-5-dried-fruits-honey-300g--s10615401?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427612052310615401-g1-nha-dam-d%C3%A0-lat-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0974",
@@ -12657,9 +13630,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 92550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-bakalland-muesli-5-tropical-fruits-honey-goi-300g-wm0974.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bakalland-n.coc-5tropical-fru-honey-300g--s10615402?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0975",
@@ -12670,9 +13644,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 92550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-bakalland-muesli-5-nuts-honey-goi-300g-wm0975.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bakalland-ngu-coc-5-nuts-honey-300g--s10615403?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0976",
@@ -12683,9 +13658,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 92550,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/ngu-coc-bakalland-muesli-5-grains-cranberry-honey-goi-300g-wm0976.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/bakalland-ngu-coc-5-cranberryhoney-300g--s10615405?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0977",
@@ -12698,7 +13674,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-nguyen-chat-an-lien-nhap-khau-uc-xuan-an-hop-400g-wm0977.jpg",
     "sourceUrl": "https://winmart.vn/products/xuan-an-yen-mach-nc-an-lien-nk-uc-400g--s10625513?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/yen-mach-nguyen-chat-an-lien-nhap-khau-uc-xuan-an-hop-400g-20221007081032-og.jpg",
+    "localImage": "/images/products/yen-mach-nguyen-chat-an-lien-nhap-khau-uc-xuan-an-hop-400g-wm0977.jpg"
   },
   {
     "MaSP": "WM0978",
@@ -12711,7 +13688,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-hanh-nhan-pho-mai-oatta-goi-300g-wm0978.jpg",
     "sourceUrl": "https://winmart.vn/products/oatta-yen-mach-hanh-nhan-pho-mai-300g--s10181145?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427598089810181145-g1-oi-lo-og.jpg",
+    "localImage": "/images/products/yen-mach-hanh-nhan-pho-mai-oatta-goi-300g-wm0978.jpg"
   },
   {
     "MaSP": "WM0979",
@@ -12724,7 +13702,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/yen-mach-oatta-trai-cay-300g-wm0979.jpg",
     "sourceUrl": "https://winmart.vn/products/oatta-yen-mach-trai-cay-300g--s10181143?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/09/10181143-20230912094248.jpeg",
+    "localImage": "/images/products/yen-mach-oatta-trai-cay-300g-wm0979.jpg"
   },
   {
     "MaSP": "WM0980",
@@ -12735,9 +13714,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-thuc-vat-cao-cap-meizan-80g-wm0980.jpg",
+    "HinhAnh": "/images/products/bo-thuc-vat-cao-cap-meizan-80g-wm0980.png",
     "sourceUrl": "https://winmart.vn/products/meizan-bo-thuc-vat-meizan-hop-80g--s10005754?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10005754_00-20260118232548-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10005754_00-20260118232548-thumb-1.png",
+    "localImage": "/images/products/bo-thuc-vat-cao-cap-meizan-80g-wm0980.png"
   },
   {
     "MaSP": "WM0981",
@@ -12748,9 +13728,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17850,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-thuc-vat-cao-cap-meizan-200g-wm0981.jpg",
+    "HinhAnh": "/images/products/bo-thuc-vat-cao-cap-meizan-200g-wm0981.png",
     "sourceUrl": "https://winmart.vn/products/meizan-bo-thuc-vat-meizan-hop-200g--s10005755?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10005755_00-20260118232611-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/01/10005755_00-20260118232611-thumb-1.png",
+    "localImage": "/images/products/bo-thuc-vat-cao-cap-meizan-200g-wm0981.png"
   },
   {
     "MaSP": "WM0982",
@@ -12763,7 +13744,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ruoc-kho-an-vinh-100g-wm0982.jpg",
     "sourceUrl": "https://winmart.vn/products/an-vinh-ruoc-kho-100g--s10214387?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ruoc-kho-an-vinh-100g.jpg",
+    "localImage": "/images/products/ruoc-kho-an-vinh-100g-wm0982.jpg"
   },
   {
     "MaSP": "WM0983",
@@ -12776,7 +13758,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/muc-xe-tam-say-gion-an-lien-an-vinh-goi-100g-wm0983.jpg",
     "sourceUrl": "https://winmart.vn/products/an-vinh-muc-xe-tam-say-gion-an-lien-100g--s10214391?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/muc-xe-tam-say-gion-an-lien-an-vinh-goi-100g_e8e87356-aa41-4f2e-86e5-b7ad8979244e-og-20230222095337.jpg",
+    "localImage": "/images/products/muc-xe-tam-say-gion-an-lien-an-vinh-goi-100g-wm0983.jpg"
   },
   {
     "MaSP": "WM0984",
@@ -12789,7 +13772,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/muc-se-tam-say-gion-an-lien-an-vinh-200g-wm0984.jpg",
     "sourceUrl": "https://winmart.vn/products/an-vinh-muc-xe-tam-say-gion-an-lien-200g--s10214392?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/muc-se-tam-say-gion-an-lien-an-vinh-200g.jpg",
+    "localImage": "/images/products/muc-se-tam-say-gion-an-lien-an-vinh-200g-wm0984.jpg"
   },
   {
     "MaSP": "WM0985",
@@ -12800,9 +13784,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9000,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-thuc-vat-tuong-an-hop-80g-wm0985.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/tuong-an-bo-thuc-vat-tuong-an-hop-80g--s10005891?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0986",
@@ -12815,7 +13800,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hat-phi-phet-cacao-nuttella-200g-wm0986.jpg",
     "sourceUrl": "https://winmart.vn/products/nutella-nutella-hat-phi-phet-cacao-200g--s10214665?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/hat-phi-phet-cacao-nuttella-200g.jpg",
+    "localImage": "/images/products/hat-phi-phet-cacao-nuttella-200g-wm0986.jpg"
   },
   {
     "MaSP": "WM0987",
@@ -12828,7 +13814,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/dua-chuot-ngam-fragata-lo-345g-wm0987.jpg",
     "sourceUrl": "https://winmart.vn/products/fragata-dua-chuot-ngam-fragata-lo-345g--s10007335?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/fragata-dua-chuot-ngam-fragata-lo-345g-20230727063955.jpg",
+    "localImage": "/images/products/dua-chuot-ngam-fragata-lo-345g-wm0987.jpg"
   },
   {
     "MaSP": "WM0988",
@@ -12839,9 +13826,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 31875,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/bo-ham-vissan-hop-150g-wm0988.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vissan-bo-ham-vissan-hop-150g--s10007356?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427260911810007356-hop-co-ngu-sot-dau-vissan-hop-170g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0989",
@@ -12854,7 +13842,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-kho-vissan-hop-200g-wm0989.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-bo-kho-vissan-hop-200g--s10007360?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10007360_hop_1_20261214101903-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/wcm-inventory/10007360_hop_1_20261214101903-thumb-1.jpg",
+    "localImage": "/images/products/bo-kho-vissan-hop-200g-wm0989.jpg"
   },
   {
     "MaSP": "WM0990",
@@ -12865,9 +13854,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/heo-ham-vissan-hop-150g-wm0990.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/vissan-heo-ham-vissan-hop-150g--s10007361?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM0991",
@@ -12880,7 +13870,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-ngu-ngam-dau-seaspimex-hop-185g-wm0991.jpg",
     "sourceUrl": "https://winmart.vn/products/seaspimex-ca-ngu-ngam-dau-hop-185g--s10007367?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-ngu-ngam-dau-seapimex-hop-185g-20221007080932-og.jpg",
+    "localImage": "/images/products/ca-ngu-ngam-dau-seaspimex-hop-185g-wm0991.jpg"
   },
   {
     "MaSP": "WM0992",
@@ -12893,7 +13884,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/pate-thit-heo-vissan-hop-170g-wm0992.jpg",
     "sourceUrl": "https://winmart.vn/products/vissan-pate-thit-heo-vissan-hop-170g--s10007363?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/pate-thit-heo-vissan-hop-170g_f2079f52-240f-4bdc-a8fc-9b131b5c261d-og.jpg",
+    "localImage": "/images/products/pate-thit-heo-vissan-hop-170g-wm0992.jpg"
   },
   {
     "MaSP": "WM0993",
@@ -12906,7 +13898,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-ngu-thit-trang-ngam-dau-seaspimex-hop-185g-wm0993.jpg",
     "sourceUrl": "https://winmart.vn/products/seaspimex-ca-ngu-thit-trang-n.-dau-185g--s10007369?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-ngu-thit-trang-ngam-dau-seaspimex-hop-185g_35d34dae-ad30-4fe7-bb44-3d5c2700647e-og.jpg",
+    "localImage": "/images/products/ca-ngu-thit-trang-ngam-dau-seaspimex-hop-185g-wm0993.jpg"
   },
   {
     "MaSP": "WM0994",
@@ -12919,7 +13912,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-ngu-dai-duong-ngam-dau-seaspimex-hop-185g-wm0994.jpg",
     "sourceUrl": "https://winmart.vn/products/seaspimex-ca-ngu-dai-duong-ngam-dau-185g--s10007368?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ca-ngu-dai-duong-ngam-dau-seaspimex-hop-185g_4360b78b-dd63-4783-a789-7db9487c06ad-og.jpg",
+    "localImage": "/images/products/ca-ngu-dai-duong-ngam-dau-seaspimex-hop-185g-wm0994.jpg"
   },
   {
     "MaSP": "WM0995",
@@ -12932,7 +13926,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ca-nuc-sot-ca-lilly-hop-155g-wm0995.jpg",
     "sourceUrl": "https://winmart.vn/products/lilly-ca-nuc-sot-ca-lilly-hop-155g--s10007460?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/ca-nuc-sot-ca-lilly-hop-155-20230816080906.jpg",
+    "localImage": "/images/products/ca-nuc-sot-ca-lilly-hop-155g-wm0995.jpg"
   },
   {
     "MaSP": "WM0996",
@@ -12943,9 +13938,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 10200,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tau-hu-chien-ichiban-hop-300g-wm0996.jpg",
+    "HinhAnh": "/images/products/tau-hu-chien-ichiban-hop-300g-wm0996.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-dau-hu-momen-hop-330g--s10005171?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-hu-momen-330g-20240930092015-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-hu-momen-330g-20240930092015-thumb-1.png",
+    "localImage": "/images/products/tau-hu-chien-ichiban-hop-300g-wm0996.png"
   },
   {
     "MaSP": "WM0997",
@@ -12956,9 +13952,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tau-hu-bo-duong-tafu-goi-300g-wm0997.jpg",
+    "HinhAnh": "/images/products/tau-hu-bo-duong-tafu-goi-300g-wm0997.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-tau-hu-bo-duong-tafu-goi-300g--s10005169?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-tafu-300g-20241002033832-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-tafu-300g-20241002033832-thumb-1.png",
+    "localImage": "/images/products/tau-hu-bo-duong-tafu-goi-300g-wm0997.png"
   },
   {
     "MaSP": "WM0998",
@@ -12969,9 +13966,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 14250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tau-hu-trung-bo-duong-ichiban-goi-240g-wm0998.jpg",
+    "HinhAnh": "/images/products/tau-hu-trung-bo-duong-ichiban-goi-240g-wm0998.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-tau-hu-trung-bo-duong-goi-240g--s10005170?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-trung-tafu-240g-20241002033928-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-trung-tafu-240g-20241002033928-thumb-1.png",
+    "localImage": "/images/products/tau-hu-trung-bo-duong-ichiban-goi-240g-wm0998.png"
   },
   {
     "MaSP": "WM0999",
@@ -12982,9 +13980,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 16125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tau-hu-trung-ichiban-fuji-san-goi-240g-wm0999.jpg",
+    "HinhAnh": "/images/products/tau-hu-trung-ichiban-fuji-san-goi-240g-wm0999.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-tau-hu-trung-fuji-san-goi-240g--s10005173?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-trung-fujisan-240g-20241002034041-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/10/ichiban-tau-hu-trung-fujisan-240g-20241002034041-thumb-1.png",
+    "localImage": "/images/products/tau-hu-trung-ichiban-fuji-san-goi-240g-wm0999.png"
   },
   {
     "MaSP": "WM1000",
@@ -12995,9 +13994,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11475,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tau-hu-mem-ichiban-hop-300g-wm1000.jpg",
+    "HinhAnh": "/images/products/tau-hu-mem-ichiban-hop-300g-wm1000.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-dau-hu-mem-ome-hop-330g--s10005172?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-hu-mem-ome-330g-20240930092133-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-hu-mem-ome-330g-20240930092133-thumb-1.png",
+    "localImage": "/images/products/tau-hu-mem-ichiban-hop-300g-wm1000.png"
   },
   {
     "MaSP": "WM1001",
@@ -13008,9 +14008,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 9825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-phu-tuoi-lang-mo-hop-400g-wm1001.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/lang-mo-dau-phu-tuoi-hop-400g--s10006085?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428252057510006085-hop--bia--laruelon-330ml--og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM1002",
@@ -13021,9 +14022,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 11925,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-hu-dau-hu-lang-mo-thai-corp-wm1002.jpg",
+    "HinhAnh": "/images/products/dau-hu-dau-hu-lang-mo-thai-corp-wm1002.png",
     "sourceUrl": "https://winmart.vn/products/ichiban-dau-hu-lang-mo-500g--s10170044?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-phu-lang-mo-500g-20240930092514-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2024/09/dau-phu-lang-mo-500g-20240930092514-thumb-1.png",
+    "localImage": "/images/products/dau-hu-dau-hu-lang-mo-thai-corp-wm1002.png"
   },
   {
     "MaSP": "WM1003",
@@ -13034,9 +14036,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 8775,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-phu-abc-non-lang-mo-300g-wm1003.jpg",
+    "HinhAnh": "/images/products/dau-phu-abc-non-lang-mo-300g-wm1003.png",
     "sourceUrl": "https://winmart.vn/products/abc-dau-phu-non-lang-mo-300g--s10184007?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/lang_mo-removebg-preview-20230822031606-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/08/lang_mo-removebg-preview-20230822031606-thumb-1.png",
+    "localImage": "/images/products/dau-phu-abc-non-lang-mo-300g-wm1003.png"
   },
   {
     "MaSP": "WM1004",
@@ -13047,9 +14050,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 17475,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/dau-thanh-truyen-thong-abc-500g-wm1004.jpg",
+    "HinhAnh": "/images/products/dau-thanh-truyen-thong-abc-500g-wm1004.png",
     "sourceUrl": "https://winmart.vn/products/abc-dau-thanh-truyen-thong-500g--s10184163?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/abc-dau-thanh-truyen-thong-500g-20230727064607-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/07/abc-dau-thanh-truyen-thong-500g-20230727064607-thumb-1.png",
+    "localImage": "/images/products/dau-thanh-truyen-thong-abc-500g-wm1004.png"
   },
   {
     "MaSP": "WM1005",
@@ -13062,7 +14066,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-ta-que-729-ba-vi-gio-10-qua-wm1005.jpg",
     "sourceUrl": "https://winmart.vn/products/729-ba-vi-trung-ga-ta-que-gio-10-qua--s10006024?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-ta-que-729-ba-vi-gio-10-qua-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-ta-que-729-ba-vi-gio-10-qua-thumb-1.jpg",
+    "localImage": "/images/products/trung-ga-ta-que-729-ba-vi-gio-10-qua-wm1005.jpg"
   },
   {
     "MaSP": "WM1006",
@@ -13075,7 +14080,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-so-729-ba-vi-gio-10-qua-wm1006.jpg",
     "sourceUrl": "https://winmart.vn/products/729-ba-vi-trung-ga-so-gio-10-qua--s10006025?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-so-729-ba-vi-gio-10-qua-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-so-729-ba-vi-gio-10-qua-thumb-1.jpg",
+    "localImage": "/images/products/trung-ga-so-729-ba-vi-gio-10-qua-wm1006.jpg"
   },
   {
     "MaSP": "WM1007",
@@ -13088,7 +14094,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-ac-729-ba-vi-gio-10-qua-wm1007.jpg",
     "sourceUrl": "https://winmart.vn/products/729-ba-vi-trung-ga-ac-ga-ac-gio-10-qua--s10006026?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-ac-729-ba-vi-gio-10-qua-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-ac-729-ba-vi-gio-10-qua-thumb-1.jpg",
+    "localImage": "/images/products/trung-ga-ac-729-ba-vi-gio-10-qua-wm1007.jpg"
   },
   {
     "MaSP": "WM1008",
@@ -13101,7 +14108,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-tuoi-dabaco-hop-10-qua-wm1008.jpg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-tuoi-hop-10-qua--s10006029?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-tuoi-dabaco-hop-10-qua_b4759e0e-0137-4de9-aa2d-994fc19daf04-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-tuoi-dabaco-hop-10-qua_b4759e0e-0137-4de9-aa2d-994fc19daf04-og-thumb-1.jpg",
+    "localImage": "/images/products/trung-ga-tuoi-dabaco-hop-10-qua-wm1008.jpg"
   },
   {
     "MaSP": "WM1009",
@@ -13112,9 +14120,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 46350,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/trung-ga-j-dabaco-gio-10-qua-wm1009.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-j-gio-10-qua--s10006068?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428488197910006068-zbo-mat-na-tinh-chat-lu-hoi-dabo-23g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM1010",
@@ -13127,7 +14136,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-que-dabaco-gio-10-qua-wm1010.jpg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-que-gio-10-qua--s10006067?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428488056210006067-zbo-sua-rua-mat-dabo-than-hoat-tonh-cao-cap-60ml-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dabaco-trung-ga-que-hop-10-qua_bf66aa85-8cd2-4e30-8015-10bd1ef107ad-og.jpg",
+    "localImage": "/images/products/trung-ga-que-dabaco-gio-10-qua-wm1010.jpg"
   },
   {
     "MaSP": "WM1011",
@@ -13138,9 +14148,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 49500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/trung-ga-dha-dabaco-hop-10-qua-wm1011.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-dha-hop-10-qua--s10006069?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162428488223010006069-hop-mat-na-tinh-chat-collagen-dabo-23g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM1012",
@@ -13153,7 +14164,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-vo-dabaco-xanh-hop-12-qua-wm1012.jpg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-vo-xanh-hop-12-qua--s10006070?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9599769575454-og.jpg",
+    "localImage": "/images/products/trung-ga-vo-dabaco-xanh-hop-12-qua-wm1012.jpg"
   },
   {
     "MaSP": "WM1013",
@@ -13166,7 +14178,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-chim-cut-729-ba-vi-hop-30-qua-wm1013.jpg",
     "sourceUrl": "https://winmart.vn/products/729-ba-vi-trung-chim-cut-hop-30-qua--s10225936?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-cut-01-og.jpg",
+    "localImage": "/images/products/trung-chim-cut-729-ba-vi-hop-30-qua-wm1013.jpg"
   },
   {
     "MaSP": "WM1014",
@@ -13179,7 +14192,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-ta-que-729-ba-vi-hop-10-qua-wm1014.jpg",
     "sourceUrl": "https://winmart.vn/products/729-ba-vi-trung-ga-ta-que-hop-10-qua--s10225937?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/trung-ga-ta-que-729-ba-vi-hop-10-qua.jpg",
+    "localImage": "/images/products/trung-ga-ta-que-729-ba-vi-hop-10-qua-wm1014.jpg"
   },
   {
     "MaSP": "WM1015",
@@ -13192,7 +14206,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/trung-ga-que-dabaco-10-qua-wm1015.jpg",
     "sourceUrl": "https://winmart.vn/products/dabaco-trung-ga-que-hop-10-qua--s10195051?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/dabaco-trung-ga-que-hop-10-qua_bf66aa85-8cd2-4e30-8015-10bd1ef107ad-og.jpg",
+    "localImage": "/images/products/trung-ga-que-dabaco-10-qua-wm1015.jpg"
   },
   {
     "MaSP": "WM1016",
@@ -13203,9 +14218,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 29250,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/trung-ga-sach-o-lala-hop-10-qua-wm1016.jpg",
+    "HinhAnh": "/images/products/trung-ga-sach-o-lala-hop-10-qua-wm1016.png",
     "sourceUrl": "https://winmart.vn/products/olala-trung-ga-sach-hop-10_tc--s10195014?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/02/trung-10-moi_10199092-10195014-20260211173651.png",
+    "localImage": "/images/products/trung-ga-sach-o-lala-hop-10-qua-wm1016.png"
   },
   {
     "MaSP": "WM1017",
@@ -13216,9 +14232,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 34125,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/trung-ga-ta-sach-o-lala-hop-10-wm1017.jpg",
+    "HinhAnh": "/images/products/trung-ga-ta-sach-o-lala-hop-10-wm1017.png",
     "sourceUrl": "https://winmart.vn/products/olala-trung-ga-ta-sach-hop-10_tc--s10195897?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/02/800x800_trung-ga-ta_10195897-10199094-20260211174224.png",
+    "localImage": "/images/products/trung-ga-ta-sach-o-lala-hop-10-wm1017.png"
   },
   {
     "MaSP": "WM1018",
@@ -13229,9 +14246,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 25500,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/trung-cut-sach-o-lala-hop-30-wm1018.jpg",
+    "HinhAnh": "/images/products/trung-cut-sach-o-lala-hop-30-wm1018.png",
     "sourceUrl": "https://winmart.vn/products/olala-trung-cut-sach-hop-30_tc--s10195899?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2026/02/trung-cut_10195899-10199093-10195881-20260211174603.png",
+    "localImage": "/images/products/trung-cut-sach-o-lala-hop-30-wm1018.png"
   },
   {
     "MaSP": "WM1019",
@@ -13244,7 +14262,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-keo-thien-long-opp-trong-bkt-04-wm1019.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-keo-opp-trong-bkt-04--s10227066?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bang-keo-thien-long-opp-trong-bkt-04-20221021095052-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bang-keo-thien-long-opp-trong-bkt-04-20221021095052-og-thumb-1.jpg",
+    "localImage": "/images/products/bang-keo-thien-long-opp-trong-bkt-04-wm1019.jpg"
   },
   {
     "MaSP": "WM1020",
@@ -13257,7 +14276,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-but-bi-laris-thien-long-tl095-wm1020.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-bi-laris-tl095--s10227054?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-but-bi-laris-thien-long-tl095-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-but-bi-laris-thien-long-tl095-thumb-1.jpg",
+    "localImage": "/images/products/vi-2-but-bi-laris-thien-long-tl095-wm1020.jpg"
   },
   {
     "MaSP": "WM1021",
@@ -13270,7 +14290,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-but-chi-thien-long-bizner-biz-p02-wm1021.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-chi-bizner-biz-p02--s10227069?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-but-chi-thien-long-bizner-biz-p02-20221021095102-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-but-chi-thien-long-bizner-biz-p02-20221021095102-og-thumb-1.jpg",
+    "localImage": "/images/products/vi-2-but-chi-thien-long-bizner-biz-p02-wm1021.jpg"
   },
   {
     "MaSP": "WM1022",
@@ -13283,7 +14304,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-hoc-sinh-thien-long-sc09-do-wm1022.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-keo-hoc-sinh-sc09do--s10227075?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9585091018782-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9585091018782-thumb-1.jpg",
+    "localImage": "/images/products/keo-hoc-sinh-thien-long-sc09-do-wm1022.jpg"
   },
   {
     "MaSP": "WM1023",
@@ -13296,7 +14318,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-chi-thien-long-16-mau-cp-c08-wm1023.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-but-chi-16-mau-cp-c08--s10227088?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427302442110227088-hop-sop-m%C3%A0u-thion-long-cr-c08-(16-m%C3%A0u)-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427302442110227088-hop-sop-m%C3%A0u-thion-long-cr-c08-(16-m%C3%A0u)-og-thumb-1.jpg",
+    "localImage": "/images/products/but-chi-thien-long-16-mau-cp-c08-wm1023.jpg"
   },
   {
     "MaSP": "WM1024",
@@ -13309,7 +14332,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/giay-goi-qua-thien-long-4-wm1024.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-giay-goi-qua-ggq-0034--s10260531?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/giay-goi-qua-thien-long-4-20221021095137-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/giay-goi-qua-thien-long-4-20221021095137-og-thumb-1.jpg",
+    "localImage": "/images/products/giay-goi-qua-thien-long-4-wm1024.jpg"
   },
   {
     "MaSP": "WM1025",
@@ -13322,7 +14346,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-xoa-keo-thien-long-fo-ct02-wm1025.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-xoa-keo-fo-ct02--s10260110?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bang-xoa-keo-thien-long-fo-ct02-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bang-xoa-keo-thien-long-fo-ct02-thumb-1.jpg",
+    "localImage": "/images/products/bang-xoa-keo-thien-long-fo-ct02-wm1025.jpg"
   },
   {
     "MaSP": "WM1026",
@@ -13335,7 +14360,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/so-lo-co-doc-thien-long-a5-160-trang-mn-004-wm1026.jpg",
     "sourceUrl": "https://winmart.vn/products/thien-long-so-lo-xo-doc-a5-160t-mb-004--s10263846?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/so-lo-co-doc-thien-long-a5-160-trang-mn-004-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/so-lo-co-doc-thien-long-a5-160-trang-mn-004-thumb-1.jpg",
+    "localImage": "/images/products/so-lo-co-doc-thien-long-a5-160-trang-mn-004-wm1026.jpg"
   },
   {
     "MaSP": "WM1027",
@@ -13348,7 +14374,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-long-mau-thien-long-fp-c03-20-mau-wm1027.jpg",
     "sourceUrl": "https://winmart.vn/products/thien-long-but-long-mau-fp-c03-20-mau--s10263853?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8935001829973-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8935001829973-thumb-1.jpg",
+    "localImage": "/images/products/but-long-mau-thien-long-fp-c03-20-mau-wm1027.jpg"
   },
   {
     "MaSP": "WM1028",
@@ -13361,7 +14388,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-van-phong-thien-long-sc-016-hop-20-chiec-wm1028.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-keo-van-phong-sc-016-hop-20t240--s10280962?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-van-phong-thien-long-sc-016-hop-20-chiec-20221021095128-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-van-phong-thien-long-sc-016-hop-20-chiec-20221021095128-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-van-phong-thien-long-sc-016-hop-20-chiec-wm1028.jpg"
   },
   {
     "MaSP": "WM1029",
@@ -13374,7 +14402,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tui-giay-ngang-trung-so-0-wm1029.jpg",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-ngang-trung-so-0--s10022955?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui-giay-ngang-trung-so-0-20221021095110-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui-giay-ngang-trung-so-0-20221021095110-og-thumb-1.jpg",
+    "localImage": "/images/products/tui-giay-ngang-trung-so-0-wm1029.jpg"
   },
   {
     "MaSP": "WM1030",
@@ -13385,9 +14414,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 7575,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-giay-to-so-1-wm1030.jpg",
+    "HinhAnh": "/images/products/tui-giay-to-so-1-wm1030.png",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-to-so-1--s10022956?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui_giay_to_so_1__2_-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui_giay_to_so_1__2_-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/tui-giay-to-so-1-wm1030.png"
   },
   {
     "MaSP": "WM1031",
@@ -13400,7 +14430,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tui-giay-to-so-2-wm1031.jpg",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-to-so-2--s10022957?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui-giay-to-so-2-20221021095053-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui-giay-to-so-2-20221021095053-og-thumb-1.jpg",
+    "localImage": "/images/products/tui-giay-to-so-2-wm1031.jpg"
   },
   {
     "MaSP": "WM1032",
@@ -13413,7 +14444,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/tui-giay-mini-so-5-wm1032.jpg",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-mini-so-5--s10022960?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9643643961374-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9643643961374-thumb-1.jpg",
+    "localImage": "/images/products/tui-giay-mini-so-5-wm1032.jpg"
   },
   {
     "MaSP": "WM1033",
@@ -13426,7 +14458,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-but-bi-thien-long-tl023-wm1033.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-bi-tl023--s10033596?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9593769394206-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9593769394206-thumb-1.jpg",
+    "localImage": "/images/products/vi-3-but-bi-thien-long-tl023-wm1033.jpg"
   },
   {
     "MaSP": "WM1034",
@@ -13437,9 +14470,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12450,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vi-2-but-bi-thien-long-tl025-wm1034.jpg",
+    "HinhAnh": "/images/products/vi-2-but-bi-thien-long-tl025-wm1034.png",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-bi-tl025--s10033597?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/untitled-20221021095503-og-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/untitled-20221021095503-og-thumb-1.png",
+    "localImage": "/images/products/vi-2-but-bi-thien-long-tl025-wm1034.png"
   },
   {
     "MaSP": "WM1035",
@@ -13450,9 +14484,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 19425,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/vi-5-but-bi-thien-long-tl027-wm1035.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-5-but-bi-tl027--s10033598?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427302155910033598-vi-keo-socola-sua-toblerone-hop-200g-og-thumb-1.jpg"
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM1036",
@@ -13465,7 +14500,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-chiec-but-long-bang-thien-long-wb03-wm1036.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-long-bang-wb03--s10033616?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9541335482398-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9541335482398-thumb-1.jpg",
+    "localImage": "/images/products/vi-2-chiec-but-long-bang-thien-long-wb03-wm1036.jpg"
   },
   {
     "MaSP": "WM1037",
@@ -13478,7 +14514,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-but-chi-go-thien-long-gp-04-wm1037.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-chi-go-gp-04--s10033621?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-3-but-chi-go-thien-long-gp-04-20221021095052-og.jpg",
+    "localImage": "/images/products/vi-3-but-chi-go-thien-long-gp-04-wm1037.jpg"
   },
   {
     "MaSP": "WM1038",
@@ -13491,7 +14528,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-but-chi-go-thien-long-012-wm1038.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-chi-go-gp-012--s10033622?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-3-but-chi-go-thien-long-012-20221021095118-og.jpg",
+    "localImage": "/images/products/vi-3-but-chi-go-thien-long-012-wm1038.jpg"
   },
   {
     "MaSP": "WM1039",
@@ -13504,7 +14542,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-but-long-bang-thien-long-wb02-wm1039.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-long-bang-wb02--s10033615?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-but-long-bang-thien-long-wb02-20221021095059-og.jpg",
+    "localImage": "/images/products/vi-2-but-long-bang-thien-long-wb02-wm1039.jpg"
   },
   {
     "MaSP": "WM1040",
@@ -13517,7 +14556,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-chiec-but-chi-khuc-thien-long-pc-09-wm1040.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-chi-khuc-pc-09--s10033623?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9546317496350.jpg",
+    "localImage": "/images/products/vi-3-chiec-but-chi-khuc-thien-long-pc-09-wm1040.jpg"
   },
   {
     "MaSP": "WM1041",
@@ -13530,7 +14570,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-but-thien-long-gel012-do-wm1041.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-but-gel012do--s10033625?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/do-20221021095132-og.jpg",
+    "localImage": "/images/products/vi-2-but-thien-long-gel012-do-wm1041.jpg"
   },
   {
     "MaSP": "WM1042",
@@ -13543,7 +14584,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-2-cuc-gom-thien-long-08-wm1042.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-2-cuc-gom-e-08--s10033624?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-2-cuc-gom-thien-long-08-20221021095117-og.jpg",
+    "localImage": "/images/products/vi-2-cuc-gom-thien-long-08-wm1042.jpg"
   },
   {
     "MaSP": "WM1043",
@@ -13556,7 +14598,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mau-nuoc-thien-long-waco-03-wm1043.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-mau-nuoc-waco-03--s10033646?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9538486042654.jpg",
+    "localImage": "/images/products/mau-nuoc-thien-long-waco-03-wm1043.jpg"
   },
   {
     "MaSP": "WM1044",
@@ -13569,7 +14612,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/mau-nuoc-thien-long-waco-05-wm1044.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-mau-nuoc-waco-05--s10033647?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/10033647.jpg",
+    "localImage": "/images/products/mau-nuoc-thien-long-waco-05-wm1044.jpg"
   },
   {
     "MaSP": "WM1045",
@@ -13582,7 +14626,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-sap-thien-long-24-mau-cr-c06-do-wm1045.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-but-sap-24-mau-cr-c06do--s10033641?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9594032357406.jpg",
+    "localImage": "/images/products/but-sap-thien-long-24-mau-cr-c06-do-wm1045.jpg"
   },
   {
     "MaSP": "WM1046",
@@ -13595,7 +14640,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/sap-mau-thien-long-cr-c09-24-mau-wm1046.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-sap-mau-cr-c09-24-mau--s10033663?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/sap-mau-thien-long-cr-c09-24-mau-20221021095108-og.jpg",
+    "localImage": "/images/products/sap-mau-thien-long-cr-c09-24-mau-wm1046.jpg"
   },
   {
     "MaSP": "WM1047",
@@ -13608,7 +14654,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-but-long-kim-thien-long-fl04-do-wm1047.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-long-kim-fl04do--s10033797?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/do-20221021095105-og.jpg",
+    "localImage": "/images/products/vi-3-but-long-kim-thien-long-fl04-do-wm1047.jpg"
   },
   {
     "MaSP": "WM1048",
@@ -13621,7 +14668,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-xoa-thien-long-cp05-wm1048.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-but-xoa-cp05--s10033901?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/but-xoa-thien-long-cp05-20221021095106-og.jpg",
+    "localImage": "/images/products/but-xoa-thien-long-cp05-wm1048.jpg"
   },
   {
     "MaSP": "WM1049",
@@ -13634,7 +14682,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/thuoc-bo-thien-long-sr-09-do-wm1049.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-thuoc-bo-sr-09do--s10034000?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/do-20221021095112-og.jpg",
+    "localImage": "/images/products/thuoc-bo-thien-long-sr-09-do-wm1049.jpg"
   },
   {
     "MaSP": "WM1050",
@@ -13645,9 +14694,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 24675,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/sap-nan-thien-long-mc-16-wm1050.jpg",
+    "HinhAnh": "/images/products/sap-nan-thien-long-mc-16-wm1050.webp",
     "sourceUrl": "https://winmart.vn/products/tl-sap-nan-mc-16--s10034028?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/sap-nan-thien-long-mc-16-20230517073349.webp",
+    "localImage": "/images/products/sap-nan-thien-long-mc-16-wm1050.webp"
   },
   {
     "MaSP": "WM1051",
@@ -13660,7 +14710,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vi-3-bui-bi-thien-long-tl089-wm1051.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-vi-3-but-bi-tl089--s10033791?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-3-bui-bi-thien-long-tl089-20221021095101-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vi-3-bui-bi-thien-long-tl089-20221021095101-og-thumb-1.jpg",
+    "localImage": "/images/products/vi-3-bui-bi-thien-long-tl089-wm1051.jpg"
   },
   {
     "MaSP": "WM1052",
@@ -13673,7 +14724,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-kho-thien-long-g-014-wm1052.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-keo-kho-g-014--s10034032?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-kho-thien-long-g-014-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-kho-thien-long-g-014-thumb-1.jpg",
+    "localImage": "/images/products/keo-kho-thien-long-g-014-wm1052.jpg"
   },
   {
     "MaSP": "WM1053",
@@ -13686,7 +14738,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-long-thien-long-12-cay-fp-01-wm1053.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-but-long-fp-01-12-cay--s10034049?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/scv.jpg",
+    "localImage": "/images/products/but-long-thien-long-12-cay-fp-01-wm1053.jpg"
   },
   {
     "MaSP": "WM1054",
@@ -13699,7 +14752,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-kho-thien-long-g-011-do-wm1054.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-keo-kho-g-011do--s10034419?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/do-20221021095118-og.jpg",
+    "localImage": "/images/products/keo-kho-thien-long-g-011-do-wm1054.jpg"
   },
   {
     "MaSP": "WM1055",
@@ -13712,7 +14766,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/ho-dan-30ml-thien-long-g-08-wm1055.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-ho-dan-30ml-g-08--s10034417?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/ho-dan-30ml-thien-long-g-08-20221021095133-og.jpg",
+    "localImage": "/images/products/ho-dan-30ml-thien-long-g-08-wm1055.jpg"
   },
   {
     "MaSP": "WM1056",
@@ -13723,9 +14778,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 23625,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/but-sap-mau-thien-long-cr-c05-do-16m-wm1056.jpg",
+    "HinhAnh": "/images/products/winmart-fallback.svg",
     "sourceUrl": "https://winmart.vn/products/tl-but-sap-mau-cr-c05do-16m--s10034171?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "",
+    "localImage": "/images/products/winmart-fallback.svg"
   },
   {
     "MaSP": "WM1057",
@@ -13738,7 +14794,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-keo-thien-long-opp-trong-bkt-06-wm1057.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-keo-opp-trong-bkt-06--s10034487?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/162427302624110034487-cuo-bang-keo-thion-long-opp-trong-bkt-20-og.jpg",
+    "localImage": "/images/products/bang-keo-thien-long-opp-trong-bkt-06-wm1057.jpg"
   },
   {
     "MaSP": "WM1058",
@@ -13751,7 +14808,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-long-dau-thien-long-pm-04-ceedee-wm1058.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-but-long-dau-pm-04-ceedee--s10034036?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/but-long-dau-thien-long-pm-04-ceedee-20221021095106-og.jpg",
+    "localImage": "/images/products/but-long-dau-thien-long-pm-04-ceedee-wm1058.jpg"
   },
   {
     "MaSP": "WM1059",
@@ -13764,7 +14822,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-keo-thien-long-opp-trong-bkt-10-wm1059.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-keo-opp-trong-bkt-10--s10034489?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9526748053534.jpg",
+    "localImage": "/images/products/bang-keo-thien-long-opp-trong-bkt-10-wm1059.jpg"
   },
   {
     "MaSP": "WM1060",
@@ -13777,7 +14836,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-school-baby-shop-48-trang-wm1060.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-school-baby-shop-48tr--s10034805?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vo-school-baby-shop-48-trang-20221021095054-og.jpg",
+    "localImage": "/images/products/vo-school-baby-shop-48-trang-wm1060.jpg"
   },
   {
     "MaSP": "WM1061",
@@ -13790,7 +14850,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-keo-thien-long-opp-trong-bkt-20-wm1061.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-keo-opp-trong-bkt-20--s10034490?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8935001843245.jpg",
+    "localImage": "/images/products/bang-keo-thien-long-opp-trong-bkt-20-wm1061.jpg"
   },
   {
     "MaSP": "WM1062",
@@ -13803,7 +14864,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-school-ban-nho-48-trang-wm1062.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-school-ban-nho-48-trang--s10034806?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9520832020510.jpg",
+    "localImage": "/images/products/vo-school-ban-nho-48-trang-wm1062.jpg"
   },
   {
     "MaSP": "WM1063",
@@ -13816,7 +14878,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-pupil-bon-mua-ghim-120-trang-wm1063.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-pupil-bon-mua-ghim-120tr--s10034817?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vo-pupil-bon-mua-ghim-120-trang-20221021095046-og.jpg",
+    "localImage": "/images/products/vo-pupil-bon-mua-ghim-120-trang-wm1063.jpg"
   },
   {
     "MaSP": "WM1064",
@@ -13829,7 +14892,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-school-oringa-48-trang-wm1064.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-school-oringa-48-trang--s10034811?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/vo-school-oringa-48-trang-20221021095109-og.jpg",
+    "localImage": "/images/products/vo-school-oringa-48-trang-wm1064.jpg"
   },
   {
     "MaSP": "WM1065",
@@ -13842,7 +14906,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-nut-thien-long-f4-hcb2636-loai-1-wm1065.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bia-nut-f4-hcb2636-loai-1--s10035139?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bia-nut-thien-long-f4-hcb2636-loai-1-20221021095134-og.jpg",
+    "localImage": "/images/products/bia-nut-thien-long-f4-hcb2636-loai-1-wm1065.jpg"
   },
   {
     "MaSP": "WM1066",
@@ -13855,7 +14920,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bia-nut-thien-long-a4-co-in-hcb2434-loai-1-wm1066.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bia-nut-a4-co-in-hcb2434-loai-1--s10035140?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bia-nut-thien-long-a4-co-in-hcb2434-loai-1.jpg",
+    "localImage": "/images/products/bia-nut-thien-long-a4-co-in-hcb2434-loai-1-wm1066.jpg"
   },
   {
     "MaSP": "WM1067",
@@ -13868,7 +14934,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-study-keep-calm-va-tra-chanh-72-trang-wm1067.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-study-keep-calmtra-chanh72tr--s10035022?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9522426544158-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/9522426544158-thumb-1.jpg",
+    "localImage": "/images/products/vo-study-keep-calm-va-tra-chanh-72-trang-wm1067.jpg"
   },
   {
     "MaSP": "WM1068",
@@ -13879,9 +14946,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 18450,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-giay-dung-qua-so-2-ngang-wm1068.jpg",
+    "HinhAnh": "/images/products/tui-giay-dung-qua-so-2-ngang-wm1068.png",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-dung-qua-so-2-ngang--s10035271?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui_giay_dung_qua_so_2_ngang__1_-removebg-preview-thumb-1.png"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui_giay_dung_qua_so_2_ngang__1_-removebg-preview-thumb-1.png",
+    "localImage": "/images/products/tui-giay-dung-qua-so-2-ngang-wm1068.png"
   },
   {
     "MaSP": "WM1069",
@@ -13892,9 +14960,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 18825,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-giay-dung-qua-so-2-doc-wm1069.jpg",
+    "HinhAnh": "/images/products/tui-giay-dung-qua-so-2-doc-wm1069.png",
     "sourceUrl": "https://winmart.vn/products/xuyen-a_tui-giay-dung-qua-so-2-doc--s10035272?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/tui_giay_so_2_doc___1_-removebg-preview.png",
+    "localImage": "/images/products/tui-giay-dung-qua-so-2-doc-wm1069.png"
   },
   {
     "MaSP": "WM1070",
@@ -13907,7 +14976,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bang-bo-hoc-sinh-thien-long-b-015-do-wm1070.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bang-bo-hoc-sinh-b-015do--s10315835?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/13170272403486.jpg",
+    "localImage": "/images/products/bang-bo-hoc-sinh-thien-long-b-015-do-wm1070.jpg"
   },
   {
     "MaSP": "WM1071",
@@ -13920,7 +14990,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-sap-nan-thien-long-mct-c03-16-mon-wm1071.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-bo-sap-nan-mct-c03-16-mon--s10315839?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/05/bo-sap-nan-thien-long-mct-c03-16-mon-20230517073343.jpg",
+    "localImage": "/images/products/bo-sap-nan-thien-long-mct-c03-16-mon-wm1071.jpg"
   },
   {
     "MaSP": "WM1072",
@@ -13933,7 +15004,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/hop-but-silicon-wm1072.jpg",
     "sourceUrl": "https://winmart.vn/products/hop-but-silicon--s10323463?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/16984030117918.jpg",
+    "localImage": "/images/products/hop-but-silicon-wm1072.jpg"
   },
   {
     "MaSP": "WM1073",
@@ -13944,9 +15016,10 @@ export const WINMART_CATALOG = [
     "GiaNhap": 12900,
     "SoLuongTon": 30,
     "SoLuongTonKho": 30,
-    "HinhAnh": "/images/products/tui-giay-hinh-lon-wm1073.jpg",
+    "HinhAnh": "/images/products/tui-giay-hinh-lon-wm1073.png",
     "sourceUrl": "https://winmart.vn/products/tui-giay-hinh-lon--s10326153?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/img_5384-removebg-preview.png",
+    "localImage": "/images/products/tui-giay-hinh-lon-wm1073.png"
   },
   {
     "MaSP": "WM1074",
@@ -13959,7 +15032,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/giay-ik-copy-a4-70-wm1074.jpg",
     "sourceUrl": "https://winmart.vn/products/giay-ik-copy-a470--s10330011?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8991389139004-_3_.jpg",
+    "localImage": "/images/products/giay-ik-copy-a4-70-wm1074.jpg"
   },
   {
     "MaSP": "WM1075",
@@ -13972,7 +15046,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-do-choi-robot-bien-hinh-khung-long-bkk-8285-wm1075.jpg",
     "sourceUrl": "https://winmart.vn/products/bo-do-choi-robot-bkk-8285--s10330593?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-do-choi-robot-bien-hinh-khung-long-bkk-8285-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bo-do-choi-robot-bien-hinh-khung-long-bkk-8285-thumb-1.jpg",
+    "localImage": "/images/products/bo-do-choi-robot-bien-hinh-khung-long-bkk-8285-wm1075.jpg"
   },
   {
     "MaSP": "WM1076",
@@ -13985,7 +15060,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/keo-sieu-dinh-scotch-ad113-2g-wm1076.jpg",
     "sourceUrl": "https://winmart.vn/products/scotch-keo-sieu-dinh-ad113-2g--s10602267?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-sieu-dinh-scotch-ad113-2g-20221021095125-og-thumb-1.jpg"
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/keo-sieu-dinh-scotch-ad113-2g-20221021095125-og-thumb-1.jpg",
+    "localImage": "/images/products/keo-sieu-dinh-scotch-ad113-2g-wm1076.jpg"
   },
   {
     "MaSP": "WM1077",
@@ -13998,7 +15074,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bao-li-xi-8-5x17cm-hien-dai-giao-ngau-nhien-wm1077.jpg",
     "sourceUrl": "https://winmart.vn/products/bao-li-xi-8.5x17cm-hien-dai--s10617556?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bao-li-xi-8.5x17cm) -hiện đại- giao ngẫu nhiên",
+    "localImage": "/images/products/bao-li-xi-8-5x17cm-hien-dai-giao-ngau-nhien-wm1077.jpg"
   },
   {
     "MaSP": "WM1078",
@@ -14011,7 +15088,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bo-tu-lk-wm1078.jpg",
     "sourceUrl": "https://winmart.vn/products/bo-tu-lk--s10619098?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2023/02/bo-tu-lk.jpg",
+    "localImage": "/images/products/bo-tu-lk-wm1078.jpg"
   },
   {
     "MaSP": "WM1079",
@@ -14024,7 +15102,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/vo-study-coktail-ep-keo-co-cham-120-trang-wm1079.jpg",
     "sourceUrl": "https://winmart.vn/products/hh-vo-kn-cocktail-120-trang-1428--s10627025?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/8935044514287.jpg",
+    "localImage": "/images/products/vo-study-coktail-ep-keo-co-cham-120-trang-wm1079.jpg"
   },
   {
     "MaSP": "WM1080",
@@ -14037,7 +15116,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/nhan-vo-thien-long-tp-nbl03-8-cai-xap-5-wm1080.jpg",
     "sourceUrl": "https://winmart.vn/products/tl-nhan-vo-tp-nbl03-8-cai-xap-5--s10627010?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/nhan-vo-thien-long-tp-nbl03-8-cai-xap-5-20221021095051-og.jpg",
+    "localImage": "/images/products/nhan-vo-thien-long-tp-nbl03-8-cai-xap-5-wm1080.jpg"
   },
   {
     "MaSP": "WM1081",
@@ -14050,7 +15130,8 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/but-da-deli-24-mau-super-wings-ec150-24-wm1081.jpg",
     "sourceUrl": "https://winmart.vn/products/deli-but-da-24-mau-super-wings-ec150-24--s10164617?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/but-da-deli-24-mau-super-wings-ec150-24-20221021095058-og.jpg",
+    "localImage": "/images/products/but-da-deli-24-mau-super-wings-ec150-24-wm1081.jpg"
   },
   {
     "MaSP": "WM1082",
@@ -14063,6 +15144,7 @@ export const WINMART_CATALOG = [
     "SoLuongTonKho": 30,
     "HinhAnh": "/images/products/bu-chi-deli-24-mau-ec00327-wm1082.jpg",
     "sourceUrl": "https://winmart.vn/products/deli-but-chi-24-mau-ec00327--s10164609?storeGroupCode=1998&storeCode=1535",
-    "sourceImageUrl": ""
+    "sourceImageUrl": "https://s3-hcmc02.higiocloud.vn/images/2022/bu-chi-deli-24-mau-ec00327-20221021095100-og.jpg",
+    "localImage": "/images/products/bu-chi-deli-24-mau-ec00327-wm1082.jpg"
   }
 ];
