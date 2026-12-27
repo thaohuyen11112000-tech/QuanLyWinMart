@@ -8,6 +8,7 @@ import {
   cacheEInvoiceMeta,
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
+import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
 import {
   applyStoredPricingFallback,
@@ -496,6 +497,8 @@ export default function CustomerStoreView({
   const [cartStep, setCartStep] = useState('CART'); // 'CART' | 'CHECKOUT'
   const [orderNotice, setOrderNotice] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt (COD)');
+  const [vnpaySubOption, setVnpaySubOption] = useState('CHOOSE'); // 'CHOOSE' | 'VNPAY_QR' | 'DOMESTIC_BANK' | 'INTL_CARD' | 'APP_VNPAY'
+  const [pendingVnpaySession, setPendingVnpaySession] = useState(null);
 
   // State bám sát 100% quy trình winmart.vn/cart & winmart.vn/checkout
   const [showVoucherModal, setShowVoucherModal] = useState(false);
@@ -1011,6 +1014,177 @@ export default function CustomerStoreView({
 
   const removeFromCart = (maSP) => setCart((prev) => prev.filter((x) => x.MaSP !== maSP));
   const getCartQty = (maSP) => cart.find((x) => x.MaSP === maSP)?.qty || 0;
+
+  const finalizeCustomerOrder = async ({ methodLabel = paymentMethod, orderCode = '' } = {}, explicitSnapshot = null) => {
+    const snap = explicitSnapshot;
+    if (!snap || !snap.cart || snap.cart.length === 0) return;
+
+    setSubmittingOrder(true);
+    const tomorrowInfo = getTomorrowDateInfo();
+    const dateChosenLabel =
+      deliveryDateOption === 'Hôm nay'
+        ? `Hôm nay ${formatDateVN(todayStr)}`
+        : `${tomorrowInfo.dayLabel} ${formatDateVN(tomorrowInfo.iso)}`;
+    const deliveryWindowFull = `${dateChosenLabel} (${deliveryWindow})`;
+    const isOnlinePay = /online|vnpay|qr|thẻ nội địa|thẻ quốc tế/i.test(methodLabel);
+    const apiPaymentMethod = isOnlinePay ? 'Mã QR' : 'Tiền mặt';
+
+    const cartSnapshot = snap.cart.map((item) => ({
+      MaSP: item.MaSP,
+      TenSP: item.TenSP,
+      DonVi: item.DonVi || 'SP',
+      SoLuong: item.qty,
+      DonGia: item.GiaBan,
+      ThanhTien: item.GiaBan * item.qty,
+    }));
+
+    let createdInv = null;
+    if (isStaff && staffUser?.MaNV) {
+      try {
+        const res = await checkoutApi({
+          MaNV: staffUser.MaNV,
+          MaKH: null,
+          HinhThucThanhToan: apiPaymentMethod,
+          TongTien: snap.finalTotal,
+          SoTienGiamGia: snap.voucherDiscount,
+          DiemSuDung: 0,
+          TienGiamTuDiem: 0,
+          KenhBanHang: 'Online',
+          DiaChiGiaoHang: snap.confirmedAddressFull,
+          DonViVanChuyen: selectedArea.storeName,
+          ThoiGianGiaoHang: deliveryWindowFull,
+          items: cartSnapshot.map((it) => ({
+            MaSP: it.MaSP,
+            SoLuong: it.SoLuong,
+            DonGia: it.DonGia,
+          })),
+        });
+        createdInv = {
+          ...res,
+          MaHD: orderCode || res?.MaHD,
+          NguoiNhan: receiverName.trim(),
+          SDTNhanHang: receiverPhone.trim(),
+          GhiChu: orderNote.trim(),
+          PhiVanChuyen: snap.shippingFee,
+          GiamVoucher: snap.voucherDiscount,
+          TamTinh: snap.totalCartAmount,
+          SoTienGiamGia: snap.voucherDiscount,
+          HinhThucThanhToan: methodLabel,
+          TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán qua VNPAY' : 'Tiền mặt khi nhận hàng (COD)',
+          KenhBanHang: 'Online',
+          DiaChiGiaoHang: snap.confirmedAddressFull,
+          DonViVanChuyen: selectedArea.storeName,
+          ThoiGianGiaoHang: deliveryWindowFull,
+          ThongTinHoaDonDo: requireVatInvoice
+            ? {
+                type: vatType,
+                companyName: vatCompanyName.trim(),
+                email: vatEmail.trim(),
+                taxCode: vatTaxCode.trim(),
+                companyAddress: vatCompanyAddress.trim(),
+              }
+            : null,
+          items: res?.items || cartSnapshot,
+        };
+      } catch (err) {
+        const msg = String(err?.message || '');
+        const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
+        if (!isCatalogOnlyMissing) {
+          setCheckoutSubmitError('Không lưu được lên máy chủ: ' + msg);
+          setSubmittingOrder(false);
+          return;
+        }
+      }
+    }
+
+    if (!createdInv) {
+      const tmpMaHD = orderCode || `${isStaff ? 'HD' : 'WM'}${String(Date.now()).slice(-6)}`;
+      createdInv = {
+        MaHD: tmpMaHD,
+        NgayTao: new Date().toISOString(),
+        MaNV: referrerStaffCode.trim() || staffUser?.MaNV || 'ONLINE',
+        TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || `Đơn Online · ${selectedArea.storeName}`,
+        MaKH: null,
+        TenKH: receiverName.trim(),
+        NguoiNhan: receiverName.trim(),
+        SDTNhanHang: receiverPhone.trim(),
+        GhiChu: orderNote.trim(),
+        HinhThucThanhToan: methodLabel,
+        KenhBanHang: 'Online',
+        DiaChiGiaoHang: snap.confirmedAddressFull,
+        DonViVanChuyen: `${selectedArea.storeName} (${snap.activeDistanceKm}km)`,
+        ThoiGianGiaoHang: deliveryWindowFull,
+        TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán qua VNPAY' : 'Tiền mặt khi nhận hàng (COD)',
+        TamTinh: snap.totalCartAmount,
+        PhiVanChuyen: snap.shippingFee,
+        GiamVoucher: snap.voucherDiscount,
+        TongTien: snap.finalTotal,
+        SoTienGiamGia: snap.voucherDiscount,
+        DiemSuDung: 0,
+        TienGiamTuDiem: 0,
+        DiemCong: 0,
+        DiemConLai: 0,
+        ThongTinHoaDonDo: requireVatInvoice
+          ? {
+              type: vatType,
+              companyName: vatCompanyName.trim(),
+              email: vatEmail.trim(),
+              taxCode: vatTaxCode.trim(),
+              companyAddress: vatCompanyAddress.trim(),
+            }
+          : null,
+        items: cartSnapshot,
+      };
+    }
+
+    const soldByCode = new Map(cartSnapshot.map((it) => [normalizeMaSP(it.MaSP), it.SoLuong]));
+    const nextShared = (effectiveProducts.length > 0 ? effectiveProducts : FULL_CATALOG_PRODUCTS).map((p) => {
+      const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+      const soldQty = soldByCode.get(code) || 0;
+      if (!soldQty) return p;
+      const nextStock = Math.max(0, Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty);
+      return {
+        ...p,
+        SoLuongTonKho: nextStock,
+        SoLuongTon: nextStock,
+        LocalOverride: true,
+        UpdatedAt: Date.now(),
+      };
+    });
+    saveSharedCatalog(nextShared, 'storefront-sale');
+    setProducts(nextShared);
+
+    try {
+      const savedPricing = readSavedPricingMap();
+      nextShared.forEach((p) => {
+        const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+        if (!soldByCode.has(code)) return;
+        const k = getCatalogItemKey(p);
+        if (k) {
+          savedPricing[k] = {
+            ...(savedPricing[k] || {}),
+            MaSP: code,
+            SoLuongTonKho: p.SoLuongTonKho,
+            SoLuongTon: p.SoLuongTonKho,
+          };
+        }
+      });
+      writeSavedPricingMap(savedPricing, { silent: true });
+    } catch {
+      // ignore
+    }
+
+    cacheEInvoiceMeta(createdInv);
+    setPendingVnpaySession(null);
+    setShowCartModal(false);
+    setActiveEInvoice(createdInv);
+    setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${snap.finalTotal.toLocaleString()} ₫.`);
+    setCart([]);
+    setCartStep('CART');
+    setAppliedVoucher(null);
+    setVoucherCodeInput('');
+    setSubmittingOrder(false);
+  };
 
   const resetFilters = () => {
     setSelectedCategory('ALL');
@@ -2414,166 +2588,27 @@ export default function CustomerStoreView({
             return;
           }
 
-          setSubmittingOrder(true);
-          const dateChosenLabel =
-            deliveryDateOption === 'Hôm nay'
-              ? `Hôm nay ${formatDateVN(todayStr)}`
-              : `${tomorrowInfo.dayLabel} ${formatDateVN(tomorrowInfo.iso)}`;
-          const deliveryWindowFull = `${dateChosenLabel} (${deliveryWindow})`;
-          const apiPaymentMethod = /online|vnpay/i.test(paymentMethod) ? 'Mã QR' : 'Tiền mặt';
+          const orderSnap = {
+            cart: [...cart],
+            finalTotal,
+            shippingFee,
+            voucherDiscount,
+            totalCartAmount,
+            confirmedAddressFull: confirmedAddress.full,
+            activeDistanceKm,
+          };
 
-          const cartSnapshot = cart.map((item) => ({
-            MaSP: item.MaSP,
-            TenSP: item.TenSP,
-            DonVi: item.DonVi || 'SP',
-            SoLuong: item.qty,
-            DonGia: item.GiaBan,
-            ThanhTien: item.GiaBan * item.qty,
-          }));
-
-          let createdInv = null;
-          if (isStaff && staffUser?.MaNV) {
-            try {
-              const res = await checkoutApi({
-                MaNV: staffUser.MaNV,
-                MaKH: null,
-                HinhThucThanhToan: apiPaymentMethod,
-                TongTien: finalTotal,
-                SoTienGiamGia: voucherDiscount,
-                DiemSuDung: 0,
-                TienGiamTuDiem: 0,
-                KenhBanHang: 'Online',
-                DiaChiGiaoHang: confirmedAddress.full,
-                DonViVanChuyen: selectedArea.storeName,
-                ThoiGianGiaoHang: deliveryWindowFull,
-                items: cartSnapshot.map((it) => ({
-                  MaSP: it.MaSP,
-                  SoLuong: it.SoLuong,
-                  DonGia: it.DonGia,
-                })),
-              });
-              createdInv = {
-                ...res,
-                NguoiNhan: receiverName.trim(),
-                SDTNhanHang: receiverPhone.trim(),
-                GhiChu: orderNote.trim(),
-                PhiVanChuyen: shippingFee,
-                GiamVoucher: voucherDiscount,
-                TamTinh: totalCartAmount,
-                SoTienGiamGia: voucherDiscount,
-                HinhThucThanhToan: paymentMethod,
-                KenhBanHang: 'Online',
-                DiaChiGiaoHang: confirmedAddress.full,
-                DonViVanChuyen: selectedArea.storeName,
-                ThoiGianGiaoHang: deliveryWindowFull,
-                ThongTinHoaDonDo: requireVatInvoice
-                  ? {
-                      type: vatType,
-                      companyName: vatCompanyName.trim(),
-                      email: vatEmail.trim(),
-                      taxCode: vatTaxCode.trim(),
-                      companyAddress: vatCompanyAddress.trim(),
-                    }
-                  : null,
-                items: res?.items || cartSnapshot,
-              };
-            } catch (err) {
-              const msg = String(err?.message || '');
-              const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
-              if (!isCatalogOnlyMissing) {
-                setOrderNotice('Không lưu được lên máy chủ: ' + msg);
-                setSubmittingOrder(false);
-                return;
-              }
-            }
-          }
-
-          if (!createdInv) {
-            const tmpMaHD = `${isStaff ? 'HD' : 'WM'}${String(Date.now()).slice(-6)}`;
-            createdInv = {
-              MaHD: tmpMaHD,
-              NgayTao: new Date().toISOString(),
-              MaNV: referrerStaffCode.trim() || staffUser?.MaNV || 'ONLINE',
-              TenNhanVien: staffUser?.HoTen || staffUser?.TenNhanVien || `Đơn Online · ${selectedArea.storeName}`,
-              MaKH: null,
-              TenKH: receiverName.trim(),
-              NguoiNhan: receiverName.trim(),
-              SDTNhanHang: receiverPhone.trim(),
-              GhiChu: orderNote.trim(),
-              HinhThucThanhToan: paymentMethod,
-              KenhBanHang: 'Online',
-              DiaChiGiaoHang: confirmedAddress.full,
-              DonViVanChuyen: `${selectedArea.storeName} (${activeDistanceKm}km)`,
-              ThoiGianGiaoHang: deliveryWindowFull,
-              TrangThaiThanhToan: apiPaymentMethod === 'Tiền mặt' ? 'Tiền mặt (COD)' : 'Thanh toán trực tuyến (VNPAY)',
-              TamTinh: totalCartAmount,
-              PhiVanChuyen: shippingFee,
-              GiamVoucher: voucherDiscount,
-              TongTien: finalTotal,
-              SoTienGiamGia: voucherDiscount,
-              DiemSuDung: 0,
-              TienGiamTuDiem: 0,
-              DiemCong: 0,
-              DiemConLai: 0,
-              ThongTinHoaDonDo: requireVatInvoice
-                ? {
-                    type: vatType,
-                    companyName: vatCompanyName.trim(),
-                    email: vatEmail.trim(),
-                    taxCode: vatTaxCode.trim(),
-                    companyAddress: vatCompanyAddress.trim(),
-                  }
-                : null,
-              items: cartSnapshot,
-            };
-          }
-
-          const soldByCode = new Map(cartSnapshot.map((it) => [normalizeMaSP(it.MaSP), it.SoLuong]));
-          const nextShared = (effectiveProducts.length > 0 ? effectiveProducts : FULL_CATALOG_PRODUCTS).map((p) => {
-            const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
-            const soldQty = soldByCode.get(code) || 0;
-            if (!soldQty) return p;
-            const nextStock = Math.max(0, Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) - soldQty);
-            return {
-              ...p,
-              SoLuongTonKho: nextStock,
-              SoLuongTon: nextStock,
-              LocalOverride: true,
-              UpdatedAt: Date.now(),
-            };
-          });
-          saveSharedCatalog(nextShared, 'storefront-sale');
-          setProducts(nextShared);
-
-          try {
-            const savedPricing = readSavedPricingMap();
-            nextShared.forEach((p) => {
-              const code = normalizeMaSP(pick(p, 'MaSP', 'masp'));
-              if (!soldByCode.has(code)) return;
-              const k = getCatalogItemKey(p);
-              if (k) {
-                savedPricing[k] = {
-                  ...(savedPricing[k] || {}),
-                  MaSP: code,
-                  SoLuongTonKho: p.SoLuongTonKho,
-                  SoLuongTon: p.SoLuongTonKho,
-                };
-              }
+          if (/online|vnpay/i.test(paymentMethod)) {
+            setPendingVnpaySession({
+              amount: finalTotal,
+              orderCode: `1798${String(Date.now()).slice(-9)}`,
+              initialOption: vnpaySubOption,
+              snapshot: orderSnap,
             });
-            writeSavedPricingMap(savedPricing, { silent: true });
-          } catch {
-            // ignore
+            return;
           }
 
-          cacheEInvoiceMeta(createdInv);
-          setShowCartModal(false);
-          setActiveEInvoice(createdInv);
-          setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${finalTotal.toLocaleString()} ₫.`);
-          setCart([]);
-          setCartStep('CART');
-          setAppliedVoucher(null);
-          setVoucherCodeInput('');
-          setSubmittingOrder(false);
+          await finalizeCustomerOrder({ methodLabel: 'Tiền mặt (COD)' }, orderSnap);
         };
 
         const ShippingFormulaBox = () => (
@@ -2984,6 +3019,49 @@ export default function CustomerStoreView({
                       </label>
                     ))}
                   </div>
+
+                  {paymentMethod === 'Thanh toán trực tuyến (Online)' && (
+                    <div style={{ marginTop: '4px', border: '1px solid #E2E8F0', background: '#F8FAFC', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0F172A' }}>
+                        Chọn phương thức tại Cổng thanh toán VNPAY QR:
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {[
+                          { id: 'CHOOSE', title: 'Chọn trên Cổng thanh toán VNPAY (hiển thị tất cả 4 phương thức)', tag: 'Mặc định' },
+                          { id: 'VNPAY_QR', title: 'App Ngân hàng và Ví điện tử (VNPAY QR)', tag: 'VNPAY QR' },
+                          { id: 'DOMESTIC_BANK', title: 'Thẻ nội địa và tài khoản ngân hàng', tag: '40 ngân hàng' },
+                          { id: 'INTL_CARD', title: 'Thẻ thanh toán quốc tế', tag: 'VISA / MC / JCB / AMEX' },
+                          { id: 'APP_VNPAY', title: 'App VNPAY', tag: 'VNPAY APP' },
+                        ].map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={() => setVnpaySubOption(sub.id)}
+                            style={{
+                              border: vnpaySubOption === sub.id ? '1.5px solid #0284C7' : '1px solid #CBD5E1',
+                              background: vnpaySubOption === sub.id ? '#EFF6FF' : '#FFFFFF',
+                              borderRadius: '6px',
+                              padding: '8px 10px',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '8px',
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                              fontSize: '12.5px',
+                              fontWeight: vnpaySubOption === sub.id ? 700 : 600,
+                              color: '#0F172A',
+                            }}
+                          >
+                            <span>{sub.title}</span>
+                            <span style={{ fontSize: '11px', fontWeight: 800, color: '#0369A1', background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '4px', padding: '2px 6px', whiteSpace: 'nowrap' }}>
+                              {sub.tag}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Khối 4: Ghi chú & Yêu cầu xuất hóa đơn */}
@@ -3461,6 +3539,21 @@ export default function CustomerStoreView({
             </button>
           </div>
         </DetailModal>
+      )}
+
+      {pendingVnpaySession && (
+        <VnpayGatewayModal
+          amount={pendingVnpaySession.amount}
+          orderCode={pendingVnpaySession.orderCode}
+          initialOption={pendingVnpaySession.initialOption}
+          onCancel={() => setPendingVnpaySession(null)}
+          onSuccessPayment={(payRes) => {
+            if (!pendingVnpaySession) return;
+            const sess = pendingVnpaySession;
+            setPendingVnpaySession(null);
+            finalizeCustomerOrder(payRes, sess.snapshot);
+          }}
+        />
       )}
 
       {activeEInvoice && (
