@@ -1,3 +1,4 @@
+import logging
 import os
 import random
 from contextlib import asynccontextmanager
@@ -10,13 +11,19 @@ from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 
+logger = logging.getLogger("winmart.api")
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
 elif DATABASE_URL.startswith("postgresql://") and "+psycopg" not in DATABASE_URL:
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
-engine = create_engine(DATABASE_URL) if DATABASE_URL else None
+engine_kwargs = {"pool_pre_ping": True}
+if DATABASE_URL.startswith("postgresql"):
+    engine_kwargs["connect_args"] = {"connect_timeout": 10}
+
+engine = create_engine(DATABASE_URL, **engine_kwargs) if DATABASE_URL else None
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine) if engine else None
 
 BANK_BIN = os.environ.get("WINMART_QR_BANK_BIN", "970415")
@@ -59,8 +66,8 @@ def ensure_extended_schema():
         with engine.begin() as conn:
             for stmt in statements:
                 conn.execute(text(stmt))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Skipping ensure_extended_schema due to DB error: %s", exc)
 
 
 @asynccontextmanager
@@ -69,8 +76,8 @@ async def lifespan(_app: FastAPI):
     if engine:
         try:
             ensure_retail_core_schema(engine)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Skipping ensure_retail_core_schema due to DB error: %s", exc)
     yield
 
 
