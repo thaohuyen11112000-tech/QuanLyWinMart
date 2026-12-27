@@ -11,6 +11,11 @@ import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
 import {
+  FOOTER_INFO_CONTENT,
+  PAYMENT_INFO_CONTENT,
+  SOCIAL_CHANNELS,
+} from '../data/footerInfoContent.js';
+import {
   applyStoredPricingFallback,
   normalizeCategoryName,
   normalizeMaSP,
@@ -24,6 +29,7 @@ import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
 import { buildProductPath, parseProductCodeFromPath } from '../utils/productUrl.js';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
+
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -2166,27 +2172,98 @@ export default function CustomerStoreView({
           </div>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Thông tin cửa hàng</div>
-            {['Giới thiệu WinMart', 'Hệ thống cửa hàng', 'Quản lý chất lượng', 'Quy trình xử lý khiếu nại', 'Chính sách bảo mật', 'Điều khoản sử dụng'].map((label) => (
-              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Thông tin chi tiết về "${label}" tại cửa hàng WinMart.` })}>{label}</button>
+            {[
+              'Giới thiệu WinMart',
+              'Lịch sử hình thành',
+              'Hệ sinh thái Masan',
+              'Hệ thống cửa hàng',
+              'Quản lý chất lượng',
+              'Quy trình xử lý khiếu nại',
+              'Chính sách bảo mật',
+              'Điều khoản sử dụng',
+            ].map((label) => (
+              <button
+                key={label}
+                type="button"
+                className="wm-mm-footer-link"
+                onClick={() => openFooterInfo(label, `Thông tin chi tiết về "${label}" tại cửa hàng WinMart.`)}
+              >
+                {label}
+              </button>
             ))}
           </div>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Hỗ trợ khách hàng</div>
-            {['Ấn phẩm khuyến mãi', 'Hướng dẫn mua hàng', 'Chính sách đổi - trả', 'Chính sách giao hàng', 'Câu hỏi thường gặp', 'Cách tích điểm hội viên WiN'].map((label) => (
-              <button key={label} type="button" className="wm-mm-footer-link" onClick={() => setInfoModal({ title: label, content: `Hướng dẫn và quy định cho mục "${label}" tại WinMart Click & Get.` })}>{label}</button>
+            {[
+              'Ấn phẩm khuyến mãi',
+              'Hướng dẫn mua hàng',
+              'Chính sách đổi - trả',
+              'Chính sách giao hàng',
+              'Câu hỏi thường gặp',
+              'Cách tích điểm hội viên WiN',
+            ].map((label) => (
+              <button
+                key={label}
+                type="button"
+                className="wm-mm-footer-link"
+                onClick={() => openFooterInfo(label, `Hướng dẫn và quy định cho mục "${label}" tại WinMart Click & Get.`)}
+              >
+                {label}
+              </button>
             ))}
           </div>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Kết nối với chúng tôi</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
-              {['YouTube', 'Zalo', 'Facebook', 'TikTok'].map((soc) => (
-                <button key={soc} type="button" onClick={() => setInfoModal({ title: `Kênh ${soc} chính thức WinMart`, content: `Theo dõi ${soc} WinMart để cập nhật ưu đãi mới nhất.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#D32F2F', cursor: 'pointer' }}>{soc}</button>
+              {Object.values(SOCIAL_CHANNELS).map((ch) => (
+                <a
+                  key={ch.label}
+                  href={ch.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={ch.description}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    textDecoration: 'none',
+                    background: '#FFFFFF',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '6px',
+                    padding: '5px 9px',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    color: '#D32F2F',
+                  }}
+                >
+                  {ch.label}
+                </a>
               ))}
             </div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Phương thức thanh toán</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               {['VISA', 'MASTERCARD', 'VIETQR', 'VNPAY', 'MOMO', 'TIỀN MẶT'].map((pay) => (
-                <button key={pay} type="button" onClick={() => setInfoModal({ title: `Thanh toán bằng ${pay}`, content: `Hỗ trợ thanh toán qua ${pay}.` })} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '5px 9px', fontSize: '11px', fontWeight: 800, color: '#1F2937', cursor: 'pointer' }}>{pay}</button>
+                <button
+                  key={pay}
+                  type="button"
+                  onClick={() =>
+                    openFooterInfo(
+                      `Thanh toán bằng ${pay}`,
+                      PAYMENT_INFO_CONTENT[pay] || `Hỗ trợ thanh toán qua ${pay}.`
+                    )
+                  }
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E5E7EB',
+                    borderRadius: '6px',
+                    padding: '5px 9px',
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    color: '#1F2937',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {pay}
+                </button>
               ))}
             </div>
           </div>
