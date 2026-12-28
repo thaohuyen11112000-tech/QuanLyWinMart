@@ -55,6 +55,11 @@ import {
   DEFAULT_BRAND_IMAGE,
   resolveProductBrandAndBanner,
 } from '../utils/brandBannerMapping.js';
+import {
+  applyStockMovementToLedger,
+  recordDirectStockDelta,
+  recordSaleOrReturnBatch,
+} from '../utils/inventoryLedger.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -795,6 +800,16 @@ export default function PosPage({
           : p
       );
       syncProductsState(nextList, actorRole);
+      if (ton !== staffModalProduct.SoLuongTonKho) {
+        recordDirectStockDelta({
+          product: staffModalProduct,
+          qtyBefore: staffModalProduct.SoLuongTonKho,
+          qtyAfter: ton,
+          movementType: 'ADJUSTMENT',
+          reason: 'Điều chỉnh tồn kho nhanh từ POS',
+          actor: user,
+        });
+      }
       try {
         await updateProductApi(staffModalProduct.MaSP, payload);
       } catch (apiErr) {
@@ -855,6 +870,19 @@ export default function PosPage({
             }
           : p
       );
+      if (impTrangThai !== 'Lỗi đổi trả') {
+        applyStockMovementToLedger({
+          product: staffModalProduct,
+          movementType: 'IMPORT',
+          rawQty: qty,
+          expiresAt: impHSD || staffModalProduct.HSD,
+          locationFrom: impMaNCC,
+          locationTo: 'Kho lưu trữ (Kho sau)',
+          reason: `Nhập kho nhanh từ POS (${impTrangThai})`,
+          refCode: res?.MaPhieu || '',
+          actor: user,
+        });
+      }
       syncProductsState(nextList, 'manager');
       alert(res.message || `Đã nhập thêm ${qty} ${staffModalProduct.DonVi} cho ${staffModalProduct.MaSP}.`);
       setStaffModalProduct(null);
@@ -896,6 +924,14 @@ export default function PosPage({
         SoLuongTonKho: 0,
       };
       await updateProductApi(sp.MaSP, payload);
+      recordDirectStockDelta({
+        product: sp,
+        qtyBefore: sp.SoLuongTonKho,
+        qtyAfter: 0,
+        movementType: 'DISPOSE',
+        reason: 'Ngừng bán sản phẩm tại quầy POS (tồn về 0)',
+        actor: user,
+      });
       const nextList = effectiveProducts.map((p) =>
         String(pick(p, 'MaSP', 'masp') ?? '') === sp.MaSP
           ? { ...p, ...payload, UpdatedAt: Date.now() }
@@ -1367,6 +1403,14 @@ export default function PosPage({
           LocalOverride: true,
           UpdatedAt: Date.now(),
         };
+      });
+      recordSaleOrReturnBatch({
+        items: cartSnapshot,
+        productsList: effectiveProducts,
+        isReturn: false,
+        refCode: eInvoiceObj.MaHD,
+        salesChannel,
+        actor: user,
       });
       syncProductsState(updatedCatalog, 'pos-sale');
       try {
@@ -2990,6 +3034,14 @@ export default function PosPage({
                   if (!addBack) return p;
                   const nextStock = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0) + addBack;
                   return { ...p, SoLuongTonKho: nextStock, SoLuongTon: nextStock, LocalOverride: true, UpdatedAt: Date.now() };
+                });
+                recordSaleOrReturnBatch({
+                  items: invItems,
+                  productsList: effectiveProducts,
+                  isReturn: true,
+                  refCode: maHD,
+                  salesChannel: activeEInvoice?.KenhBanHang || 'Tại quầy',
+                  actor: user,
                 });
                 syncProductsState(restored, 'pos-cancel-restore');
               }

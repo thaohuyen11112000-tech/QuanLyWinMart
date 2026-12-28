@@ -617,6 +617,10 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               categoryRows={categoryReportRows}
               shiftRows={shiftRows}
               retailCharts={retailCharts}
+              reportTab={reportTab}
+              normalizedProducts={normalizedProducts}
+              expiredCount={expiredCount}
+              nearDateCount={nearDateCount}
             />
 
             {reportTab === 'REVENUE_BY_DAY' && (

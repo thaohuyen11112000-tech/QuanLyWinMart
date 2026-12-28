@@ -1,4 +1,7 @@
-﻿const RAW_BASE_URL =
+﻿import { loadMovementLedgerLocal } from './utils/ledgerStorage.js';
+import { getAllLotsFromProducts } from './utils/inventoryLedger.js';
+
+const RAW_BASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL) ||
   'https://quanlywinmart.onrender.com';
 
@@ -323,24 +326,57 @@ export function recordLocalLoyaltyTx(tx) {
 }
 
 export const getRetailLotsApi = async (fallbackProducts = []) => {
+  const localLots = getAllLotsFromProducts(fallbackProducts);
   try {
-    return await request('/api/retail/lots');
+    const serverLots = await request('/api/retail/lots');
+    if (!Array.isArray(serverLots) || serverLots.length === 0) return localLots;
+    const seenCodes = new Set(localLots.map((l) => String(l.lot_code || '').toUpperCase()));
+    const extraServer = serverLots.filter((s) => !seenCodes.has(String(s.lot_code || '').toUpperCase()));
+    return [...extraServer, ...localLots];
   } catch (err) {
     if (!isRouteUnavailableError(err)) throw err;
-    return (fallbackProducts || []).map((p, idx) => ({
-      id: idx + 1,
-      lot_code: `LOT-${p.MaSP || p.masp}-01`,
-      product_code: p.MaSP || p.masp,
-      product_name: p.TenSP || p.tensp,
-      category_code: p.MaLoai || p.maloai,
-      brand_line: p.TenLoai || p.tenloai || 'WinMart Core',
-      unit: p.DonVi || p.donvi || 'SP',
-      quantity_on_hand: Number(p.SoLuongTonKho ?? p.soluongtonkho ?? 0),
-      cost_price: Number(p.GiaNhap ?? p.gianhap ?? 0),
-      sale_price: Number(p.GiaBan ?? p.giaban ?? 0),
-      expires_at: String(p.HSD || p.hsd || '').slice(0, 10),
-      status: Number(p.SoNgayConLai ?? 1) < 0 ? 'expired' : Number(p.SoLuongTonKho ?? 0) === 0 ? 'depleted' : 'active',
-    }));
+    return localLots;
+  }
+};
+
+export const getInventoryMovementsApi = async ({ productCode = '', movementType = 'ALL' } = {}) => {
+  const local = loadMovementLedgerLocal();
+  const filterLocal = (rows) =>
+    rows.filter((m) => {
+      if (productCode && String(m.product_code || '').toUpperCase() !== productCode.toUpperCase()) return false;
+      if (movementType && movementType !== 'ALL' && String(m.movement_type || '').toUpperCase() !== movementType.toUpperCase()) {
+        return false;
+      }
+      return true;
+    });
+
+  try {
+    const qs = new URLSearchParams();
+    if (productCode) qs.set('product_code', productCode);
+    if (movementType && movementType !== 'ALL') qs.set('movement_type', movementType);
+    const q = qs.toString();
+    const serverRows = await request(`/api/retail/movements${q ? `?${q}` : ''}`);
+    if (!Array.isArray(serverRows) || serverRows.length === 0) return filterLocal(local);
+    const seen = new Set(local.map((m) => m.movement_code));
+    const merged = [...local, ...serverRows.filter((s) => !seen.has(s.movement_code))].sort((a, b) =>
+      String(b.created_at || '').localeCompare(String(a.created_at || ''))
+    );
+    return filterLocal(merged);
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    return filterLocal(local);
+  }
+};
+
+export const postInventoryMovementApi = async (payload) => {
+  try {
+    return await request('/api/retail/movements', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    return null;
   }
 };
 

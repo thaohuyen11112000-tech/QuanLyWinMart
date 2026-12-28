@@ -1,3 +1,4 @@
+import logging
 import os
 import random
 from contextlib import asynccontextmanager
@@ -10,13 +11,19 @@ from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Session
 
+logger = logging.getLogger("winmart.api")
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
 elif DATABASE_URL.startswith("postgresql://") and "+psycopg" not in DATABASE_URL:
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
-engine = create_engine(DATABASE_URL) if DATABASE_URL else None
+engine_kwargs = {"pool_pre_ping": True}
+if DATABASE_URL.startswith("postgresql"):
+    engine_kwargs["connect_args"] = {"connect_timeout": 10}
+
+engine = create_engine(DATABASE_URL, **engine_kwargs) if DATABASE_URL else None
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine) if engine else None
 
 BANK_BIN = os.environ.get("WINMART_QR_BANK_BIN", "970415")
@@ -59,8 +66,8 @@ def ensure_extended_schema():
         with engine.begin() as conn:
             for stmt in statements:
                 conn.execute(text(stmt))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Skipping ensure_extended_schema due to DB error: %s", exc)
 
 
 @asynccontextmanager
@@ -69,8 +76,8 @@ async def lifespan(_app: FastAPI):
     if engine:
         try:
             ensure_retail_core_schema(engine)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Skipping ensure_retail_core_schema due to DB error: %s", exc)
     yield
 
 
@@ -96,9 +103,24 @@ def get_db():
 
 
 try:
-    from retail_core import create_retail_router, ensure_retail_core_schema, cancel_invoice_atomic_tx
+    from retail_core import (
+        create_retail_router,
+        ensure_retail_core_schema,
+        cancel_invoice_atomic_tx,
+        record_inventory_movement_tx,
+    )
 except ImportError:
-    from winmart_backend.retail_core import create_retail_router, ensure_retail_core_schema, cancel_invoice_atomic_tx
+    from winmart_backend.retail_core import (
+        create_retail_router,
+        ensure_retail_core_schema,
+        cancel_invoice_atomic_tx,
+        record_inventory_movement_tx,
+    )
+
+
+def _safe_log_movement(db: Session, **kwargs):
+    ensure_retail_core_schema(db.get_bind())
+    return record_inventory_movement_tx(db, **kwargs)
 
 app.include_router(create_retail_router(get_db))
 
@@ -641,6 +663,23 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 """),
                 {"so_luong": item.SoLuong, "ma_sp": item.MaSP},
             )
+            _safe_log_movement(
+                db,
+                product_code=item.MaSP,
+                product_name=ten_sp,
+                movement_type="SALE",
+                qty_delta=-int(item.SoLuong),
+                qty_before=int(ton_kho),
+                qty_after=int(ton_kho) - int(item.SoLuong),
+                unit=don_vi,
+                location_from="Quầy trưng bày",
+                location_to=f"Khách hàng ({kenh_ban})",
+                reason=f"Bán hàng POS / hóa đơn {ma_hd}",
+                ref_code=ma_hd,
+                actor_code=req.MaNV,
+                actor_name=req.MaNV,
+                actor_role="cashier",
+            )
             invoice_items.append({
                 "MaSP": item.MaSP,
                 "TenSP": ten_sp,
@@ -850,6 +889,24 @@ def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
                 "ma_loai": req.MaLoai.strip(),
             },
         )
+        if int(req.SoLuongTonKho) > 0:
+            _safe_log_movement(
+                db,
+                product_code=ma_sp,
+                product_name=ten_sp,
+                movement_type="IMPORT",
+                qty_delta=int(req.SoLuongTonKho),
+                qty_before=0,
+                qty_after=int(req.SoLuongTonKho),
+                unit=don_vi,
+                lot_code=f"LOT-{ma_sp}-INIT",
+                expires_at=hsd_date.isoformat(),
+                location_to="Kho lưu trữ",
+                reason="Khởi tạo sản phẩm mới vào kho",
+                actor_code="MANAGER",
+                actor_name="Cửa hàng trưởng",
+                actor_role="manager",
+            )
         db.commit()
         return {"message": "Thêm sản phẩm thành công!", "MaSP": ma_sp}
     except Exception as e:
@@ -871,6 +928,15 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
         raise HTTPException(status_code=400, detail="Giá trị và tồn kho không được âm!")
 
     try:
+        prev_row = db.execute(
+            text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+            {"ma_sp": ma_sp.strip()},
+        ).mappings().first()
+        if not prev_row:
+            raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần sửa!")
+        old_qty = int(_get_val(dict(prev_row), "SoLuongTonKho", default=0) or 0)
+        new_qty = int(req.SoLuongTonKho)
+
         result = db.execute(
             text("""
                 UPDATE SANPHAM
@@ -892,13 +958,29 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
                 "gia_nhap": float(req.GiaNhap),
                 "gia_ban": float(req.GiaBan),
                 "don_vi": don_vi,
-                "ton_kho": int(req.SoLuongTonKho),
+                "ton_kho": new_qty,
                 "ma_ncc": req.MaNCC.strip(),
                 "ma_loai": req.MaLoai.strip(),
             },
         )
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần sửa!")
+        if new_qty != old_qty:
+            _safe_log_movement(
+                db,
+                product_code=ma_sp.strip(),
+                product_name=ten_sp,
+                movement_type="ADJUSTMENT",
+                qty_delta=new_qty - old_qty,
+                qty_before=old_qty,
+                qty_after=new_qty,
+                unit=don_vi,
+                expires_at=req.HSD.strip()[:10],
+                reason="Điều chỉnh tồn kho qua hồ sơ sản phẩm",
+                actor_code="MANAGER",
+                actor_name="Cửa hàng trưởng",
+                actor_role="manager",
+            )
         db.commit()
         return {"message": "Cập nhật sản phẩm thành công!", "MaSP": ma_sp}
     except HTTPException:
@@ -1022,6 +1104,21 @@ def bulk_update_warehouse(req: WarehouseBulkUpdateRequest, db: Session = Depends
                     "ma_sp": ma_sp,
                 },
             )
+            if new_ton_kho != ton_kho:
+                _safe_log_movement(
+                    db,
+                    product_code=ma_sp,
+                    product_name=str(_get_val(d, "TenSP", default=ma_sp)),
+                    movement_type="ADJUSTMENT",
+                    qty_delta=new_ton_kho - ton_kho,
+                    qty_before=ton_kho,
+                    qty_after=new_ton_kho,
+                    expires_at=new_hsd,
+                    reason="Điều chỉnh tồn kho hàng loạt",
+                    actor_code="MANAGER",
+                    actor_name="Cửa hàng trưởng",
+                    actor_role="manager",
+                )
             updated_codes.append(ma_sp)
 
         db.commit()
@@ -1128,13 +1225,18 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
     is_defective_return = trang_thai == "Lỗi đổi trả"
 
     sp_row = db.execute(
-        text("SELECT MaSP, GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"),
+        text("SELECT MaSP, TenSP, DonVi, SoLuongTonKho, HSD, GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"),
         {"ma_sp": ma_sp},
     ).mappings().first()
     if not sp_row:
         raise HTTPException(status_code=404, detail="Sản phẩm nhập kho không tồn tại!")
 
-    gia_ban = float(_get_val(dict(sp_row), "GiaBan", default=0) or 0)
+    sp_d = dict(sp_row)
+    gia_ban = float(_get_val(sp_d, "GiaBan", default=0) or 0)
+    old_qty = int(_get_val(sp_d, "SoLuongTonKho", default=0) or 0)
+    ten_sp = str(_get_val(sp_d, "TenSP", default=ma_sp))
+    don_vi = str(_get_val(sp_d, "DonVi", default="SP"))
+    cur_hsd = str(_get_val(sp_d, "HSD", default="") or "")[:10]
     if not is_defective_return and req.DonGiaNhap > gia_ban:
         raise HTTPException(
             status_code=400,
@@ -1199,6 +1301,25 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
                     """),
                     {"sl": int(req.SoLuongNhap), "gia": float(req.DonGiaNhap), "ma_sp": ma_sp},
                 )
+            _safe_log_movement(
+                db,
+                product_code=ma_sp,
+                product_name=ten_sp,
+                movement_type="IMPORT",
+                qty_delta=int(req.SoLuongNhap),
+                qty_before=old_qty,
+                qty_after=old_qty + int(req.SoLuongNhap),
+                unit=don_vi,
+                lot_code=ma_phieu,
+                expires_at=hsd_to_set or cur_hsd,
+                location_from=ma_ncc,
+                location_to="Kho lưu trữ",
+                reason=f"Nhập kho phiếu {ma_phieu} ({trang_thai})",
+                ref_code=ma_phieu,
+                actor_code="MANAGER",
+                actor_name="Cửa hàng trưởng",
+                actor_role="manager",
+            )
 
         db.commit()
         if is_defective_return:
@@ -1226,10 +1347,11 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
     ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
     try:
         sp_row = db.execute(
-            text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+            text("SELECT TenSP, DonVi, SoLuongTonKho, HSD FROM SANPHAM WHERE MaSP = :ma_sp"),
             {"ma_sp": ma_sp},
         ).mappings().first()
-        ton_kho = _get_val(dict(sp_row), "SoLuongTonKho", default=0) if sp_row else 0
+        sp_d = dict(sp_row) if sp_row else {}
+        ton_kho = _get_val(sp_d, "SoLuongTonKho", default=0) if sp_row else 0
         if not sp_row or ton_kho < req.SoLuongHuy:
             raise HTTPException(status_code=400, detail="Lỗi: Tồn kho không đủ để xuất hủy!")
 
@@ -1258,6 +1380,24 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
                 WHERE MaSP = :ma_sp
             """),
             {"sl": int(req.SoLuongHuy), "ma_sp": ma_sp},
+        )
+        _safe_log_movement(
+            db,
+            product_code=ma_sp,
+            product_name=str(_get_val(sp_d, "TenSP", default=ma_sp)),
+            movement_type="DISPOSE",
+            qty_delta=-int(req.SoLuongHuy),
+            qty_before=int(ton_kho),
+            qty_after=int(ton_kho) - int(req.SoLuongHuy),
+            unit=str(_get_val(sp_d, "DonVi", default="SP")),
+            expires_at=str(_get_val(sp_d, "HSD", default="") or "")[:10],
+            location_from="Kho lưu trữ",
+            location_to=(req.HinhThucXuLy or "Tiêu hủy tại chỗ").strip(),
+            reason=f"Xuất hủy phiếu {ma_phieu_huy}: {req.LyDoHuy.strip()}",
+            ref_code=ma_phieu_huy,
+            actor_code="MANAGER",
+            actor_name="Cửa hàng trưởng",
+            actor_role="manager",
         )
         db.commit()
         return {"message": "Lập phiếu xuất hủy thành công!", "MaPhieuHuy": ma_phieu_huy}

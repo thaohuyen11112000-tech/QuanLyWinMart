@@ -18,6 +18,8 @@ from retail_core import (  # noqa: E402
     CreateInvoiceInput,
     ScopeInput,
     ScopedPromotionCreate,
+    StockMovementInput,
+    adjust_or_stocktake_tx,
     bulk_update_category_lots_tx,
     bulk_update_scoped_price_tx,
     cancel_invoice_atomic_tx,
@@ -28,6 +30,7 @@ from retail_core import (  # noqa: E402
     get_invoice_snapshot,
     get_revenue_charts_summary,
     inventory_lots,
+    inventory_movements_tbl,
     invoices_tbl,
     loyalty_accounts_tbl,
     loyalty_transactions_tbl,
@@ -350,3 +353,84 @@ def test_bulk_category_lots_and_revenue_charts_with_cancel(db_session):
     assert charts["kpis"]["cancelled_amount"] == 145000
     assert charts["kpis"]["avg_order_value"] == 158000
     assert charts["kpis"]["return_cancel_rate"] == 50.0
+
+
+def test_inventory_movement_ledger_records_all_mutations(db_session):
+    """Mọi thao tác bán, hủy, nhập (kèm quy đổi ĐVT), kiểm đếm, xuất hủy đều phải ghi nhận lịch sử biến động kho."""
+    # 1. Bán hàng 5 đơn vị SP01 (4 ở LOT-SP01-A + 1 ở LOT-SP01-B)
+    create_invoice_atomic_tx(
+        db_session,
+        CreateInvoiceInput(
+            invoice_code="HD_MOV_01",
+            sales_channel="in_store",
+            cashier_code="NV02",
+            cashier_name="Thảo Huyền",
+            payment_method="Tiền mặt",
+            items=[CheckoutItemInput(product_code="SP01", qty=5)],
+        ),
+    )
+
+    # 2. Nhập lô mới 2 thùng x 6 khay = +12 khay SP01
+    imp = adjust_or_stocktake_tx(
+        db_session,
+        StockMovementInput(
+            product_code="SP01",
+            movement_type="IMPORT",
+            qty_delta=2,
+            unit="Thùng 6 khay",
+            unit_factor=6,
+            lot_code="LOT-SP01-NEW",
+            expires_at=(date.today() + timedelta(days=10)).isoformat(),
+            location_from="NCC MeatDeli",
+            location_to="Kho lạnh",
+            reason="Nhập bổ sung theo thùng",
+            actor_code="NV01",
+            actor_name="Cửa hàng trưởng",
+            actor_role="manager",
+        ),
+    )
+    assert imp["qty_before"] == 9  # 14 - 5 = 9
+    assert imp["qty_delta"] == 12
+    assert imp["qty_after"] == 21
+
+    # 3. Kiểm đếm thực tế đếm được 19 khay -> chênh lệch -2
+    st = adjust_or_stocktake_tx(
+        db_session,
+        StockMovementInput(
+            product_code="SP01",
+            movement_type="STOCKTAKE",
+            counted_qty=19,
+            reason="Kiểm kê cuối ngày",
+            actor_code="NV01",
+            actor_name="Cửa hàng trưởng",
+            actor_role="manager",
+        ),
+    )
+    assert st["qty_before"] == 21
+    assert st["qty_delta"] == -2
+    assert st["qty_after"] == 19
+
+    # 4. Chặn tồn kho âm khi xuất hủy vượt tồn
+    with pytest.raises(HTTPException) as exc_info:
+        adjust_or_stocktake_tx(
+            db_session,
+            StockMovementInput(
+                product_code="SP01",
+                movement_type="DISPOSE",
+                qty_delta=50,
+                reason="Hủy quá tồn test",
+            ),
+        )
+    assert exc_info.value.status_code == 400
+
+    movs = db_session.execute(
+        select(inventory_movements_tbl)
+        .where(inventory_movements_tbl.c.product_code == "SP01")
+        .order_by(inventory_movements_tbl.c.id.asc())
+    ).mappings().all()
+    types = [m["movement_type"] for m in movs]
+    assert "SALE" in types
+    assert "IMPORT" in types
+    assert "STOCKTAKE" in types
+    assert sum(m["qty_delta"] for m in movs if m["movement_type"] == "IMPORT") == 12
+    assert movs[-1]["qty_after"] == 19
