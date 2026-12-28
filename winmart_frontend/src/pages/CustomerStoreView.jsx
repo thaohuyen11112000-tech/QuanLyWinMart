@@ -1721,8 +1721,8 @@ export default function CustomerStoreView({
         .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 1060; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; overflow: visible; }
         .wm-mm-bot-reopen { background: #FFFFFF; color: #B91C1C; border: 1.5px solid #FCA5A5; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14); }
         .wm-mm-bot-reopen:hover { background: #FEF2F2; }
-        .wm-mm-bot-off-btn { background: #FFFFFF; color: #4B5563; border: 1px solid #D1D5DB; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); }
-        .wm-mm-bot-off-btn:hover { background: #FEF2F2; color: #B91C1C; border-color: #FCA5A5; }
+        .wm-mm-bot-x-btn { position: absolute; top: 6px; right: 6px; z-index: 5; width: 28px; height: 28px; border-radius: 999px; background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB; font-size: 16px; font-weight: 800; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16); }
+        .wm-mm-bot-x-btn:hover { background: #FEF2F2; color: #B91C1C; border-color: #FCA5A5; }
         .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: min(520px, calc(100vh - 120px)); max-height: calc(100vh - 120px); background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25); position: relative; z-index: 3; }
         .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(660px, calc(100vh - 120px)); }
         .wm-mm-ai-head { position: relative; z-index: 2; min-height: 54px; background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
@@ -1735,7 +1735,7 @@ export default function CustomerStoreView({
         .wm-mm-ai-footer { position: relative; z-index: 2; padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; flex-shrink: 0; }
         .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; background: #FFFFFF; }
         .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; color: #111827; }
-        .wm-mm-assistant-row { display: flex; align-items: flex-end; gap: 12px; overflow: visible; }
+        .wm-mm-assistant-row { position: relative; display: flex; align-items: flex-end; gap: 12px; overflow: visible; }
         .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; box-shadow: 0 6px 18px rgba(185, 28, 28, 0.12); margin-bottom: 14px; }
         .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; cursor: pointer; }
         .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; overflow: visible; }
@@ -2433,20 +2433,6 @@ export default function CustomerStoreView({
             </button>
           ) : (
             <>
-              <button
-                type="button"
-                className="wm-mm-bot-off-btn"
-                aria-label="Tắt bot AI"
-                onClick={() => {
-                  setBotHidden(true);
-                  setShowAiPanel(false);
-                  setShowAiHistory(false);
-                  setShowAssistantBubble(false);
-                }}
-              >
-                Tắt bot AI ×
-              </button>
-
               {showAiPanel && (
                 <div className={`wm-mm-ai-drawer ${aiExpanded ? 'expanded' : ''}`} role="dialog" aria-label="WinMart AI">
                   <div className="wm-mm-ai-head">
@@ -2459,17 +2445,6 @@ export default function CustomerStoreView({
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
-                      <button
-                        type="button"
-                        className="wm-mm-ai-toolbtn"
-                        onClick={() => {
-                          setBotHidden(true);
-                          setShowAiPanel(false);
-                          setShowAiHistory(false);
-                        }}
-                      >
-                        Tắt bot
-                      </button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
                     </div>
                   </div>
@@ -2559,6 +2534,20 @@ export default function CustomerStoreView({
 
               {!showAiPanel && (
                 <div className="wm-mm-assistant-row">
+                  <button
+                    type="button"
+                    className="wm-mm-bot-x-btn"
+                    aria-label="Tắt bot AI"
+                    title="Tắt bot AI"
+                    onClick={() => {
+                      setBotHidden(true);
+                      setShowAiPanel(false);
+                      setShowAiHistory(false);
+                      setShowAssistantBubble(false);
+                    }}
+                  >
+                    ×
+                  </button>
                   {showAssistantBubble && (
                     <div className="wm-mm-bubble" role="status">
                       <button type="button" className="wm-mm-bubble-close" onClick={() => setShowAssistantBubble(false)}>x</button>
