@@ -221,6 +221,32 @@ invoice_payments_tbl = Table(
     Column("created_at", DateTime, nullable=False, default=now_utc),
 )
 
+inventory_movements_tbl = Table(
+    "inventory_movements",
+    retail_metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("movement_code", String(40), nullable=False, unique=True),
+    Column("product_code", String(20), nullable=False),
+    Column("product_name", String(180), nullable=False, default=""),
+    Column("lot_code", String(50), nullable=True),
+    Column("expires_at", String(20), nullable=True),
+    Column("movement_type", String(25), nullable=False),  # IMPORT | SALE | SALE_RETURN | DISPOSE | STOCKTAKE | ADJUSTMENT | TRANSFER
+    Column("qty_delta", Integer, nullable=False),
+    Column("qty_before", Integer, nullable=False, default=0),
+    Column("qty_after", Integer, nullable=False, default=0),
+    Column("unit", String(30), nullable=False, default="SP"),
+    Column("unit_factor", Integer, nullable=False, default=1),
+    Column("location_from", String(60), nullable=True),
+    Column("location_to", String(60), nullable=True),
+    Column("reason", String(255), nullable=False, default=""),
+    Column("ref_code", String(50), nullable=True),
+    Column("actor_code", String(40), nullable=False, default="SYSTEM"),
+    Column("actor_name", String(120), nullable=False, default="Hệ thống"),
+    Column("actor_role", String(40), nullable=False, default="staff"),
+    Column("created_at", DateTime, nullable=False, default=now_utc),
+    Index("idx_inv_mov_prod_time", "product_code", "created_at"),
+)
+
 
 def enable_sqlite_fk(engine) -> None:
     if engine.dialect.name == "sqlite":
@@ -345,6 +371,24 @@ class CreateInvoiceInput(BaseModel):
 
 class CancelInvoiceInput(BaseModel):
     reason: str = "Khách hàng / Quản lý yêu cầu hủy đơn"
+
+
+class StockMovementInput(BaseModel):
+    product_code: str
+    movement_type: str = Field(..., pattern="^(IMPORT|DISPOSE|STOCKTAKE|ADJUSTMENT|TRANSFER)$")
+    qty_delta: Optional[int] = None
+    counted_qty: Optional[int] = None
+    unit: Optional[str] = None
+    unit_factor: int = 1
+    lot_code: Optional[str] = None
+    expires_at: Optional[str] = None
+    location_from: Optional[str] = None
+    location_to: Optional[str] = None
+    reason: str = ""
+    ref_code: Optional[str] = None
+    actor_code: str = "MANAGER"
+    actor_name: str = "Cửa hàng trưởng"
+    actor_role: str = "manager"
 
 
 # ---------------------------------------------------------------------------
@@ -706,6 +750,237 @@ def bulk_update_scoped_price_tx(db: Session, req: BulkScopedPriceRequest) -> Dic
         raise HTTPException(status_code=400, detail=f"Lỗi cập nhật giá hàng loạt: {exc}")
 
 
+def record_inventory_movement_tx(
+    db: Session,
+    *,
+    product_code: str,
+    product_name: str = "",
+    movement_type: str,
+    qty_delta: int,
+    qty_before: int,
+    qty_after: int,
+    unit: str = "SP",
+    unit_factor: int = 1,
+    lot_code: Optional[str] = None,
+    expires_at: Optional[str] = None,
+    location_from: Optional[str] = None,
+    location_to: Optional[str] = None,
+    reason: str = "",
+    ref_code: Optional[str] = None,
+    actor_code: str = "SYSTEM",
+    actor_name: str = "Hệ thống",
+    actor_role: str = "staff",
+) -> str:
+    """Append an immutable stock movement entry inside the current DB transaction."""
+    mov_code = f"MV{now_utc().strftime('%y%m%d%H%M%S')}{random.randint(100, 999)}"
+    db.execute(
+        inventory_movements_tbl.insert().values(
+            movement_code=mov_code,
+            product_code=str(product_code).strip(),
+            product_name=str(product_name or product_code).strip()[:180],
+            lot_code=str(lot_code).strip()[:50] if lot_code else None,
+            expires_at=str(expires_at).strip()[:20] if expires_at else None,
+            movement_type=str(movement_type).strip().upper(),
+            qty_delta=int(qty_delta),
+            qty_before=int(qty_before),
+            qty_after=int(qty_after),
+            unit=str(unit or "SP").strip()[:30],
+            unit_factor=max(1, int(unit_factor or 1)),
+            location_from=str(location_from).strip()[:60] if location_from else None,
+            location_to=str(location_to).strip()[:60] if location_to else None,
+            reason=str(reason or "").strip()[:255],
+            ref_code=str(ref_code).strip()[:50] if ref_code else None,
+            actor_code=str(actor_code or "SYSTEM").strip()[:40],
+            actor_name=str(actor_name or "Hệ thống").strip()[:120],
+            actor_role=str(actor_role or "staff").strip()[:40],
+            created_at=now_utc(),
+        )
+    )
+    return mov_code
+
+
+def adjust_or_stocktake_tx(db: Session, req: StockMovementInput) -> Dict[str, Any]:
+    ensure_retail_core_schema(db.get_bind())
+    pcode = req.product_code.strip()
+    mtype = req.movement_type.strip().upper()
+    if mtype != "TRANSFER" and (not req.reason or not req.reason.strip()):
+        raise HTTPException(status_code=400, detail="Mọi phiếu điều chỉnh/kiểm đếm/nhập xuất phải có lý do ghi nhận.")
+
+    is_pg = db.get_bind().dialect.name == "postgresql"
+    today = date.today()
+    factor = max(1, int(req.unit_factor or 1))
+
+    try:
+        stmt_lots = (
+            select(inventory_lots)
+            .where(inventory_lots.c.product_code == pcode)
+            .order_by(inventory_lots.c.expires_at.asc(), inventory_lots.c.received_at.asc(), inventory_lots.c.id.asc())
+        )
+        if is_pg:
+            stmt_lots = stmt_lots.with_for_update()
+        lots = db.execute(stmt_lots).mappings().all()
+
+        insp = inspect(db.connection())
+        has_sanpham = "sanpham" in {t.lower() for t in insp.get_table_names()}
+        sp_row = None
+        if has_sanpham:
+            sp_row = db.execute(
+                text("SELECT MaSP, TenSP, DonVi, SoLuongTonKho, HSD, GiaNhap, GiaBan, MaLoai FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": pcode},
+            ).mappings().first()
+
+        if not lots and not sp_row:
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy sản phẩm {pcode} trong kho.")
+
+        if not lots and sp_row:
+            sp_d = dict(sp_row)
+            sp_hsd_raw = sp_d.get("HSD") or sp_d.get("hsd")
+            sp_hsd = sp_hsd_raw if isinstance(sp_hsd_raw, date) else date.fromisoformat(str(sp_hsd_raw or (today + timedelta(days=180)))[:10])
+            init_qty = int(sp_d.get("SoLuongTonKho") or sp_d.get("soluongtonkho") or 0)
+            db.execute(
+                inventory_lots.insert().values(
+                    lot_code=f"LOT-{pcode}-01",
+                    product_code=pcode,
+                    product_name=str(sp_d.get("TenSP") or sp_d.get("tensp") or pcode),
+                    category_code=str(sp_d.get("MaLoai") or sp_d.get("maloai") or "L01"),
+                    brand_line="WinMart Standard",
+                    unit=str(sp_d.get("DonVi") or sp_d.get("donvi") or "SP"),
+                    quantity_on_hand=max(0, init_qty),
+                    cost_price=float(sp_d.get("GiaNhap") or sp_d.get("gianhap") or 0),
+                    sale_price=float(sp_d.get("GiaBan") or sp_d.get("giaban") or 0),
+                    received_at=today,
+                    expires_at=sp_hsd,
+                    status="expired" if sp_hsd < today else ("depleted" if init_qty <= 0 else "active"),
+                )
+            )
+            lots = db.execute(stmt_lots).mappings().all()
+
+        lead = lots[0]
+        qty_before = sum(int(l["quantity_on_hand"]) for l in lots)
+        unit_label = req.unit or lead["unit"] or "SP"
+        pname = lead["product_name"]
+
+        if mtype == "STOCKTAKE":
+            if req.counted_qty is None or req.counted_qty < 0:
+                raise HTTPException(status_code=400, detail="Số lượng đếm thực tế không được âm.")
+            target_after = int(req.counted_qty) * factor
+            delta = target_after - qty_before
+        elif mtype == "TRANSFER":
+            delta = 0
+        else:
+            if req.qty_delta is None or int(req.qty_delta) == 0:
+                raise HTTPException(status_code=400, detail="Số lượng biến động phải khác 0.")
+            raw_delta = int(req.qty_delta) * factor
+            if mtype == "DISPOSE":
+                delta = -abs(raw_delta)
+            elif mtype == "IMPORT":
+                delta = abs(raw_delta)
+            else:
+                delta = raw_delta
+
+        qty_after = qty_before + delta
+        if qty_after < 0:
+            raise HTTPException(status_code=400, detail=f"Tồn kho sau điều chỉnh của {pcode} ({qty_after}) không được âm.")
+
+        target_lot_code = req.lot_code.strip() if req.lot_code and req.lot_code.strip() else lead["lot_code"]
+        target_exp = req.expires_at[:10] if req.expires_at else lead["expires_at"].isoformat()
+
+        if delta > 0:
+            matched = next((l for l in lots if l["lot_code"] == target_lot_code), None)
+            if matched:
+                new_lot_qty = int(matched["quantity_on_hand"]) + delta
+                exp_d = date.fromisoformat(target_exp)
+                db.execute(
+                    inventory_lots.update()
+                    .where(inventory_lots.c.id == matched["id"])
+                    .values(
+                        quantity_on_hand=new_lot_qty,
+                        expires_at=exp_d,
+                        status="expired" if exp_d < today else "active",
+                        updated_at=now_utc(),
+                    )
+                )
+            else:
+                exp_d = date.fromisoformat(target_exp)
+                db.execute(
+                    inventory_lots.insert().values(
+                        lot_code=target_lot_code,
+                        product_code=pcode,
+                        product_name=pname,
+                        category_code=lead["category_code"],
+                        brand_line=lead["brand_line"],
+                        unit=lead["unit"],
+                        quantity_on_hand=delta,
+                        cost_price=lead["cost_price"],
+                        sale_price=lead["sale_price"],
+                        received_at=today,
+                        expires_at=exp_d,
+                        status="expired" if exp_d < today else "active",
+                    )
+                )
+        elif delta < 0:
+            rem = abs(delta)
+            ordered_lots = sorted(
+                [l for l in lots if int(l["quantity_on_hand"]) > 0],
+                key=lambda x: (0 if x["lot_code"] == req.lot_code else 1, x["expires_at"], x["id"]),
+            )
+            for l in ordered_lots:
+                if rem <= 0:
+                    break
+                take = min(rem, int(l["quantity_on_hand"]))
+                nlq = int(l["quantity_on_hand"]) - take
+                nst = "expired" if l["expires_at"] < today else ("depleted" if nlq == 0 else "active")
+                db.execute(
+                    inventory_lots.update()
+                    .where(inventory_lots.c.id == l["id"])
+                    .values(quantity_on_hand=nlq, status=nst, updated_at=now_utc())
+                )
+                rem -= take
+
+        if has_sanpham and sp_row:
+            db.execute(
+                text("UPDATE SANPHAM SET SoLuongTonKho = :q WHERE MaSP = :ma_sp"),
+                {"q": qty_after, "ma_sp": pcode},
+            )
+
+        mov_code = record_inventory_movement_tx(
+            db,
+            product_code=pcode,
+            product_name=pname,
+            movement_type=mtype,
+            qty_delta=delta,
+            qty_before=qty_before,
+            qty_after=qty_after,
+            unit=unit_label,
+            unit_factor=factor,
+            lot_code=target_lot_code,
+            expires_at=target_exp,
+            location_from=req.location_from,
+            location_to=req.location_to,
+            reason=req.reason,
+            ref_code=req.ref_code,
+            actor_code=req.actor_code,
+            actor_name=req.actor_name,
+            actor_role=req.actor_role,
+        )
+        db.commit()
+        return {
+            "message": f"Đã ghi nhận biến động {mtype} cho {pcode} ({qty_before} -> {qty_after}).",
+            "movement_code": mov_code,
+            "product_code": pcode,
+            "qty_before": qty_before,
+            "qty_delta": delta,
+            "qty_after": qty_after,
+            "lot_code": target_lot_code,
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Lỗi ghi nhận biến động kho: {exc}")
+
+
 def bulk_update_category_lots_tx(db: Session, req: BulkLotStockExpiryRequest) -> Dict[str, Any]:
     conds = []
     if req.lot_codes:
@@ -771,6 +1046,24 @@ def bulk_update_category_lots_tx(db: Session, req: BulkLotStockExpiryRequest) ->
                     updated_at=now_utc(),
                 )
             )
+            old_qty = int(row["quantity_on_hand"])
+            if new_qty != old_qty:
+                record_inventory_movement_tx(
+                    db,
+                    product_code=row["product_code"],
+                    product_name=row["product_name"],
+                    movement_type="ADJUSTMENT",
+                    qty_delta=new_qty - old_qty,
+                    qty_before=old_qty,
+                    qty_after=new_qty,
+                    unit=row["unit"],
+                    lot_code=row["lot_code"],
+                    expires_at=new_exp.isoformat(),
+                    reason="Điều chỉnh tồn kho hàng loạt theo lô/danh mục",
+                    actor_code="MANAGER",
+                    actor_name="Cửa hàng trưởng",
+                    actor_role="manager",
+                )
             updated_count += 1
 
         db.commit()
@@ -1032,6 +1325,30 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
                         qty_deducted=alloc["qty_deducted"],
                     )
                 )
+                lot_info = db.execute(
+                    select(inventory_lots).where(inventory_lots.c.id == alloc["lot_id"])
+                ).mappings().first()
+                lot_after = int(lot_info["quantity_on_hand"]) if lot_info else 0
+                lot_before = lot_after + int(alloc["qty_deducted"])
+                record_inventory_movement_tx(
+                    db,
+                    product_code=p_item["product_code"],
+                    product_name=p_item["product_name_snapshot"],
+                    movement_type="SALE",
+                    qty_delta=-int(alloc["qty_deducted"]),
+                    qty_before=lot_before,
+                    qty_after=lot_after,
+                    unit=p_item["unit_snapshot"],
+                    lot_code=alloc["lot_code"],
+                    expires_at=lot_info["expires_at"].isoformat() if lot_info else None,
+                    location_from="Quầy trưng bày",
+                    location_to=f"Khách hàng ({channel})",
+                    reason=f"Xuất bán theo hóa đơn {invoice_code}",
+                    ref_code=invoice_code,
+                    actor_code=req.cashier_code,
+                    actor_name=req.cashier_name,
+                    actor_role="cashier",
+                )
 
         # 4. Ghi nhận thanh toán & QR
         qr_info = build_qr_data(invoice_code, total_amount) if is_qr_or_bank else {}
@@ -1178,12 +1495,32 @@ def cancel_invoice_atomic_tx(db: Session, invoice_code: str, reason: str = "Hủ
                 select(inventory_lots).where(inventory_lots.c.id == alloc["lot_id"])
             ).mappings().first()
             if lot:
-                new_qty = int(lot["quantity_on_hand"]) + int(alloc["qty_deducted"])
+                old_qty = int(lot["quantity_on_hand"])
+                new_qty = old_qty + int(alloc["qty_deducted"])
                 new_status = "expired" if lot["expires_at"] < today else "active"
                 db.execute(
                     inventory_lots.update()
                     .where(inventory_lots.c.id == lot["id"])
                     .values(quantity_on_hand=new_qty, status=new_status, updated_at=now_utc())
+                )
+                record_inventory_movement_tx(
+                    db,
+                    product_code=lot["product_code"],
+                    product_name=lot["product_name"],
+                    movement_type="SALE_RETURN",
+                    qty_delta=int(alloc["qty_deducted"]),
+                    qty_before=old_qty,
+                    qty_after=new_qty,
+                    unit=lot["unit"],
+                    lot_code=lot["lot_code"],
+                    expires_at=lot["expires_at"].isoformat(),
+                    location_from="Khách hàng / Hủy đơn",
+                    location_to="Kho lưu trữ",
+                    reason=f"Hoàn tồn do hủy hóa đơn {target}: {reason.strip()}",
+                    ref_code=target,
+                    actor_code="MANAGER",
+                    actor_name="Hệ thống hoàn tồn",
+                    actor_role="manager",
                 )
                 restored_lots += 1
 
@@ -1441,6 +1778,32 @@ def create_retail_router(get_db_dep) -> APIRouter:
     def api_bulk_update_lots(req: BulkLotStockExpiryRequest, db: Session = Depends(get_db_dep)):
         ensure_retail_core_schema(db.get_bind())
         return bulk_update_category_lots_tx(db, req)
+
+    @router.get("/movements")
+    def api_list_movements(
+        product_code: Optional[str] = None,
+        movement_type: Optional[str] = None,
+        limit: int = 120,
+        db: Session = Depends(get_db_dep),
+    ):
+        ensure_retail_core_schema(db.get_bind())
+        stmt = select(inventory_movements_tbl).order_by(inventory_movements_tbl.c.id.desc()).limit(min(500, max(1, limit)))
+        if product_code and product_code.strip():
+            stmt = stmt.where(inventory_movements_tbl.c.product_code == product_code.strip())
+        if movement_type and movement_type.strip() and movement_type.strip().upper() != "ALL":
+            stmt = stmt.where(inventory_movements_tbl.c.movement_type == movement_type.strip().upper())
+        rows = db.execute(stmt).mappings().all()
+        return [
+            {
+                **dict(r),
+                "created_at": r["created_at"].isoformat() if r["created_at"] else None,
+            }
+            for r in rows
+        ]
+
+    @router.post("/movements")
+    def api_create_movement(req: StockMovementInput, db: Session = Depends(get_db_dep)):
+        return adjust_or_stocktake_tx(db, req)
 
     @router.post("/pricing/bulk")
     def api_bulk_pricing(req: BulkScopedPriceRequest, db: Session = Depends(get_db_dep)):
