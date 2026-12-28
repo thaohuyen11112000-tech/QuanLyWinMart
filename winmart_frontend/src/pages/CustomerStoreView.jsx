@@ -541,7 +541,6 @@ export default function CustomerStoreView({
   const [staffToast, setStaffToast] = useState('');
 
   const [botHidden, setBotHidden] = useState(false);
-  const [showAssistantBubble, setShowAssistantBubble] = useState(true);
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [aiExpanded, setAiExpanded] = useState(false);
   const [aiLang, setAiLang] = useState('VI');
@@ -1736,8 +1735,6 @@ export default function CustomerStoreView({
         .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; background: #FFFFFF; }
         .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; color: #111827; }
         .wm-mm-assistant-row { position: relative; display: flex; align-items: flex-end; gap: 12px; overflow: visible; }
-        .wm-mm-bubble { position: relative; background: #FFF5F5; border: 1px solid #FCA5A5; border-radius: 12px; padding: 12px 26px 12px 14px; max-width: 260px; font-size: 13px; box-shadow: 0 6px 18px rgba(185, 28, 28, 0.12); margin-bottom: 14px; }
-        .wm-mm-bubble-close { position: absolute; top: 5px; right: 7px; background: transparent; border: none; color: #6B7280; cursor: pointer; }
         .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; overflow: visible; }
         .wm-mm-mascot-btn:hover { transform: translateY(-6px) scale(1.06); }
         .wm-mm-mascot-img { width: 380px; height: 380px; max-width: none; max-height: none; object-fit: contain; background: transparent; display: block; flex-shrink: 0; pointer-events: none; filter: drop-shadow(0 12px 22px rgba(185, 28, 28, 0.34)); }
@@ -1746,7 +1743,7 @@ export default function CustomerStoreView({
         @media (max-width: 1100px) { .wm-mm-banner-grid { grid-template-columns: 1fr 1fr; } .wm-mm-banner-left { grid-column: 1 / -1; min-height: 220px; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .wm-mm-footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-megamenu-inner { grid-template-columns: 220px 1fr; } .wm-mm-mega-right { display: none; } }
         @media (max-width: 960px) { .wm-mm-body-shell { grid-template-columns: minmax(0, 1fr); } .wm-mm-sidebar { position: static; max-height: 300px; } }
         @media (max-width: 900px) { .wm-mm-toprow { flex-wrap: wrap; gap: 12px; } .wm-mm-search-wrap { order: 3; flex: 1 1 100%; max-width: 100%; } .wm-mm-right-group { gap: 12px; } .wm-mm-delivery-pill { padding: 0 14px; font-size: 13px; } }
-        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-bubble { display: none; } .wm-mm-mascot-img { width: 264px; height: 264px; } .wm-mm-mascot-svg { width: 264px; height: 264px; } .wm-mm-megamenu-inner { grid-template-columns: 1fr; } .wm-mm-mega-mid { display: none; } }
+        @media (max-width: 760px) { .wm-mm-banner-grid, .wm-mm-col-3, .wm-mm-commit-grid, .wm-mm-footer-grid { grid-template-columns: 1fr; } .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-mm-mascot-img { width: 264px; height: 264px; } .wm-mm-mascot-svg { width: 264px; height: 264px; } .wm-mm-megamenu-inner { grid-template-columns: 1fr; } .wm-mm-mega-mid { display: none; } }
         @media (max-width: 440px) { .wm-mm-grid-5, .wm-mm-grid-4 { grid-template-columns: 1fr; } }
       `}</style>
 
@@ -2424,10 +2421,7 @@ export default function CustomerStoreView({
             <button
               type="button"
               className="wm-mm-bot-reopen"
-              onClick={() => {
-                setBotHidden(false);
-                setShowAssistantBubble(true);
-              }}
+              onClick={() => setBotHidden(false)}
             >
               Bật AI
             </button>
@@ -2445,6 +2439,17 @@ export default function CustomerStoreView({
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
+                      <button
+                        type="button"
+                        className="wm-mm-ai-toolbtn"
+                        onClick={() => {
+                          setBotHidden(true);
+                          setShowAiPanel(false);
+                          setShowAiHistory(false);
+                        }}
+                      >
+                        Tắt bot
+                      </button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
                     </div>
                   </div>
@@ -2543,37 +2548,22 @@ export default function CustomerStoreView({
                       setBotHidden(true);
                       setShowAiPanel(false);
                       setShowAiHistory(false);
-                      setShowAssistantBubble(false);
                     }}
                   >
                     ×
                   </button>
-                  {showAssistantBubble && (
-                    <div className="wm-mm-bubble" role="status">
-                      <button type="button" className="wm-mm-bubble-close" onClick={() => setShowAssistantBubble(false)}>x</button>
-                      <div><b>Xin chào, tôi là WinMart AI.</b></div>
-                      <div style={{ marginTop: '4px', color: '#4B5563' }}>Bạn có câu hỏi nào không?</div>
-                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-                        <button type="button" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xem khuyến mãi</button>
-                        <button type="button" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }} style={{ background: '#D32F2F', border: 'none', color: '#FFFFFF', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Chat với AI</button>
-                      </div>
-                    </div>
-                  )}
                   <button
                     type="button"
                     className="wm-mm-mascot-btn"
                     aria-label="Mở WinMart AI"
                     title="WinMart AI - Trợ lý mua sắm"
-                    onClick={() => {
-                      setShowAiPanel(true);
-                      setShowAssistantBubble(false);
-                    }}
+                    onClick={() => setShowAiPanel(true)}
                   >
                     <WinMartAiMascotIcon />
                   </button>
                 </div>
               )}
-              <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>Hỗ trợ</button>
+              <button type="button" className="wm-mm-support-fab" onClick={() => setShowAiPanel(true)}>Chat với AI</button>
             </>
           )}
         </div>
