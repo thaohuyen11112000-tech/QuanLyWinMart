@@ -540,6 +540,7 @@ export default function CustomerStoreView({
   const [draftPrice, setDraftPrice] = useState('0');
   const [staffToast, setStaffToast] = useState('');
 
+  const [botHidden, setBotHidden] = useState(false);
   const [showAssistantBubble, setShowAssistantBubble] = useState(true);
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [aiExpanded, setAiExpanded] = useState(false);
@@ -1718,6 +1719,10 @@ export default function CustomerStoreView({
         .wm-mm-commit-bar { background: #FFFFFF; border-top: 1px solid #FECACA; padding: 14px 0; }
         .wm-mm-commit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
         .wm-mm-float-stack { position: fixed; right: 18px; bottom: 18px; z-index: 1060; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; overflow: visible; }
+        .wm-mm-bot-reopen { background: #FFFFFF; color: #B91C1C; border: 1.5px solid #FCA5A5; border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14); }
+        .wm-mm-bot-reopen:hover { background: #FEF2F2; }
+        .wm-mm-bot-off-btn { background: #FFFFFF; color: #4B5563; border: 1px solid #D1D5DB; border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1); }
+        .wm-mm-bot-off-btn:hover { background: #FEF2F2; color: #B91C1C; border-color: #FCA5A5; }
         .wm-mm-ai-drawer { width: min(440px, calc(100vw - 32px)); height: min(520px, calc(100vh - 120px)); max-height: calc(100vh - 120px); background: #FFFFFF; border: 2px solid #FCA5A5; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 44px rgba(15, 23, 42, 0.25); position: relative; z-index: 3; }
         .wm-mm-ai-drawer.expanded { width: min(640px, calc(100vw - 32px)); height: min(660px, calc(100vh - 120px)); }
         .wm-mm-ai-head { position: relative; z-index: 2; min-height: 54px; background: linear-gradient(90deg, #FFF5F5 0%, #FEE2E2 100%); border-bottom: 1px solid #FECACA; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
@@ -2415,133 +2420,173 @@ export default function CustomerStoreView({
 
       {!hideFloatingAssistant && (
         <div className="wm-mm-float-stack">
-          {showAiPanel && (
-            <div className={`wm-mm-ai-drawer ${aiExpanded ? 'expanded' : ''}`} role="dialog" aria-label="WinMart AI">
-              <div className="wm-mm-ai-head">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ width: '32px', height: '32px', borderRadius: '999px', background: '#D32F2F', color: '#FFFFFF', fontSize: '12px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>AI</span>
-                  <span style={{ fontSize: '16px', fontWeight: 800, color: '#D32F2F' }}>WinMart AI</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiLang((l) => (l === 'VI' ? 'EN' : 'VI'))}>{aiLang}</button>
-                  <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
-                  <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
-                  <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
-                  <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
-                </div>
-              </div>
-
-              {showAiHistory ? (
-                <div className="wm-mm-ai-body">
-                  {aiHistory.length === 0 ? (
-                    <div style={{ fontSize: '13px', color: '#6B7280' }}>Chưa có cuộc trò chuyện nào được lưu.</div>
-                  ) : (
-                    aiHistory.map((item) => (
-                      <button key={item.id} type="button" onClick={() => { setAiMessages(item.messages.map((m) => ({ ...m, previewUrl: undefined }))); setShowAiHistory(false); }} style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
-                        {item.title}
-                      </button>
-                    ))
-                  )}
-                </div>
-              ) : (
-                <div className="wm-mm-ai-body">
-                  {aiMessages.map((msg, idx) => (
-                    <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div className={msg.role === 'user' ? 'wm-mm-ai-user' : 'wm-mm-ai-bot'}>
-                        {msg.previewUrl && <img src={msg.previewUrl} alt={msg.fileName || 'Ảnh đính kèm'} style={{ maxWidth: '180px', maxHeight: '120px', borderRadius: '8px', display: 'block', marginBottom: '6px' }} />}
-                        {msg.text}
-                      </div>
-                      {idx === 0 && (
-                        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                          {AI_QUICK_CHIPS.map((chip) => (
-                            <button key={chip} type="button" className="wm-mm-ai-chip" onClick={() => handleSendAiMessage(chip)}>{chip}</button>
-                          ))}
-                        </div>
-                      )}
-                      {Array.isArray(msg.suggestions) && msg.suggestions.length > 0 && (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                          {msg.suggestions.map((sp) => (
-                            <div key={`${msg.id}-${sp.MaSP}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '8px 10px', fontSize: '12.5px' }}>
-                              <div style={{ minWidth: 0 }}>
-                                <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.TenSP}</b>
-                                <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString('vi-VN')}đ / {sp.DonVi}</span>
-                              </div>
-                              {!isStaff && (
-                                <button type="button" className="btn-red" disabled={!sp.InStock || sp.GiaBan <= 0} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {msg.action && (
-                        <button type="button" className="btn-outline" style={{ alignSelf: 'flex-start', padding: '4px 11px', fontSize: '12px', minHeight: 'auto' }} onClick={() => handleAiAction(msg.action)}>
-                          {msg.action.label}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <div ref={aiEndRef} />
-                </div>
-              )}
-
-              <form className="wm-mm-ai-footer" onSubmit={(e) => { e.preventDefault(); handleSendAiMessage(); }}>
-                {aiAttachment && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', marginBottom: '6px' }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Tệp: {aiAttachment.name}</span>
-                    <button type="button" onClick={() => { if (aiAttachment.previewUrl) URL.revokeObjectURL(aiAttachment.previewUrl); setAiAttachment(null); }} style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, cursor: 'pointer' }}>Xóa</button>
-                  </div>
-                )}
-                <input
-                  ref={aiFileInputRef}
-                  type="file"
-                  accept="image/*,.pdf"
-                  style={{ display: 'none' }}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    if (aiAttachmentRef.current?.previewUrl) URL.revokeObjectURL(aiAttachmentRef.current.previewUrl);
-                    setAiAttachment({ name: file.name, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : '' });
-                    e.target.value = '';
-                  }}
-                />
-                <div className="wm-mm-ai-inputbox">
-                  <button type="button" onClick={() => aiFileInputRef.current?.click()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Tệp</button>
-                  <input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder="Nhập nội dung cần tìm..." />
-                  <button type="button" onClick={handleAiVoice} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Voice</button>
-                  <button type="submit" style={{ background: aiInput.trim() || aiAttachment ? '#D32F2F' : '#CBD5E1', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '0 12px', height: '30px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Gửi</button>
-                </div>
-              </form>
-            </div>
-          )}
-
-          {!showAiPanel && (
-            <div className="wm-mm-assistant-row">
-              {showAssistantBubble && (
-                <div className="wm-mm-bubble" role="status">
-                  <button type="button" className="wm-mm-bubble-close" onClick={() => setShowAssistantBubble(false)}>x</button>
-                  <div><b>Xin chào, tôi là WinMart AI.</b></div>
-                  <div style={{ marginTop: '4px', color: '#4B5563' }}>Bạn có câu hỏi nào không?</div>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-                    <button type="button" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xem khuyến mãi</button>
-                    <button type="button" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }} style={{ background: '#D32F2F', border: 'none', color: '#FFFFFF', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Chat với AI</button>
-                  </div>
-                </div>
-              )}
+          {botHidden ? (
+            <button
+              type="button"
+              className="wm-mm-bot-reopen"
+              onClick={() => {
+                setBotHidden(false);
+                setShowAssistantBubble(true);
+              }}
+            >
+              Bật AI
+            </button>
+          ) : (
+            <>
               <button
                 type="button"
-                className="wm-mm-mascot-btn"
-                aria-label="Mở WinMart AI"
-                title="WinMart AI - Trợ lý mua sắm"
+                className="wm-mm-bot-off-btn"
+                aria-label="Tắt bot AI"
                 onClick={() => {
-                  setShowAiPanel(true);
+                  setBotHidden(true);
+                  setShowAiPanel(false);
+                  setShowAiHistory(false);
                   setShowAssistantBubble(false);
                 }}
               >
-                <WinMartAiMascotIcon />
+                Tắt bot AI ×
               </button>
-            </div>
+
+              {showAiPanel && (
+                <div className={`wm-mm-ai-drawer ${aiExpanded ? 'expanded' : ''}`} role="dialog" aria-label="WinMart AI">
+                  <div className="wm-mm-ai-head">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ width: '32px', height: '32px', borderRadius: '999px', background: '#D32F2F', color: '#FFFFFF', fontSize: '12px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>AI</span>
+                      <span style={{ fontSize: '16px', fontWeight: 800, color: '#D32F2F' }}>WinMart AI</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiLang((l) => (l === 'VI' ? 'EN' : 'VI'))}>{aiLang}</button>
+                      <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
+                      <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
+                      <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
+                      <button
+                        type="button"
+                        className="wm-mm-ai-toolbtn"
+                        onClick={() => {
+                          setBotHidden(true);
+                          setShowAiPanel(false);
+                          setShowAiHistory(false);
+                        }}
+                      >
+                        Tắt bot
+                      </button>
+                      <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
+                    </div>
+                  </div>
+
+                  {showAiHistory ? (
+                    <div className="wm-mm-ai-body">
+                      {aiHistory.length === 0 ? (
+                        <div style={{ fontSize: '13px', color: '#6B7280' }}>Chưa có cuộc trò chuyện nào được lưu.</div>
+                      ) : (
+                        aiHistory.map((item) => (
+                          <button key={item.id} type="button" onClick={() => { setAiMessages(item.messages.map((m) => ({ ...m, previewUrl: undefined }))); setShowAiHistory(false); }} style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                            {item.title}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  ) : (
+                    <div className="wm-mm-ai-body">
+                      {aiMessages.map((msg, idx) => (
+                        <div key={msg.id} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <div className={msg.role === 'user' ? 'wm-mm-ai-user' : 'wm-mm-ai-bot'}>
+                            {msg.previewUrl && <img src={msg.previewUrl} alt={msg.fileName || 'Ảnh đính kèm'} style={{ maxWidth: '180px', maxHeight: '120px', borderRadius: '8px', display: 'block', marginBottom: '6px' }} />}
+                            {msg.text}
+                          </div>
+                          {idx === 0 && (
+                            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                              {AI_QUICK_CHIPS.map((chip) => (
+                                <button key={chip} type="button" className="wm-mm-ai-chip" onClick={() => handleSendAiMessage(chip)}>{chip}</button>
+                              ))}
+                            </div>
+                          )}
+                          {Array.isArray(msg.suggestions) && msg.suggestions.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {msg.suggestions.map((sp) => (
+                                <div key={`${msg.id}-${sp.MaSP}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '10px', padding: '8px 10px', fontSize: '12.5px' }}>
+                                  <div style={{ minWidth: 0 }}>
+                                    <b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sp.TenSP}</b>
+                                    <span style={{ color: '#D32F2F', fontWeight: 700 }}>{sp.GiaBan.toLocaleString('vi-VN')}đ / {sp.DonVi}</span>
+                                  </div>
+                                  {!isStaff && (
+                                    <button type="button" className="btn-red" disabled={!sp.InStock || sp.GiaBan <= 0} style={{ padding: '4px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => addToCart(sp, 1)}>+ Giỏ</button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {msg.action && (
+                            <button type="button" className="btn-outline" style={{ alignSelf: 'flex-start', padding: '4px 11px', fontSize: '12px', minHeight: 'auto' }} onClick={() => handleAiAction(msg.action)}>
+                              {msg.action.label}
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                      <div ref={aiEndRef} />
+                    </div>
+                  )}
+
+                  <form className="wm-mm-ai-footer" onSubmit={(e) => { e.preventDefault(); handleSendAiMessage(); }}>
+                    {aiAttachment && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', marginBottom: '6px' }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Tệp: {aiAttachment.name}</span>
+                        <button type="button" onClick={() => { if (aiAttachment.previewUrl) URL.revokeObjectURL(aiAttachment.previewUrl); setAiAttachment(null); }} style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, cursor: 'pointer' }}>Xóa</button>
+                      </div>
+                    )}
+                    <input
+                      ref={aiFileInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (aiAttachmentRef.current?.previewUrl) URL.revokeObjectURL(aiAttachmentRef.current.previewUrl);
+                        setAiAttachment({ name: file.name, previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : '' });
+                        e.target.value = '';
+                      }}
+                    />
+                    <div className="wm-mm-ai-inputbox">
+                      <button type="button" onClick={() => aiFileInputRef.current?.click()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Tệp</button>
+                      <input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder="Nhập nội dung cần tìm..." />
+                      <button type="button" onClick={handleAiVoice} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Voice</button>
+                      <button type="submit" style={{ background: aiInput.trim() || aiAttachment ? '#D32F2F' : '#CBD5E1', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '0 12px', height: '30px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Gửi</button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {!showAiPanel && (
+                <div className="wm-mm-assistant-row">
+                  {showAssistantBubble && (
+                    <div className="wm-mm-bubble" role="status">
+                      <button type="button" className="wm-mm-bubble-close" onClick={() => setShowAssistantBubble(false)}>x</button>
+                      <div><b>Xin chào, tôi là WinMart AI.</b></div>
+                      <div style={{ marginTop: '4px', color: '#4B5563' }}>Bạn có câu hỏi nào không?</div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                        <button type="button" onClick={() => { resetFilters(); setOnlyPromo(true); scrollToShelf(); }} style={{ background: '#FFFFFF', border: '1px solid #FCA5A5', color: '#D32F2F', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xem khuyến mãi</button>
+                        <button type="button" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }} style={{ background: '#D32F2F', border: 'none', color: '#FFFFFF', borderRadius: '999px', padding: '3px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Chat với AI</button>
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className="wm-mm-mascot-btn"
+                    aria-label="Mở WinMart AI"
+                    title="WinMart AI - Trợ lý mua sắm"
+                    onClick={() => {
+                      setShowAiPanel(true);
+                      setShowAssistantBubble(false);
+                    }}
+                  >
+                    <WinMartAiMascotIcon />
+                  </button>
+                </div>
+              )}
+              <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>Hỗ trợ</button>
+            </>
           )}
-          <button type="button" className="wm-mm-support-fab" onClick={() => { setShowAiPanel(true); setShowAssistantBubble(false); }}>Hỗ trợ</button>
         </div>
       )}
 
