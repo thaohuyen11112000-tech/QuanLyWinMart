@@ -1734,6 +1734,8 @@ export default function CustomerStoreView({
         .wm-mm-ai-footer { position: relative; z-index: 2; padding: 10px 12px; background: #FFFFFF; border-top: 1px solid #E5E7EB; flex-shrink: 0; }
         .wm-mm-ai-inputbox { display: flex; align-items: center; gap: 6px; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 4px 6px 4px 12px; background: #FFFFFF; }
         .wm-mm-ai-inputbox input { flex: 1; min-width: 0; border: none !important; outline: none !important; background: transparent !important; font-size: 13px; color: #111827; }
+        .wm-mm-ai-iconbtn { background: transparent; border: none; cursor: pointer; color: #1F2937; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 999px; padding: 0; }
+        .wm-mm-ai-iconbtn:hover { background: #FEF2F2; color: #D32F2F; }
         .wm-mm-assistant-row { position: relative; display: flex; align-items: flex-end; gap: 12px; overflow: visible; }
         .wm-mm-mascot-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: none; background: transparent; color: #B91C1C; cursor: pointer; transition: transform 0.18s ease; flex-shrink: 0; overflow: visible; }
         .wm-mm-mascot-btn:hover { transform: translateY(-6px) scale(1.06); }
@@ -2423,7 +2425,7 @@ export default function CustomerStoreView({
               className="wm-mm-bot-reopen"
               onClick={() => setBotHidden(false)}
             >
-              Bật AI
+              Chat với AI
             </button>
           ) : (
             <>
@@ -2431,25 +2433,12 @@ export default function CustomerStoreView({
                 <div className={`wm-mm-ai-drawer ${aiExpanded ? 'expanded' : ''}`} role="dialog" aria-label="WinMart AI">
                   <div className="wm-mm-ai-head">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ width: '32px', height: '32px', borderRadius: '999px', background: '#D32F2F', color: '#FFFFFF', fontSize: '12px', fontWeight: 900, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>AI</span>
                       <span style={{ fontSize: '16px', fontWeight: 800, color: '#D32F2F' }}>WinMart AI</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiLang((l) => (l === 'VI' ? 'EN' : 'VI'))}>{aiLang}</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={handleNewAiChat}>Mới</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setShowAiHistory((v) => !v)}>Lịch sử</button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => setAiExpanded((v) => !v)}>{aiExpanded ? 'Thu nhỏ' : 'Mở rộng'}</button>
-                      <button
-                        type="button"
-                        className="wm-mm-ai-toolbtn"
-                        onClick={() => {
-                          setBotHidden(true);
-                          setShowAiPanel(false);
-                          setShowAiHistory(false);
-                        }}
-                      >
-                        Tắt bot
-                      </button>
                       <button type="button" className="wm-mm-ai-toolbtn" onClick={() => { setShowAiPanel(false); setShowAiHistory(false); }}>Đóng</button>
                     </div>
                   </div>
@@ -2528,9 +2517,32 @@ export default function CustomerStoreView({
                       }}
                     />
                     <div className="wm-mm-ai-inputbox">
-                      <button type="button" onClick={() => aiFileInputRef.current?.click()} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Tệp</button>
+                      <button
+                        type="button"
+                        className="wm-mm-ai-iconbtn"
+                        aria-label="Đính kèm tệp"
+                        title="Đính kèm tệp"
+                        onClick={() => aiFileInputRef.current?.click()}
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                        </svg>
+                      </button>
                       <input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder="Nhập nội dung cần tìm..." />
-                      <button type="button" onClick={handleAiVoice} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#1F2937' }}>Voice</button>
+                      <button
+                        type="button"
+                        className="wm-mm-ai-iconbtn"
+                        aria-label="Nhập giọng nói"
+                        title="Nhập giọng nói"
+                        onClick={handleAiVoice}
+                      >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z" />
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                          <line x1="12" y1="19" x2="12" y2="23" />
+                          <line x1="8" y1="23" x2="16" y2="23" />
+                        </svg>
+                      </button>
                       <button type="submit" style={{ background: aiInput.trim() || aiAttachment ? '#D32F2F' : '#CBD5E1', color: '#FFFFFF', border: 'none', borderRadius: '999px', padding: '0 12px', height: '30px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Gửi</button>
                     </div>
                   </form>
