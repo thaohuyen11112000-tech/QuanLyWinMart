@@ -72,16 +72,19 @@ function FallbackQrMatrix({ seedText }) {
   );
 }
 
-export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
+export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onConfirmPayment }) {
   const [qrImgFailed, setQrImgFailed] = useState(false);
   const [forceShowQr, setForceShowQr] = useState(false);
   const [copiedNote, setCopiedNote] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [confirmingPay, setConfirmingPay] = useState(false);
 
   if (!invoice) return null;
 
   const invStatusRaw = String(pick(invoice, 'status', 'TrangThai') ?? '').toLowerCase();
-  const isCancelled = invStatusRaw === 'cancelled';
+  const trangThaiTT = String(pick(invoice, 'TrangThaiThanhToan', 'trangthaithanhtoan') ?? 'Đã thanh toán');
+  const isCancelled = invStatusRaw === 'cancelled' || /đã hủy|hủy giao dịch/i.test(trangThaiTT);
+  const isPendingPayment = !isCancelled && /chờ/i.test(trangThaiTT);
 
   const maHD = String(pick(invoice, 'MaHD', 'mahd') ?? 'HD-TAM');
   const ngayTaoRaw = pick(invoice, 'NgayTao', 'ngaytao');
@@ -91,7 +94,6 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
   const diaChiGiao = String(pick(invoice, 'DiaChiGiaoHang', 'diachigiaohang') ?? '').trim();
   const donViVC = String(pick(invoice, 'DonViVanChuyen', 'donvivanchuyen') ?? '').trim();
   const thoiGianGiao = String(pick(invoice, 'ThoiGianGiaoHang', 'thoigiangiaohang') ?? '').trim();
-  const trangThaiTT = String(pick(invoice, 'TrangThaiThanhToan', 'trangthaithanhtoan') ?? 'Đã thanh toán');
   const tenNV = String(pick(invoice, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') ?? 'Thu ngân WinMart');
   const maCa = String(pick(invoice, 'MaCa', 'maca') ?? '').trim();
   const tienKhachDua = Number(pick(invoice, 'TienKhachDua', 'tienkhachdua') ?? 0);
@@ -312,11 +314,11 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
               <div style={{ fontWeight: 800, color: '#D32F2F', marginBottom: '2px' }}>QUÉT MÃ QR CHUYỂN KHOẢN VIETQR</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span>Ngân hàng:</span>
-                <BankLogoBadge name={DEFAULT_BANK.BankName} compact />
+                <BankLogoBadge name={invoice?.BankInfo?.BankName || DEFAULT_BANK.BankName} compact />
                 <span>· STK: <b>{invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo}</b></span>
               </div>
               <div>Chủ tài khoản: <b>{invoice?.BankInfo?.AccountName || DEFAULT_BANK.AccountName}</b></div>
-              <div>Số tiền: <b style={{ color: '#D32F2F' }}>{tongTien.toLocaleString()}đ</b></div>
+              <div>Số tiền: <b style={{ color: '#D32F2F' }}>{tongTien.toLocaleString()}đ</b> · Trạng thái: <b style={{ color: isPendingPayment ? '#B45309' : '#166534' }}>{trangThaiTT}</b></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span>Nội dung CK: <b>{transferContent}</b></span>
                 <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '11.5px' }} onClick={handleCopyTransferNote}>
@@ -336,6 +338,23 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
             <span style={{ fontSize: '12px', color: '#6B7280' }}>Quét mã QR bằng ứng dụng ngân hàng để thanh toán chính xác số tiền.</span>
           )}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {onConfirmPayment && isPendingPayment && (
+              <button
+                type="button"
+                className="btn-red"
+                disabled={confirmingPay}
+                onClick={async () => {
+                  setConfirmingPay(true);
+                  try {
+                    await onConfirmPayment(maHD);
+                  } finally {
+                    setConfirmingPay(false);
+                  }
+                }}
+              >
+                {confirmingPay ? 'Đang xác nhận...' : 'Xác nhận đã thanh toán'}
+              </button>
+            )}
             {onCancelInvoice && !isCancelled && (
               <button
                 type="button"

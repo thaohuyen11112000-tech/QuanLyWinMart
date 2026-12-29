@@ -19,10 +19,12 @@ import {
   getCachedEInvoiceMeta,
   getLoyaltyLedgerApi,
   cancelRetailInvoiceApi,
+  confirmInvoicePaymentApi,
   recordLocalLoyaltyTx,
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
-import { BankLogoBadge } from '../utils/paymentBankLogos.jsx';
+import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
+import { BankLogoBadge, BrandVectorMark } from '../utils/paymentBankLogos.jsx';
 import {
   WINMART_CATEGORIES,
   getProductImageSrc,
@@ -352,6 +354,8 @@ export default function PosPage({
   const [registering, setRegistering] = useState(false);
 
   const [paymentMethod, setPaymentMethod] = useState('Tiền mặt');
+  const [vnpaySubOption, setVnpaySubOption] = useState('VNPAY_QR');
+  const [pendingVnpaySession, setPendingVnpaySession] = useState(null);
   const [salesChannel, setSalesChannel] = useState('Tại quầy');
   const [deliveryAddress, setDeliveryAddress] = useState('TP. Huế (Giao tận nơi)');
   const [shippingCarrier, setShippingCarrier] = useState('WinMart Express');
@@ -455,17 +459,29 @@ export default function PosPage({
     }
     try {
       const info = await getShiftExpectedCashApi(user?.MaNV);
-      const localCashOrders = loadLocalSyncedInvoices().filter((hd) => {
+      const localNonCancelled = loadLocalSyncedInvoices().filter((hd) => {
         if (String(hd?.status || '').toLowerCase() === 'cancelled') return false;
-        if (!String(hd?.HinhThucThanhToan || '').toLowerCase().includes('tiền mặt')) return false;
+        if (/đã hủy|hủy giao dịch/i.test(String(hd?.TrangThaiThanhToan || ''))) return false;
         return Boolean(hd?._localOnly);
       });
+      const localCashOrders = localNonCancelled.filter((hd) =>
+        String(hd?.HinhThucThanhToan || '').toLowerCase().includes('tiền mặt')
+      );
+      const localQrOrders = localNonCancelled.filter(
+        (hd) => !String(hd?.HinhThucThanhToan || '').toLowerCase().includes('tiền mặt')
+      );
       const localExtraCash = localCashOrders.reduce((s, hd) => s + Number(hd.TongTien || 0), 0);
+      const localExtraQr = localQrOrders.reduce((s, hd) => s + Number(hd.TongTien || 0), 0);
+      const baseCash = Number(info?.TienMatHeThong || 0) + localExtraCash;
+      const baseQr = Number(info?.TienChuyenKhoanQR || 0) + localExtraQr;
       const adjusted = info
         ? {
             ...info,
-            TienMatHeThong: Number(info.TienMatHeThong || 0) + localExtraCash,
+            TienMatHeThong: baseCash,
             SoDonTienMat: Number(info.SoDonTienMat || 0) + localCashOrders.length,
+            TienChuyenKhoanQR: baseQr,
+            SoDonChuyenKhoanQR: Number(info.SoDonChuyenKhoanQR || 0) + localQrOrders.length,
+            TongDoanhThuHeThong: baseCash + baseQr,
           }
         : null;
       setExpectedCashInfo(adjusted);
@@ -1337,24 +1353,13 @@ export default function PosPage({
     }
   };
 
-  const handleCheckout = async () => {
-    if (cart.length === 0) {
-      alert('Giỏ hàng đang trống.');
-      return;
-    }
-    if (!user?.MaNV) {
-      alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
-      return;
-    }
-    if (salesChannel === 'Online' && !deliveryAddress.trim()) {
-      alert('Vui lòng nhập địa điểm giao hàng cho đơn Online.');
-      return;
-    }
-    if (paymentMethod === 'Tiền mặt' && cashReceivedInput !== '' && cashShortAmount > 0) {
-      alert(`Số tiền khách đưa còn thiếu ${cashShortAmount.toLocaleString()}đ.`);
-      return;
-    }
-
+  const executePosCheckoutCommit = async ({
+    overrideOrderCode = '',
+    resolvedMethodLabel = paymentMethod,
+    bankName = '',
+    transferContent = '',
+    trangThaiThanhToan = 'Đã thanh toán',
+  } = {}) => {
     const usedPoints = safeRedeemPointsUsed;
     const pointsDiscountVnd = giamGiaDoiDiem;
     const cartSnapshot = cart.map((item) => ({
@@ -1365,6 +1370,7 @@ export default function PosPage({
       DonGia: getCartItemPrice(item),
       ThanhTien: getCartItemPrice(item) * getCartItemQty(item),
     }));
+    const finalOrderCode = overrideOrderCode || draftInvoiceCode;
 
     setCheckingOut(true);
     try {
@@ -1372,11 +1378,12 @@ export default function PosPage({
       let isLocalOnly = false;
       try {
         res = await checkoutApi({
+          MaHD: finalOrderCode,
           MaNV: user.MaNV,
           MaCa: user?.current_shift?.MaCa || null,
-          MaChongTrung: `POS-${user.MaNV}-${Date.now()}`,
+          MaChongTrung: `POS-${finalOrderCode}`,
           MaKH: customer ? customer.MaKH : null,
-          HinhThucThanhToan: paymentMethod,
+          HinhThucThanhToan: resolvedMethodLabel,
           TongTien: tongThanhToan,
           SoTienGiamGia: giamGiaHoiVien,
           DiemSuDung: usedPoints,
@@ -1385,6 +1392,9 @@ export default function PosPage({
           DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
           DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận trực tiếp tại quầy',
           ThoiGianGiaoHang: salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy',
+          TrangThaiThanhToan: trangThaiThanhToan,
+          BankName: bankName || undefined,
+          TransferContent: transferContent || `WINMART ${finalOrderCode}`,
           items: cartSnapshot.map((item) => ({
             MaSP: item.MaSP,
             SoLuong: item.SoLuong,
@@ -1397,9 +1407,10 @@ export default function PosPage({
         if (!isCatalogFallback) throw apiErr;
         isLocalOnly = true;
         res = {
-          MaHD: `HD${String(Date.now()).slice(-6)}`,
+          MaHD: finalOrderCode,
           NgayTao: new Date().toISOString(),
           TenNhanVien: user?.HoTen || user?.TenNhanVien || user.MaNV,
+          TrangThaiThanhToan: trangThaiThanhToan,
           DiemSuDung: usedPoints,
           TienGiamTuDiem: pointsDiscountVnd,
           DiemCong: customer ? estimatedEarnedPoints : 0,
@@ -1408,24 +1419,24 @@ export default function PosPage({
       }
 
       const eInvoiceObj = {
-        MaHD: res?.MaHD,
+        MaHD: res?.MaHD || finalOrderCode,
         NgayTao: res?.NgayTao || new Date().toISOString(),
         MaNV: user.MaNV,
-        MaCa: user?.current_shift?.MaCa || 'CA01',
+        MaCa: res?.MaCa || user?.current_shift?.MaCa || 'CA01',
         TenNhanVien: res?.TenNhanVien || user?.HoTen || user?.TenNhanVien || user.MaNV,
         MaKH: customer ? customer.MaKH : null,
         TenKH: customer ? pick(customer, 'TenKH', 'tenkh') : null,
-        HinhThucThanhToan: paymentMethod,
+        HinhThucThanhToan: resolvedMethodLabel,
         KenhBanHang: res?.KenhBanHang || salesChannel,
         DiaChiGiaoHang: res?.DiaChiGiaoHang || (salesChannel === 'Online' ? deliveryAddress.trim() : ''),
         DonViVanChuyen: res?.DonViVanChuyen || (salesChannel === 'Online' ? shippingCarrier : 'Nhận tại quầy'),
         ThoiGianGiaoHang: res?.ThoiGianGiaoHang || (salesChannel === 'Online' ? deliveryTime : 'Ngay tại quầy'),
-        TrangThaiThanhToan: res?.TrangThaiThanhToan || (paymentMethod === 'Tiền mặt' ? 'Đã thanh toán' : 'Chờ đối soát QR'),
+        TrangThaiThanhToan: res?.TrangThaiThanhToan || trangThaiThanhToan,
         TamTinh: tamTinh,
         PhiVanChuyen: phiVanChuyen,
         TongTien: tongThanhToan,
-        TienKhachDua: paymentMethod === 'Tiền mặt' ? cashReceivedNum : 0,
-        TienThoiLai: paymentMethod === 'Tiền mặt' ? cashChangeAmount : 0,
+        TienKhachDua: resolvedMethodLabel === 'Tiền mặt' ? cashReceivedNum : 0,
+        TienThoiLai: resolvedMethodLabel === 'Tiền mặt' ? cashChangeAmount : 0,
         SoTienGiamGia: giamGiaHoiVien,
         DiemTruoc: customer ? customerPoints : 0,
         DiemSuDung: res?.DiemSuDung ?? usedPoints,
@@ -1434,7 +1445,7 @@ export default function PosPage({
         DiemConLai: res?.DiemConLai ?? (customer ? Math.max(0, customerPoints - usedPoints + estimatedEarnedPoints) : 0),
         items: res?.items || cartSnapshot,
         QRUrl: res?.QRUrl || null,
-        BankInfo: res?.BankInfo || null,
+        BankInfo: res?.BankInfo || (bankName ? { BankName: bankName, Content: transferContent || `WINMART ${finalOrderCode}` } : null),
         _localOnly: isLocalOnly,
       };
 
@@ -1515,6 +1526,7 @@ export default function PosPage({
           });
         }
       }
+      setPendingVnpaySession(null);
       setActiveEInvoice(eInvoiceObj);
       setCart([]);
       setCustomer(null);
@@ -1535,6 +1547,41 @@ export default function PosPage({
     } finally {
       setCheckingOut(false);
     }
+  };
+
+  const handleCheckout = async () => {
+    if (cart.length === 0) {
+      alert('Giỏ hàng đang trống.');
+      return;
+    }
+    if (!user?.MaNV) {
+      alert('Thiếu thông tin nhân viên thu ngân. Vui lòng đăng nhập lại.');
+      return;
+    }
+    if (salesChannel === 'Online' && !deliveryAddress.trim()) {
+      alert('Vui lòng nhập địa điểm giao hàng cho đơn Online.');
+      return;
+    }
+    if (paymentMethod === 'Tiền mặt' && cashReceivedInput !== '' && cashShortAmount > 0) {
+      alert(`Số tiền khách đưa còn thiếu ${cashShortAmount.toLocaleString()}đ.`);
+      return;
+    }
+
+    if (paymentMethod !== 'Tiền mặt') {
+      setPendingVnpaySession({
+        orderCode: draftInvoiceCode,
+        amount: tongThanhToan,
+        subOption: vnpaySubOption,
+        customerName: customer ? pick(customer, 'TenKH', 'tenkh') : 'Khách lẻ',
+      });
+      return;
+    }
+
+    await executePosCheckoutCommit({
+      overrideOrderCode: draftInvoiceCode,
+      resolvedMethodLabel: 'Tiền mặt',
+      trangThaiThanhToan: 'Đã thanh toán',
+    });
   };
 
   const handleOpenCloseShift = async () => {
@@ -2625,9 +2672,42 @@ export default function PosPage({
                 </div>
               </div>
             ) : (
-              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '7px 9px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <BankLogoBadge name={paymentMethod === 'Mã QR' ? 'VietinBank' : 'VNPAY APP'} compact />
-                <span style={{ fontSize: '11px', color: '#991B1B', fontWeight: 600 }}>Xuất mã QR đối soát khi bấm Thanh toán</span>
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#991B1B' }}>Chọn kênh thanh toán VNPAY QR / Ngân hàng:</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  {[
+                    { id: 'VNPAY_QR', label: 'VNPAY-QR', logo: 'VIETQR Global' },
+                    { id: 'DOMESTIC_BANK', label: 'Thẻ ATM / Nội địa', logo: 'Vietcombank' },
+                    { id: 'INTL_CARD', label: 'Thẻ Quốc tế', logo: 'VISA' },
+                    { id: 'APP_VNPAY', label: 'Ví VNPAY', logo: 'Ví VNPAY' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setVnpaySubOption(opt.id)}
+                      style={{
+                        padding: '6px 7px',
+                        borderRadius: '6px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        border: vnpaySubOption === opt.id ? '1.5px solid #D32F2F' : '1px solid #D1D5DB',
+                        background: vnpaySubOption === opt.id ? '#FFFFFF' : '#F9FAFB',
+                        color: vnpaySubOption === opt.id ? '#B71C1C' : '#374151',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '5px',
+                      }}
+                    >
+                      <BrandVectorMark name={opt.logo} size={18} />
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                  Mở cổng thanh toán VNPAY QR khi bấm <b>Thanh toán QR / CK</b>; chỉ trừ kho &amp; điểm sau khi xác nhận đã nhận tiền.
+                </div>
               </div>
             )}
           </div>
@@ -2639,7 +2719,7 @@ export default function PosPage({
 
           <div style={{ display: 'flex', gap: '8px' }}>
             <button type="button" className="btn-red" style={{ flex: 1, padding: '10px 12px', fontSize: '13.5px', whiteSpace: 'nowrap' }} disabled={checkingOut || cart.length === 0} onClick={handleCheckout}>
-              {checkingOut ? 'Đang xử lý...' : 'Thanh toán'}
+              {checkingOut ? 'Đang xử lý...' : paymentMethod === 'Tiền mặt' ? 'Thanh toán' : 'Thanh toán QR / CK'}
             </button>
             <button type="button" className="btn-outline" style={{ padding: '10px 12px', fontSize: '13px', whiteSpace: 'nowrap' }} onClick={handleOpenCloseShift}>
               Chốt ca
@@ -2791,7 +2871,16 @@ export default function PosPage({
                   {Number(expectedCashInfo?.TienMatHeThong || 0).toLocaleString()}đ
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                  {Number(expectedCashInfo?.SoDonTienMat || 0)} đơn tiền mặt
+                  {Number(expectedCashInfo?.SoDonTienMat || 0)} đơn tiền mặt (đối soát két)
+                </div>
+              </div>
+              <div className="wm-member-box">
+                <div style={{ fontSize: '12px', color: '#6B7280' }}>Chuyển khoản / VNPAY QR (Tách biệt)</div>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#1D4ED8', marginTop: '4px' }}>
+                  {Number(expectedCashInfo?.TienChuyenKhoanQR || 0).toLocaleString()}đ
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                  {Number(expectedCashInfo?.SoDonChuyenKhoanQR || 0)} đơn QR/CK · Không tính vào tiền két
                 </div>
               </div>
               <div className="wm-member-box">
@@ -3061,7 +3150,8 @@ export default function PosPage({
             {expectedCashInfo && (
               <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px', fontSize: '13px', lineHeight: 1.6 }}>
                 <div>Tiền mặt hệ thống hôm nay: <b>{Number(expectedCashInfo.TienMatHeThong || 0).toLocaleString()}đ</b> ({Number(expectedCashInfo.SoDonTienMat || 0)} đơn)</div>
-                <div>Tổng két dự kiến (Đầu ca + Tiền mặt): <b style={{ color: '#D32F2F' }}>{(Number(openingCash || 0) + Number(expectedCashInfo.TienMatHeThong || 0)).toLocaleString()}đ</b></div>
+                <div>Chuyển khoản / VNPAY QR hôm nay (tách biệt): <b style={{ color: '#1D4ED8' }}>{Number(expectedCashInfo.TienChuyenKhoanQR || 0).toLocaleString()}đ</b> ({Number(expectedCashInfo.SoDonChuyenKhoanQR || 0)} đơn)</div>
+                <div>Tổng két tiền mặt dự kiến (Đầu ca + Tiền mặt): <b style={{ color: '#D32F2F' }}>{(Number(openingCash || 0) + Number(expectedCashInfo.TienMatHeThong || 0)).toLocaleString()}đ</b></div>
               </div>
             )}
             <div><label htmlFor="shift-name">Tên ca</label><input id="shift-name" value={shiftName} onChange={(e) => setShiftName(e.target.value)} required style={{ width: '100%' }} /></div>
@@ -3143,10 +3233,55 @@ export default function PosPage({
         </DetailModal>
       )}
 
+      {pendingVnpaySession && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 2147483000, background: 'rgba(15, 23, 42, 0.65)' }}
+        >
+          <VnpayGatewayModal
+            orderCode={pendingVnpaySession.orderCode}
+            amount={pendingVnpaySession.amount}
+            initialOption={pendingVnpaySession.subOption}
+            onCancel={() => {
+              setPendingVnpaySession(null);
+              showPosToast('error', 'Đã hủy giao dịch thanh toán QR / Chuyển khoản.');
+            }}
+            onSuccessPayment={(info) =>
+              executePosCheckoutCommit({
+                overrideOrderCode: pendingVnpaySession.orderCode,
+                resolvedMethodLabel: info?.methodLabel || 'Thanh toán trực tuyến - VNPAY QR',
+                bankName: info?.bankName || '',
+                transferContent: info?.transferContent || `VNPAY ${pendingVnpaySession.orderCode}`,
+                trangThaiThanhToan: 'Đã thanh toán',
+              })
+            }
+          />
+        </div>
+      )}
+
       {activeEInvoice && (
         <EInvoiceModal
           invoice={activeEInvoice}
           onClose={() => setActiveEInvoice(null)}
+          onConfirmPayment={async (maHD) => {
+            try {
+              const res = await confirmInvoicePaymentApi(maHD);
+              saveLocalSyncedInvoice({
+                ...activeEInvoice,
+                MaHD: maHD,
+                TrangThaiThanhToan: 'Đã thanh toán',
+                paid_at: res?.paid_at || new Date().toISOString(),
+              });
+              setActiveEInvoice((prev) =>
+                prev ? { ...prev, TrangThaiThanhToan: 'Đã thanh toán', paid_at: res?.paid_at || new Date().toISOString() } : null
+              );
+              await Promise.all([loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
+              showPosToast('success', res?.message || `Đã xác nhận thanh toán cho hóa đơn #${maHD}.`);
+            } catch (err) {
+              showPosToast('error', 'Lỗi xác nhận thanh toán: ' + err.message);
+            }
+          }}
           onCancelInvoice={isManager ? async (maHD, reason) => {
             try {
               const res = await cancelRetailInvoiceApi(maHD, reason);

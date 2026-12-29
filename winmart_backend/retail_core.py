@@ -373,6 +373,7 @@ class CreateInvoiceInput(BaseModel):
     shipping_carrier: Optional[str] = None
     delivery_window: Optional[str] = None
     points_to_use: int = 0
+    payment_status: Optional[str] = None
     idempotency_key: Optional[str] = None
     items: List[CheckoutItemInput]
     today_override: Optional[str] = None
@@ -1091,52 +1092,53 @@ def _sync_legacy_pg_checkout(db: Session, invoice_dict: Dict[str, Any], ma_nv: s
     if not {"hoadon", "gom", "sanpham"}.issubset(tbls):
         return
     try:
-        db.execute(
-            text("""
-                INSERT INTO HOADON (
-                    MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV,
-                    KenhBanHang, DiaChiGiaoHang, DonViVanChuyen, ThoiGianGiaoHang,
-                    TrangThaiThanhToan, DiemSuDung, TienGiamTuDiem, DiemCong
+        with db.begin_nested():
+            db.execute(
+                text("""
+                    INSERT INTO HOADON (
+                        MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV, MaChongTrung,
+                        KenhBanHang, DiaChiGiaoHang, DonViVanChuyen, ThoiGianGiaoHang,
+                        TrangThaiThanhToan, DiemSuDung, TienGiamTuDiem, DiemCong
+                    )
+                    VALUES (
+                        :ma_hd, :httt, :tong_tien, :giam_gia, :ma_kh, :ma_nv, :ma_chong_trung,
+                        :kenh_ban, :dia_chi, :dvvc, :tg_giao,
+                        :tt_tt, :diem_dung, :tien_diem, :diem_cong
+                    )
+                """),
+                {
+                    "ma_hd": invoice_dict["invoice_code"],
+                    "httt": invoice_dict["payment"]["payment_method"],
+                    "tong_tien": invoice_dict["total_amount"],
+                    "giam_gia": invoice_dict["promo_discount_amount"] + invoice_dict["points_discount_amount"],
+                    "ma_kh": ma_kh,
+                    "ma_nv": ma_nv,
+                    "ma_chong_trung": invoice_dict.get("idempotency_key"),
+                    "kenh_ban": "Online" if invoice_dict["sales_channel"] == "online" else "Tại quầy",
+                    "dia_chi": invoice_dict["delivery_address"],
+                    "dvvc": invoice_dict["shipping_carrier"],
+                    "tg_giao": invoice_dict["delivery_window"],
+                    "tt_tt": "Đã thanh toán" if invoice_dict["payment"]["payment_status"] == "paid" else "Chờ thanh toán",
+                    "diem_dung": invoice_dict["points_used"],
+                    "tien_diem": invoice_dict["points_discount_amount"],
+                    "diem_cong": invoice_dict["points_earned"],
+                },
+            )
+            for item in invoice_dict["items"]:
+                db.execute(
+                    text("INSERT INTO GOM (MaHD, MaSP, SoLuong, DonGia) VALUES (:hd, :sp, :sl, :dg)"),
+                    {"hd": invoice_dict["invoice_code"], "sp": item["product_code"], "sl": item["qty"], "dg": item["unit_price_snapshot"]},
                 )
-                VALUES (
-                    :ma_hd, :httt, :tong_tien, :giam_gia, :ma_kh, :ma_nv,
-                    :kenh_ban, :dia_chi, :dvvc, :tg_giao,
-                    :tt_tt, :diem_dung, :tien_diem, :diem_cong
+                db.execute(
+                    text("UPDATE SANPHAM SET SoLuongTonKho = GREATEST(0, SoLuongTonKho - :sl) WHERE MaSP = :sp"),
+                    {"sl": item["qty"], "sp": item["product_code"]},
                 )
-            """),
-            {
-                "ma_hd": invoice_dict["invoice_code"],
-                "httt": invoice_dict["payment"]["payment_method"],
-                "tong_tien": invoice_dict["total_amount"],
-                "giam_gia": invoice_dict["promo_discount_amount"] + invoice_dict["points_discount_amount"],
-                "ma_kh": ma_kh,
-                "ma_nv": ma_nv,
-                "kenh_ban": "Online" if invoice_dict["sales_channel"] == "online" else "Tại quầy",
-                "dia_chi": invoice_dict["delivery_address"],
-                "dvvc": invoice_dict["shipping_carrier"],
-                "tg_giao": invoice_dict["delivery_window"],
-                "tt_tt": "Đã thanh toán" if invoice_dict["payment"]["payment_status"] == "paid" else "Chờ xác nhận CK",
-                "diem_dung": invoice_dict["points_used"],
-                "tien_diem": invoice_dict["points_discount_amount"],
-                "diem_cong": invoice_dict["points_earned"],
-            },
-        )
-        for item in invoice_dict["items"]:
-            db.execute(
-                text("INSERT INTO GOM (MaHD, MaSP, SoLuong, DonGia) VALUES (:hd, :sp, :sl, :dg)"),
-                {"hd": invoice_dict["invoice_code"], "sp": item["product_code"], "sl": item["qty"], "dg": item["unit_price_snapshot"]},
-            )
-            db.execute(
-                text("UPDATE SANPHAM SET SoLuongTonKho = GREATEST(0, SoLuongTonKho - :sl) WHERE MaSP = :sp"),
-                {"sl": item["qty"], "sp": item["product_code"]},
-            )
-        if ma_kh:
-            db.execute(
-                text("UPDATE KHACHHANG SET DiemTichLuy = GREATEST(0, DiemTichLuy - :used + :earned) WHERE MaKH = :kh"),
-                {"used": invoice_dict["points_used"], "earned": invoice_dict["points_earned"], "kh": ma_kh},
-            )
+            if ma_kh:
+                db.execute(
+                    text("UPDATE KHACHHANG SET DiemTichLuy = GREATEST(0, DiemTichLuy - :used + :earned) WHERE MaKH = :kh"),
+                    {"used": invoice_dict["points_used"], "earned": invoice_dict["points_earned"], "kh": ma_kh},
+                )
     except Exception:
-        # Không làm hỏng giao dịch module mới nếu dữ liệu bảng cũ không khớp hoàn toàn
         pass
 
 
@@ -1281,9 +1283,13 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
         total_amount = max(0.0, round(after_promo - points_discount_amount, 2))
         points_earned = int(total_amount // EARN_SPEND_PER_POINT) if loyalty_row else 0
 
-        is_qr_or_bank = any(k in (req.payment_method or "").upper() for k in ("QR", "CHUYỂN KHOẢN", "CK"))
-        inv_status = "pending_payment" if is_qr_or_bank else "completed"
-        pay_status = "pending" if is_qr_or_bank else "paid"
+        is_qr_or_bank = any(k in (req.payment_method or "").upper() for k in ("QR", "CHUYỂN KHOẢN", "CK", "VNPAY", "THẺ"))
+        if req.payment_status in ("paid", "pending"):
+            pay_status = req.payment_status
+            inv_status = "completed" if pay_status == "paid" else "pending_payment"
+        else:
+            inv_status = "pending_payment" if is_qr_or_bank else "completed"
+            pay_status = "pending" if is_qr_or_bank else "paid"
 
         inv_res = db.execute(
             invoices_tbl.insert().values(
@@ -1453,6 +1459,7 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
             "points_earned": points_earned,
             "points_balance_after": balance_after_tx,
             "total_amount": total_amount,
+            "idempotency_key": req.idempotency_key.strip() if req.idempotency_key else None,
             "items": prepared_items,
             "payment": {
                 "payment_method": req.payment_method,
@@ -1602,6 +1609,30 @@ def cancel_invoice_atomic_tx(db: Session, invoice_code: str, reason: str = "Hủ
             .values(status="cancelled", cancelled_at=now_utc(), cancel_reason=reason.strip())
         )
 
+        # Đồng bộ hủy sang bảng lõi HOADON / SANPHAM / KHACHHANG nếu có
+        try:
+            with db.begin_nested():
+                db.execute(
+                    text("UPDATE HOADON SET TrangThaiThanhToan = 'Đã hủy' WHERE MaHD = :ma_hd"),
+                    {"ma_hd": target},
+                )
+                gom_items = db.execute(
+                    text("SELECT MaSP, SoLuong FROM GOM WHERE MaHD = :ma_hd"),
+                    {"ma_hd": target},
+                ).fetchall()
+                for g in gom_items:
+                    db.execute(
+                        text("UPDATE SANPHAM SET SoLuongTonKho = SoLuongTonKho + :sl WHERE MaSP = :sp"),
+                        {"sl": int(g[1] or 0), "sp": g[0]},
+                    )
+                if customer_code and new_balance is not None:
+                    db.execute(
+                        text("UPDATE KHACHHANG SET DiemTichLuy = :diem WHERE MaKH = :kh"),
+                        {"diem": new_balance, "kh": customer_code},
+                    )
+        except Exception:
+            pass
+
         db.commit()
         return {
             "message": f"Đã hủy hóa đơn {target}, hoàn trả {restored_lots} lô kho và cập nhật sổ cái điểm.",
@@ -1620,6 +1651,55 @@ def cancel_invoice_atomic_tx(db: Session, invoice_code: str, reason: str = "Hủ
     except Exception as exc:
         db.rollback()
         raise HTTPException(status_code=500, detail=f"Lỗi hủy hóa đơn: {exc}")
+
+
+def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]:
+    target = invoice_code.strip()
+    now = now_utc()
+    try:
+        inv = db.execute(select(invoices_tbl).where(invoices_tbl.c.invoice_code == target)).mappings().first()
+        if inv:
+            if inv["status"] == "cancelled":
+                raise HTTPException(status_code=400, detail=f"Hóa đơn {target} đã hủy, không thể xác nhận thanh toán.")
+            db.execute(
+                invoices_tbl.update()
+                .where(invoices_tbl.c.id == inv["id"])
+                .values(status="completed")
+            )
+            db.execute(
+                invoice_payments_tbl.update()
+                .where(invoice_payments_tbl.c.invoice_id == inv["id"])
+                .values(payment_status="paid", paid_at=now)
+            )
+        legacy_updated = 0
+        try:
+            with db.begin_nested():
+                res_hd = db.execute(
+                    text("""
+                        UPDATE HOADON
+                        SET TrangThaiThanhToan = 'Đã thanh toán'
+                        WHERE MaHD = :ma_hd AND COALESCE(TrangThaiThanhToan, '') != 'Đã hủy'
+                    """),
+                    {"ma_hd": target},
+                )
+                legacy_updated = int(res_hd.rowcount or 0)
+        except Exception:
+            pass
+        if not inv and legacy_updated == 0:
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {target}.")
+        db.commit()
+        return {
+            "message": f"Đã xác nhận thanh toán cho hóa đơn #{target}.",
+            "MaHD": target,
+            "TrangThaiThanhToan": "Đã thanh toán",
+            "paid_at": now.isoformat(),
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Lỗi xác nhận thanh toán: {exc}")
 
 
 def get_invoice_snapshot(db: Session, invoice_code: str) -> Dict[str, Any]:

@@ -23,6 +23,7 @@ from retail_core import (  # noqa: E402
     bulk_update_category_lots_tx,
     bulk_update_scoped_price_tx,
     cancel_invoice_atomic_tx,
+    confirm_invoice_payment_tx,
     create_invoice_atomic_tx,
     create_scoped_promotion_tx,
     enable_sqlite_fk,
@@ -434,3 +435,27 @@ def test_inventory_movement_ledger_records_all_mutations(db_session):
     assert "STOCKTAKE" in types
     assert sum(m["qty_delta"] for m in movs if m["movement_type"] == "IMPORT") == 12
     assert movs[-1]["qty_after"] == 19
+
+
+def test_confirm_pending_qr_payment_transition(db_session):
+    """Kiểm tra chuyển trạng thái Chờ thanh toán -> Đã thanh toán đồng bộ cho QR/Chuyển khoản."""
+    pending = create_invoice_atomic_tx(
+        db_session,
+        CreateInvoiceInput(
+            invoice_code="HD_QR_WAIT",
+            sales_channel="in_store",
+            customer_code="0905111222",
+            payment_method="Chuyển khoản",
+            items=[CheckoutItemInput(product_code="SP02", qty=1)],
+        ),
+    )
+    assert pending["status"] == "pending_payment"
+    assert pending["payment"]["payment_status"] == "pending"
+
+    res = confirm_invoice_payment_tx(db_session, "HD_QR_WAIT")
+    assert res["TrangThaiThanhToan"] == "Đã thanh toán"
+
+    snap = get_invoice_snapshot(db_session, "HD_QR_WAIT")
+    assert snap["status"] == "completed"
+    assert snap["payment"]["payment_status"] == "paid"
+    assert snap["payment"]["paid_at"] is not None

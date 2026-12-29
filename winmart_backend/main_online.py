@@ -126,6 +126,13 @@ try:
         create_retail_router,
         ensure_retail_core_schema,
         cancel_invoice_atomic_tx,
+        confirm_invoice_payment_tx,
+        build_qr_data,
+        invoices_tbl,
+        invoice_items_tbl,
+        invoice_item_lots_tbl,
+        invoice_payments_tbl,
+        inventory_lots,
         loyalty_accounts_tbl,
         loyalty_transactions_tbl,
         price_change_history_tbl,
@@ -144,6 +151,13 @@ except ImportError:
         create_retail_router,
         ensure_retail_core_schema,
         cancel_invoice_atomic_tx,
+        confirm_invoice_payment_tx,
+        build_qr_data,
+        invoices_tbl,
+        invoice_items_tbl,
+        invoice_item_lots_tbl,
+        invoice_payments_tbl,
+        inventory_lots,
         loyalty_accounts_tbl,
         loyalty_transactions_tbl,
         price_change_history_tbl,
@@ -285,6 +299,7 @@ class CartItem(BaseModel):
 
 
 class CheckoutRequest(BaseModel):
+    MaHD: Optional[str] = None
     MaNV: str
     MaKH: Optional[str] = None
     HinhThucThanhToan: str
@@ -297,6 +312,9 @@ class CheckoutRequest(BaseModel):
     DonViVanChuyen: Optional[str] = None
     ThoiGianGiaoHang: Optional[str] = None
     TrangThaiThanhToan: Optional[str] = None
+    BankBin: Optional[str] = None
+    BankName: Optional[str] = None
+    TransferContent: Optional[str] = None
     MaCa: Optional[str] = None
     MaChongTrung: Optional[str] = None
     items: List[CartItem]
@@ -676,7 +694,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         if item.SoLuong <= 0 or item.DonGia < 0:
             raise HTTPException(status_code=400, detail=f"Số lượng hoặc đơn giá sản phẩm {item.MaSP} không hợp lệ!")
 
-    ma_hd = f"HD{random.randint(100000, 999999)}"
+    requested_hd = (req.MaHD or "").strip()[:10]
+    ma_hd = requested_hd if requested_hd else f"HD{random.randint(100000, 999999)}"
     ma_kh = req.MaKH.strip() if req.MaKH and req.MaKH.strip() != "" else None
     kenh_ban = (req.KenhBanHang or "Tại quầy").strip() or "Tại quầy"
     diem_su_dung = max(0, int(req.DiemSuDung or 0))
@@ -690,6 +709,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail="Đơn hàng Online cần nhập địa điểm giao hàng!")
 
     try:
+        ensure_retail_core_schema(db.get_bind())
         ten_kh = None
         diem_truoc = 0
         diem_con_lai = 0
@@ -737,11 +757,16 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         while db.execute(text("SELECT 1 FROM HOADON WHERE MaHD = :ma_hd"), {"ma_hd": ma_hd}).first():
             ma_hd = f"HD{random.randint(100000, 999999)}"
 
+        is_transfer_like = any(
+            k in (req.HinhThucThanhToan or "").upper()
+            for k in ("QR", "CHUYỂN KHOẢN", "CK", "VNPAY", "THẺ", "ONLINE")
+        )
         trang_thai_tt = (
             req.TrangThaiThanhToan.strip()
             if req.TrangThaiThanhToan and req.TrangThaiThanhToan.strip()
-            else ("Chờ xác nhận CK" if ("CHUYỂN KHOẢN" in req.HinhThucThanhToan.upper() or "QR" in req.HinhThucThanhToan.upper()) else "Đã thanh toán")
+            else ("Chờ thanh toán" if is_transfer_like else "Đã thanh toán")
         )
+        is_paid_status = "chờ" not in trang_thai_tt.lower() and "hủy" not in trang_thai_tt.lower()
 
         db.execute(
             text("""
@@ -850,7 +875,39 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 "SoLuong": item.SoLuong,
                 "DonGia": item.DonGia,
                 "ThanhTien": round(item.SoLuong * item.DonGia, 2),
+                "lot_allocations": [],
             })
+
+            # Đồng bộ trừ lô FEFO nếu sản phẩm có tồn trong inventory_lots (cùng Transaction)
+            try:
+                from sqlalchemy import select as sa_select
+                valid_lots = db.execute(
+                    sa_select(inventory_lots)
+                    .where(
+                        inventory_lots.c.product_code == item.MaSP,
+                        inventory_lots.c.quantity_on_hand > 0,
+                        inventory_lots.c.expires_at >= date.today(),
+                    )
+                    .order_by(inventory_lots.c.expires_at.asc(), inventory_lots.c.received_at.asc(), inventory_lots.c.id.asc())
+                ).mappings().all()
+                rem_lot = int(item.SoLuong)
+                for lot in valid_lots:
+                    if rem_lot <= 0:
+                        break
+                    take = min(rem_lot, int(lot["quantity_on_hand"]))
+                    new_lot_qty = int(lot["quantity_on_hand"]) - take
+                    db.execute(
+                        inventory_lots.update()
+                        .where(inventory_lots.c.id == lot["id"])
+                        .values(
+                            quantity_on_hand=new_lot_qty,
+                            status="depleted" if new_lot_qty == 0 else "active",
+                        )
+                    )
+                    invoice_items[-1]["lot_allocations"].append({"lot_id": lot["id"], "qty_deducted": take})
+                    rem_lot -= take
+            except Exception:
+                pass
 
         if ma_kh:
             diem_con_lai = max(0, diem_truoc - diem_su_dung + diem_cong)
@@ -880,17 +937,86 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         ).mappings().first()
         ten_nv = _get_val(dict(nv_row), "HoTen", default=req.MaNV) if nv_row else req.MaNV
 
+        # Đồng bộ hóa đơn điện tử + chứng từ thanh toán + phân bổ lô vào cùng Transaction
+        qr_info = build_qr_data(ma_hd, req.TongTien) if is_transfer_like else {}
+        transfer_content = (req.TransferContent or qr_info.get("transfer_content") or f"WINMART {ma_hd}").strip()
+        qr_url = qr_info.get("qr_url") if is_transfer_like else None
+        try:
+            with db.begin_nested():
+                einv_res = db.execute(
+                    invoices_tbl.insert().values(
+                        invoice_code=ma_hd,
+                        sales_channel="online" if kenh_ban.lower() == "online" else "in_store",
+                        status="completed" if is_paid_status else "pending_payment",
+                        customer_code=ma_kh,
+                        customer_name_snapshot=ten_kh,
+                        customer_phone_snapshot=ma_kh,
+                        cashier_code=req.MaNV,
+                        cashier_name_snapshot=ten_nv,
+                        delivery_address=req.DiaChiGiaoHang.strip() if req.DiaChiGiaoHang else None,
+                        shipping_carrier=req.DonViVanChuyen.strip() if req.DonViVanChuyen else ("WinMart Express" if kenh_ban.lower() == "online" else "Nhận trực tiếp tại quầy"),
+                        delivery_window=req.ThoiGianGiaoHang.strip() if req.ThoiGianGiaoHang else ("Giao nhanh 2-4 giờ" if kenh_ban.lower() == "online" else "Ngay tại quầy"),
+                        subtotal_amount=float(req.TongTien) + float(req.SoTienGiamGia or 0),
+                        promo_discount_amount=max(0.0, float(req.SoTienGiamGia or 0) - float(tien_giam_tu_diem or 0)),
+                        points_used=diem_su_dung,
+                        points_discount_amount=tien_giam_tu_diem,
+                        points_earned=diem_cong,
+                        total_amount=float(req.TongTien),
+                        idempotency_key=ma_chong_trung or f"POS:{ma_hd}",
+                    )
+                )
+                einv_id = einv_res.inserted_primary_key[0]
+                for it in invoice_items:
+                    ii_res = db.execute(
+                        invoice_items_tbl.insert().values(
+                            invoice_id=einv_id,
+                            product_code=it["MaSP"],
+                            product_name_snapshot=it["TenSP"],
+                            category_code_snapshot="",
+                            unit_snapshot=it["DonVi"],
+                            qty=it["SoLuong"],
+                            original_price_snapshot=it["DonGia"],
+                            unit_price_snapshot=it["DonGia"],
+                            line_total=it["ThanhTien"],
+                        )
+                    )
+                    ii_id = ii_res.inserted_primary_key[0]
+                    for alloc in it.get("lot_allocations", []):
+                        db.execute(
+                            invoice_item_lots_tbl.insert().values(
+                                invoice_id=einv_id,
+                                invoice_item_id=ii_id,
+                                lot_id=alloc["lot_id"],
+                                product_code=it["MaSP"],
+                                qty_deducted=alloc["qty_deducted"],
+                            )
+                        )
+                db.execute(
+                    invoice_payments_tbl.insert().values(
+                        invoice_id=einv_id,
+                        payment_method=req.HinhThucThanhToan,
+                        payment_status="paid" if is_paid_status else "pending",
+                        amount=float(req.TongTien),
+                        bank_bin=req.BankBin or qr_info.get("bank_bin") or BANK_BIN,
+                        bank_account=BANK_ACCOUNT,
+                        bank_account_name=req.BankName or BANK_ACCOUNT_NAME,
+                        transfer_content=transfer_content,
+                        qr_payload=qr_info.get("qr_payload"),
+                        qr_url=qr_url,
+                        paid_at=datetime.now() if is_paid_status else None,
+                    )
+                )
+        except Exception:
+            pass
+
         db.commit()
-        qr_url = (
-            build_vietqr_url(ma_hd, req.TongTien)
-            if ("QR" in req.HinhThucThanhToan.upper() or "CHUYỂN KHOẢN" in req.HinhThucThanhToan.upper())
-            else None
-        )
+        clean_items = [{k: v for k, v in it.items() if k != "lot_allocations"} for it in invoice_items]
         return {
-            "message": "Thanh toán thành công!",
+            "message": "Thanh toán thành công!" if is_paid_status else "Đã lập hóa đơn chờ thanh toán!",
             "MaHD": ma_hd,
             "NgayTao": datetime.now().isoformat(),
             "MaNV": req.MaNV,
+            "MaCa": resolved_ma_ca,
             "TenNhanVien": ten_nv,
             "MaKH": ma_kh,
             "TenKH": ten_kh,
@@ -907,13 +1033,14 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             "TienGiamTuDiem": tien_giam_tu_diem,
             "DiemCong": diem_cong,
             "DiemConLai": diem_con_lai,
-            "items": invoice_items,
+            "items": clean_items,
             "QRUrl": qr_url,
             "BankInfo": {
-                "BankBin": BANK_BIN,
+                "BankBin": req.BankBin or BANK_BIN,
+                "BankName": req.BankName or "VietinBank",
                 "AccountNo": BANK_ACCOUNT,
                 "AccountName": BANK_ACCOUNT_NAME,
-                "Content": f"WINMART {ma_hd}",
+                "Content": transfer_content,
             },
         }
     except HTTPException:
@@ -922,6 +1049,91 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=500, detail=_friendly_db_error(e, "Lỗi xử lý hóa đơn!"))
+
+
+@app.post("/api/pos/invoices/{ma_hd}/confirm-payment")
+def confirm_pos_invoice_payment(ma_hd: str, db: Session = Depends(get_db)):
+    ensure_retail_core_schema(db.get_bind())
+    return confirm_invoice_payment_tx(db, ma_hd)
+
+
+class CancelPosInvoiceRequest(BaseModel):
+    reason: str = "Khách hàng / Quản lý yêu cầu hủy đơn"
+
+
+@app.post("/api/pos/invoices/{ma_hd}/cancel")
+def cancel_pos_invoice(
+    ma_hd: str,
+    req: Optional[CancelPosInvoiceRequest] = None,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền hủy/xóa hóa đơn đã thanh toán.",
+    )
+    ensure_retail_core_schema(db.get_bind())
+    reason = (req.reason if req else "Hủy đơn hàng") or "Hủy đơn hàng"
+    try:
+        return cancel_invoice_atomic_tx(db, ma_hd, reason)
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+    # Fallback nếu hóa đơn cũ chỉ tồn tại trong bảng HOADON
+    target = ma_hd.strip()
+    hd = db.execute(
+        text("SELECT MaHD, MaKH, TrangThaiThanhToan, DiemSuDung, DiemCong FROM HOADON WHERE MaHD = :ma_hd"),
+        {"ma_hd": target},
+    ).mappings().first()
+    if not hd:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy hóa đơn {target}.")
+    hd_d = dict(hd)
+    if str(_get_val(hd_d, "TrangThaiThanhToan", default="") or "").lower().startswith("đã hủy"):
+        raise HTTPException(status_code=400, detail=f"Hóa đơn {target} đã được hủy trước đó.")
+    try:
+        gom_rows = db.execute(
+            text("SELECT g.MaSP, g.SoLuong, sp.TenSP, sp.DonVi, sp.SoLuongTonKho FROM GOM g LEFT JOIN SANPHAM sp ON g.MaSP = sp.MaSP WHERE g.MaHD = :ma_hd"),
+            {"ma_hd": target},
+        ).fetchall()
+        for r in gom_rows:
+            qty_b = int(r[1] or 0)
+            old_q = int(r[4] or 0)
+            db.execute(
+                text("UPDATE SANPHAM SET SoLuongTonKho = SoLuongTonKho + :sl WHERE MaSP = :sp"),
+                {"sl": qty_b, "sp": r[0]},
+            )
+            _safe_log_movement(
+                db,
+                product_code=r[0],
+                product_name=r[2] or r[0],
+                movement_type="SALE_RETURN",
+                qty_delta=qty_b,
+                qty_before=old_q,
+                qty_after=old_q + qty_b,
+                unit=r[3] or "SP",
+                location_from="Khách hàng / Hủy đơn",
+                location_to="Quầy trưng bày",
+                reason=f"Hoàn tồn hủy hóa đơn {target}: {reason}",
+                ref_code=target,
+                actor_code="MANAGER",
+                actor_name="Cửa hàng trưởng",
+                actor_role="manager",
+            )
+        ma_kh = _get_val(hd_d, "MaKH", default=None)
+        pts_used = int(_get_val(hd_d, "DiemSuDung", default=0) or 0)
+        pts_earned = int(_get_val(hd_d, "DiemCong", default=0) or 0)
+        if ma_kh and (pts_used > 0 or pts_earned > 0):
+            db.execute(
+                text("UPDATE KHACHHANG SET DiemTichLuy = GREATEST(0, DiemTichLuy + :used - :earned) WHERE MaKH = :kh"),
+                {"used": pts_used, "earned": pts_earned, "kh": ma_kh},
+            )
+        db.execute(text("UPDATE HOADON SET TrangThaiThanhToan = 'Đã hủy' WHERE MaHD = :ma_hd"), {"ma_hd": target})
+        db.commit()
+        return {"message": f"Đã hủy hóa đơn {target}, hoàn trả tồn kho và điểm hội viên.", "MaHD": target, "status": "cancelled"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=_friendly_db_error(e, "Không thể hủy hóa đơn!"))
 
 
 @app.get("/api/pos/shift-expected")
@@ -935,11 +1147,13 @@ def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(g
     row = db.execute(
         text(f"""
             SELECT
-                COALESCE(SUM(hd.TongTien), 0) AS TienMatHeThong,
-                COUNT(hd.MaHD) AS SoDonTienMat
+                COALESCE(SUM(CASE WHEN hd.HinhThucThanhToan = 'Tiền mặt' THEN hd.TongTien ELSE 0 END), 0) AS TienMatHeThong,
+                COUNT(CASE WHEN hd.HinhThucThanhToan = 'Tiền mặt' THEN 1 END) AS SoDonTienMat,
+                COALESCE(SUM(CASE WHEN hd.HinhThucThanhToan != 'Tiền mặt' THEN hd.TongTien ELSE 0 END), 0) AS TienChuyenKhoanQR,
+                COUNT(CASE WHEN hd.HinhThucThanhToan != 'Tiền mặt' THEN 1 END) AS SoDonChuyenKhoanQR
             FROM HOADON hd
-            WHERE hd.HinhThucThanhToan = 'Tiền mặt'
-              AND CAST(hd.NgayTao AS DATE) = CURRENT_DATE
+            WHERE CAST(hd.NgayTao AS DATE) = CURRENT_DATE
+              AND COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
               {nv_filter}
         """),
         params,
@@ -953,9 +1167,14 @@ def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(g
         ).mappings().first()
         if ca_open:
             open_cash = float(_get_val(dict(ca_open), "TienKetDauCa", default=500000) or 500000)
+    tien_mat = float(_get_val(data, "TienMatHeThong", default=0) or 0)
+    tien_ck_qr = float(_get_val(data, "TienChuyenKhoanQR", default=0) or 0)
     return {
-        "TienMatHeThong": float(_get_val(data, "TienMatHeThong", default=0) or 0),
+        "TienMatHeThong": tien_mat,
         "SoDonTienMat": int(_get_val(data, "SoDonTienMat", default=0) or 0),
+        "TienChuyenKhoanQR": tien_ck_qr,
+        "SoDonChuyenKhoanQR": int(_get_val(data, "SoDonChuyenKhoanQR", default=0) or 0),
+        "TongDoanhThuHeThong": tien_mat + tien_ck_qr,
         "TienKetDauCa": open_cash,
     }
 
@@ -2205,6 +2424,7 @@ def get_summary(
                 COALESCE(SUM(SoTienGiamGia), 0) AS TongGiamGia,
                 COUNT(MaHD) AS TongSoHoaDon
             FROM HOADON
+            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
         """)
     ).mappings().first()
     stats = dict(stats_row) if stats_row else {}
@@ -2269,6 +2489,7 @@ def get_summary(
                 COUNT(MaHD) AS SoHoaDon,
                 COALESCE(SUM(TongTien), 0) AS DoanhThuNgay
             FROM HOADON
+            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
             GROUP BY CAST(NgayTao AS DATE)
             ORDER BY Ngay DESC
             LIMIT 14
@@ -2291,6 +2512,7 @@ def get_summary(
                 COUNT(MaHD) AS SoHoaDon,
                 COALESCE(SUM(TongTien), 0) AS DoanhThu
             FROM HOADON
+            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
             GROUP BY COALESCE(HinhThucThanhToan, 'Khác')
             ORDER BY DoanhThu DESC
         """)
@@ -2318,6 +2540,7 @@ def get_summary(
                 COUNT(MaHD) AS SoHoaDon,
                 COALESCE(SUM(TongTien), 0) AS DoanhThu
             FROM HOADON
+            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
             GROUP BY COALESCE(KenhBanHang, 'Tại quầy')
             ORDER BY DoanhThu DESC
         """)

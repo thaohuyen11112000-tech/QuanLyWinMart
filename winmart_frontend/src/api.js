@@ -625,12 +625,21 @@ export const getLoyaltyLedgerApi = async (customerCode) => {
 
 export const cancelRetailInvoiceApi = async (invoiceCode, reason = 'Hủy đơn hàng') => {
   try {
-    return await request(`/api/retail/invoices/${encodeURIComponent(invoiceCode)}/cancel`, {
+    return await request(`/api/pos/invoices/${encodeURIComponent(invoiceCode)}/cancel`, {
       method: 'POST',
       body: JSON.stringify({ reason }),
     });
   } catch (err) {
-    if (!isRouteUnavailableError(err)) throw err;
+    if (!isRouteUnavailableError(err)) {
+      try {
+        return await request(`/api/retail/invoices/${encodeURIComponent(invoiceCode)}/cancel`, {
+          method: 'POST',
+          body: JSON.stringify({ reason }),
+        });
+      } catch (innerErr) {
+        if (!isRouteUnavailableError(innerErr)) throw innerErr;
+      }
+    }
     const cached = getCachedEInvoiceMeta(invoiceCode) || {};
     cacheEInvoiceMeta({
       MaHD: invoiceCode,
@@ -657,6 +666,29 @@ export const cancelRetailInvoiceApi = async (invoiceCode, reason = 'Hủy đơn 
       message: `Đã đánh dấu hủy hóa đơn ${invoiceCode} trên giao diện cục bộ (chờ đồng bộ máy chủ).`,
       invoice_code: invoiceCode,
       status: 'cancelled',
+    };
+  }
+};
+
+export const confirmInvoicePaymentApi = async (maHD) => {
+  try {
+    return await request(`/api/pos/invoices/${encodeURIComponent(maHD)}/confirm-payment`, {
+      method: 'POST',
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const cached = getCachedEInvoiceMeta(maHD) || {};
+    cacheEInvoiceMeta({
+      MaHD: maHD,
+      ...cached,
+      TrangThaiThanhToan: 'Đã thanh toán',
+      paid_at: new Date().toISOString(),
+    });
+    return {
+      message: `Đã xác nhận thanh toán cho hóa đơn #${maHD}.`,
+      MaHD: maHD,
+      TrangThaiThanhToan: 'Đã thanh toán',
+      paid_at: new Date().toISOString(),
     };
   }
 };

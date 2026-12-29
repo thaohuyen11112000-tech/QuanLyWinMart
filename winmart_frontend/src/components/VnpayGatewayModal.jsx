@@ -147,9 +147,12 @@ export default function VnpayGatewayModal({
   };
 
   const OrderInfoPanel = () => (
-    <div style={{ background: '#FFF5F5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', border: '1px solid #FECACA' }}>
-      <div style={{ fontSize: '16px', fontWeight: 700, color: '#991B1B', paddingBottom: '10px', borderBottom: '1px solid #FECACA' }}>
-        Thông tin đơn hàng
+    <div style={{ background: '#FFF5F5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '13px', border: '1px solid #FECACA' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', paddingBottom: '10px', borderBottom: '1px solid #FECACA' }}>
+        <span style={{ fontSize: '15.5px', fontWeight: 700, color: '#991B1B' }}>Thông tin đơn hàng</span>
+        <span style={{ fontSize: '11px', fontWeight: 800, color: '#B45309', background: '#FEF3C7', border: '1px solid #FDE68A', borderRadius: '999px', padding: '2px 8px', whiteSpace: 'nowrap' }}>
+          Chờ thanh toán
+        </span>
       </div>
       <div>
         <div style={{ color: '#64748B', fontSize: '12px' }}>Số tiền thanh toán</div>
@@ -166,8 +169,12 @@ export default function VnpayGatewayModal({
         <div style={{ color: '#1E293B', fontWeight: 700 }}>0 <sup style={{ fontSize: '10px' }}>VND</sup></div>
       </div>
       <div>
-        <div style={{ color: '#64748B', fontSize: '12px' }}>Mã đơn hàng</div>
+        <div style={{ color: '#64748B', fontSize: '12px' }}>Mã đơn hàng / Hóa đơn</div>
         <div style={{ color: '#1E293B', fontWeight: 700 }}>{safeOrderCode}</div>
+      </div>
+      <div>
+        <div style={{ color: '#64748B', fontSize: '12px' }}>Nội dung chuyển khoản</div>
+        <div style={{ color: '#B71C1C', fontWeight: 800 }}>VNPAY {safeOrderCode}</div>
       </div>
       <div>
         <div style={{ color: '#64748B', fontSize: '12px' }}>Nhà cung cấp</div>
@@ -178,8 +185,14 @@ export default function VnpayGatewayModal({
     </div>
   );
 
-  const handleCompletePayment = (methodLabel) => {
-    onSuccessPayment?.({ methodLabel, orderCode: safeOrderCode });
+  const handleCompletePayment = (methodLabel, bankLabel = '') => {
+    const resolvedBank = bankLabel || selectedBank || selectedCardBrand || 'VietinBank';
+    onSuccessPayment?.({
+      methodLabel,
+      orderCode: safeOrderCode,
+      bankName: resolvedBank,
+      transferContent: `VNPAY ${safeOrderCode}`,
+    });
     onSuccess?.(methodLabel);
   };
 
