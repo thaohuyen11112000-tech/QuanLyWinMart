@@ -52,6 +52,7 @@ import {
   classifyStorageGroup,
   formatDateVN,
   matchesAccentInsensitive,
+  normalizeVietnamese,
 } from '../utils/winmartHelpers.js';
 
 const pick = (obj, ...keys) => {
