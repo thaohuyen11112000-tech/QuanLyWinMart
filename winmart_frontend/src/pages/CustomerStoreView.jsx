@@ -9,6 +9,7 @@ import {
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
+import { BrandVectorMark } from '../utils/paymentBankLogos.jsx';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
 import {
   FOOTER_INFO_CONTENT,
@@ -2017,7 +2018,7 @@ export default function CustomerStoreView({
                   onClick={onExitStaffMode}
                   title={accountLabel ? `${roleLabel} · ${accountLabel}` : roleLabel}
                 >
-                  Thoát chế độ {roleLabel}
+                  Đăng xuất
                 </button>
               )}
             </div>
@@ -3125,19 +3126,37 @@ export default function CustomerStoreView({
               <button type="button" onClick={handleApplyWinxMember} style={{ background: '#D42323', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Áp dụng</button>
             </div>
             {winxNotice && <div style={{ fontSize: '11.5px', color: '#166534', marginTop: '4px' }}>{winxNotice}</div>}
-            {winxMember && (
-              <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
-                  Áp dụng giá hội viên (-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫)
-                </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span>Dùng điểm (1 điểm = {WINX_POINT_VALUE_VND}đ):</span>
-                  <input type="number" min="0" max={winxCalc.maxRedeemPoints} value={winxRedeemInput} onChange={(e) => setWinxRedeemInput(e.target.value)} style={{ width: '74px', border: '1px solid #D1D5DB', borderRadius: '5px', padding: '3px 6px', fontSize: '12px' }} />
-                  <button type="button" onClick={() => setWinxRedeemInput(String(winxCalc.maxRedeemPoints))} style={{ fontSize: '11px', border: '1px solid #FCA5A5', background: '#fff', color: '#B71C1C', borderRadius: '5px', padding: '2px 7px', cursor: 'pointer' }}>Tối đa ({winxCalc.maxRedeemPoints})</button>
+            {winxMember && (() => {
+              const currentBalance = Number(winxCalc.availablePoints ?? winxMember.points ?? 0);
+              const maxPts = Number(winxCalc.maxRedeemablePoints ?? 0);
+              const usedPts = Number(winxCalc.validRedeemPoints ?? 0);
+              const earnPts = Number(winxCalc.earnedPoints ?? 0);
+              const afterBalance = Math.max(0, currentBalance - usedPts + earnPts);
+              return (
+                <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
+                    Áp dụng giá hội viên (-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫)
+                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span>Dùng điểm (1đ = {WINX_POINT_VALUE_VND}đ):</span>
+                    <input type="number" min="0" max={maxPts} value={winxRedeemInput} onChange={(e) => setWinxRedeemInput(e.target.value)} style={{ width: '74px', border: '1px solid #D1D5DB', borderRadius: '5px', padding: '3px 6px', fontSize: '12px' }} />
+                    <button type="button" onClick={() => setWinxRedeemInput(String(maxPts))} style={{ fontSize: '11px', border: '1px solid #FCA5A5', background: '#fff', color: '#B71C1C', borderRadius: '5px', padding: '2px 7px', cursor: 'pointer', fontWeight: 700 }}>
+                      Tối đa ({maxPts} điểm)
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', background: '#FFFFFF', border: '1px dashed #FECACA', borderRadius: '6px', padding: '6px 8px', fontSize: '11.5px', color: '#374151' }}>
+                    <div>Số dư hiện có: <b>{currentBalance.toLocaleString('vi-VN')}đ</b></div>
+                    <div>Điểm dùng đơn này: <b style={{ color: '#B71C1C' }}>-{usedPts.toLocaleString('vi-VN')}</b></div>
+                    <div>Điểm cộng dự kiến: <b style={{ color: '#166534' }}>+{earnPts.toLocaleString('vi-VN')}</b></div>
+                    <div>Số dư sau GD: <b style={{ color: '#D32F2F' }}>{afterBalance.toLocaleString('vi-VN')} điểm</b></div>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+            <div style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px dashed #FECACA', fontSize: '11px', color: '#6B7280', lineHeight: 1.45 }}>
+              <b>Quy tắc điểm WinX:</b> Tích 1.000đ = 1 điểm (x2 với hàng MeatDeli/WinEco), cộng khi đơn hoàn tất · Đổi 1 điểm = {WINX_POINT_VALUE_VND}đ (tối đa 50% giá trị đơn, khóa chống trừ trùng <code>idempotency_key</code>).
+            </div>
           </div>
         );
 
@@ -3406,13 +3425,32 @@ export default function CustomerStoreView({
                           {paymentMethod === 'Thanh toán online' && (
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '2px' }}>
                               {[
-                                { id: 'VNPAY_QR', label: 'VNPAY-QR' },
-                                { id: 'DOMESTIC_BANK', label: 'Thẻ ATM / Nội địa' },
-                                { id: 'INTL_CARD', label: 'Thẻ Quốc tế' },
-                                { id: 'APP_VNPAY', label: 'Ví VNPAY' },
+                                { id: 'VNPAY_QR', label: 'VNPAY-QR', logo: 'VIETQR Global' },
+                                { id: 'DOMESTIC_BANK', label: 'Thẻ ATM / Nội địa', logo: 'Vietcombank' },
+                                { id: 'INTL_CARD', label: 'Thẻ Quốc tế', logo: 'VISA' },
+                                { id: 'APP_VNPAY', label: 'Ví VNPAY', logo: 'Ví VNPAY' },
                               ].map((opt) => (
-                                <button key={opt.id} type="button" onClick={() => setVnpaySubOption(opt.id)} style={{ padding: '7px 8px', borderRadius: '6px', fontSize: '12px', fontWeight: 700, border: vnpaySubOption === opt.id ? '1.5px solid #005BAA' : '1px solid #D1D5DB', background: vnpaySubOption === opt.id ? '#EFF6FF' : '#FFFFFF', color: '#1E3A8A', cursor: 'pointer' }}>
-                                  {opt.label}
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => setVnpaySubOption(opt.id)}
+                                  style={{
+                                    padding: '7px 8px',
+                                    borderRadius: '6px',
+                                    fontSize: '12px',
+                                    fontWeight: 700,
+                                    border: vnpaySubOption === opt.id ? '1.5px solid #D32F2F' : '1px solid #D1D5DB',
+                                    background: vnpaySubOption === opt.id ? '#FFF5F5' : '#FFFFFF',
+                                    color: vnpaySubOption === opt.id ? '#B71C1C' : '#1F2937',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '6px',
+                                  }}
+                                >
+                                  <BrandVectorMark name={opt.logo} size={18} />
+                                  <span>{opt.label}</span>
                                 </button>
                               ))}
                             </div>

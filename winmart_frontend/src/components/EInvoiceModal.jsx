@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
+import { BankLogoBadge } from '../utils/paymentBankLogos.jsx';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -92,6 +93,9 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
   const thoiGianGiao = String(pick(invoice, 'ThoiGianGiaoHang', 'thoigiangiaohang') ?? '').trim();
   const trangThaiTT = String(pick(invoice, 'TrangThaiThanhToan', 'trangthaithanhtoan') ?? 'Đã thanh toán');
   const tenNV = String(pick(invoice, 'TenNhanVien', 'tennhanvien', 'MaNV', 'manv') ?? 'Thu ngân WinMart');
+  const maCa = String(pick(invoice, 'MaCa', 'maca') ?? '').trim();
+  const tienKhachDua = Number(pick(invoice, 'TienKhachDua', 'tienkhachdua') ?? 0);
+  const tienThoiLai = Number(pick(invoice, 'TienThoiLai', 'tienthoilai') ?? Math.max(0, tienKhachDua - Number(pick(invoice, 'TongTien', 'tongtien') ?? 0)));
   const maKH = String(pick(invoice, 'MaKH', 'makh') ?? '').trim();
   const tenKH = String(pick(invoice, 'TenKH', 'tenkh') ?? '').trim();
 
@@ -160,7 +164,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
           <div>
             <div style={{ fontSize: '15px', fontWeight: 900, color: '#B71C1C' }}>SIÊU THỊ WINMART · HÓA ĐƠN BÁN LẺ ĐIỆN TỬ</div>
             <div style={{ fontSize: '12px', color: '#4B5563' }}>Mã số thuế: 0104918404 · Đơn vị phát hành: WinMart Store</div>
-            <div style={{ fontSize: '12px', color: '#4B5563' }}>Thu ngân lập: <b>{tenNV}</b></div>
+            <div style={{ fontSize: '12px', color: '#4B5563' }}>Thu ngân lập: <b>{tenNV}</b>{maCa ? ` · Ca: ${maCa}` : ''}</div>
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ display: 'inline-block', padding: '3px 9px', borderRadius: '999px', fontSize: '11.5px', fontWeight: 700, background: isCancelled ? '#FEE2E2' : isOnlineOrder ? '#EFF6FF' : '#DCFCE7', color: isCancelled ? '#991B1B' : isOnlineOrder ? '#1D4ED8' : '#166534' }}>
@@ -270,7 +274,9 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
           )}
           {tienGiamTuDiem > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-              <span style={{ color: '#4B5563' }}>Trừ điểm tích lũy ({diemSuDung} điểm x 100đ):</span>
+              <span style={{ color: '#4B5563' }}>
+                Trừ điểm tích lũy ({diemSuDung.toLocaleString()} điểm{diemSuDung > 0 ? ` × ${Math.round(tienGiamTuDiem / diemSuDung).toLocaleString()}đ` : ''}):
+              </span>
               <b style={{ color: '#B71C1C' }}>-{tienGiamTuDiem.toLocaleString()}đ</b>
             </div>
           )}
@@ -278,6 +284,12 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
             <b style={{ color: '#111827' }}>TỔNG THANH TOÁN:</b>
             <b style={{ color: '#D32F2F', fontSize: '18px' }}>{tongTien.toLocaleString()}đ</b>
           </div>
+          {tienKhachDua > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px', fontSize: '12.5px', color: '#374151' }}>
+              <span>Tiền khách đưa: <b>{tienKhachDua.toLocaleString()}đ</b></span>
+              <span>Tiền thối lại: <b style={{ color: '#166534' }}>{Math.max(0, tienThoiLai).toLocaleString()}đ</b></span>
+            </div>
+          )}
         </div>
 
         {showQrSection && (
@@ -298,7 +310,11 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice }) {
             </div>
             <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.7 }}>
               <div style={{ fontWeight: 800, color: '#D32F2F', marginBottom: '2px' }}>QUÉT MÃ QR CHUYỂN KHOẢN VIETQR</div>
-              <div>Ngân hàng: <b>{DEFAULT_BANK.BankName}</b> · STK: <b>{invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo}</b></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span>Ngân hàng:</span>
+                <BankLogoBadge name={DEFAULT_BANK.BankName} compact />
+                <span>· STK: <b>{invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo}</b></span>
+              </div>
               <div>Chủ tài khoản: <b>{invoice?.BankInfo?.AccountName || DEFAULT_BANK.AccountName}</b></div>
               <div>Số tiền: <b style={{ color: '#D32F2F' }}>{tongTien.toLocaleString()}đ</b></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>

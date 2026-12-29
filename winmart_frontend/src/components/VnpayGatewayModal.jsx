@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
+import { BankLogoBadge, BrandVectorMark } from '../utils/paymentBankLogos.jsx';
 
 const DOMESTIC_BANKS = [
   'Vietcombank', 'VietinBank', 'BIDV', 'AGRIBANK',
@@ -14,20 +15,20 @@ const DOMESTIC_BANKS = [
   'GPBANK', 'Shinhan Bank', 'MIRAE ASSET Finance Company', 'VietCredit',
 ];
 
-const VNPAY_PROMO_UNITS = [
+const VNPAY_PROMO_UNITS = Array.from(new Set([
   'Vietcombank', 'BIDV', 'VietinBank', 'AGRIBANK', 'VNPAY APP', 'ABBank', 'BAOVIET Bank', 'HDBank',
   'SCB', 'BIDC', 'VIET A BANK', 'EXIMBANK', 'Co-opBank', 'VIETBANK', 'PUBLIC BANK', 'SAIGONBANK',
   'Ví VNPAY', 'viettel money',
-];
+]));
 
-const VNPAY_OTHER_UNITS = [
+const VNPAY_OTHER_UNITS = Array.from(new Set([
   'VIETQR Global', 'TECHCOMBANK', 'MB', 'VPBank', 'VIB', 'SACOMBANK', 'TPBank', 'MSB',
   'ACB', 'SHB', 'OCB', 'NCB', 'BVBank', 'BAC A BANK', 'KienlongBank', 'PVcomBank',
-  'WOORI BANK', 'LPBank', 'IVB', 'CB', 'PGBank', 'SeABank', 'Shinhan Bank', 'LPBank',
+  'WOORI BANK', 'LPBank', 'IVB', 'CB', 'PGBank', 'SeABank', 'Shinhan Bank',
   'NAM A BANK', 'CAKE', 'timo', 'Liobank', 'MBV', 'Vikki Bank', 'VinID', 'VIMASS',
   'VTC PAY', 'baokim', 'PayME', 'ting', 'VNPT MONEY', 'APPOTA', '9PAY', 'MobiFone Money',
   'Zalopay', 'ShopeePay', 'VINPAY',
-];
+]));
 
 const INTL_CARDS = [
   { id: 'VISA', label: 'VISA', color: '#1A1F71', bg: '#EFF6FF' },
@@ -90,14 +91,17 @@ const initialScreenForOption = (preselected) => {
 export default function VnpayGatewayModal({
   amount = 0,
   orderCode = '',
-  initialOption = 'CHOOSE',
+  initialOption,
+  subOption,
   onSuccessPayment,
+  onSuccess,
   onCancel,
 }) {
-  const [screen, setScreen] = useState(() => initialScreenForOption(initialOption));
+  const effectiveOption = initialOption || subOption || 'CHOOSE';
+  const [screen, setScreen] = useState(() => initialScreenForOption(effectiveOption));
   const [expandedGroup, setExpandedGroup] = useState(() => {
-    if (initialOption === 'DOMESTIC_BANK') return 'DOMESTIC_BANK';
-    if (initialOption === 'INTL_CARD') return 'INTL_CARD';
+    if (effectiveOption === 'DOMESTIC_BANK') return 'DOMESTIC_BANK';
+    if (effectiveOption === 'INTL_CARD') return 'INTL_CARD';
     return '';
   });
   const [bankQuery, setBankQuery] = useState('');
@@ -143,13 +147,13 @@ export default function VnpayGatewayModal({
   };
 
   const OrderInfoPanel = () => (
-    <div style={{ background: '#F8FAFC', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', border: '1px solid #E2E8F0' }}>
-      <div style={{ fontSize: '16px', fontWeight: 700, color: '#1E293B', paddingBottom: '10px', borderBottom: '1px solid #E2E8F0' }}>
+    <div style={{ background: '#FFF5F5', borderRadius: '8px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', border: '1px solid #FECACA' }}>
+      <div style={{ fontSize: '16px', fontWeight: 700, color: '#991B1B', paddingBottom: '10px', borderBottom: '1px solid #FECACA' }}>
         Thông tin đơn hàng
       </div>
       <div>
         <div style={{ color: '#64748B', fontSize: '12px' }}>Số tiền thanh toán</div>
-        <div style={{ color: '#0284C7', fontSize: '21px', fontWeight: 800, marginTop: '2px' }}>
+        <div style={{ color: '#D32F2F', fontSize: '21px', fontWeight: 800, marginTop: '2px' }}>
           {safeAmount.toLocaleString()} <sup style={{ fontSize: '11px' }}>VND</sup>
         </div>
       </div>
@@ -174,6 +178,11 @@ export default function VnpayGatewayModal({
     </div>
   );
 
+  const handleCompletePayment = (methodLabel) => {
+    onSuccessPayment?.({ methodLabel, orderCode: safeOrderCode });
+    onSuccess?.(methodLabel);
+  };
+
   const handleCardFormSubmit = (e, label) => {
     e.preventDefault();
     if (!cardNumber.trim() || !cardHolder.trim() || !cardDate.trim()) {
@@ -184,10 +193,7 @@ export default function VnpayGatewayModal({
       setCardError('Vui lòng nhập mã bảo mật CVV/CVC.');
       return;
     }
-    onSuccessPayment?.({
-      methodLabel: label,
-      orderCode: safeOrderCode,
-    });
+    handleCompletePayment(label);
   };
 
   return (
@@ -212,20 +218,20 @@ export default function VnpayGatewayModal({
         .vp-back-btn { background: transparent; border: none; color: #1F2937; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; }
         .vp-brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 14px; }
         .vp-opt-card { border: 1px solid #E5E7EB; border-radius: 8px; background: #FFFFFF; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; transition: border-color .15s, background .15s; text-align: left; width: 100%; }
-        .vp-opt-card:hover { border-color: #0284C7; background: #F8FAFC; }
+        .vp-opt-card:hover { border-color: #D32F2F; background: #FFF5F5; }
         .vp-bank-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; max-height: 290px; overflow-y: auto; padding-right: 2px; }
-        .vp-bank-tile { border: 1px solid #E2E8F0; background: #FFFFFF; border-radius: 6px; padding: 10px 6px; font-size: 11.5px; font-weight: 800; color: #0F172A; cursor: pointer; text-align: center; min-height: 46px; display: flex; align-items: center; justify-content: center; }
-        .vp-bank-tile:hover { border-color: #0284C7; background: #F0F9FF; color: #0369A1; }
-        .vp-intl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #E2E8F0; }
+        .vp-bank-tile { border: 1px solid #E2E8F0; background: #FFFFFF; border-radius: 7px; padding: 8px; cursor: pointer; text-align: left; min-height: 44px; display: flex; align-items: center; justify-content: flex-start; transition: border-color .15s, background .15s; }
+        .vp-bank-tile:hover { border-color: #D32F2F; background: #FFF5F5; }
+        .vp-intl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #FECACA; }
         .vp-qr-grid { display: grid; grid-template-columns: 270px 1fr; gap: 18px; align-items: start; }
-        .vp-partners-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-        .vp-partner-chip { border: 1px solid #E2E8F0; border-radius: 5px; background: #FFFFFF; padding: 6px 4px; font-size: 10.5px; font-weight: 700; color: #334155; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .vp-qr-frame { border: 2px solid #0284C7; border-radius: 10px; padding: 12px 18px; display: inline-flex; flex-direction: column; align-items: center; background: #FFFFFF; }
+        .vp-partners-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+        .vp-partner-chip { border: 1px solid #E2E8F0; border-radius: 6px; background: #FFFFFF; padding: 6px 7px; display: flex; align-items: center; min-width: 0; }
+        .vp-qr-frame { border: 2px solid #D32F2F; border-radius: 10px; padding: 12px 18px; display: inline-flex; flex-direction: column; align-items: center; background: #FFFFFF; }
         @media (max-width: 760px) {
           .vp-bank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .vp-intl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
           .vp-qr-grid { grid-template-columns: 1fr; }
-          .vp-partners-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+          .vp-partners-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
       `}</style>
 
@@ -267,10 +273,13 @@ export default function VnpayGatewayModal({
             className="vp-opt-card"
             onClick={() => setScreen('VNPAY_QR')}
           >
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
-              App Ngân hàng và Ví điện tử (<b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b><sup style={{ color: '#D32F2F' }}>QR</sup>)
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <BrandVectorMark name="VIETQR Global" size={26} />
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+                App Ngân hàng và Ví điện tử (<b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b><sup style={{ color: '#D32F2F' }}>QR</sup>)
+              </div>
             </div>
-            <span style={{ fontSize: '11px', fontWeight: 800, color: '#0284C7', border: '1px solid #BAE6FD', background: '#F0F9FF', borderRadius: '6px', padding: '4px 8px', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: '#B71C1C', border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '6px', padding: '4px 8px', whiteSpace: 'nowrap' }}>
               VNPAY QR
             </span>
           </button>
@@ -304,13 +313,14 @@ export default function VnpayGatewayModal({
                       key={bank}
                       type="button"
                       className="vp-bank-tile"
+                      title={bank}
                       onClick={() => {
                         setSelectedBank(bank);
                         setCardError('');
                         setScreen('BANK_CARD_FORM');
                       }}
                     >
-                      {bank}
+                      <BankLogoBadge name={bank} compact />
                     </button>
                   ))}
                   {filteredBanks.length === 0 && (
@@ -352,16 +362,21 @@ export default function VnpayGatewayModal({
                     style={{
                       border: '1px solid #E2E8F0',
                       background: '#FFFFFF',
-                      borderRadius: '6px',
-                      padding: '14px 8px',
+                      borderRadius: '8px',
+                      padding: '10px 8px',
                       cursor: 'pointer',
-                      fontWeight: 900,
-                      fontSize: '15px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '5px',
+                      fontWeight: 800,
+                      fontSize: '12px',
                       color: card.color,
-                      letterSpacing: '0.03em',
                     }}
                   >
-                    {card.label}
+                    <BrandVectorMark name={card.label} size={26} />
+                    <span>{card.label}</span>
                   </button>
                 ))}
               </div>
@@ -374,8 +389,11 @@ export default function VnpayGatewayModal({
             className="vp-opt-card"
             onClick={() => setScreen('APP_VNPAY')}
           >
-            <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
-              App <b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <BrandVectorMark name="VNPAY APP" size={26} />
+              <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
+                App <b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b>
+              </div>
             </div>
             <span style={{ fontSize: '11px', fontWeight: 800, color: '#D32F2F', border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '6px', padding: '4px 8px', whiteSpace: 'nowrap' }}>
               VNPAY APP
@@ -471,12 +489,11 @@ export default function VnpayGatewayModal({
                 <button
                   type="button"
                   onClick={() =>
-                    onSuccessPayment?.({
-                      methodLabel: screen === 'APP_VNPAY' ? 'Thanh toán trực tuyến - App VNPAY' : 'Thanh toán trực tuyến - App Ngân hàng/Ví điện tử (VNPAY-QR)',
-                      orderCode: safeOrderCode,
-                    })
+                    handleCompletePayment(
+                      screen === 'APP_VNPAY' ? 'Thanh toán trực tuyến - App VNPAY' : 'Thanh toán trực tuyến - App Ngân hàng/Ví điện tử (VNPAY-QR)'
+                    )
                   }
-                  style={{ border: 'none', background: '#0284C7', color: '#FFFFFF', borderRadius: '6px', padding: '9px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}
+                  style={{ border: 'none', background: '#D32F2F', color: '#FFFFFF', borderRadius: '6px', padding: '9px 18px', fontSize: '13px', fontWeight: 800, cursor: 'pointer' }}
                 >
                   Xác nhận đã thanh toán
                 </button>
@@ -491,8 +508,10 @@ export default function VnpayGatewayModal({
                   Danh sách đơn vị hỗ trợ thanh toán có áp dụng khuyến mãi
                 </div>
                 <div className="vp-partners-grid">
-                  {VNPAY_PROMO_UNITS.map((u, idx) => (
-                    <div key={`promo-${u}-${idx}`} className="vp-partner-chip" title={u}>{u}</div>
+                  {VNPAY_PROMO_UNITS.map((u) => (
+                    <div key={`promo-${u}`} className="vp-partner-chip" title={u}>
+                      <BankLogoBadge name={u} compact />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -502,8 +521,10 @@ export default function VnpayGatewayModal({
                   Danh sách đơn vị khác hỗ trợ thanh toán <b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b><sup style={{ color: '#D32F2F' }}>QR</sup>
                 </div>
                 <div className="vp-partners-grid">
-                  {VNPAY_OTHER_UNITS.map((u, idx) => (
-                    <div key={`other-${u}-${idx}`} className="vp-partner-chip" title={u}>{u}</div>
+                  {VNPAY_OTHER_UNITS.map((u) => (
+                    <div key={`other-${u}`} className="vp-partner-chip" title={u}>
+                      <BankLogoBadge name={u} compact />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -533,10 +554,13 @@ export default function VnpayGatewayModal({
               }
               style={{ border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '13px' }}
             >
-              <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
-                {screen === 'BANK_CARD_FORM'
-                  ? `Thẻ nội địa / Tài khoản ${selectedBank}`
-                  : `Thẻ thanh toán quốc tế ${selectedCardBrand}`}
+              <div style={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <BrandVectorMark name={screen === 'BANK_CARD_FORM' ? selectedBank : selectedCardBrand} size={26} />
+                <span>
+                  {screen === 'BANK_CARD_FORM'
+                    ? `Thẻ nội địa / Tài khoản ${selectedBank}`
+                    : `Thẻ thanh toán quốc tế ${selectedCardBrand}`}
+                </span>
               </div>
 
               {cardError && (
@@ -593,7 +617,7 @@ export default function VnpayGatewayModal({
                 <button type="button" onClick={onCancel} style={{ border: '1px solid #CBD5E1', background: '#F1F5F9', color: '#334155', borderRadius: '6px', padding: '8px 14px', fontWeight: 700, cursor: 'pointer' }}>
                   Hủy thanh toán
                 </button>
-                <button type="submit" style={{ border: 'none', background: '#0284C7', color: '#FFFFFF', borderRadius: '6px', padding: '8px 16px', fontWeight: 800, cursor: 'pointer' }}>
+                <button type="submit" style={{ border: 'none', background: '#D32F2F', color: '#FFFFFF', borderRadius: '6px', padding: '8px 16px', fontWeight: 800, cursor: 'pointer' }}>
                   Thanh toán {safeAmount.toLocaleString()} VND
                 </button>
               </div>
