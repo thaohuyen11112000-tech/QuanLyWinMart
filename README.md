@@ -35,13 +35,13 @@ Hệ thống **WinMart POS & Store Management** xây dựng mô hình Cơ sở d
 
 ```text
 QuanLyWinMart/
-├── database/                              # Bộ script SQL từng giai đoạn phát triển
-│   ├── 01_tao_bang_va_du_lieu.sql         # 15 bảng & dữ liệu mẫu ban đầu
-│   ├── 02_trigger_va_view.sql             # Cài đặt Trigger & View nghiệp vụ
-│   ├── 03_nang_cap_cau_truc_du_lieu.sql   # Bổ sung ràng buộc & chuẩn hóa bảng
-│   ├── 04_toi_uu_nghiep_vu.sql            # Stored Procedures & tối ưu truy vấn
-│   ├── 05_retail_core_modules.sql         # 12 bảng mở rộng (FEFO, ví điểm, HĐĐT)
-│   └── 06_seed_retail_core.sql            # Dữ liệu mẫu mở rộng cho 12 bảng
+├── database/                              # Bộ script SQL hoàn chỉnh (SQL Server + PostgreSQL)
+│   ├── 01_tao_bang_va_du_lieu.sql         # SQL Server: 15 bảng lõi & dữ liệu mẫu chuẩn hóa
+│   ├── 02_trigger_va_view.sql             # SQL Server: 4 Triggers & 5 Views nghiệp vụ
+│   ├── 03_nang_cap_cau_truc_du_lieu.sql   # SQL Server: 12 bảng mở rộng (đủ 27 bảng) + SP + Indexes
+│   ├── 04_toi_uu_nghiep_vu.sql            # PostgreSQL: Mở rộng bảng lõi tương thích main_online.py
+│   ├── 05_retail_core_modules.sql         # PostgreSQL: 12 bảng retail_core + 5 bảng auth_core + Views
+│   └── 06_seed_retail_core.sql            # PostgreSQL: Dữ liệu mẫu danh mục, lô FEFO, KM & hội viên
 ├── winmart_backend/                       # Tầng dịch vụ RESTful API (FastAPI)
 │   ├── main.py                            # API kết nối SQL Server cục bộ qua pyodbc
 │   ├── main_online.py                     # API triển khai chính & quản trị tổng hợp

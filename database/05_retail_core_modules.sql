@@ -1,14 +1,16 @@
 -- ============================================================================
--- MODULE CSDL BÁN LẺ CHUẨN POSTGRESQL: WINMART POS & STORE MANAGEMENT
+-- MODULE CSDL BÁN LẺ & BẢO MẬT CHUẨN POSTGRESQL: WINMART POS & STORE MANAGEMENT
+-- Đồng bộ 100% với: winmart_backend/retail_core.py & winmart_backend/auth_core.py
 -- Bao gồm:
---   1. Khuyến mãi theo phạm vi (promotions, promotion_scopes) + price_change_history
---   2. Tồn kho theo lô FEFO (inventory_lots, category_inventory_configs)
---   3. Sổ cái tích điểm chống trừ trùng (loyalty_accounts, loyalty_transactions)
---   4. Hóa đơn điện tử snapshot (invoices, invoice_items, invoice_item_lots, invoice_payments)
---   5. Views tổng hợp doanh thu & hoàn hủy cho API biểu đồ
+--   1. Cấu hình danh mục & Tồn kho theo lô FEFO + Sổ biến động kho (12 bảng nghiệp vụ)
+--   2. Khuyến mãi theo phạm vi & Lịch sử đổi giá
+--   3. Sổ cái tích điểm chống trừ trùng
+--   4. Hóa đơn điện tử snapshot (POS & Online + Thanh toán VNPAY QR)
+--   5. Xác thực PBKDF2, tài khoản Khách hàng, cấu hình cá nhân & nhật ký kiểm toán (5 bảng Auth)
+--   6. Views tổng hợp doanh thu & biến động kho cho API biểu đồ
 -- ============================================================================
 
--- 1. CẤU HÌNH DANH MỤC & TỒN KHO THEO LÔ (FEFO)
+-- 1. CẤU HÌNH DANH MỤC, TỒN KHO THEO LÔ (FEFO) & SỔ BIẾN ĐỘNG KHO
 CREATE TABLE IF NOT EXISTS category_inventory_configs (
     category_code VARCHAR(20) PRIMARY KEY,
     category_name VARCHAR(120) NOT NULL,
@@ -41,6 +43,32 @@ CREATE INDEX IF NOT EXISTS idx_lots_fefo
     ON inventory_lots (product_code, expires_at ASC, received_at ASC, id ASC);
 CREATE INDEX IF NOT EXISTS idx_lots_category_exp
     ON inventory_lots (category_code, expires_at ASC);
+
+CREATE TABLE IF NOT EXISTS inventory_movements (
+    id SERIAL PRIMARY KEY,
+    movement_code VARCHAR(40) NOT NULL UNIQUE,
+    product_code VARCHAR(20) NOT NULL,
+    product_name VARCHAR(180) NOT NULL DEFAULT '',
+    lot_code VARCHAR(50),
+    expires_at VARCHAR(20),
+    movement_type VARCHAR(25) NOT NULL, -- IMPORT | SALE | SALE_RETURN | DISPOSE | STOCKTAKE | ADJUSTMENT | TRANSFER
+    qty_delta INT NOT NULL,
+    qty_before INT NOT NULL DEFAULT 0,
+    qty_after INT NOT NULL DEFAULT 0,
+    unit VARCHAR(30) NOT NULL DEFAULT 'SP',
+    unit_factor INT NOT NULL DEFAULT 1,
+    location_from VARCHAR(60),
+    location_to VARCHAR(60),
+    reason VARCHAR(255) NOT NULL DEFAULT '',
+    ref_code VARCHAR(50),
+    actor_code VARCHAR(40) NOT NULL DEFAULT 'SYSTEM',
+    actor_name VARCHAR(120) NOT NULL DEFAULT 'Hệ thống',
+    actor_role VARCHAR(40) NOT NULL DEFAULT 'staff',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_inv_mov_prod_time
+    ON inventory_movements (product_code, created_at DESC);
 
 -- 2. KHUYẾN MÃI THEO PHẠM VI & LỊCH SỬ ĐỔI GIÁ
 CREATE TABLE IF NOT EXISTS promotions (
@@ -183,7 +211,57 @@ CREATE TABLE IF NOT EXISTS invoice_payments (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 5. VIEW TỔNG HỢP DOANH THU THEO NGÀY / KÊNH / DANH MỤC (CHUẨN POSTGRESQL)
+-- 5. HỆ THỐNG ĐĂNG NHẬP HỢP NHẤT, BẢO MẬT & TÙY CHỈNH CÁ NHÂN (auth_core.py)
+CREATE TABLE IF NOT EXISTS user_account_security (
+    ten_tk VARCHAR(60) PRIMARY KEY,
+    ma_nv VARCHAR(20),
+    password_hash VARCHAR(255),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+    last_login_at TIMESTAMP,
+    password_updated_at TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_preferences (
+    ten_tk VARCHAR(60) PRIMARY KEY,
+    language VARCHAR(16) NOT NULL DEFAULT 'vi-VN',
+    date_format VARCHAR(20) NOT NULL DEFAULT 'DD/MM/YYYY',
+    pos_scan_sound BOOLEAN NOT NULL DEFAULT TRUE,
+    compact_table BOOLEAN NOT NULL DEFAULT FALSE,
+    auto_lock_minutes INT NOT NULL DEFAULT 15,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+    id SERIAL PRIMARY KEY,
+    ten_tk VARCHAR(60) NOT NULL,
+    reason VARCHAR(255) NOT NULL DEFAULT '',
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    resolved_by VARCHAR(60),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS account_audit_logs (
+    id SERIAL PRIMARY KEY,
+    actor_ten_tk VARCHAR(60) NOT NULL,
+    actor_name VARCHAR(120) NOT NULL DEFAULT '',
+    target_ten_tk VARCHAR(60) NOT NULL,
+    action VARCHAR(60) NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS customer_auth_accounts (
+    ten_tk VARCHAR(60) PRIMARY KEY,
+    ma_kh VARCHAR(30) NOT NULL UNIQUE,
+    ho_ten VARCHAR(120) NOT NULL,
+    sdt VARCHAR(25) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. VIEW TỔNG HỢP DOANH THU, KÊNH BÁN & BIẾN ĐỘNG KHO (CHUẨN POSTGRESQL)
 CREATE OR REPLACE VIEW vw_revenue_summary_daily AS
 SELECT
     CAST(i.created_at AS DATE) AS summary_date,
@@ -214,3 +292,12 @@ JOIN invoices i ON i.id = ii.invoice_id
 LEFT JOIN category_inventory_configs cfg ON cfg.category_code = ii.category_code_snapshot
 WHERE i.status <> 'cancelled'
 GROUP BY CAST(i.created_at AS DATE), i.sales_channel, ii.category_code_snapshot, cfg.category_name;
+
+CREATE OR REPLACE VIEW vw_inventory_movements_summary AS
+SELECT
+    movement_type,
+    COUNT(*) AS movement_count,
+    COALESCE(SUM(qty_delta), 0) AS net_qty_delta,
+    MAX(created_at) AS last_movement_at
+FROM inventory_movements
+GROUP BY movement_type;

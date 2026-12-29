@@ -1,9 +1,15 @@
+-- ============================================================================
+-- HỆ THỐNG QUẢN LÝ CỬA HÀNG TIỆN LỢI WINMART
+-- BƯỚC 2: TRIGGER NGHIỆP VỤ & VIEW BÁO CÁO (SQL SERVER / T-SQL)
+-- Đồng bộ với: docs_tieuluan/WinMart_ChuanHoa.sql
+-- ============================================================================
+
 USE QuanLyWinMart;
 GO
 
--- ==========================================================
--- 1. TẠO 3 TRIGGER TỰ ĐỘNG CẬP NHẬT TỒN KHO
--- ==========================================================
+-- ============================================================================
+-- 1. CÀI ĐẶT 4 TRIGGER TỰ ĐỘNG KIỂM TRA & CẬP NHẬT KHO / GIÁ KHUYẾN MÃI
+-- ============================================================================
 
 -- Trigger 1: Tự động trừ kho khi bán hàng (thêm vào bảng GOM)
 CREATE OR ALTER TRIGGER CapNhatTonKho_BanHang
@@ -11,9 +17,10 @@ ON GOM
 AFTER INSERT
 AS
 BEGIN
-    -- Kiểm tra nếu mua vượt quá số lượng đang có trong kho thì chặn lại
+    SET NOCOUNT ON;
     IF EXISTS (
-        SELECT 1 FROM SANPHAM sp
+        SELECT 1
+        FROM SANPHAM sp
         JOIN inserted i ON sp.MaSP = i.MaSP
         WHERE sp.SoLuongTonKho < i.SoLuong
     )
@@ -23,7 +30,6 @@ BEGIN
         RETURN;
     END
 
-    -- Nếu đủ hàng thì trừ tồn kho
     UPDATE sp
     SET sp.SoLuongTonKho = sp.SoLuongTonKho - i.SoLuong
     FROM SANPHAM sp
@@ -31,12 +37,13 @@ BEGIN
 END;
 GO
 
--- Trigger 2: Tự động cộng kho & cập nhật giá nhập khi nhập hàng (thêm vào bảng NHAP)
+-- Trigger 2: Tự động cộng kho & cập nhật giá nhập khi nhập hàng (NHAP)
 CREATE OR ALTER TRIGGER CapNhatTonKho_NhapHang
 ON NHAP
 AFTER INSERT
 AS
 BEGIN
+    SET NOCOUNT ON;
     UPDATE sp
     SET sp.SoLuongTonKho = sp.SoLuongTonKho + i.SoLuongNhap,
         sp.GiaNhap = CASE WHEN i.DonGiaNhap > 0 THEN i.DonGiaNhap ELSE sp.GiaNhap END
@@ -45,14 +52,16 @@ BEGIN
 END;
 GO
 
--- Trigger 3: Tự động trừ kho khi hủy hàng hết hạn/hỏng (thêm vào bảng HUY)
+-- Trigger 3: Tự động trừ kho khi xuất hủy hàng hết hạn/hỏng (HUY)
 CREATE OR ALTER TRIGGER CapNhatTonKho_HuyHang
 ON HUY
 AFTER INSERT
 AS
 BEGIN
+    SET NOCOUNT ON;
     IF EXISTS (
-        SELECT 1 FROM SANPHAM sp
+        SELECT 1
+        FROM SANPHAM sp
         JOIN inserted i ON sp.MaSP = i.MaSP
         WHERE sp.SoLuongTonKho < i.SoLuongHuy
     )
@@ -75,8 +84,10 @@ ON APDUNG
 AFTER INSERT, UPDATE
 AS
 BEGIN
+    SET NOCOUNT ON;
     IF EXISTS (
-        SELECT 1 FROM inserted i
+        SELECT 1
+        FROM inserted i
         JOIN SANPHAM sp ON i.MaSP = sp.MaSP
         WHERE i.GiaKM >= sp.GiaBan
     )
@@ -88,66 +99,91 @@ BEGIN
 END;
 GO
 
--- ==========================================================
--- 2. TẠO 4 VIEW PHỤC VỤ HIỂN THỊ DỮ LIỆU
--- ==========================================================
+-- ============================================================================
+-- 2. CÀI ĐẶT 5 VIEW PHỤC VỤ HIỂN THỊ & ĐỐI SOÁT DỮ LIỆU
+-- ============================================================================
 
--- View 1: Danh sách sản phẩm bán tại quầy (kèm giá khuyến mãi thấp nhất nếu có)
+-- View 1: Danh sách sản phẩm bán hàng (kèm giá KM thấp nhất đang hiệu lực)
 CREATE OR ALTER VIEW SanPhamBanHang AS
-SELECT 
+SELECT
     sp.MaSP,
     sp.TenSP,
+    sp.MaVach,
     sp.GiaBan,
     sp.DonVi,
     sp.SoLuongTonKho,
     sp.HSD,
+    sp.TrangThai,
     lsp.TenLoai,
     lsp.NhomBaoQuan,
     MIN(ad.GiaKM) AS GiaKM
 FROM SANPHAM sp
 JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
 LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
-LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM 
+LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM
     AND CAST(GETDATE() AS DATE) BETWEEN km.NgayBD AND km.NgayKT
-GROUP BY sp.MaSP, sp.TenSP, sp.GiaBan, sp.DonVi, sp.SoLuongTonKho, sp.HSD, lsp.TenLoai, lsp.NhomBaoQuan;
+GROUP BY
+    sp.MaSP, sp.TenSP, sp.MaVach, sp.GiaBan, sp.DonVi,
+    sp.SoLuongTonKho, sp.HSD, sp.TrangThai, lsp.TenLoai, lsp.NhomBaoQuan;
 GO
 
--- View 2: Lọc sản phẩm cận date (còn hạn sử dụng <= 3 ngày)
+-- View 2: Sản phẩm cận date / quá hạn
 CREATE OR ALTER VIEW SanPhamCanDate AS
-SELECT 
+SELECT
     sp.MaSP,
     sp.TenSP,
     sp.HSD,
     DATEDIFF(DAY, CAST(GETDATE() AS DATE), sp.HSD) AS SoNgayConLai,
     sp.SoLuongTonKho,
     sp.GiaBan,
+    lsp.TenLoai,
     lsp.NhomBaoQuan
 FROM SANPHAM sp
 JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
 WHERE DATEDIFF(DAY, CAST(GETDATE() AS DATE), sp.HSD) <= 3;
 GO
 
--- View 3: Thống kê doanh thu theo ca làm việc
+-- View 3: Thống kê doanh thu theo ca làm việc (tách tiền mặt vs chuyển khoản/QR)
 CREATE OR ALTER VIEW DoanhThuTheoCa AS
-SELECT 
+SELECT
     ca.MaCa,
     ca.TenCa,
+    ca.NgayLamViec,
     nv.MaNV,
     nv.HoTen AS TenNhanVien,
     ca.TienKetDauCa,
-    ca.DoanhThuTienMatThucTe
+    ca.DoanhThuTienMatThucTe,
+    ISNULL(SUM(CASE WHEN hd.HinhThucThanhToan = N'Tiền mặt' THEN hd.TongTien ELSE 0 END), 0) AS DoanhThuTienMatHeThong,
+    ISNULL(SUM(CASE WHEN hd.HinhThucThanhToan <> N'Tiền mặt' THEN hd.TongTien ELSE 0 END), 0) AS DoanhThuChuyenKhoanQR
 FROM CALAMVIEC ca
-JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV;
+JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
+LEFT JOIN HOADON hd ON ca.MaCa = hd.MaCa
+GROUP BY
+    ca.MaCa, ca.TenCa, ca.NgayLamViec, nv.MaNV, nv.HoTen,
+    ca.TienKetDauCa, ca.DoanhThuTienMatThucTe;
 GO
 
 -- View 4: Thông tin nhân sự phục vụ phân ca (ẩn số CCCD và tài khoản ngân hàng)
 CREATE OR ALTER VIEW ThongTinNhanSu AS
-SELECT 
+SELECT
     nv.MaNV,
     nv.HoTen,
     nv.SDT,
     nv.ChucVu,
-    tk.TenTK
+    tk.TenTK,
+    tk.NgayLap,
+    tk.HopDongLaoDong
 FROM NHANVIEN nv
 LEFT JOIN TAIKHOAN tk ON nv.MaNV = tk.MaNV;
+GO
+
+-- View 5: Doanh thu theo ngày từ bảng HOADON
+CREATE OR ALTER VIEW Vw_DoanhThuTheoNgay AS
+SELECT
+    CAST(NgayTao AS DATE) AS NgayBan,
+    COUNT(*) AS SoHoaDon,
+    SUM(TongTien) AS TongDoanhThu,
+    SUM(SoTienGiamGia) AS TongGiamGia
+FROM HOADON
+GROUP BY CAST(NgayTao AS DATE);
 GO
