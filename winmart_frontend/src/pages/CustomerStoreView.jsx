@@ -26,6 +26,7 @@ import {
   getCatalogItemKey,
 } from '../data/catalogPricingStore.js';
 import { resolveCanonicalCategory } from '../utils/categoryCanonicalizer.js';
+import { AREA_DIRECTORY, FALLBACK_VN_ADDRESS_TREE, resolveStoreByArea } from '../data/winmartStores.js';
 import {
   WINX_ACTIVE_PHONE_KEY,
   WINX_POINT_VALUE_VND,
@@ -91,120 +92,6 @@ const WINMART_VOUCHERS = [
   { code: 'WIN30K', title: 'Giảm 30.000đ cho đơn từ 300.000đ', type: 'amount', value: 30000, minOrder: 300000 },
   { code: 'WIN5PCT', title: 'Giảm 5% giá trị đơn hàng', type: 'percent', value: 5, minOrder: 0 },
 ];
-
-const AREA_DIRECTORY = {
-  'Thành phố Hà Nội': {
-    'Quận Hoàn Kiếm': {
-      'Phường Tràng Tiền': {
-        storeName: 'WM VCC HNI Bà Triệu',
-        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, P. Lê Đại Hành, Q. Hai Bà Trưng, TP. Hà Nội',
-        storePhone: '0247 1066866',
-        distanceKm: 2,
-      },
-      'Phường Hàng Bài': {
-        storeName: 'WM VCC HNI Bà Triệu',
-        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
-        storePhone: '0247 1066866',
-        distanceKm: 2,
-      },
-    },
-    'Quận Hai Bà Trưng': {
-      'Phường Lê Đại Hành': {
-        storeName: 'WM VCC HNI Bà Triệu',
-        storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
-        storePhone: '0247 1066866',
-        distanceKm: 1,
-      },
-      'Phường Vĩnh Tuy': {
-        storeName: 'WinMart Times City',
-        storeAddress: '458 Minh Khai, P. Vĩnh Tuy, Q. Hai Bà Trưng, TP. Hà Nội',
-        storePhone: '0247 1066866',
-        distanceKm: 4,
-      },
-    },
-  },
-  'Thành phố Huế': {
-    'Quận Thuận Hóa': {
-      'Phường Vĩnh Ninh': {
-        storeName: 'WinMart+ Huế · Hùng Vương',
-        storeAddress: '24 Hùng Vương, P. Vĩnh Ninh, Q. Thuận Hóa, TP. Huế',
-        storePhone: '0247 1066866',
-        distanceKm: 3,
-      },
-      'Phường Phú Hội': {
-        storeName: 'WinMart Vincom Huế',
-        storeAddress: '50A Hùng Vương, P. Phú Hội, Q. Thuận Hóa, TP. Huế',
-        storePhone: '0247 1066866',
-        distanceKm: 4,
-      },
-    },
-    'Quận Phú Xuân': {
-      'Phường Kim Long': {
-        storeName: 'WinMart+ Huế · Kim Long',
-        storeAddress: '38 Phạm Thị Liên, P. Kim Long, Q. Phú Xuân, TP. Huế',
-        storePhone: '0247 1066866',
-        distanceKm: 2,
-      },
-    },
-  },
-  'Thành phố Hồ Chí Minh': {
-    'Quận 1': {
-      'Phường Bến Nghé': {
-        storeName: 'WinMart Đồng Khởi',
-        storeAddress: '72 Lê Thánh Tôn, P. Bến Nghé, Quận 1, TP. HCM',
-        storePhone: '0247 1066866',
-        distanceKm: 2,
-      },
-      'Phường Đa Kao': {
-        storeName: 'WinMart+ Nguyễn Đình Chiểu',
-        storeAddress: '112 Nguyễn Đình Chiểu, P. Đa Kao, Quận 1, TP. HCM',
-        storePhone: '0247 1066866',
-        distanceKm: 3,
-      },
-    },
-  },
-  'Thành phố Đà Nẵng': {
-    'Quận Hải Châu': {
-      'Phường Thạch Thang': {
-        storeName: 'WinMart Đà Nẵng',
-        storeAddress: 'Tầng B1 TTTM Vincom, Ngô Quyền, TP. Đà Nẵng',
-        storePhone: '0247 1066866',
-        distanceKm: 4,
-      },
-    },
-  },
-};
-
-const FALLBACK_VN_ADDRESS_TREE = Object.entries(AREA_DIRECTORY).map(([pName, districtsObj]) => ({
-  n: pName,
-  d: Object.entries(districtsObj).map(([dName, wardsObj]) => ({
-    n: dName,
-    w: Object.keys(wardsObj),
-  })),
-}));
-
-const resolveStoreByArea = (province, district, ward) => {
-  const exact = AREA_DIRECTORY[province]?.[district]?.[ward];
-  if (exact) return exact;
-  const provShort = String(province || '').replace(/^(Thành phố|Tỉnh)\s+/i, '');
-  const distShort = String(district || '').trim();
-  const wardShort = String(ward || '').trim();
-  if (!provShort) {
-    return {
-      storeName: 'WM VCC HNI Bà Triệu',
-      storeAddress: 'Tầng 1, TTTM Vincom Center, 191 Bà Triệu, Q. Hai Bà Trưng, TP. Hà Nội',
-      storePhone: '0247 1066866',
-      distanceKm: 2,
-    };
-  }
-  const seed = (provShort.length * 7 + distShort.length * 3 + wardShort.length) % 4;
-  return {
-    storeName: `WinMart ${distShort || provShort}`,
-    storeAddress: [wardShort, distShort, province].filter(Boolean).join(', '),
-    storePhone: '0247 1066866',
-    distanceKm: 2 + seed,
-  };
-};
 
 const canonicalStoreCategory = (rawCategory, productName = '', storageGroup = '') =>
   resolveCanonicalCategory(rawCategory, productName, storageGroup);
@@ -2967,6 +2854,14 @@ export default function CustomerStoreView({
       })()}
 
       {showCartModal && (() => {
+        const handlingStore = confirmedAddress
+          ? {
+              province: confirmedAddress.province,
+              district: confirmedAddress.district,
+              ward: confirmedAddress.ward,
+              ...resolveStoreByArea(confirmedAddress.province, confirmedAddress.district, confirmedAddress.ward),
+            }
+          : selectedArea;
         const winxCalc = calculateWinxCheckout({
           cartItems: cart.map((it) => ({
             MaSP: it.MaSP,
@@ -3070,7 +2965,7 @@ export default function CustomerStoreView({
             referrerStaffCode: referrerStaffCode.trim(),
             deliveryDateOption,
             deliveryWindow,
-            selectedArea,
+            selectedArea: handlingStore,
             effectiveProducts,
             winxMember,
             winxCalc,
@@ -3275,7 +3170,7 @@ export default function CustomerStoreView({
                   ) : (
                     <form onSubmit={handlePlaceOrder} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(330px, 1fr)', gap: '14px', alignItems: 'start' }}>
                       <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#D42323' }}>Giao Hàng từ {selectedArea.storeName}</div>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#D42323' }}>Giao Hàng từ {handlingStore.storeName}</div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', fontWeight: 600 }}>
@@ -3329,7 +3224,7 @@ export default function CustomerStoreView({
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                           <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Cửa hàng xử lý</span>
                           <div style={{ border: '1px solid #E5E7EB', borderRadius: '6px', padding: '9px 12px', fontSize: '12.5px', background: '#F9FAFB' }}>
-                            <b>{selectedArea.storeName}</b> - {selectedArea.storeAddress}
+                            <b>{handlingStore.storeName}</b> - {handlingStore.storeAddress}
                             <span style={{ color: '#166534', fontWeight: 700, marginLeft: '8px' }}>· Dự kiến giao: {deliveryDateOption} ({deliveryWindow})</span>
                           </div>
                         </div>
@@ -3562,6 +3457,12 @@ export default function CustomerStoreView({
                             full: `${addrDetail.trim()}, ${addrWard}, ${addrDistrict}, ${addrProvince}`,
                             distanceKm: info.distanceKm,
                             isDefault: addrDefault,
+                          });
+                          setSelectedArea({
+                            province: addrProvince,
+                            district: addrDistrict,
+                            ward: addrWard,
+                            ...info,
                           });
                           setShowAddAddressModal(false);
                         }}
