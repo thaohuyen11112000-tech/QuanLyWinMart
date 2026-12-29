@@ -1,4 +1,4 @@
-# Hệ thống Quản lý Cửa hàng Tiện lợi WinMart 
+# Hệ thống Quản lý cửa hàng tiện lợi WinMart 
 
 > **Tiểu luận học phần:** Hệ Cơ sở dữ liệu  
 > **Đơn vị:** Trường Đại học Sư phạm – Đại học Huế | Lớp: `Tin 2A`  
@@ -9,17 +9,17 @@
 
 ---
 
-## 1. Giới thiệu & Liên kết nhanh
+## 1. Giới thiệu 
 
-Hệ thống **WinMart POS & Store Management** xây dựng mô hình Cơ sở dữ liệu chuẩn hóa **27 bảng** (15 bảng lõi nghiệp vụ cửa hàng + 12 bảng mở rộng quản lý lô hàng FEFO, sổ biến động kho, cấu hình ngưỡng tồn theo loại, khuyến mãi theo phạm vi, lịch sử giá, ví điểm WinX và hóa đơn điện tử thanh toán VNPAY QR), kết hợp Backend **Python (FastAPI)** và Frontend **ReactJS (Vite)**.
+Hệ thống **WinMart POS & Store Management** xây dựng mô hình Cơ sở dữ liệu chuẩn hóa 27 bảng (15 bảng nghiệp vụ cửa hàng + 12 bảng mở rộng quản lý lô hàng FEFO, sổ biến động kho, cấu hình ngưỡng tồn theo loại, khuyến mãi theo phạm vi, lịch sử giá, ví điểm WinX và hóa đơn điện tử thanh toán VNPAY QR), kết hợp Backend **Python (FastAPI)** và Frontend **ReactJS (Vite)**.
 
 | Tài nguyên | Đường dẫn / Vị trí |
 | :--- | :--- |
 | **Kho lưu trữ mã nguồn (GitHub)** | `https://github.com/thaohuyen11112000-tech/QuanLyWinMart` |
 | **Website trực tuyến (Frontend)** | `https://quan-ly-winmart-weld.vercel.app/` |
 | **Máy chủ API (Backend / Swagger Docs)** | `https://quanlywinmart.onrender.com` / `https://quanlywinmart.onrender.com/docs` |
-| **Kịch bản SQL chuẩn hóa (27 bảng)** | [`docs_tieuluan_clean/WinMart_27Tables_ChuanHoa.sql`](docs_tieuluan_clean/WinMart_27Tables_ChuanHoa.sql) |
-| **Video Demo minh họa (3–5 phút)** | `[Chèn đường dẫn Google Drive / YouTube khi nộp bài]` |
+| **Kịch bản SQL chuẩn hóa (27 bảng)** | [`docs_tieuluan/WinMart_ChuanHoa.sql`](docs_tieuluan/WinMart_ChuanHoa.sql) |
+| **Video Demo minh họa (3–5 phút)** | `https://drive.google.com/file/d/1Fqhi0TVTL24pJIz_OLx4BOFaNJqKrWLn/view?usp=sharing` |
 
 ---
 
@@ -36,7 +36,7 @@ Hệ thống **WinMart POS & Store Management** xây dựng mô hình Cơ sở d
 ```text
 QuanLyWinMart/
 ├── database/                              # Bộ script SQL từng giai đoạn phát triển
-│   ├── 01_tao_bang_va_du_lieu.sql         # 15 bảng lõi & dữ liệu mẫu ban đầu
+│   ├── 01_tao_bang_va_du_lieu.sql         # 15 bảng & dữ liệu mẫu ban đầu
 │   ├── 02_trigger_va_view.sql             # Cài đặt Trigger & View nghiệp vụ
 │   ├── 03_nang_cap_cau_truc_du_lieu.sql   # Bổ sung ràng buộc & chuẩn hóa bảng
 │   ├── 04_toi_uu_nghiep_vu.sql            # Stored Procedures & tối ưu truy vấn
@@ -53,9 +53,9 @@ QuanLyWinMart/
 │       ├── App.jsx & api.js               # Điều hướng phân quyền & gọi REST API
 │       ├── pages/                         # CustomerStoreView, Login, PosPage, WarehousePage, StaffShiftPage, PromoReportPage
 │       └── components/ & utils/           # RevenueCharts, EInvoiceModal, VnpayGatewayModal, mergeCatalog...
-├── docs_tieuluan_clean/                   # Tiểu luận & kịch bản SQL hợp nhất 27 bảng
-│   ├── WinMart_27Tables_ChuanHoa.sql      # File SQL hoàn chỉnh 27 bảng + dữ liệu mẫu + T-SQL
-│   └── TieuLuan_WinMart_27Bang_ChuanHoa.docx
+├── docs_tieuluan/                   # Tiểu luận & kịch bản SQL hợp nhất 27 bảng
+│   ├── WinMart_ChuanHoa.sql      # File SQL hoàn chỉnh 27 bảng + dữ liệu mẫu + T-SQL
+│   └── TieuLuan_WinMart.docx
 └── README.md                              # Tài liệu hướng dẫn cài đặt và vận hành hệ thống
 ```
 
@@ -114,13 +114,16 @@ npm run dev
 ## 6. Tài khoản kiểm thử & Phân hệ chức năng
 
 ### Tài khoản đăng nhập nội bộ (Chế độ Nhân viên / Quản lý)
-- **Khi sử dụng dữ liệu từ `WinMart_27Tables_ChuanHoa.sql`:**
-  - `an_nv01` — **Cửa hàng trưởng** (toàn quyền POS, Kho, Nhân sự & Phân ca, Khuyến mãi & Báo cáo)
-  - `binh_nv02` — **Thu ngân** (Bán hàng POS, tra cứu hóa đơn, chốt ca)
-  - `cuong_nv03` — **Nhân viên kho** (Quản lý kho, kiểm kê, nhập/hủy hàng)
-- **Khi dùng dữ liệu seed trực tuyến (`01_tao_bang_va_du_lieu.sql`):**
-  - `thu.ntm_cht` — **Cửa hàng trưởng**
-  - `thanh.hnt_ft` — **Nhân viên bán hàng**
+- **Cửa hàng trưởng** (toàn quyền POS, Kho, Nhân sự & Phân ca, Khuyến mãi & Báo cáo)
+  + Tên tài khoản: an_nv01
+  + Mật khẩu: WinMart@123 
+- **Thu ngân** (Bán hàng POS, tra cứu hóa đơn, chốt ca)
+  + Tên tài khoản: binh_nv02 
+  + Mật khẩu: WinMart@123 
+- **Nhân viên kho** (Quản lý kho, kiểm kê, nhập/hủy hàng)
+  - Tên tài khoản: cuong_nv03 (hoặc dat_nv05)
+  - Mật khẩu: WinMart@123
+
 
 ### Các phân hệ chính của Website
 1. **Trang mua sắm Khách hàng (`CustomerStoreView`):** Lọc bỏ hàng hết hạn (`SoNgayConLai < 0`), giỏ hàng, chọn địa chỉ/khung giờ giao, quy đổi điểm WinX và thanh toán qua mã VNPAY QR / hóa đơn điện tử.
