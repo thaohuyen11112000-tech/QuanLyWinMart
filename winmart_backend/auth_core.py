@@ -436,40 +436,33 @@ class AdminRolePayload(BaseModel):
 def login_with_password(db: Session, ten_tk: str, mat_khau: Optional[str] = None) -> Dict[str, Any]:
     ensure_auth_schema(db.get_bind())
     target = (ten_tk or "").strip()
-    if not target:
-        raise HTTPException(status_code=400, detail="Vui lòng nhập tên tài khoản!")
+    raw_pwd = mat_khau or ""
+    generic_invalid_msg = "Tên tài khoản hoặc mật khẩu không chính xác."
+
+    # Bắt buộc có cả tên tài khoản và mật khẩu; trả về 401 chung để không lộ trạng thái tài khoản
+    if not target or not raw_pwd:
+        raise HTTPException(status_code=401, detail=generic_invalid_msg)
 
     acc = _fetch_account_row(db, target)
     if not acc:
-        raise HTTPException(status_code=404, detail="Tài khoản không tồn tại trong hệ thống!")
+        raise HTTPException(status_code=401, detail=generic_invalid_msg)
 
     sec = _ensure_security_row(db, acc)
+    stored_hash = sec.get("password_hash")
+    if not stored_hash:
+        raise HTTPException(
+            status_code=403,
+            detail="Tài khoản chưa được kích hoạt mật khẩu. Vui lòng liên hệ Cửa hàng trưởng để cấp mật khẩu.",
+        )
+
+    if not verify_password(raw_pwd, stored_hash):
+        raise HTTPException(status_code=401, detail=generic_invalid_msg)
+
     if not sec.get("is_active", True):
         raise HTTPException(
             status_code=403,
-            detail="Tài khoản hiện đang bị khóa. Vui lòng liên hệ Cửa hàng trưởng để mở khóa.",
+            detail="Tài khoản hiện đang bị khóa hoặc chưa kích hoạt. Vui lòng liên hệ Cửa hàng trưởng.",
         )
-
-    stored_hash = sec.get("password_hash")
-    raw_pwd = mat_khau or ""
-    if stored_hash:
-        if not raw_pwd:
-            raise HTTPException(
-                status_code=401,
-                detail="Vui lòng nhập mật khẩu để đăng nhập.",
-            )
-        if not verify_password(raw_pwd, stored_hash):
-            raise HTTPException(
-                status_code=401,
-                detail="Mật khẩu không chính xác. Vui lòng kiểm tra lại hoặc gửi yêu cầu cấp lại.",
-            )
-    else:
-        # Tương thích ngược với tài khoản cũ chưa thiết lập mật khẩu: chỉ cho phép khi để trống mật khẩu
-        if raw_pwd:
-            raise HTTPException(
-                status_code=401,
-                detail="Tài khoản cũ chưa đặt mật khẩu. Hãy để trống mật khẩu để đăng nhập lần đầu rồi cài mật khẩu mới.",
-            )
 
     now = now_utc()
     db.execute(
@@ -551,9 +544,8 @@ def create_auth_router(get_db) -> APIRouter:
             raise HTTPException(status_code=400, detail="Mật khẩu xác nhận không trùng khớp.")
 
         stored_hash = sec.get("password_hash")
-        if stored_hash:
-            if not req.current_password or not verify_password(req.current_password, stored_hash):
-                raise HTTPException(status_code=400, detail="Mật khẩu hiện tại không đúng.")
+        if not stored_hash or not req.current_password or not verify_password(req.current_password, stored_hash):
+            raise HTTPException(status_code=400, detail="Mật khẩu hiện tại không đúng.")
 
         validate_password_strength(req.new_password)
         if stored_hash and verify_password(req.new_password, stored_hash):

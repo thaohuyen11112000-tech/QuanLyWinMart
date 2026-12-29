@@ -398,12 +398,6 @@ export default function AccountSettingsModal({
 
       {activeTab === 'PASSWORD' && (
         <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {profile?.has_password === false && (
-            <div className="badge-warning" style={{ padding: '8px 12px', whiteSpace: 'normal' }}>
-              Tài khoản cũ của bạn chưa có mật khẩu. Bạn có thể bỏ trống ô mật khẩu hiện tại để cài mật khẩu mới ngay bên dưới.
-            </div>
-          )}
-
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <button
               type="button"
@@ -417,7 +411,7 @@ export default function AccountSettingsModal({
 
           <div>
             <label htmlFor="acc-cur-pwd" style={{ display: 'block', fontWeight: 600, fontSize: '13px', marginBottom: '4px' }}>
-              Mật khẩu hiện tại {profile?.has_password === false ? '(không bắt buộc lần đầu)' : ''}
+              Mật khẩu hiện tại
             </label>
             <input
               id="acc-cur-pwd"
@@ -425,6 +419,7 @@ export default function AccountSettingsModal({
               value={currentPwd}
               onChange={(e) => setCurrentPwd(e.target.value)}
               placeholder="Nhập mật khẩu hiện tại"
+              required
               style={{ width: '100%', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
             />
           </div>

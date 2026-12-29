@@ -93,46 +93,90 @@ def auth_ctx():
         engine.dispose()
 
 
-def test_demo_login_and_wrong_password(auth_ctx):
+def test_login_strict_password_validation_and_anti_enumeration(auth_ctx):
     db, _ = auth_ctx
-    with pytest.raises(HTTPException) as exc:
-        login_with_password(db, "thu.ntm_cht", "wrongpass")
-    assert exc.value.status_code == 401
 
+    # Bo trong mat khau hoac tai khoan -> tu choi 401
+    with pytest.raises(HTTPException) as exc_empty_pwd:
+        login_with_password(db, "thu.ntm_cht", "")
+    assert exc_empty_pwd.value.status_code == 401
+
+    with pytest.raises(HTTPException) as exc_empty_user:
+        login_with_password(db, "", DEFAULT_DEMO_PASSWORD)
+    assert exc_empty_user.value.status_code == 401
+
+    # Sai mat khau vs tai khoan khong ton tai phai tra cung thong bao 401 chung (chong do ten tai khoan)
+    with pytest.raises(HTTPException) as exc_wrong_pwd:
+        login_with_password(db, "thu.ntm_cht", "wrongpass")
+    with pytest.raises(HTTPException) as exc_unknown_user:
+        login_with_password(db, "not_existing_user", "wrongpass")
+
+    assert exc_wrong_pwd.value.status_code == 401
+    assert exc_unknown_user.value.status_code == 401
+    assert exc_wrong_pwd.value.detail == exc_unknown_user.value.detail
+
+    # Dang nhap dung mat khau thanh cong
     data = login_with_password(db, "thu.ntm_cht", DEFAULT_DEMO_PASSWORD)
     assert data["TenTK"] == "thu.ntm_cht"
     assert data["MaNV"] == "NV01"
     assert data["token"]
 
 
-def test_legacy_account_without_password_and_change_password(auth_ctx):
+def test_unactivated_account_blocked_and_manager_activation_with_change_password(auth_ctx):
     db, routes = auth_ctx
-    body = login_with_password(db, "legacy_user", "")
-    assert body["has_password"] is False
+
+    # Tai khoan chua co password_hash: cam bypass mat khau trong (401) va cam dang nhap khi chua kich hoat (403)
+    with pytest.raises(HTTPException) as exc_empty:
+        login_with_password(db, "legacy_user", "")
+    assert exc_empty.value.status_code == 401
+
+    with pytest.raises(HTTPException) as exc_unactivated:
+        login_with_password(db, "legacy_user", "AnyPass123")
+    assert exc_unactivated.value.status_code == 403
+
+    # Cua hang truong cap mat khau kich hoat cho tai khoan
+    t_mgr = login_with_password(db, "thu.ntm_cht", DEFAULT_DEMO_PASSWORD)["token"]
+    routes["/api/auth/admin/reset-password"](
+        AdminResetPasswordPayload(ten_tk="legacy_user", new_password="InitPass123"),
+        authorization=f"Bearer {t_mgr}",
+        db=db,
+    )
+
+    body = login_with_password(db, "legacy_user", "InitPass123")
+    assert body["has_password"] is True
     assert body["must_change_password"] is True
     auth_header = f"Bearer {body['token']}"
 
+    with pytest.raises(HTTPException) as exc_bad_cur:
+        routes["/api/auth/change-password"](
+            ChangePasswordPayload(current_password="", new_password="WinMart2026", confirm_password="WinMart2026"),
+            authorization=auth_header,
+            db=db,
+        )
+    assert exc_bad_cur.value.status_code == 400
+
     with pytest.raises(HTTPException) as exc_weak:
         routes["/api/auth/change-password"](
-            ChangePasswordPayload(current_password="", new_password="123", confirm_password="123"),
+            ChangePasswordPayload(current_password="InitPass123", new_password="123", confirm_password="123"),
             authorization=auth_header,
             db=db,
         )
     assert exc_weak.value.status_code == 400
 
     res_ok = routes["/api/auth/change-password"](
-        ChangePasswordPayload(current_password="", new_password="WinMart2026", confirm_password="WinMart2026"),
+        ChangePasswordPayload(current_password="InitPass123", new_password="WinMart2026", confirm_password="WinMart2026"),
         authorization=auth_header,
         db=db,
     )
     assert res_ok["has_password"] is True
 
-    with pytest.raises(HTTPException) as exc_empty:
-        login_with_password(db, "legacy_user", "")
-    assert exc_empty.value.status_code == 401
+    with pytest.raises(HTTPException) as exc_old:
+        login_with_password(db, "legacy_user", "InitPass123")
+    assert exc_old.value.status_code == 401
 
     res_new = login_with_password(db, "legacy_user", "WinMart2026")
     assert res_new["TenTK"] == "legacy_user"
+    assert res_new["must_change_password"] is False
 
 
 def test_preferences_are_isolated_per_user(auth_ctx):

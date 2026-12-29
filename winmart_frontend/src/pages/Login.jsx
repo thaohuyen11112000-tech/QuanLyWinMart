@@ -1,12 +1,11 @@
 ﻿import { useState } from 'react';
 import {
-  DEFAULT_DEMO_PASSWORD,
   forgotPasswordApi,
   loginApi,
 } from '../api';
 
 export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = '' }) {
-  const [tenTK, setTenTK] = useState('thu.ntm_cht');
+  const [tenTK, setTenTK] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -18,11 +17,15 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
   const [forgotMsg, setForgotMsg] = useState({ type: '', text: '' });
   const [sendingForgot, setSendingForgot] = useState(false);
 
-  const handleLogin = async (acc, pwdOverride) => {
-    const target = (acc ?? tenTK).trim();
-    const pwd = pwdOverride !== undefined ? pwdOverride : matKhau;
+  const handleLogin = async () => {
+    const target = tenTK.trim();
+    const pwd = matKhau;
     if (!target) {
       setError('Vui lòng nhập tên tài khoản!');
+      return;
+    }
+    if (!pwd) {
+      setError('Vui lòng nhập mật khẩu!');
       return;
     }
     setError('');
@@ -32,21 +35,10 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
       localStorage.setItem('winmart_user', JSON.stringify(user));
       onLoginSuccess(user);
     } catch (e) {
-      const msg = String(e?.message || 'Không thể đăng nhập.');
-      if (msg.includes('chưa đặt mật khẩu')) {
-        setError(`${msg} Gợi ý: xóa trống ô mật khẩu và nhấn ĐĂNG NHẬP để vào thiết lập mật khẩu mới.`);
-      } else {
-        setError(msg);
-      }
+      setError(String(e?.message || 'Tên tài khoản hoặc mật khẩu không chính xác.'));
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const handleQuickDemo = (demoTenTK) => {
-    setTenTK(demoTenTK);
-    setMatKhau(DEFAULT_DEMO_PASSWORD);
-    handleLogin(demoTenTK, DEFAULT_DEMO_PASSWORD);
   };
 
   const handleForgotSubmit = async (e) => {
@@ -138,8 +130,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             id="login-username"
             value={tenTK}
             onChange={(e) => setTenTK(e.target.value)}
-            placeholder="Tên tài khoản (an_nv01 / binh_nv02 / cuong_nv03)"
+            placeholder="Nhập tên tài khoản"
             autoComplete="username"
+            required
             style={{
               width: '100%',
               marginBottom: '12px',
@@ -159,8 +152,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               type={showPassword ? 'text' : 'password'}
               value={matKhau}
               onChange={(e) => setMatKhau(e.target.value)}
-              placeholder="Nhập mật khẩu (tài khoản cũ để trống nếu chưa cài)"
+              placeholder="Nhập mật khẩu"
               autoComplete="current-password"
+              required
               style={{
                 width: '100%',
                 minHeight: '42px',
@@ -281,7 +275,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             <input
               value={forgotTenTK}
               onChange={(e) => setForgotTenTK(e.target.value)}
-              placeholder="Tên tài khoản (VD: thanh.hnt_ft)"
+              placeholder="Nhập tên tài khoản"
               style={{
                 width: '100%',
                 marginBottom: '8px',
@@ -294,7 +288,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             <input
               value={forgotReason}
               onChange={(e) => setForgotReason(e.target.value)}
-              placeholder="Ghi chú ngắn (VD: Quên mật khẩu đầu ca 1)"
+              placeholder="Ghi chú lý do (không bắt buộc)"
               style={{
                 width: '100%',
                 marginBottom: '8px',
@@ -336,42 +330,6 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             </div>
           </form>
         )}
-
-        <div style={{ borderTop: '1px solid #F3F4F6', marginTop: '14px', paddingTop: '12px' }}>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginBottom: '8px', textAlign: 'center', lineHeight: 1.5 }}>
-            Tài khoản demo nhanh (mật khẩu mặc định: <b>{DEFAULT_DEMO_PASSWORD}</b>)
-            <div>Mã chuẩn: <b>an_nv01</b> (Cửa hàng trưởng) · <b>binh_nv02</b> (Thu ngân) · <b>cuong_nv03</b> (Kho)</div>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={submitting}
-              style={{ flex: '1 1 120px', fontSize: '12px', minHeight: '42px' }}
-              onClick={() => handleQuickDemo('thu.ntm_cht')}
-            >
-              Demo Cửa hàng trưởng
-            </button>
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={submitting}
-              style={{ flex: '1 1 120px', fontSize: '12px', minHeight: '42px' }}
-              onClick={() => handleQuickDemo('thanh.hnt_ft')}
-            >
-              Demo Thu ngân
-            </button>
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={submitting}
-              style={{ flex: '1 1 120px', fontSize: '12px', minHeight: '42px' }}
-              onClick={() => handleQuickDemo('cuong_nv03')}
-            >
-              Demo Nhân viên kho
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   );
