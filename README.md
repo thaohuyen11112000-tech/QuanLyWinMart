@@ -1,7 +1,7 @@
 # Hệ thống Quản lý cửa hàng tiện lợi WinMart 
 
-> **Tiểu luận học phần:** Hệ Cơ sở dữ liệu  
-> **Đơn vị:** Trường Đại học Sư phạm – Đại học Huế | Lớp: `Tin 2A`  
+> **Tiểu luận học phần:** Hệ cơ sở dữ liệu  
+> **Lớp:** `Tin 2A`  
 > **Giảng viên hướng dẫn:** Nguyễn Thị Hương Giang  
 > **Nhóm sinh viên thực hiện:**
 > - **Hà Nguyễn Thảo Huyền** – MSSV: `25S1020046`
@@ -121,7 +121,7 @@ npm run dev
   + Tên tài khoản: binh_nv02 
   + Mật khẩu: WinMart@123 
 - **Nhân viên kho** (Quản lý kho, kiểm kê, nhập/hủy hàng)
-  - Tên tài khoản: cuong_nv03 (hoặc dat_nv05)
+  - Tên tài khoản: cuong_nv03 
   - Mật khẩu: WinMart@123
 
 
