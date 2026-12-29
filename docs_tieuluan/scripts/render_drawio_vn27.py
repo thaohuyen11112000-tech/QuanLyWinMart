@@ -5,7 +5,7 @@ import tempfile
 from PIL import Image, ImageChops
 
 ROOT = pathlib.Path(r"C:\Users\USER\OneDrive\Desktop\Tiểu luận\QuanLyWinMart")
-ASSETS = ROOT / "docs_tieuluan_clean" / "assets"
+ASSETS = ROOT / "docs_tieuluan" / "assets"
 ASSETS.mkdir(parents=True, exist_ok=True)
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
@@ -227,8 +227,8 @@ def build_er_tong_the():
     c.link_pair(hd, 780, 555, sp, "GỒM", "(1,n)", "(1,n)")
     c.link_pair(km, 1455, 505, sp, "ÁP DỤNG", "(1,n)", "(1,n)")
     c.link_pair(kmpv, 940, 360, pvkm, "PHẠM VI", "(1,n)", "(1,1)")
-    c.link_pair(pvkm, 1170, 255, lsp, "NHẮM TỚI LOẠI", "(0,n)", "(0,n)", dash=True)
-    c.link_pair(pvkm, 1165, 415, sp, "NHẮM TỚI SP", "(0,n)", "(0,n)", dash=True)
+    c.link_pair(pvkm, 1170, 255, lsp, "NHẮM TỚI LOẠI", "(0,1)", "(0,n)", dash=False)
+    c.link_pair(pvkm, 1165, 415, sp, "NHẮM TỚI SP", "(0,1)", "(0,n)", dash=False)
 
     c.link_pair(lsp, 1380, 230, sp, "CHỨA", "(1,n)", "(1,1)")
     c.link_pair(lsp, 1600, 75, chk, "CẤU HÌNH", "(1,1)", "(1,1)")
@@ -485,7 +485,7 @@ def build_er_cum3():
     c.link_pair(sp, 885, 465, lsg, "ĐỔI GIÁ", "(1,n)", "(1,1)")
     c.link_pair(kmpv, 1540, 830, pvkm, "PHẠM VI", "(1,n)", "(1,1)")
     # Đường NHẮM TỚI SP đi qua khe thoáng x=1265 giữa LỊCH SỬ GIÁ và KHUYẾN MÃI PV
-    c.link_pair((pvkm[0] - 55, pvkm[1] - 24), 1255, 620, (sp[0] + 55, sp[1] + 24), "NHẮM TỚI SP", "(0,n)", "(0,n)", dash=True)
+    c.link_pair((pvkm[0] - 55, pvkm[1] - 24), 1255, 620, (sp[0] + 55, sp[1] + 24), "NHẮM TỚI SP", "(0,1)", "(0,n)", dash=False)
     c.link_pair(hddt, 400, 775, cthd, "CHI TIẾT", "(1,n)", "(1,1)")
     c.link_pair(cthd, 680, 560, sp, "GHI NHẬN", "(1,1)", "(1,n)")
     c.link_pair(cthd, 760, 960, pbl, "PHÂN BỔ", "(1,n)", "(1,1)")
@@ -623,7 +623,7 @@ def build_rel_27():
 
         # Hàng 4: Khuyến mãi theo phạm vi & Thanh toán điện tử
         (1, 4, "KHUYENMAIPV", [("MaKMPV", "PK"), ("TenChienDich", ""), ("LoaiGiam", ""), ("GiaTriGiam", ""), ("ChiHoiVien", ""), ("DoUuTien", ""), ("TrangThai", "")]),
-        (2, 4, "PHAMVIKM", [("MaPhamVi", "PK"), ("MaKMPV", "FK"), ("LoaiPhamVi", ""), ("GiaTriPhamVi", ""), ("MucGiamRieng", "")]),
+        (2, 4, "PHAMVIKM", [("MaPhamVi", "PK"), ("MaKMPV", "FK"), ("LoaiPhamVi", ""), ("GiaTriPhamVi", ""), ("MaLoai", "FK"), ("MaSP", "FK"), ("MucGiamRieng", "")]),
         (4, 4, "THANHTOANDT", [("MaTT", "PK"), ("MaHDDT", "FK"), ("HinhThucTT", ""), ("TrangThaiTT", ""), ("SoTienTT", ""), ("NoiDungCK", ""), ("DuLieuQR", "")]),
     ]
 
@@ -967,7 +967,7 @@ def build_rel_27():
     link_via("APDUNG", "R", 0.55, "SANPHAM", "L", 0.78, x_gutter(0, 0), y_gutter(1, 2), x_gutter(1, -1))
     # PHAMVIKM(2,4) -> KHUYENMAIPV(1,4)
     link_lr("PHAMVIKM", "L", 0.50, "KHUYENMAIPV", "R", 0.50, x_gutter(1, 0))
-    # PHAMVIKM(2,4) -> SANPHAM(2,2) & LOAISANPHAM(3,2) [logic scope dashed]
+    # PHAMVIKM(2,4) -> SANPHAM(2,2) [MaSP FK] & LOAISANPHAM(3,2) [MaLoai FK]
     add_link(
         "PHAMVIKM", "T", 0.35, "SANPHAM", "B", 0.88,
         [
@@ -976,7 +976,7 @@ def build_rel_27():
             (x_gutter(2, -1), y_gutter(2, 2)),
             (port_xy("SANPHAM", "B", 0.88)[0], y_gutter(2, 2)),
         ],
-        dash=True,
+        dash=False,
     )
     add_link(
         "PHAMVIKM", "T", 0.70, "LOAISANPHAM", "B", 0.50,
@@ -986,7 +986,7 @@ def build_rel_27():
             (x_gutter(2, 1), y_gutter(2, 0)),
             (port_xy("LOAISANPHAM", "B", 0.50)[0], y_gutter(2, 0)),
         ],
-        dash=True,
+        dash=False,
     )
 
     parts = list(conn_parts) + list(marker_parts)
