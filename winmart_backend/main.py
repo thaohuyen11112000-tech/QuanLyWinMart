@@ -57,6 +57,7 @@ def get_db():
 # ==========================================================
 class LoginRequest(BaseModel):
     TenTK: str
+    MatKhau: Optional[str] = None
 
 class CartItem(BaseModel):
     MaSP: str
@@ -87,18 +88,17 @@ class DisposeRequest(BaseModel):
 # ==========================================================
 # 3. NHÓM API ĐĂNG NHẬP & PHÂN QUYỀN
 # ==========================================================
+try:
+    from auth_core import create_auth_router, ensure_auth_schema, login_with_password
+except ImportError:
+    from winmart_backend.auth_core import create_auth_router, ensure_auth_schema, login_with_password
+
+app.include_router(create_auth_router(get_db))
+
+
 @app.post("/api/login", tags=["1. Đăng nhập"])
 def login(req: LoginRequest, db: Session = Depends(get_db)):
-    query = text("""
-        SELECT tk.TenTK, nv.MaNV, nv.HoTen, nv.ChucVu 
-        FROM TAIKHOAN tk
-        JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
-        WHERE tk.TenTK = :ten_tk
-    """)
-    user = db.execute(query, {"ten_tk": req.TenTK.strip()}).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="Tài khoản không tồn tại trong hệ thống!")
-    return dict(user._mapping)
+    return login_with_password(db, req.TenTK, req.MatKhau)
 
 # ==========================================================
 # 4. NHÓM API BÁN HÀNG TẠI QUẦY (POS)
@@ -121,6 +121,11 @@ def get_customer(sdt: str, db: Session = Depends(get_db)):
 def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     if not req.items:
         raise HTTPException(status_code=400, detail="Giỏ hàng đang trống!")
+    if req.TongTien < 0 or req.SoTienGiamGia < 0:
+        raise HTTPException(status_code=400, detail="Số tiền thanh toán không hợp lệ!")
+    for item in req.items:
+        if item.SoLuong <= 0 or item.DonGia < 0:
+            raise HTTPException(status_code=400, detail=f"Số lượng hoặc đơn giá sản phẩm {item.MaSP} không hợp lệ!")
 
     # Sinh mã hóa đơn ngẫu nhiên 10 ký tự (VD: HD849201) để không bị trùng khóa chính
     ma_hd = f"HD{random.randint(100000, 999999)}"
@@ -141,12 +146,22 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             "ma_nv": req.MaNV
         })
 
-        # 2. Lưu từng món vào bảng GOM (Trigger trên SQL Server sẽ tự động trừ tồn kho)
+        # 2. Kiểm tra hạn sử dụng, tồn kho và lưu từng món vào bảng GOM (Trigger sẽ tự trừ tồn)
         insert_gom = text("""
             INSERT INTO GOM (MaHD, MaSP, SoLuong, DonGia)
             VALUES (:ma_hd, :ma_sp, :so_luong, :don_gia)
         """)
         for item in req.items:
+            sp_row = db.execute(
+                text("SELECT SoLuongTonKho, DATEDIFF(DAY, CAST(GETDATE() AS DATE), HSD) AS SoNgayConLai FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": item.MaSP},
+            ).mappings().first()
+            if not sp_row:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
+            if sp_row["SoNgayConLai"] is not None and int(sp_row["SoNgayConLai"]) < 0:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} đã hết hạn sử dụng!")
+            if int(sp_row["SoLuongTonKho"] or 0) < item.SoLuong:
+                raise HTTPException(status_code=400, detail="Lỗi: Có sản phẩm trong giỏ vượt quá số lượng tồn kho!")
             db.execute(insert_gom, {
                 "ma_hd": ma_hd,
                 "ma_sp": item.MaSP,

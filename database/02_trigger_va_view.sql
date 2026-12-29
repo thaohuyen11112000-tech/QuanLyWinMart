@@ -31,14 +31,15 @@ BEGIN
 END;
 GO
 
--- Trigger 2: Tự động cộng kho khi nhập hàng (thêm vào bảng NHAP)
+-- Trigger 2: Tự động cộng kho & cập nhật giá nhập khi nhập hàng (thêm vào bảng NHAP)
 CREATE OR ALTER TRIGGER CapNhatTonKho_NhapHang
 ON NHAP
 AFTER INSERT
 AS
 BEGIN
     UPDATE sp
-    SET sp.SoLuongTonKho = sp.SoLuongTonKho + i.SoLuongNhap
+    SET sp.SoLuongTonKho = sp.SoLuongTonKho + i.SoLuongNhap,
+        sp.GiaNhap = CASE WHEN i.DonGiaNhap > 0 THEN i.DonGiaNhap ELSE sp.GiaNhap END
     FROM SANPHAM sp
     JOIN inserted i ON sp.MaSP = i.MaSP;
 END;
@@ -65,6 +66,25 @@ BEGIN
     SET sp.SoLuongTonKho = sp.SoLuongTonKho - i.SoLuongHuy
     FROM SANPHAM sp
     JOIN inserted i ON sp.MaSP = i.MaSP;
+END;
+GO
+
+-- Trigger 4: Ràng buộc giá khuyến mãi phải nhỏ hơn giá bán niêm yết
+CREATE OR ALTER TRIGGER TRG_APDUNG_KIEM_TRA_GIAKM
+ON APDUNG
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM inserted i
+        JOIN SANPHAM sp ON i.MaSP = sp.MaSP
+        WHERE i.GiaKM >= sp.GiaBan
+    )
+    BEGIN
+        RAISERROR(N'Giá khuyến mãi phải nhỏ hơn giá bán niêm yết!', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
 END;
 GO
 

@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from typing import List, Optional
 from urllib.parse import quote
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
@@ -61,6 +61,20 @@ def ensure_extended_schema():
             ADD COLUMN IF NOT EXISTS NguongTonToiThieu INT NOT NULL DEFAULT 15,
             ADD COLUMN IF NOT EXISTS SoNgayCanDate INT NOT NULL DEFAULT 3
         """,
+        """
+        ALTER TABLE SANPHAM
+            ADD COLUMN IF NOT EXISTS MaVach VARCHAR(32),
+            ADD COLUMN IF NOT EXISTS TrangThai VARCHAR(30) NOT NULL DEFAULT 'Đang bán'
+        """,
+        """
+        ALTER TABLE CALAMVIEC
+            ADD COLUMN IF NOT EXISTS NgayLamViec DATE NOT NULL DEFAULT CURRENT_DATE
+        """,
+        """
+        ALTER TABLE HOADON
+            ADD COLUMN IF NOT EXISTS MaCa VARCHAR(10),
+            ADD COLUMN IF NOT EXISTS MaChongTrung VARCHAR(120)
+        """,
     ]
     try:
         with engine.begin() as conn:
@@ -78,6 +92,10 @@ async def lifespan(_app: FastAPI):
             ensure_retail_core_schema(engine)
         except Exception as exc:
             logger.warning("Skipping ensure_retail_core_schema due to DB error: %s", exc)
+        try:
+            ensure_auth_schema(engine)
+        except Exception as exc:
+            logger.warning("Skipping ensure_auth_schema due to DB error: %s", exc)
     yield
 
 
@@ -104,17 +122,39 @@ def get_db():
 
 try:
     from retail_core import (
+        category_inventory_configs,
         create_retail_router,
         ensure_retail_core_schema,
         cancel_invoice_atomic_tx,
+        loyalty_accounts_tbl,
+        loyalty_transactions_tbl,
+        price_change_history_tbl,
         record_inventory_movement_tx,
+        _resolve_tier,
+    )
+    from auth_core import (
+        create_auth_router,
+        ensure_auth_schema,
+        login_with_password,
+        require_optional_roles,
     )
 except ImportError:
     from winmart_backend.retail_core import (
+        category_inventory_configs,
         create_retail_router,
         ensure_retail_core_schema,
         cancel_invoice_atomic_tx,
+        loyalty_accounts_tbl,
+        loyalty_transactions_tbl,
+        price_change_history_tbl,
         record_inventory_movement_tx,
+        _resolve_tier,
+    )
+    from winmart_backend.auth_core import (
+        create_auth_router,
+        ensure_auth_schema,
+        login_with_password,
+        require_optional_roles,
     )
 
 
@@ -122,11 +162,112 @@ def _safe_log_movement(db: Session, **kwargs):
     ensure_retail_core_schema(db.get_bind())
     return record_inventory_movement_tx(db, **kwargs)
 
+
+def _safe_log_price_change(
+    db: Session,
+    *,
+    product_code: str,
+    old_price: float,
+    new_price: float,
+    reason: str,
+    scope_type: str = "product",
+    scope_value: str = "",
+    changed_by: str = "MANAGER",
+):
+    if abs(float(new_price) - float(old_price)) < 0.01:
+        return
+    ensure_retail_core_schema(db.get_bind())
+    db.execute(
+        price_change_history_tbl.insert().values(
+            product_code=product_code,
+            old_price=float(old_price),
+            new_price=float(new_price),
+            change_reason=reason,
+            scope_type=scope_type,
+            scope_value=scope_value or product_code,
+            changed_by=changed_by or "MANAGER",
+        )
+    )
+
+
+def _safe_sync_loyalty_checkout(
+    db: Session,
+    *,
+    ma_kh: str,
+    ten_kh: str,
+    ma_hd: str,
+    diem_truoc: int,
+    diem_su_dung: int,
+    tien_giam_tu_diem: float,
+    diem_cong: int,
+    diem_con_lai: int,
+):
+    ensure_retail_core_schema(db.get_bind())
+    from sqlalchemy import select as sa_select
+
+    acc = db.execute(
+        sa_select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == ma_kh)
+    ).mappings().first()
+    if not acc:
+        db.execute(
+            loyalty_accounts_tbl.insert().values(
+                customer_code=ma_kh,
+                customer_name=ten_kh or ma_kh,
+                phone=ma_kh,
+                points_balance=max(0, diem_con_lai),
+                lifetime_points=max(0, diem_truoc + diem_cong),
+                tier=_resolve_tier(diem_truoc + diem_cong),
+                version=1,
+            )
+        )
+    else:
+        next_life = int(acc["lifetime_points"] or 0) + max(0, diem_cong)
+        db.execute(
+            loyalty_accounts_tbl.update()
+            .where(loyalty_accounts_tbl.c.customer_code == ma_kh)
+            .values(
+                points_balance=max(0, diem_con_lai),
+                lifetime_points=next_life,
+                tier=_resolve_tier(next_life),
+                version=int(acc["version"] or 0) + 1,
+            )
+        )
+
+    bal_after_redeem = max(0, diem_truoc - diem_su_dung)
+    if diem_su_dung > 0:
+        db.execute(
+            loyalty_transactions_tbl.insert().values(
+                customer_code=ma_kh,
+                invoice_code=ma_hd,
+                tx_type="REDEEM",
+                points_delta=-diem_su_dung,
+                vnd_equivalent=-float(tien_giam_tu_diem),
+                balance_after=bal_after_redeem,
+                idempotency_key=f"POS-REDEEM:{ma_hd}",
+                note=f"Trừ {diem_su_dung} điểm cho hóa đơn {ma_hd}",
+            )
+        )
+    if diem_cong > 0:
+        db.execute(
+            loyalty_transactions_tbl.insert().values(
+                customer_code=ma_kh,
+                invoice_code=ma_hd,
+                tx_type="EARN",
+                points_delta=diem_cong,
+                vnd_equivalent=0,
+                balance_after=max(0, diem_con_lai),
+                idempotency_key=f"POS-EARN:{ma_hd}",
+                note=f"Cộng +{diem_cong} điểm từ hóa đơn {ma_hd}",
+            )
+        )
+
 app.include_router(create_retail_router(get_db))
+app.include_router(create_auth_router(get_db))
 
 
 class LoginRequest(BaseModel):
     TenTK: str
+    MatKhau: Optional[str] = None
 
 
 class RegisterCustomerRequest(BaseModel):
@@ -156,7 +297,14 @@ class CheckoutRequest(BaseModel):
     DonViVanChuyen: Optional[str] = None
     ThoiGianGiaoHang: Optional[str] = None
     TrangThaiThanhToan: Optional[str] = None
+    MaCa: Optional[str] = None
+    MaChongTrung: Optional[str] = None
     items: List[CartItem]
+
+
+class CategoryConfigUpdateRequest(BaseModel):
+    NguongTonToiThieu: int
+    SoNgayCanDate: int = 3
 
 
 class CloseShiftRequest(BaseModel):
@@ -310,16 +458,7 @@ def health():
 
 @app.post("/api/login")
 def login(req: LoginRequest, db: Session = Depends(get_db)):
-    query = text("""
-        SELECT tk.TenTK, nv.MaNV, nv.HoTen, nv.ChucVu
-        FROM TAIKHOAN tk
-        JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
-        WHERE tk.TenTK = :ten_tk
-    """)
-    row = db.execute(query, {"ten_tk": req.TenTK.strip()}).first()
-    if not row:
-        raise HTTPException(status_code=404, detail="Tài khoản không tồn tại trong hệ thống!")
-    return dict(row._mapping)
+    return login_with_password(db, req.TenTK, req.MatKhau)
 
 
 @app.get("/api/pos/products")
@@ -327,10 +466,12 @@ def get_pos_products(db: Session = Depends(get_db)):
     query = text("""
         SELECT
             sp.MaSP,
+            COALESCE(sp.MaVach, sp.MaSP) AS MaVach,
             sp.TenSP,
             sp.GiaBan,
             sp.DonVi,
             sp.SoLuongTonKho,
+            COALESCE(sp.TrangThai, 'Đang bán') AS TrangThai,
             sp.HSD,
             (sp.HSD - CURRENT_DATE) AS SoNgayConLai,
             lsp.TenLoai,
@@ -369,9 +510,10 @@ def get_pos_products(db: Session = Depends(get_db)):
         LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
         LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM
             AND CURRENT_DATE BETWEEN km.NgayBD AND km.NgayKT
+        WHERE COALESCE(sp.TrangThai, 'Đang bán') <> 'Ngừng bán'
         GROUP BY
-            sp.MaSP, sp.TenSP, sp.GiaBan, sp.DonVi,
-            sp.SoLuongTonKho, sp.HSD, lsp.TenLoai, lsp.NhomBaoQuan
+            sp.MaSP, sp.MaVach, sp.TenSP, sp.GiaBan, sp.DonVi,
+            sp.SoLuongTonKho, sp.TrangThai, sp.HSD, lsp.TenLoai, lsp.NhomBaoQuan
         ORDER BY
             CASE
                 WHEN (sp.HSD - CURRENT_DATE) < 0 THEN 2
@@ -573,6 +715,25 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 )
             diem_cong = int(req.TongTien // 10000)
 
+        ma_chong_trung = req.MaChongTrung.strip() if req.MaChongTrung and req.MaChongTrung.strip() else None
+        if ma_chong_trung:
+            existed_hd = db.execute(
+                text("SELECT MaHD, NgayTao, TongTien FROM HOADON WHERE MaChongTrung = :mct"),
+                {"mct": ma_chong_trung},
+            ).mappings().first()
+            if existed_hd:
+                hd_d = dict(existed_hd)
+                return get_invoice_detail(str(_get_val(hd_d, "MaHD", default=ma_hd)), db)
+
+        resolved_ma_ca = req.MaCa.strip() if req.MaCa and req.MaCa.strip() else None
+        if not resolved_ma_ca and req.MaNV:
+            ca_row = db.execute(
+                text("SELECT MaCa FROM CALAMVIEC WHERE MaNV = :ma_nv ORDER BY NgayLamViec DESC, MaCa DESC"),
+                {"ma_nv": req.MaNV.strip()},
+            ).mappings().first()
+            if ca_row:
+                resolved_ma_ca = _get_val(dict(ca_row), "MaCa", default=None)
+
         while db.execute(text("SELECT 1 FROM HOADON WHERE MaHD = :ma_hd"), {"ma_hd": ma_hd}).first():
             ma_hd = f"HD{random.randint(100000, 999999)}"
 
@@ -585,12 +746,12 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         db.execute(
             text("""
                 INSERT INTO HOADON (
-                    MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV,
+                    MaHD, HinhThucThanhToan, TongTien, SoTienGiamGia, MaKH, MaNV, MaCa, MaChongTrung,
                     KenhBanHang, DiaChiGiaoHang, DonViVanChuyen, ThoiGianGiaoHang,
                     TrangThaiThanhToan, DiemSuDung, TienGiamTuDiem, DiemCong
                 )
                 VALUES (
-                    :ma_hd, :httt, :tong_tien, :giam_gia, :ma_kh, :ma_nv,
+                    :ma_hd, :httt, :tong_tien, :giam_gia, :ma_kh, :ma_nv, :ma_ca, :ma_chong_trung,
                     :kenh_ban, :dia_chi, :don_vi_vc, :thoi_gian_giao,
                     :trang_thai_tt, :diem_su_dung, :tien_giam_diem, :diem_cong
                 )
@@ -602,6 +763,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 "giam_gia": req.SoTienGiamGia,
                 "ma_kh": ma_kh,
                 "ma_nv": req.MaNV,
+                "ma_ca": resolved_ma_ca,
+                "ma_chong_trung": ma_chong_trung,
                 "kenh_ban": kenh_ban,
                 "dia_chi": req.DiaChiGiaoHang.strip() if req.DiaChiGiaoHang else None,
                 "don_vi_vc": req.DonViVanChuyen.strip() if req.DonViVanChuyen else None,
@@ -699,6 +862,17 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 """),
                 {"diem_moi": diem_con_lai, "ma_kh": ma_kh},
             )
+            _safe_sync_loyalty_checkout(
+                db,
+                ma_kh=ma_kh,
+                ten_kh=ten_kh or ma_kh,
+                ma_hd=ma_hd,
+                diem_truoc=diem_truoc,
+                diem_su_dung=diem_su_dung,
+                tien_giam_tu_diem=tien_giam_tu_diem,
+                diem_cong=diem_cong,
+                diem_con_lai=diem_con_lai,
+            )
 
         nv_row = db.execute(
             text("SELECT HoTen FROM NHANVIEN WHERE MaNV = :ma_nv"),
@@ -771,9 +945,18 @@ def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(g
         params,
     ).mappings().first()
     data = dict(row) if row else {}
+    open_cash = 500000.0
+    if ma_nv and ma_nv.strip():
+        ca_open = db.execute(
+            text("SELECT TienKetDauCa FROM CALAMVIEC WHERE MaNV = :ma_nv ORDER BY NgayLamViec DESC, MaCa DESC"),
+            {"ma_nv": ma_nv.strip()},
+        ).mappings().first()
+        if ca_open:
+            open_cash = float(_get_val(dict(ca_open), "TienKetDauCa", default=500000) or 500000)
     return {
         "TienMatHeThong": float(_get_val(data, "TienMatHeThong", default=0) or 0),
         "SoDonTienMat": int(_get_val(data, "SoDonTienMat", default=0) or 0),
+        "TienKetDauCa": open_cash,
     }
 
 
@@ -806,16 +989,86 @@ def close_shift(req: CloseShiftRequest, db: Session = Depends(get_db)):
 @app.get("/api/warehouse/categories")
 def get_categories(db: Session = Depends(get_db)):
     rows = db.execute(
-        text("SELECT MaLoai, TenLoai, NhomBaoQuan, ApDungWinX FROM LOAISANPHAM ORDER BY MaLoai")
+        text("""
+            SELECT
+                MaLoai,
+                TenLoai,
+                NhomBaoQuan,
+                ApDungWinX,
+                COALESCE(NguongTonToiThieu, 15) AS NguongTonToiThieu,
+                COALESCE(SoNgayCanDate, 3) AS SoNgayCanDate
+            FROM LOAISANPHAM
+            ORDER BY MaLoai
+        """)
     ).fetchall()
     return [dict(r._mapping) for r in rows]
 
 
+@app.put("/api/warehouse/categories/{ma_loai}")
+def update_category_config(
+    ma_loai: str,
+    req: CategoryConfigUpdateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được cấu hình ngưỡng cảnh báo kho.",
+    )
+    if req.NguongTonToiThieu < 0 or req.SoNgayCanDate < 0:
+        raise HTTPException(status_code=400, detail="Ngưỡng tồn tối thiểu và số ngày cận date không được âm!")
+    target = ma_loai.strip()
+    row = db.execute(
+        text("SELECT MaLoai, TenLoai, NhomBaoQuan FROM LOAISANPHAM WHERE MaLoai = :ma_loai"),
+        {"ma_loai": target},
+    ).mappings().first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Không tìm thấy loại sản phẩm!")
+    try:
+        db.execute(
+            text("""
+                UPDATE LOAISANPHAM
+                SET NguongTonToiThieu = :nguong, SoNgayCanDate = :can_date
+                WHERE MaLoai = :ma_loai
+            """),
+            {"nguong": int(req.NguongTonToiThieu), "can_date": int(req.SoNgayCanDate), "ma_loai": target},
+        )
+        ensure_retail_core_schema(db.get_bind())
+        cfg_existed = db.execute(
+            text("SELECT 1 FROM category_inventory_configs WHERE category_code = :c"),
+            {"c": target},
+        ).first()
+        if cfg_existed:
+            db.execute(
+                text("""
+                    UPDATE category_inventory_configs
+                    SET min_stock_threshold = :nguong, near_expiry_days = :can_date
+                    WHERE category_code = :c
+                """),
+                {"nguong": int(req.NguongTonToiThieu), "can_date": int(req.SoNgayCanDate), "c": target},
+            )
+        db.commit()
+        return {"message": f"Đã lưu cấu hình ngưỡng tồn kho cho {target}!", "MaLoai": target}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể cập nhật cấu hình loại hàng!"))
+
+
 @app.get("/api/warehouse/products")
-def get_warehouse_products(db: Session = Depends(get_db)):
+def get_warehouse_products(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    role = require_optional_roles(
+        authorization,
+        ("manager", "warehouse", "cashier"),
+        "Không có quyền truy cập dữ liệu sản phẩm kho.",
+    )
     query = text("""
         SELECT
             sp.MaSP,
+            COALESCE(sp.MaVach, sp.MaSP) AS MaVach,
             sp.TenSP,
             sp.HSD,
             (sp.HSD - CURRENT_DATE) AS SoNgayConLai,
@@ -823,10 +1076,13 @@ def get_warehouse_products(db: Session = Depends(get_db)):
             sp.GiaBan,
             sp.DonVi,
             sp.SoLuongTonKho,
+            COALESCE(sp.TrangThai, 'Đang bán') AS TrangThai,
             sp.MaLoai,
             sp.MaNCC,
             lsp.TenLoai,
             lsp.NhomBaoQuan,
+            COALESCE(lsp.NguongTonToiThieu, 15) AS NguongTonToiThieu,
+            COALESCE(lsp.SoNgayCanDate, 3) AS SoNgayCanDate,
             ncc.TenNCC
         FROM SANPHAM sp
         JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
@@ -834,11 +1090,28 @@ def get_warehouse_products(db: Session = Depends(get_db)):
         ORDER BY sp.HSD ASC
     """)
     rows = db.execute(query).fetchall()
-    return [dict(r._mapping) for r in rows]
+    result = []
+    hide_cost = role == "cashier"
+    for r in rows:
+        item = dict(r._mapping)
+        if hide_cost:
+            item["GiaNhap"] = None
+            item["gianhap"] = None
+        result.append(item)
+    return result
 
 
 @app.post("/api/warehouse/products")
-def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
+def create_product(
+    req: ProductCreateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Thu ngân không có quyền thêm sản phẩm mới.",
+    )
     ma_sp = req.MaSP.strip()
     ten_sp = req.TenSP.strip()
     don_vi = req.DonVi.strip()
@@ -915,7 +1188,17 @@ def create_product(req: ProductCreateRequest, db: Session = Depends(get_db)):
 
 
 @app.put("/api/warehouse/products/{ma_sp}")
-def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(get_db)):
+def update_product(
+    ma_sp: str,
+    req: ProductUpdateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    role = require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Thu ngân chỉ có quyền xem thông tin sản phẩm, không được chỉnh sửa.",
+    )
     ten_sp = req.TenSP.strip()
     don_vi = req.DonVi.strip()
     if not ten_sp or not don_vi:
@@ -929,13 +1212,21 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
 
     try:
         prev_row = db.execute(
-            text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP = :ma_sp"),
+            text("SELECT SoLuongTonKho, GiaBan FROM SANPHAM WHERE MaSP = :ma_sp"),
             {"ma_sp": ma_sp.strip()},
         ).mappings().first()
         if not prev_row:
             raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần sửa!")
         old_qty = int(_get_val(dict(prev_row), "SoLuongTonKho", default=0) or 0)
+        old_price = float(_get_val(dict(prev_row), "GiaBan", default=0) or 0)
         new_qty = int(req.SoLuongTonKho)
+        new_price = float(req.GiaBan)
+
+        if role == "warehouse" and abs(new_price - old_price) >= 0.01:
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ Cửa hàng trưởng mới có quyền điều chỉnh giá bán niêm yết.",
+            )
 
         result = db.execute(
             text("""
@@ -956,7 +1247,7 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
                 "ten_sp": ten_sp,
                 "hsd": req.HSD.strip()[:10],
                 "gia_nhap": float(req.GiaNhap),
-                "gia_ban": float(req.GiaBan),
+                "gia_ban": new_price,
                 "don_vi": don_vi,
                 "ton_kho": new_qty,
                 "ma_ncc": req.MaNCC.strip(),
@@ -965,6 +1256,16 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
         )
         if result.rowcount == 0:
             raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm cần sửa!")
+        _safe_log_price_change(
+            db,
+            product_code=ma_sp.strip(),
+            old_price=old_price,
+            new_price=new_price,
+            reason="Cập nhật giá bán qua hồ sơ sản phẩm",
+            scope_type="product",
+            scope_value=ma_sp.strip(),
+            changed_by="MANAGER",
+        )
         if new_qty != old_qty:
             _safe_log_movement(
                 db,
@@ -992,7 +1293,21 @@ def update_product(ma_sp: str, req: ProductUpdateRequest, db: Session = Depends(
 
 
 @app.post("/api/warehouse/bulk-update")
-def bulk_update_warehouse(req: WarehouseBulkUpdateRequest, db: Session = Depends(get_db)):
+def bulk_update_warehouse(
+    req: WarehouseBulkUpdateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    role = require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Thu ngân không có quyền cập nhật hàng loạt kho.",
+    )
+    if role == "warehouse" and req.PriceMode and req.PriceValue is not None:
+        raise HTTPException(
+            status_code=403,
+            detail="Chỉ Cửa hàng trưởng mới có quyền cập nhật giá bán hàng loạt.",
+        )
     conditions = []
     params = {}
 
@@ -1104,6 +1419,16 @@ def bulk_update_warehouse(req: WarehouseBulkUpdateRequest, db: Session = Depends
                     "ma_sp": ma_sp,
                 },
             )
+            _safe_log_price_change(
+                db,
+                product_code=ma_sp,
+                old_price=gia_ban,
+                new_price=new_gia_ban,
+                reason="Điều chỉnh giá bán hàng loạt từ Kho",
+                scope_type="category" if req.MaLoai else "product",
+                scope_value=req.MaLoai or ma_sp,
+                changed_by="MANAGER",
+            )
             if new_ton_kho != ton_kho:
                 _safe_log_movement(
                     db,
@@ -1136,7 +1461,16 @@ def bulk_update_warehouse(req: WarehouseBulkUpdateRequest, db: Session = Depends
 
 
 @app.delete("/api/warehouse/products/{ma_sp}")
-def delete_product(ma_sp: str, db: Session = Depends(get_db)):
+def delete_product(
+    ma_sp: str,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền xóa sản phẩm.",
+    )
     target = ma_sp.strip()
     existed = db.execute(
         text("SELECT 1 FROM SANPHAM WHERE MaSP = :ma_sp"),
@@ -1213,7 +1547,16 @@ def get_warehouse_history(db: Session = Depends(get_db)):
 
 
 @app.post("/api/warehouse/import")
-def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
+def import_goods(
+    req: ImportRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được lập phiếu nhập kho.",
+    )
     if req.SoLuongNhap <= 0:
         raise HTTPException(status_code=400, detail="Số lượng nhập kho phải lớn hơn 0!")
     if req.DonGiaNhap < 0:
@@ -1337,7 +1680,16 @@ def import_goods(req: ImportRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/api/warehouse/dispose")
-def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
+def dispose_goods(
+    req: DisposeRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được lập phiếu xuất hủy.",
+    )
     if req.SoLuongHuy <= 0:
         raise HTTPException(status_code=400, detail="Số lượng xuất hủy phải lớn hơn 0!")
     if not req.LyDoHuy or not req.LyDoHuy.strip():
@@ -1410,7 +1762,15 @@ def dispose_goods(req: DisposeRequest, db: Session = Depends(get_db)):
 
 
 @app.get("/api/manager/staff")
-def get_staff(db: Session = Depends(get_db)):
+def get_staff(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Dữ liệu nhân sự và hợp đồng lao động chỉ dành cho Cửa hàng trưởng.",
+    )
     rows = db.execute(
         text("""
             SELECT
@@ -1433,7 +1793,16 @@ def get_staff(db: Session = Depends(get_db)):
 
 
 @app.post("/api/manager/staff")
-def create_staff(req: StaffCreateRequest, db: Session = Depends(get_db)):
+def create_staff(
+    req: StaffCreateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền thêm hồ sơ nhân viên.",
+    )
     ma_nv = req.MaNV.strip()
     ho_ten = req.HoTen.strip()
     if not ma_nv or not ho_ten:
@@ -1483,7 +1852,16 @@ def create_staff(req: StaffCreateRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/api/manager/shifts")
-def assign_shift(req: ShiftAssignRequest, db: Session = Depends(get_db)):
+def assign_shift(
+    req: ShiftAssignRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền phân công ca làm việc.",
+    )
     if not req.TenCa or not req.TenCa.strip():
         raise HTTPException(status_code=400, detail="Vui lòng nhập tên ca làm việc!")
     ma_ca = (req.MaCa or "").strip() or f"CA{random.randint(100000, 999999)}"
@@ -1539,7 +1917,17 @@ class PromotionProductAttachRequest(BaseModel):
 
 
 @app.post("/api/manager/promotions/{ma_km}/products")
-def attach_promotion_product(ma_km: str, req: PromotionProductAttachRequest, db: Session = Depends(get_db)):
+def attach_promotion_product(
+    ma_km: str,
+    req: PromotionProductAttachRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền gán sản phẩm khuyến mãi.",
+    )
     target_km = ma_km.strip()
     target_sp = req.MaSP.strip()
     if not target_km or not target_sp:
@@ -1595,7 +1983,17 @@ def _compute_promo_price(gia_ban: float, gia_nhap: float, loai_km: str, muc_giam
 
 
 @app.post("/api/manager/promotions/{ma_km}/apply-category")
-def apply_promotion_category(ma_km: str, req: PromotionApplyCategoryRequest, db: Session = Depends(get_db)):
+def apply_promotion_category(
+    ma_km: str,
+    req: PromotionApplyCategoryRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền áp dụng khuyến mãi cho nhóm sản phẩm.",
+    )
     target_km = ma_km.strip()
     km_row = db.execute(
         text("SELECT MaKM, LoaiKM, MucGiam FROM CTKHUYENMAI WHERE MaKM = :ma_km"),
@@ -1677,7 +2075,16 @@ def apply_promotion_category(ma_km: str, req: PromotionApplyCategoryRequest, db:
 
 
 @app.post("/api/manager/promotions")
-def create_promotion(req: PromotionCreateRequest, db: Session = Depends(get_db)):
+def create_promotion(
+    req: PromotionCreateRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chỉ Cửa hàng trưởng mới có quyền tạo chương trình khuyến mãi.",
+    )
     ma_km = req.MaKM.strip()
     ten_ctkm = req.TenCTKM.strip()
     loai_km = (req.LoaiKM or req.HinhThucKM or "Giảm theo phần trăm").strip()
@@ -1782,7 +2189,15 @@ def create_promotion(req: PromotionCreateRequest, db: Session = Depends(get_db))
 
 
 @app.get("/api/reports/summary")
-def get_summary(db: Session = Depends(get_db)):
+def get_summary(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Báo cáo doanh thu tổng chỉ dành cho Cửa hàng trưởng.",
+    )
     stats_row = db.execute(
         text("""
             SELECT
@@ -1816,7 +2231,7 @@ def get_summary(db: Session = Depends(get_db)):
             FROM CALAMVIEC ca
             JOIN NHANVIEN nv ON ca.MaNV = nv.MaNV
             ORDER BY
-                CASE WHEN ca.MaCa ~ '^CA[0-9]{2}$' THEN 1 ELSE 0 END ASC,
+                CASE WHEN LENGTH(ca.MaCa) = 4 AND ca.MaCa LIKE 'CA%' THEN 1 ELSE 0 END ASC,
                 ca.MaCa DESC
         """)
     ).fetchall()
@@ -1928,8 +2343,14 @@ def get_summary(db: Session = Depends(get_db)):
 def get_report_drilldown(
     ngay: Optional[str] = None,
     ma_nv: Optional[str] = None,
+    authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
 ):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Chi tiết đối soát doanh thu chỉ dành cho Cửa hàng trưởng.",
+    )
     conditions = []
     params = {}
     if ngay and ngay.strip():

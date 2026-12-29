@@ -657,3 +657,9 @@ tbody tr:hover {
     padding: 14px;
   }
 }
+
+body.wm-compact-tables table th,
+body.wm-compact-tables table td {
+  padding: 5px 8px;
+  font-size: 12px;
+}

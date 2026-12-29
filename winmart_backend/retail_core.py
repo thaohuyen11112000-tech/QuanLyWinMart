@@ -8,8 +8,17 @@ from urllib.parse import quote
 def now_utc() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
+
+try:
+    from auth_core import require_optional_roles
+except ImportError:
+    try:
+        from winmart_backend.auth_core import require_optional_roles
+    except ImportError:
+        def require_optional_roles(*_args, **_kwargs):
+            return None
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -1775,7 +1784,16 @@ def create_retail_router(get_db_dep) -> APIRouter:
         return [dict(r) for r in rows]
 
     @router.post("/lots/bulk-update")
-    def api_bulk_update_lots(req: BulkLotStockExpiryRequest, db: Session = Depends(get_db_dep)):
+    def api_bulk_update_lots(
+        req: BulkLotStockExpiryRequest,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager", "warehouse"),
+            "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được cập nhật lô hàng loạt.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return bulk_update_category_lots_tx(db, req)
 
@@ -1802,11 +1820,29 @@ def create_retail_router(get_db_dep) -> APIRouter:
         ]
 
     @router.post("/movements")
-    def api_create_movement(req: StockMovementInput, db: Session = Depends(get_db_dep)):
+    def api_create_movement(
+        req: StockMovementInput,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager", "warehouse"),
+            "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được ghi nhận biến động kho.",
+        )
         return adjust_or_stocktake_tx(db, req)
 
     @router.post("/pricing/bulk")
-    def api_bulk_pricing(req: BulkScopedPriceRequest, db: Session = Depends(get_db_dep)):
+    def api_bulk_pricing(
+        req: BulkScopedPriceRequest,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager",),
+            "Chỉ Cửa hàng trưởng mới được điều chỉnh giá bán hàng loạt.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return bulk_update_scoped_price_tx(db, req)
 
@@ -1823,7 +1859,16 @@ def create_retail_router(get_db_dep) -> APIRouter:
         ]
 
     @router.post("/promotions")
-    def api_create_scoped_promotion(req: ScopedPromotionCreate, db: Session = Depends(get_db_dep)):
+    def api_create_scoped_promotion(
+        req: ScopedPromotionCreate,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager",),
+            "Chỉ Cửa hàng trưởng mới được tạo chương trình khuyến mãi.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return create_scoped_promotion_tx(db, req)
 
@@ -1855,12 +1900,30 @@ def create_retail_router(get_db_dep) -> APIRouter:
         return get_invoice_snapshot(db, invoice_code)
 
     @router.post("/invoices/{invoice_code}/cancel")
-    def api_cancel_invoice(invoice_code: str, req: CancelInvoiceInput, db: Session = Depends(get_db_dep)):
+    def api_cancel_invoice(
+        invoice_code: str,
+        req: CancelInvoiceInput,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager",),
+            "Chỉ Cửa hàng trưởng mới có quyền hủy/xóa hóa đơn đã thanh toán.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return cancel_invoice_atomic_tx(db, invoice_code, req.reason)
 
     @router.get("/reports/charts")
-    def api_revenue_charts(db: Session = Depends(get_db_dep)):
+    def api_revenue_charts(
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_optional_roles(
+            authorization,
+            ("manager",),
+            "Báo cáo doanh thu tổng chỉ dành cho Cửa hàng trưởng.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return get_revenue_charts_summary(db)
 

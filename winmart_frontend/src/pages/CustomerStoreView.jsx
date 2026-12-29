@@ -460,12 +460,24 @@ export default function CustomerStoreView({
   staffUser = null,
   onOpenStaffLogin,
   onExitStaffMode,
+  onOpenAccountSettings,
   onOpenModule,
   onQuickUpdatePricing,
 }) {
   const isManager = role === 'manager';
-  const isStaff = role === 'staff' || isManager;
-  const roleLabel = isManager ? 'Cửa hàng trưởng' : isStaff ? 'Nhân viên' : 'Khách hàng';
+  const isWarehouse = role === 'warehouse';
+  const isCashier = role === 'cashier';
+  const isStaff = isManager || isWarehouse || isCashier || role === 'staff';
+  const canEditStock = isManager || isWarehouse;
+  const roleLabel = isManager
+    ? 'Cửa hàng trưởng'
+    : isWarehouse
+    ? 'Nhân viên kho'
+    : isCashier
+    ? 'Thu ngân'
+    : isStaff
+    ? 'Nhân viên'
+    : 'Khách hàng';
   const accountLabel =
     staffUser?.HoTen ||
     staffUser?.TenNhanVien ||
@@ -1332,6 +1344,7 @@ export default function CustomerStoreView({
   const openQuickEditModal = (sp, mode) => {
     if (!isStaff) return;
     if (mode === 'price' && !isManager) return;
+    if (mode === 'stock' && !canEditStock) return;
     setEditingProduct(sp);
     setEditMode(mode);
     setDraftStock(String(sp.MaxQty ?? 0));
@@ -1599,11 +1612,13 @@ export default function CustomerStoreView({
             </div>
           )}
 
-          {isStaff && (
+          {isStaff && (canEditStock || isManager) && (
             <div className="wm-mm-staff-actions">
-              <button type="button" className="wm-mm-staff-mini-btn" onClick={() => openQuickEditModal(sp, 'stock')}>
-                Sửa tồn
-              </button>
+              {canEditStock && (
+                <button type="button" className="wm-mm-staff-mini-btn" onClick={() => openQuickEditModal(sp, 'stock')}>
+                  Sửa tồn
+                </button>
+              )}
               {isManager && (
                 <button type="button" className="wm-mm-staff-mini-btn manager" onClick={() => openQuickEditModal(sp, 'price')}>
                   Sửa giá
@@ -1941,12 +1956,17 @@ export default function CustomerStoreView({
               {isStaff && typeof onOpenModule === 'function' && (
                 <>
                   <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('warehouse')}>Kho &amp; Hạn SD</button>
-                  <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('pos')}>Hóa đơn &amp; Chốt ca</button>
+                  {!isWarehouse && (
+                    <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('pos')}>Hóa đơn &amp; Chốt ca</button>
+                  )}
                   {isManager && (
                     <>
                       <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('staff')}>Nhân sự &amp; Phân ca</button>
                       <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('promo_report')}>Khuyến mãi &amp; Báo cáo</button>
                     </>
+                  )}
+                  {typeof onOpenAccountSettings === 'function' && (
+                    <button type="button" className="wm-mm-sublink" onClick={onOpenAccountSettings}>Cài đặt tài khoản</button>
                   )}
                 </>
               )}

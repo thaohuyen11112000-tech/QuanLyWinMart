@@ -280,12 +280,15 @@ export default function PosPage({
   invoiceJump = null,
 }) {
   const roleText = String(user?.ChucVu || user?.role || '').toLowerCase();
-  const isManager = roleText.includes('cửa hàng trưởng') || roleText === 'manager';
-  const isStaff =
-    !isManager &&
-    (roleText.includes('nhân viên') || roleText === 'staff' || Boolean(user?.MaNV));
-  const canEditProduct = isManager || isStaff;
-  const actorRole = isManager ? 'manager' : 'staff';
+  const isManager =
+    roleText.includes('cửa hàng trưởng') ||
+    roleText.includes('cua hang truong') ||
+    roleText.includes('quản lý') ||
+    roleText === 'manager';
+  const isWarehouse = !isManager && (roleText.includes('kho') || roleText === 'warehouse');
+  const isCashier = !isManager && !isWarehouse;
+  const canEditProduct = isManager;
+  const actorRole = isManager ? 'manager' : isWarehouse ? 'warehouse' : 'cashier';
 
   const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [lowStockConfig, setLowStockConfig] = useState(() => loadLowStockConfig());
@@ -576,6 +579,7 @@ export default function PosPage({
       const rawRecord = {
         ...sp,
         MaSP: maSP,
+        MaVach: String(pick(sp, 'MaVach', 'mavach', 'Barcode', 'barcode') ?? ''),
         TenSP: tenSP,
         TenLoai: tenLoai,
         DonVi: donVi,
@@ -600,6 +604,7 @@ export default function PosPage({
       return {
         raw: rawRecord,
         MaSP: maSP,
+        MaVach: String(pick(sp, 'MaVach', 'mavach', 'Barcode', 'barcode') ?? ''),
         TenSP: tenSP,
         HinhAnh: resolvedImgSrc,
         localImage,
@@ -647,7 +652,7 @@ export default function PosPage({
     const list = normalizedProducts.filter((sp) => {
       if (isSearchActive) {
         const hit = matchesAccentInsensitive(
-          `${sp.MaSP} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan} ${sp.BrandId} ${sp.BrandName}`,
+          `${sp.MaSP} ${sp.MaVach || ''} ${sp.raw?.Barcode || ''} ${sp.TenSP} ${sp.TenLoai} ${sp.NhomBaoQuan} ${sp.BrandId} ${sp.BrandName}`,
           search
         );
         if (!hit) return false;
@@ -757,7 +762,7 @@ export default function PosPage({
     e.preventDefault();
     if (!staffModalProduct || savingProduct) return;
     if (!canEditProduct) {
-      alert('Chỉ Nhân viên hoặc Cửa hàng trưởng mới có quyền chỉnh sửa sản phẩm.');
+      alert('Chỉ Cửa hàng trưởng mới có quyền chỉnh sửa giá bán và thông tin sản phẩm.');
       return;
     }
     const gNhap = Number(editGiaNhap);
@@ -1022,7 +1027,9 @@ export default function PosPage({
     }
     const upper = raw.toUpperCase();
     const foundExact = normalizedProducts.find(
-      (p) => p.MaSP === upper || String(p.raw?.Barcode || '').trim().toUpperCase() === upper
+      (p) =>
+        p.MaSP === upper ||
+        String(p.MaVach || p.raw?.MaVach || p.raw?.Barcode || '').trim().toUpperCase() === upper
     );
     const foundPrefix =
       foundExact ||
@@ -1325,6 +1332,8 @@ export default function PosPage({
       try {
         res = await checkoutApi({
           MaNV: user.MaNV,
+          MaCa: user?.current_shift?.MaCa || null,
+          MaChongTrung: `POS-${user.MaNV}-${Date.now()}`,
           MaKH: customer ? customer.MaKH : null,
           HinhThucThanhToan: paymentMethod,
           TongTien: tongThanhToan,
@@ -2934,8 +2943,9 @@ export default function PosPage({
         <DetailModal title="Chốt ca làm việc (CALAMVIEC)" width="460px" onClose={() => setShowCloseShiftModal(false)}>
           <form onSubmit={handleCloseShift} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             {expectedCashInfo && (
-              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px', fontSize: '13px' }}>
-                Tiền mặt hệ thống hôm nay: <b>{Number(expectedCashInfo.TienMatHeThong || 0).toLocaleString()}đ</b> ({Number(expectedCashInfo.SoDonTienMat || 0)} đơn)
+              <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '10px', fontSize: '13px', lineHeight: 1.6 }}>
+                <div>Tiền mặt hệ thống hôm nay: <b>{Number(expectedCashInfo.TienMatHeThong || 0).toLocaleString()}đ</b> ({Number(expectedCashInfo.SoDonTienMat || 0)} đơn)</div>
+                <div>Tổng két dự kiến (Đầu ca + Tiền mặt): <b style={{ color: '#D32F2F' }}>{(Number(openingCash || 0) + Number(expectedCashInfo.TienMatHeThong || 0)).toLocaleString()}đ</b></div>
               </div>
             )}
             <div><label htmlFor="shift-name">Tên ca</label><input id="shift-name" value={shiftName} onChange={(e) => setShiftName(e.target.value)} required style={{ width: '100%' }} /></div>
@@ -2974,7 +2984,12 @@ export default function PosPage({
             <div className="wm-staff-meta-box" style={{ padding: '12px', fontSize: '13.5px', lineHeight: 1.75 }}>
               <div>Mô tả: <b>{staffModalProduct.MoTa || '-'}</b></div>
               <div>Nhà cung cấp: <b>{staffModalProduct.TenNCC}</b> {staffModalProduct.MaNCC ? `(${staffModalProduct.MaNCC})` : ''}</div>
-              <div>Giá nhập: <b>{staffModalProduct.GiaNhap > 0 ? `${staffModalProduct.GiaNhap.toLocaleString()}đ` : '-'}</b> · Giá bán niêm yết: <b>{staffModalProduct.GiaBan.toLocaleString()}đ</b> · Giá áp dụng: <b style={{ color: '#D32F2F' }}>{staffModalProduct.GiaApDung.toLocaleString()}đ</b></div>
+              <div>
+                {!isCashier ? (
+                  <>Giá nhập: <b>{staffModalProduct.GiaNhap > 0 ? `${staffModalProduct.GiaNhap.toLocaleString()}đ` : '-'}</b> · </>
+                ) : null}
+                Giá bán niêm yết: <b>{staffModalProduct.GiaBan.toLocaleString()}đ</b> · Giá áp dụng: <b style={{ color: '#D32F2F' }}>{staffModalProduct.GiaApDung.toLocaleString()}đ</b>
+              </div>
               <div>Tồn kho hiện tại: <b>{staffModalProduct.SoLuongTonKho} {staffModalProduct.DonVi}</b> · HSD: <b>{formatDateVN(staffModalProduct.HSD)}</b> ({formatExpiryHint(staffModalProduct.HSD, staffModalProduct.SoNgayConLai)})</div>
             </div>
           )}
@@ -3016,7 +3031,7 @@ export default function PosPage({
         <EInvoiceModal
           invoice={activeEInvoice}
           onClose={() => setActiveEInvoice(null)}
-          onCancelInvoice={async (maHD, reason) => {
+          onCancelInvoice={isManager ? async (maHD, reason) => {
             try {
               const res = await cancelRetailInvoiceApi(maHD, reason);
               // Hoàn tồn kho vào shared catalog nếu hóa đơn có danh sách items
@@ -3060,7 +3075,7 @@ export default function PosPage({
             } catch (err) {
               showPosToast('error', 'Lỗi hủy hóa đơn: ' + err.message);
             }
-          }}
+          } : undefined}
         />
       )}
     </div>

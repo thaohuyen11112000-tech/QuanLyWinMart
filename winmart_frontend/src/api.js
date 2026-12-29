@@ -92,8 +92,240 @@ async function request(endpoint, options = {}) {
   return data;
 }
 
-export const loginApi = (TenTK) =>
-  request('/api/login', { method: 'POST', body: JSON.stringify({ TenTK }) });
+export const DEFAULT_DEMO_PASSWORD = 'WinMart@123';
+const AUTH_LOCAL_STATE_KEY = 'winmart_auth_local_state_v1';
+const USER_PREFS_PREFIX = 'winmart_user_prefs_v1_';
+const DEMO_PASS_ACCOUNTS = new Set([
+  'thu.ntm_cht',
+  'thanh.hnt_ft',
+  'an_nv01',
+  'binh_nv02',
+  'cuong_nv03',
+  'dung_nv04',
+  'dat_nv05',
+]);
+
+export const DEFAULT_USER_PREFERENCES = {
+  language: 'vi-VN',
+  date_format: 'DD/MM/YYYY',
+  pos_scan_sound: true,
+  compact_table: false,
+  auto_lock_minutes: 15,
+};
+
+function readAuthLocalState() {
+  try {
+    const raw = localStorage.getItem(AUTH_LOCAL_STATE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      passwords: parsed.passwords || {},
+      locked: parsed.locked || {},
+      roles: parsed.roles || {},
+      resetRequests: Array.isArray(parsed.resetRequests) ? parsed.resetRequests : [],
+      auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+    };
+  } catch {
+    return { passwords: {}, locked: {}, roles: {}, resetRequests: [], auditLogs: [] };
+  }
+}
+
+function writeAuthLocalState(state) {
+  try {
+    localStorage.setItem(AUTH_LOCAL_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function pushLocalAuditLog(state, actorTenTK, actorName, targetTenTK, action, detail) {
+  const entry = {
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    actor_ten_tk: actorTenTK,
+    actor_name: actorName || actorTenTK,
+    target_ten_tk: targetTenTK,
+    action,
+    detail,
+    created_at: new Date().toISOString(),
+  };
+  state.auditLogs = [entry, ...(state.auditLogs || [])].slice(0, 80);
+}
+
+export function getUserPreferencesLocal(tenTK) {
+  const key = `${USER_PREFS_PREFIX}${String(tenTK || 'guest').trim().toLowerCase()}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return { ...DEFAULT_USER_PREFERENCES, ...(parsed || {}) };
+  } catch {
+    return { ...DEFAULT_USER_PREFERENCES };
+  }
+}
+
+export function saveUserPreferencesLocal(tenTK, prefs) {
+  const key = `${USER_PREFS_PREFIX}${String(tenTK || 'guest').trim().toLowerCase()}`;
+  const clean = {
+    language: prefs?.language === 'en-US' ? 'en-US' : 'vi-VN',
+    date_format: prefs?.date_format === 'YYYY-MM-DD' ? 'YYYY-MM-DD' : 'DD/MM/YYYY',
+    pos_scan_sound: prefs?.pos_scan_sound !== false,
+    compact_table: Boolean(prefs?.compact_table),
+    auto_lock_minutes: [0, 5, 15, 30, 60].includes(Number(prefs?.auto_lock_minutes))
+      ? Number(prefs.auto_lock_minutes)
+      : 15,
+  };
+  try {
+    localStorage.setItem(key, JSON.stringify(clean));
+  } catch {
+    // ignore
+  }
+  return clean;
+}
+
+const THESIS_DEMO_USERS = {
+  an_nv01: {
+    MaNV: 'NV01',
+    MaTK: 'TK01',
+    TenTK: 'an_nv01',
+    HoTen: 'Nguyễn Văn An',
+    ChucVu: 'Cửa hàng trưởng',
+    SDT: '0905111221',
+    role: 'manager',
+  },
+  binh_nv02: {
+    MaNV: 'NV02',
+    MaTK: 'TK02',
+    TenTK: 'binh_nv02',
+    HoTen: 'Trần Thị Bình',
+    ChucVu: 'Thu ngân',
+    SDT: '0905111222',
+    role: 'cashier',
+  },
+  cuong_nv03: {
+    MaNV: 'NV03',
+    MaTK: 'TK03',
+    TenTK: 'cuong_nv03',
+    HoTen: 'Lê Minh Cường',
+    ChucVu: 'Nhân viên kho',
+    SDT: '0905111223',
+    role: 'warehouse',
+  },
+  dung_nv04: {
+    MaNV: 'NV04',
+    MaTK: 'TK04',
+    TenTK: 'dung_nv04',
+    HoTen: 'Phạm Thị Dung',
+    ChucVu: 'Thu ngân',
+    SDT: '0905111224',
+    role: 'cashier',
+  },
+  dat_nv05: {
+    MaNV: 'NV05',
+    MaTK: 'TK05',
+    TenTK: 'dat_nv05',
+    HoTen: 'Hoàng Quốc Đạt',
+    ChucVu: 'Nhân viên kho',
+    SDT: '0905111225',
+    role: 'warehouse',
+  },
+};
+
+export const loginApi = async (TenTK, MatKhau = '') => {
+  const cleanTenTK = String(TenTK || '').trim();
+  const tkLower = cleanTenTK.toLowerCase();
+  let res = null;
+  try {
+    res = await request('/api/login', {
+      method: 'POST',
+      body: JSON.stringify({ TenTK: cleanTenTK, MatKhau }),
+    });
+  } catch (err) {
+    const demoProfile = THESIS_DEMO_USERS[tkLower];
+    const msg = String(err?.message || '');
+    const notSeededOnRemote =
+      err?.status === 404 ||
+      isRouteUnavailableError(err) ||
+      /không tồn tại|chưa được cấu hình|kết nối/i.test(msg);
+    if (!demoProfile || !notSeededOnRemote) {
+      throw err;
+    }
+    const state = readAuthLocalState();
+    if (state.locked[tkLower]) {
+      throw new Error('Tài khoản hiện đang bị khóa. Vui lòng liên hệ Cửa hàng trưởng để mở khóa.');
+    }
+    const expectedPwd = Object.prototype.hasOwnProperty.call(state.passwords, tkLower)
+      ? state.passwords[tkLower]
+      : DEFAULT_DEMO_PASSWORD;
+    if (!MatKhau) {
+      throw new Error('Vui lòng nhập mật khẩu để đăng nhập.');
+    }
+    if (MatKhau !== expectedPwd) {
+      throw new Error('Mật khẩu không chính xác. Vui lòng kiểm tra lại hoặc gửi yêu cầu cấp lại.');
+    }
+    const mergedPrefs = getUserPreferencesLocal(demoProfile.TenTK);
+    pushLocalAuditLog(
+      state,
+      demoProfile.TenTK,
+      demoProfile.HoTen,
+      demoProfile.TenTK,
+      'LOGIN',
+      'Đăng nhập tài khoản mẫu WinMart thành công'
+    );
+    writeAuthLocalState(state);
+    return {
+      ...demoProfile,
+      ChucVu: state.roles[tkLower] || demoProfile.ChucVu,
+      is_active: true,
+      has_password: true,
+      must_change_password: false,
+      preferences: mergedPrefs,
+    };
+  }
+
+  if (res?.token) {
+    setAuthToken(res.token);
+    if (res.preferences) {
+      saveUserPreferencesLocal(res.TenTK || cleanTenTK, res.preferences);
+    }
+    return res;
+  }
+
+  // Fallback khi backend online đang chạy bản /api/login cũ chưa trả JWT/token
+  const state = readAuthLocalState();
+  const tkKey = String(res?.TenTK || cleanTenTK).toLowerCase();
+  if (state.locked[tkKey]) {
+    throw new Error('Tài khoản hiện đang bị khóa. Vui lòng liên hệ Cửa hàng trưởng để mở khóa.');
+  }
+  const hasCustomPwd = Object.prototype.hasOwnProperty.call(state.passwords, tkKey);
+  const expectedPwd = hasCustomPwd
+    ? state.passwords[tkKey]
+    : DEMO_PASS_ACCOUNTS.has(tkKey)
+    ? DEFAULT_DEMO_PASSWORD
+    : '';
+
+  if (expectedPwd) {
+    if (!MatKhau) {
+      throw new Error('Vui lòng nhập mật khẩu để đăng nhập.');
+    }
+    if (MatKhau !== expectedPwd) {
+      throw new Error('Mật khẩu không chính xác. Vui lòng kiểm tra lại hoặc gửi yêu cầu cấp lại.');
+    }
+  } else if (MatKhau) {
+    throw new Error('Tài khoản cũ chưa đặt mật khẩu. Hãy để trống mật khẩu để đăng nhập lần đầu rồi cài mật khẩu mới.');
+  }
+
+  const overriddenRole = state.roles[tkKey];
+  const mergedPrefs = getUserPreferencesLocal(res?.TenTK || cleanTenTK);
+  pushLocalAuditLog(state, res?.TenTK || cleanTenTK, res?.HoTen || cleanTenTK, res?.TenTK || cleanTenTK, 'LOGIN', 'Đăng nhập hệ thống thành công');
+  writeAuthLocalState(state);
+
+  return {
+    ...res,
+    ChucVu: overriddenRole || res?.ChucVu,
+    is_active: true,
+    has_password: Boolean(expectedPwd),
+    must_change_password: !expectedPwd,
+    preferences: mergedPrefs,
+  };
+};
 
 export const getPosProductsApi = () => request('/api/pos/products');
 export const getCustomerByPhoneApi = (sdt) =>
@@ -115,6 +347,17 @@ export const closeShiftApi = (payload) =>
   request('/api/pos/close-shift', { method: 'POST', body: JSON.stringify(payload) });
 
 export const getCategoriesApi = () => request('/api/warehouse/categories');
+export const updateCategoryConfigApi = async (maLoai, payload) => {
+  try {
+    return await request(`/api/warehouse/categories/${encodeURIComponent(maLoai)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    return { MaLoai: maLoai, ...payload, _localOnly: true };
+  }
+};
 export const getWarehouseProductsApi = () => request('/api/warehouse/products');
 export const createProductApi = (payload) =>
   request('/api/warehouse/products', { method: 'POST', body: JSON.stringify(payload) });
@@ -498,4 +741,246 @@ export const cancelRetailInvoiceApi = async (invoiceCode, reason = 'Hủy đơn 
       status: 'cancelled',
     };
   }
+};
+
+export const getAuthMeApi = async (fallbackUser = null) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      const me = await request('/api/auth/me');
+      if (me?.preferences) {
+        saveUserPreferencesLocal(me.TenTK, me.preferences);
+      }
+      return me;
+    } catch (err) {
+      if (!isRouteUnavailableError(err) && err?.status !== 401) throw err;
+    }
+  }
+  const tenTK = String(fallbackUser?.TenTK || '').trim();
+  const state = readAuthLocalState();
+  const tkKey = tenTK.toLowerCase();
+  return {
+    ...fallbackUser,
+    is_active: !state.locked[tkKey],
+    has_password: Object.prototype.hasOwnProperty.call(state.passwords, tkKey) || DEMO_PASS_ACCOUNTS.has(tkKey),
+    preferences: getUserPreferencesLocal(tenTK),
+  };
+};
+
+export const changePasswordApi = async (payload, currentUser = null) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  const tenTK = String(currentUser?.TenTK || '').trim();
+  const tkKey = tenTK.toLowerCase();
+  const state = readAuthLocalState();
+  const hasCustom = Object.prototype.hasOwnProperty.call(state.passwords, tkKey);
+  const currentExpected = hasCustom
+    ? state.passwords[tkKey]
+    : DEMO_PASS_ACCOUNTS.has(tkKey)
+    ? DEFAULT_DEMO_PASSWORD
+    : '';
+  if (currentExpected && payload.current_password !== currentExpected) {
+    throw new Error('Mật khẩu hiện tại không đúng.');
+  }
+  if (payload.confirm_password !== undefined && payload.new_password !== payload.confirm_password) {
+    throw new Error('Mật khẩu xác nhận không trùng khớp.');
+  }
+  if (!payload.new_password || payload.new_password.length < 6 || !/[A-Za-z]/.test(payload.new_password) || !/\d/.test(payload.new_password)) {
+    throw new Error('Mật khẩu mới phải dài ít nhất 6 ký tự, gồm cả chữ và số.');
+  }
+  state.passwords[tkKey] = payload.new_password;
+  pushLocalAuditLog(state, tenTK, currentUser?.HoTen, tenTK, 'CHANGE_PASSWORD', 'Người dùng tự thay đổi mật khẩu cá nhân');
+  writeAuthLocalState(state);
+  return { message: 'Đổi mật khẩu thành công!', has_password: true, must_change_password: false };
+};
+
+export const getAuthPreferencesApi = async (tenTK) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      const prefs = await request('/api/auth/preferences');
+      return saveUserPreferencesLocal(tenTK, prefs);
+    } catch (err) {
+      if (!isRouteUnavailableError(err) && err?.status !== 401) throw err;
+    }
+  }
+  return getUserPreferencesLocal(tenTK);
+};
+
+export const saveAuthPreferencesApi = async (tenTK, prefs, currentUser = null) => {
+  const savedLocal = saveUserPreferencesLocal(tenTK, prefs);
+  const token = getAuthToken();
+  if (token) {
+    try {
+      const res = await request('/api/auth/preferences', {
+        method: 'PUT',
+        body: JSON.stringify(savedLocal),
+      });
+      return saveUserPreferencesLocal(tenTK, res);
+    } catch (err) {
+      if (!isRouteUnavailableError(err) && err?.status !== 401) throw err;
+    }
+  }
+  const state = readAuthLocalState();
+  pushLocalAuditLog(
+    state,
+    tenTK,
+    currentUser?.HoTen,
+    tenTK,
+    'PREFERENCES_UPDATE',
+    `Cập nhật tùy chỉnh cá nhân (ngôn ngữ=${savedLocal.language}, thu gọn=${savedLocal.compact_table}, khóa=${savedLocal.auto_lock_minutes}p)`
+  );
+  writeAuthLocalState(state);
+  return savedLocal;
+};
+
+export const forgotPasswordApi = async (TenTK, reason = '') => {
+  try {
+    return await request('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ TenTK: String(TenTK || '').trim(), reason }),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const target = String(TenTK || '').trim();
+    if (!target) throw new Error('Vui lòng nhập tên tài khoản cần cấp lại mật khẩu.');
+    const state = readAuthLocalState();
+    state.resetRequests = [
+      {
+        id: Date.now(),
+        ten_tk: target,
+        reason: reason || 'Quên mật khẩu, đề nghị cấp lại',
+        status: 'PENDING',
+        created_at: new Date().toISOString(),
+      },
+      ...(state.resetRequests || []),
+    ].slice(0, 30);
+    pushLocalAuditLog(state, target, target, target, 'FORGOT_PASSWORD_REQUEST', reason || 'Yêu cầu cấp lại mật khẩu');
+    writeAuthLocalState(state);
+    return {
+      message: 'Nếu tài khoản tồn tại trong hệ thống, yêu cầu cấp lại mật khẩu đã được chuyển tới Cửa hàng trưởng để xác nhận.',
+    };
+  }
+};
+
+export const getAdminAccountsApi = async () => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/admin/accounts');
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  const staff = await getStaffApi().catch(() => []);
+  const state = readAuthLocalState();
+  return (Array.isArray(staff) ? staff : [])
+    .filter((nv) => nv?.TenTK || nv?.tentk)
+    .map((nv) => {
+      const tenTK = String(nv.TenTK || nv.tentk || '').trim();
+      const tkKey = tenTK.toLowerCase();
+      const pending = (state.resetRequests || []).find((r) => r.ten_tk.toLowerCase() === tkKey && r.status === 'PENDING');
+      return {
+        MaNV: nv.MaNV || nv.manv || '',
+        HoTen: nv.HoTen || nv.hoten || '',
+        ChucVu: state.roles[tkKey] || nv.ChucVu || nv.chucvu || '',
+        SDT: nv.SDT || nv.sdt || '',
+        MaTK: nv.MaTK || nv.matk || '',
+        TenTK: tenTK,
+        HopDongLaoDong: nv.HopDongLaoDong || nv.hopdonglaodong || '',
+        is_active: !state.locked[tkKey],
+        has_password: Object.prototype.hasOwnProperty.call(state.passwords, tkKey) || DEMO_PASS_ACCOUNTS.has(tkKey),
+        pending_reset: pending || null,
+      };
+    });
+};
+
+export const adminResetPasswordApi = async (ten_tk, new_password, actorUser = null) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/admin/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ ten_tk, new_password }),
+      });
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  if (!new_password || new_password.length < 6 || !/[A-Za-z]/.test(new_password) || !/\d/.test(new_password)) {
+    throw new Error('Mật khẩu mới phải dài ít nhất 6 ký tự, gồm cả chữ và số.');
+  }
+  const state = readAuthLocalState();
+  const tkKey = String(ten_tk || '').trim().toLowerCase();
+  state.passwords[tkKey] = new_password;
+  state.resetRequests = (state.resetRequests || []).map((r) =>
+    r.ten_tk.toLowerCase() === tkKey ? { ...r, status: 'RESOLVED' } : r
+  );
+  pushLocalAuditLog(state, actorUser?.TenTK || 'MANAGER', actorUser?.HoTen, ten_tk, 'ADMIN_RESET_PASSWORD', `Cửa hàng trưởng cấp/đặt lại mật khẩu mới cho ${ten_tk}`);
+  writeAuthLocalState(state);
+  return { message: `Đã đặt lại mật khẩu cho tài khoản ${ten_tk}.` };
+};
+
+export const adminToggleAccountStatusApi = async (ten_tk, is_active, actorUser = null) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/admin/status', {
+        method: 'POST',
+        body: JSON.stringify({ ten_tk, is_active }),
+      });
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  const state = readAuthLocalState();
+  const tkKey = String(ten_tk || '').trim().toLowerCase();
+  if (actorUser?.TenTK && actorUser.TenTK.toLowerCase() === tkKey && !is_active) {
+    throw new Error('Không thể tự khóa tài khoản đang đăng nhập.');
+  }
+  state.locked[tkKey] = !is_active;
+  pushLocalAuditLog(state, actorUser?.TenTK || 'MANAGER', actorUser?.HoTen, ten_tk, 'ADMIN_TOGGLE_STATUS', `${is_active ? 'Mở khóa' : 'Tạm khóa'} tài khoản ${ten_tk}`);
+  writeAuthLocalState(state);
+  return { message: `Đã ${is_active ? 'kích hoạt lại' : 'tạm khóa'} tài khoản ${ten_tk}.`, is_active };
+};
+
+export const adminChangeAccountRoleApi = async (ten_tk, chuc_vu, actorUser = null) => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/admin/role', {
+        method: 'POST',
+        body: JSON.stringify({ ten_tk, chuc_vu }),
+      });
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  const state = readAuthLocalState();
+  const tkKey = String(ten_tk || '').trim().toLowerCase();
+  state.roles[tkKey] = chuc_vu;
+  pushLocalAuditLog(state, actorUser?.TenTK || 'MANAGER', actorUser?.HoTen, ten_tk, 'ADMIN_CHANGE_ROLE', `Đổi chức vụ ${ten_tk} -> ${chuc_vu}`);
+  writeAuthLocalState(state);
+  return { message: `Đã cập nhật chức vụ cho ${ten_tk} thành ${chuc_vu}.`, ChucVu: chuc_vu };
+};
+
+export const getAccountAuditLogsApi = async () => {
+  const token = getAuthToken();
+  if (token) {
+    try {
+      return await request('/api/auth/admin/audit-logs');
+    } catch (err) {
+      if (!isRouteUnavailableError(err)) throw err;
+    }
+  }
+  return readAuthLocalState().auditLogs || [];
 };

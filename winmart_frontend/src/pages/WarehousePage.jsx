@@ -101,7 +101,13 @@ const formatExpiryText = (hsd, soNgay) => {
 };
 
 export default function WarehousePage({ user, intent }) {
-  const isManager = (user?.ChucVu || '').toLowerCase().includes('cửa hàng trưởng');
+  const chucVuNorm = normalizeVietnamese(user?.ChucVu || user?.role || '');
+  const isManager =
+    chucVuNorm.includes('cua hang truong') || chucVuNorm.includes('quan ly') || chucVuNorm === 'manager';
+  const isWarehouse = !isManager && (chucVuNorm.includes('kho') || chucVuNorm === 'warehouse');
+  const canManageWarehouse = isManager || isWarehouse;
+  const canViewCost = isManager || isWarehouse;
+  const canEditPrice = isManager;
 
   const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [categories, setCategories] = useState([]);
@@ -291,7 +297,7 @@ export default function WarehousePage({ user, intent }) {
       return {
         ...p,
         MaSP: String(pick(p, 'MaSP', 'masp') ?? ''),
-        Barcode: String(pick(p, 'Barcode', 'barcode') ?? ''),
+        Barcode: String(pick(p, 'Barcode', 'MaVach', 'mavach', 'barcode') ?? ''),
         TenSP: String(pick(p, 'TenSP', 'tensp') ?? ''),
         HSD: hsdVal,
         SoNgayConLai: computeRemainingDays(hsdVal, rawDays),
@@ -657,7 +663,7 @@ export default function WarehousePage({ user, intent }) {
 
   const handleSaveQuickStocktakeBatch = async (e) => {
     e.preventDefault();
-    if (!isManager || savingQuickStocktake) return;
+    if (!canManageWarehouse || savingQuickStocktake) return;
     const entries = Object.entries(quickStocktakeCounts).filter(([code, val]) => {
       const item = normalized.find((sp) => sp.MaSP === code);
       return item && Number.isFinite(Number(val)) && Number(val) >= 0 && Math.trunc(Number(val)) !== item.SoLuongTonKho;
@@ -703,7 +709,7 @@ export default function WarehousePage({ user, intent }) {
 
   const handleImportCsvSubmit = async (e) => {
     e.preventDefault();
-    if (!isManager || importingCsv) return;
+    if (!canManageWarehouse || importingCsv) return;
     const lines = csvInputText
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -844,8 +850,12 @@ export default function WarehousePage({ user, intent }) {
 
   const handleBulkSubmit = async (e) => {
     e.preventDefault();
-    if (!isManager || savingBulk) {
-      if (!isManager) showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền cập nhật hàng loạt.');
+    if (!canManageWarehouse || savingBulk) {
+      if (!canManageWarehouse) showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền cập nhật hàng loạt.');
+      return;
+    }
+    if (!canEditPrice && bulkPriceMode !== 'NONE') {
+      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền điều chỉnh giá bán hàng loạt.');
       return;
     }
     if (bulkPriceMode === 'NONE' && bulkStockMode === 'NONE' && bulkHsdMode === 'NONE') {
@@ -979,8 +989,8 @@ export default function WarehousePage({ user, intent }) {
 
   const handleSaveProduct = async (e, isEditMode) => {
     e.preventDefault();
-    if (!isManager || savingProduct) {
-      if (!isManager) showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền thêm hoặc cập nhật sản phẩm.');
+    if (!canManageWarehouse || savingProduct) {
+      if (!canManageWarehouse) showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền thêm hoặc cập nhật sản phẩm.');
       return;
     }
     const payload = {
@@ -990,7 +1000,7 @@ export default function WarehousePage({ user, intent }) {
       MaNCC: maNCC,
       HSD: hsd,
       GiaNhap: Number(giaNhap),
-      GiaBan: Number(giaBan),
+      GiaBan: isEditMode && !canEditPrice ? Number(activeProduct?.GiaBan ?? giaBan) : Number(giaBan),
       DonVi: donVi.trim() || 'Gói',
       SoLuongTonKho: Number(tonKho),
     };
@@ -1097,8 +1107,8 @@ export default function WarehousePage({ user, intent }) {
   const handleImportForProduct = async (e) => {
     e.preventDefault();
     if (!activeProduct || importing) return;
-    if (!isManager) {
-      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền lập phiếu nhập kho.');
+    if (!canManageWarehouse) {
+      showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền lập phiếu nhập kho.');
       return;
     }
     const rawQty = Math.trunc(Number(importSL));
@@ -1204,8 +1214,8 @@ export default function WarehousePage({ user, intent }) {
   const handleDisposeForProduct = async (e) => {
     e.preventDefault();
     if (!activeProduct || disposing) return;
-    if (!isManager) {
-      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền lập phiếu xuất hủy.');
+    if (!canManageWarehouse) {
+      showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền lập phiếu xuất hủy.');
       return;
     }
     const qty = Math.trunc(Number(disposeSL));
@@ -1279,8 +1289,8 @@ export default function WarehousePage({ user, intent }) {
   const handleStocktakeSubmit = async (e) => {
     e.preventDefault();
     if (!activeProduct || adjustingStock) return;
-    if (!isManager) {
-      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền xác nhận điều chỉnh / kiểm đếm kho.');
+    if (!canManageWarehouse) {
+      showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền xác nhận điều chỉnh / kiểm đếm kho.');
       return;
     }
     if (!stocktakeReason.trim()) {
@@ -1332,8 +1342,8 @@ export default function WarehousePage({ user, intent }) {
 
   const handleTransferSubmit = async (e) => {
     e.preventDefault();
-    if (!activeProduct || !isManager) {
-      showNotice('error', 'Chỉ Cửa hàng trưởng mới có quyền chuyển vị trí lưu trữ.');
+    if (!activeProduct || !canManageWarehouse) {
+      showNotice('error', 'Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền chuyển vị trí lưu trữ.');
       return;
     }
     try {
@@ -1820,7 +1830,7 @@ export default function WarehousePage({ user, intent }) {
               <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => openLotsAndPriceHistoryModal('lots')}>
                 Lô FEFO &amp; Lịch sử giá
               </button>
-              {isManager && (
+              {canManageWarehouse && (
                 <>
                   <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => { setQuickStocktakeCounts({}); setShowQuickStocktakeModal(true); }}>
                     Kiểm đếm nhanh
@@ -1843,7 +1853,7 @@ export default function WarehousePage({ user, intent }) {
                     style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap', borderColor: '#D32F2F', color: '#D32F2F' }}
                     onClick={() => openBulkUpdateModal()}
                   >
-                    Cập nhật hàng loạt (Giá / Tồn / HSD){selectedMaSPs.length > 0 ? ` · ${selectedMaSPs.length}` : ''}
+                    {canEditPrice ? 'Cập nhật hàng loạt (Giá / Tồn / HSD)' : 'Cập nhật tồn / HSD hàng loạt'}{selectedMaSPs.length > 0 ? ` · ${selectedMaSPs.length}` : ''}
                   </button>
                   <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openCreateModal}>
                     + Thêm sản phẩm
@@ -1936,7 +1946,7 @@ export default function WarehousePage({ user, intent }) {
                               <td style={{ whiteSpace: 'nowrap' }}>
                                 <div className="wh-action-group">
                                   <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
-                                  {isManager && <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập ngay</button>}
+                                  {canManageWarehouse && <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập ngay</button>}
                                 </div>
                               </td>
                             </tr>
@@ -1975,11 +1985,11 @@ export default function WarehousePage({ user, intent }) {
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>Nhà cung cấp</th><th>SL nhập</th>{isManager && <th>Đơn giá nhập</th>}<th>Kiểm tra</th></tr>
+                    <tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>Nhà cung cấp</th><th>SL nhập</th>{canViewCost && <th>Đơn giá nhập</th>}<th>Kiểm tra</th></tr>
                   </thead>
                   <tbody>
                     {history.imports.length === 0 ? (
-                      <tr><td colSpan={isManager ? 7 : 6} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu nhập kho nào.</td></tr>
+                      <tr><td colSpan={canViewCost ? 7 : 6} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu nhập kho nào.</td></tr>
                     ) : (
                       history.imports.map((row, idx) => (
                         <tr key={`${pick(row, 'MaPhieu', 'maphieu')}-${idx}`}>
@@ -1988,7 +1998,7 @@ export default function WarehousePage({ user, intent }) {
                           <td>{pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp')}</td>
                           <td>{pick(row, 'TenNCC', 'tenncc') || pick(row, 'MaNCC', 'mancc')}</td>
                           <td><b>{Number(pick(row, 'SoLuongNhap', 'soluongnhap') ?? 0)}</b></td>
-                          {isManager && <td style={{ whiteSpace: 'nowrap' }}>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>}
+                          {canViewCost && <td style={{ whiteSpace: 'nowrap' }}>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>}
                           <td style={{ whiteSpace: 'nowrap' }}><span className="badge-ok">{pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra')}</span></td>
                         </tr>
                       ))
@@ -2022,7 +2032,7 @@ export default function WarehousePage({ user, intent }) {
                           <td style={{ whiteSpace: 'nowrap' }}>
                             <div className="wh-action-group">
                               <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
-                              {isManager && (
+                              {canManageWarehouse && (
                                 <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập thêm</button>
                               )}
                             </div>
@@ -2056,19 +2066,19 @@ export default function WarehousePage({ user, intent }) {
                 <div><span style={{ color: '#6B7280' }}>Tổng SP trong kho: </span><b style={{ color: '#111827' }}>{normalized.length.toLocaleString()} SP</b> <span style={{ color: '#6B7280', fontSize: '12px' }}>(Lọc: {filteredProducts.length.toLocaleString()})</span></div>
                 <div><span style={{ color: '#6B7280' }}>Tổng tồn đang lọc: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho, 0).toLocaleString()}</b></div>
                 <div><span style={{ color: '#6B7280' }}>Có thể bán: </span><b style={{ color: '#111827' }}>{filteredProducts.reduce((s, p) => s + (!(Boolean(p.HSD) && p.SoNgayConLai < 0) && p.SoLuongTonKho > 0 ? p.SoLuongTonKho : 0), 0).toLocaleString()}</b></div>
-                {isManager ? (
+                {canViewCost ? (
                   <div><span style={{ color: '#6B7280' }}>Giá trị tồn (giá vốn): </span><b style={{ color: '#D32F2F' }}>{filteredProducts.reduce((s, p) => s + p.SoLuongTonKho * p.GiaNhap, 0).toLocaleString()}đ</b></div>
                 ) : (
                   <div><span style={{ color: '#6B7280' }}>Sắp hết (dưới ngưỡng): </span><b style={{ color: '#B91C1C' }}>{filteredProducts.filter((p) => p.SoLuongTonKho <= p.LowStockThreshold).length} SP</b></div>
                 )}
               </div>
 
-              {isManager && selectedMaSPs.length > 0 && (
+              {canManageWarehouse && selectedMaSPs.length > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 12px', marginBottom: '10px', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FCA5A5', fontSize: '13px' }}>
                   <span>Đang chọn <b>{selectedMaSPs.length}</b> sản phẩm để thao tác hàng loạt</span>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <button type="button" className="btn-red" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => openBulkUpdateModal('SELECTED')}>
-                      Chỉnh Giá / Tồn / HSD hàng loạt
+                      {canEditPrice ? 'Chỉnh Giá / Tồn / HSD hàng loạt' : 'Chỉnh Tồn / HSD hàng loạt'}
                     </button>
                     <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => setSelectedMaSPs([])}>
                       Bỏ chọn
@@ -2081,7 +2091,7 @@ export default function WarehousePage({ user, intent }) {
                 <table>
                   <thead>
                     <tr>
-                      {isManager && (
+                      {canManageWarehouse && (
                         <th style={{ width: '34px', textAlign: 'center' }}>
                           <input
                             type="checkbox"
@@ -2102,7 +2112,7 @@ export default function WarehousePage({ user, intent }) {
                   </thead>
                   <tbody>
                     {filteredProducts.length === 0 ? (
-                      <tr><td colSpan={isManager ? 6 : 5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
+                      <tr><td colSpan={canManageWarehouse ? 6 : 5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
                     ) : (
                       filteredProducts.slice(0, displayLimit).map((sp) => {
                         const isExpired = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
@@ -2112,7 +2122,7 @@ export default function WarehousePage({ user, intent }) {
                         const isChecked = selectedMaSPs.includes(sp.MaSP);
                         return (
                           <tr key={sp.MaSP} className={isNearDate ? 'row-warning' : undefined} style={{ cursor: 'pointer', ...(isExpired ? { backgroundColor: '#FEF2F2' } : {}) }} onClick={() => openProductPanel(sp, 'PROFILE')}>
-                            {isManager && (
+                            {canManageWarehouse && (
                               <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                                 <input
                                   type="checkbox"
@@ -2125,7 +2135,7 @@ export default function WarehousePage({ user, intent }) {
                             <td>
                               <div style={{ fontWeight: 700, color: '#111827' }}><span style={{ color: '#6B7280', marginRight: '6px' }}>{sp.MaSP}</span>{sp.TenSP}</div>
                               <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
-                                {sp.TenLoai || sp.StorageTitle} · {isManager ? `Nhập ${sp.GiaNhap.toLocaleString()}đ / ` : ''}Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b> · Ngưỡng tồn &le;{sp.LowStockThreshold}
+                                {sp.TenLoai || sp.StorageTitle} · {canViewCost ? `Nhập ${sp.GiaNhap.toLocaleString()}đ / ` : ''}Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b> · Ngưỡng tồn &le;{sp.LowStockThreshold}
                               </div>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
@@ -2142,7 +2152,7 @@ export default function WarehousePage({ user, intent }) {
                             <td onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
                               <div className="wh-action-group">
                                 <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
-                                {isManager && (
+                                {canManageWarehouse && (
                                   <>
                                     <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'STOCKTAKE')}>Kiểm đếm</button>
                                     <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập</button>
@@ -2191,7 +2201,7 @@ export default function WarehousePage({ user, intent }) {
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
             <button type="button" className={panelTab === 'PROFILE' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => setPanelTab('PROFILE')}>Thông tin &amp; Sửa SP</button>
             <button type="button" className={panelTab === 'LOTS' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => setPanelTab('LOTS')}>Lô hàng &amp; Vị trí ({activeProductLots.length})</button>
-            {isManager && (
+            {canManageWarehouse && (
               <>
                 <button type="button" className={panelTab === 'STOCKTAKE' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => setPanelTab('STOCKTAKE')}>Kiểm đếm &amp; Điều chỉnh</button>
                 <button type="button" className={panelTab === 'IMPORT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => setPanelTab('IMPORT')}>Phiếu nhập kho</button>
@@ -2217,11 +2227,11 @@ export default function WarehousePage({ user, intent }) {
                   <div style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '12px', fontSize: '13.5px', lineHeight: 1.7, marginBottom: '14px' }}>
                     <div>Nhà cung cấp: <b>{activeProduct.TenNCC}</b> ({activeProduct.MaNCC})</div>
                     <div>
-                      {isManager ? (
+                      {canViewCost ? (
                         <>Giá nhập: <b>{activeProduct.GiaNhap.toLocaleString()}đ</b> · </>
                       ) : null}
                       Giá bán: <b style={{ color: '#D32F2F' }}>{activeProduct.GiaBan.toLocaleString()}đ</b>
-                      {isManager ? (
+                      {canViewCost ? (
                         <> · Lợi nhuận: <b>+{loiNhuan.toLocaleString()}đ ({bienLN}%)</b></>
                       ) : (
                         <span style={{ color: '#6B7280', fontSize: '12px' }}> (Giá vốn ẩn theo phân quyền Thu ngân)</span>
@@ -2238,7 +2248,7 @@ export default function WarehousePage({ user, intent }) {
                 );
               })()}
 
-              {isManager ? (
+              {canManageWarehouse ? (
                 <form onSubmit={(e) => handleSaveProduct(e, true)} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
                   <div><label htmlFor="edit-tensp">Tên sản phẩm</label><input id="edit-tensp" value={tenSP} onChange={(e) => setTenSP(e.target.value)} required style={{ width: '100%' }} /></div>
                   <div>
@@ -2260,7 +2270,10 @@ export default function WarehousePage({ user, intent }) {
                     </select>
                   </div>
                   <div><label htmlFor="edit-gianhap">Giá nhập (đ)</label><input id="edit-gianhap" type="number" min="0" value={giaNhap} onChange={(e) => setGiaNhap(e.target.value)} required style={{ width: '100%' }} /></div>
-                  <div><label htmlFor="edit-giaban">Giá bán (đ)</label><input id="edit-giaban" type="number" min="0" value={giaBan} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} /></div>
+                  <div>
+                    <label htmlFor="edit-giaban">Giá bán (đ){!canEditPrice ? ' (Cửa hàng trưởng)' : ''}</label>
+                    <input id="edit-giaban" type="number" min="0" value={giaBan} disabled={!canEditPrice} onChange={(e) => setGiaBan(e.target.value)} required style={{ width: '100%' }} />
+                  </div>
                   <div><label htmlFor="edit-donvi">Đơn vị tính</label><input id="edit-donvi" value={donVi} onChange={(e) => setDonVi(e.target.value)} required style={{ width: '100%' }} /></div>
                   <div>
                     <label htmlFor="edit-tonkho">Số lượng tồn (tự ghi sổ biến động)</label>
@@ -2269,11 +2282,13 @@ export default function WarehousePage({ user, intent }) {
                   <div><label htmlFor="edit-hsd">Hạn sử dụng</label><input id="edit-hsd" type="date" value={hsd} onChange={(e) => setHsd(e.target.value)} required style={{ width: '100%' }} /></div>
                   <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
                     <button type="submit" className="btn-red" disabled={savingProduct || deletingProduct}>{savingProduct ? 'Đang lưu...' : 'Lưu cập nhật'}</button>
-                    <button type="button" className="btn-outline" style={{ borderColor: '#991b1b', color: '#991b1b' }} disabled={savingProduct || deletingProduct} onClick={() => handleDeleteProduct(activeProduct)}>{deletingProduct ? 'Đang xóa...' : 'Xóa sản phẩm'}</button>
+                    {isManager && (
+                      <button type="button" className="btn-outline" style={{ borderColor: '#991b1b', color: '#991b1b' }} disabled={savingProduct || deletingProduct} onClick={() => handleDeleteProduct(activeProduct)}>{deletingProduct ? 'Đang xóa...' : 'Xóa sản phẩm'}</button>
+                    )}
                   </div>
                 </form>
               ) : (
-                <p style={{ fontSize: '13.5px', color: '#6b7280' }}>Tài khoản Thu ngân chỉ có quyền xem thông tin tồn kho, lô FEFO và nhật ký biến động. Chỉnh sửa, kiểm đếm, nhập và hủy hàng dành cho Cửa hàng trưởng.</p>
+                <p style={{ fontSize: '13.5px', color: '#6b7280' }}>Tài khoản Thu ngân chỉ có quyền xem thông tin tồn kho, lô FEFO và nhật ký biến động. Nghiệp vụ kiểm đếm, nhập, hủy hàng dành cho Nhân viên kho và Cửa hàng trưởng.</p>
               )}
             </div>
           )}
@@ -2303,7 +2318,7 @@ export default function WarehousePage({ user, intent }) {
                 </table>
               </div>
 
-              {isManager && (
+              {canManageWarehouse && (
                 <form onSubmit={handleTransferSubmit} style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '12px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '8px', alignItems: 'end' }}>
                   <div style={{ gridColumn: '1 / -1', fontWeight: 700, fontSize: '13px', color: '#111827' }}>Chuyển vị trí lô hàng (Kho sau &harr; Quầy trưng bày)</div>
                   <div>
@@ -2334,7 +2349,7 @@ export default function WarehousePage({ user, intent }) {
             </div>
           )}
 
-          {panelTab === 'STOCKTAKE' && isManager && (
+          {panelTab === 'STOCKTAKE' && canManageWarehouse && (
             <form onSubmit={handleStocktakeSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button type="button" className={stocktakeMode === 'STOCKTAKE' ? 'btn-red' : 'btn-outline'} style={{ fontSize: '12.5px', padding: '5px 11px' }} onClick={() => setStocktakeMode('STOCKTAKE')}>
@@ -2395,7 +2410,7 @@ export default function WarehousePage({ user, intent }) {
             </form>
           )}
 
-          {panelTab === 'IMPORT' && isManager && (
+          {panelTab === 'IMPORT' && canManageWarehouse && (
             <form onSubmit={handleImportForProduct} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
@@ -2446,7 +2461,7 @@ export default function WarehousePage({ user, intent }) {
             </form>
           )}
 
-          {panelTab === 'DISPOSE' && isManager && (
+          {panelTab === 'DISPOSE' && canManageWarehouse && (
             <form onSubmit={handleDisposeForProduct} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <div style={{ fontSize: '13.5px', color: '#374151' }}>Tồn kho khả dụng hiện tại: <b>{activeProduct.SoLuongTonKho} {activeProduct.DonVi}</b></div>
               <div>
@@ -2497,7 +2512,7 @@ export default function WarehousePage({ user, intent }) {
         );
       })()}
 
-      {showCreateModal && isManager && (
+      {showCreateModal && canManageWarehouse && (
         <DetailModal title="Thêm sản phẩm mới vào kho" width="640px" onClose={() => setShowCreateModal(false)}>
           <form onSubmit={(e) => handleSaveProduct(e, false)} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: '10px' }}>
             <div><label htmlFor="new-masp">Mã SP</label><input id="new-masp" value={maSP} onChange={(e) => setMaSP(e.target.value)} placeholder="VD: SP13" required style={{ width: '100%' }} /></div>
@@ -2613,7 +2628,7 @@ export default function WarehousePage({ user, intent }) {
         </DetailModal>
       )}
 
-      {showBulkModal && isManager && (
+      {showBulkModal && canManageWarehouse && (
         <DetailModal
           title="Cập nhật Giá bán, Tồn kho & Hạn sử dụng hàng loạt"
           subtitle="Áp dụng đồng thời cho cả Loại sản phẩm, Nhóm bảo quản (Hàng mát / Đông lạnh / Đồ khô) hoặc các SP đã chọn"
@@ -2678,14 +2693,18 @@ export default function WarehousePage({ user, intent }) {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
               <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#FFFFFF' }}>
-                <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '6px', color: '#111827' }}>2. Điều chỉnh Giá bán</div>
-                <select value={bulkPriceMode} onChange={(e) => setBulkPriceMode(e.target.value)} style={{ width: '100%', marginBottom: '8px' }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '6px', color: '#111827' }}>2. Điều chỉnh Giá bán {!canEditPrice ? '(Cửa hàng trưởng)' : ''}</div>
+                <select value={bulkPriceMode} disabled={!canEditPrice} onChange={(e) => setBulkPriceMode(e.target.value)} style={{ width: '100%', marginBottom: '8px' }}>
                   <option value="NONE">-- Không đổi giá --</option>
-                  <option value="PERCENT">Tăng / Giảm theo % (VD: -10 hoặc 5)</option>
-                  <option value="DELTA">Cộng / Trừ số tiền (đ)</option>
-                  <option value="SET">Đặt giá bán mới cố định (đ)</option>
+                  {canEditPrice && (
+                    <>
+                      <option value="PERCENT">Tăng / Giảm theo % (VD: -10 hoặc 5)</option>
+                      <option value="DELTA">Cộng / Trừ số tiền (đ)</option>
+                      <option value="SET">Đặt giá bán mới cố định (đ)</option>
+                    </>
+                  )}
                 </select>
-                {bulkPriceMode !== 'NONE' && (
+                {canEditPrice && bulkPriceMode !== 'NONE' && (
                   <input
                     type="number"
                     value={bulkPriceValue}
@@ -2873,10 +2892,10 @@ export default function WarehousePage({ user, intent }) {
               </table>
             ) : historyTab === 'imports' ? (
               <table>
-                <thead><tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>NCC</th><th>SL</th>{isManager && <th>Đơn giá</th>}<th>Kiểm tra</th></tr></thead>
+                <thead><tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>NCC</th><th>SL</th>{canViewCost && <th>Đơn giá</th>}<th>Kiểm tra</th></tr></thead>
                 <tbody>
                   {history.imports.length === 0 ? (
-                    <tr><td colSpan={isManager ? 7 : 6} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có phiếu nhập kho.</td></tr>
+                    <tr><td colSpan={canViewCost ? 7 : 6} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có phiếu nhập kho.</td></tr>
                   ) : (
                     history.imports.map((row, idx) => (
                       <tr key={`${pick(row, 'MaPhieu', 'maphieu')}-${idx}`}>
@@ -2885,7 +2904,7 @@ export default function WarehousePage({ user, intent }) {
                         <td>{pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp')}</td>
                         <td>{pick(row, 'TenNCC', 'tenncc') || pick(row, 'MaNCC', 'mancc')}</td>
                         <td><b>{Number(pick(row, 'SoLuongNhap', 'soluongnhap') ?? 0)}</b></td>
-                        {isManager && <td>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>}
+                        {canViewCost && <td>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>}
                         <td>{pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra')}</td>
                       </tr>
                     ))
@@ -2917,7 +2936,7 @@ export default function WarehousePage({ user, intent }) {
         </DetailModal>
       )}
 
-      {showQuickStocktakeModal && isManager && (
+      {showQuickStocktakeModal && canManageWarehouse && (
         <DetailModal
           title="Chế độ Kiểm đếm nhanh (Thân thiện di động)"
           subtitle="Chạm -5 / -1 / +1 / +5 để đối chiếu tồn thực tế theo đợt kiểm kho; mọi chênh lệch tự ghi vào Sổ biến động"
@@ -2990,7 +3009,7 @@ export default function WarehousePage({ user, intent }) {
         </DetailModal>
       )}
 
-      {showCsvModal && isManager && (
+      {showCsvModal && canManageWarehouse && (
         <DetailModal
           title="Nhập dữ liệu kiểm đếm / tồn đầu kỳ từ CSV"
           subtitle="Dán hoặc tải file CSV sạch (cột: MaSP, TenSP, SoLuongTonKho, GiaBan, HSD, MaLo, ViTri). Mọi thay đổi được ghi vào Sổ biến động kho."
