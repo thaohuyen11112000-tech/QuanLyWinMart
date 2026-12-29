@@ -1,6 +1,6 @@
-# Hệ thống Quản lý Cửa hàng Tiện lợi WinMart (`QuanLyWinMart`)
+# Hệ thống Quản lý Cửa hàng Tiện lợi WinMart 
 
-> **Đồ án / Tiểu luận học phần:** Hệ Cơ sở dữ liệu  
+> **Tiểu luận học phần:** Hệ Cơ sở dữ liệu  
 > **Đơn vị:** Trường Đại học Sư phạm – Đại học Huế | Lớp: `Tin 2A`  
 > **Giảng viên hướng dẫn:** Nguyễn Thị Hương Giang  
 > **Nhóm sinh viên thực hiện:**
