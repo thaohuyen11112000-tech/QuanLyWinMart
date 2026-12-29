@@ -16,9 +16,9 @@ const DOMESTIC_BANKS = [
 ];
 
 const VNPAY_PROMO_UNITS = Array.from(new Set([
-  'Vietcombank', 'BIDV', 'VietinBank', 'AGRIBANK', 'VNPAY APP', 'ABBank', 'BAOVIET Bank', 'HDBank',
+  'Vietcombank', 'BIDV', 'VietinBank', 'AGRIBANK', 'Ví VNPAY', 'ABBank', 'BAOVIET Bank', 'HDBank',
   'SCB', 'BIDC', 'VIET A BANK', 'EXIMBANK', 'Co-opBank', 'VIETBANK', 'PUBLIC BANK', 'SAIGONBANK',
-  'Ví VNPAY', 'viettel money',
+  'viettel money',
 ]));
 
 const VNPAY_OTHER_UNITS = Array.from(new Set([
@@ -27,7 +27,7 @@ const VNPAY_OTHER_UNITS = Array.from(new Set([
   'WOORI BANK', 'LPBank', 'IVB', 'CB', 'PGBank', 'SeABank', 'Shinhan Bank',
   'NAM A BANK', 'CAKE', 'timo', 'Liobank', 'MBV', 'Vikki Bank', 'VinID', 'VIMASS',
   'VTC PAY', 'baokim', 'PayME', 'ting', 'VNPT MONEY', 'APPOTA', '9PAY', 'MobiFone Money',
-  'Zalopay', 'ShopeePay', 'VINPAY',
+  'Zalopay', 'ShopeePay',
 ]));
 
 const INTL_CARDS = [
@@ -242,9 +242,7 @@ export default function VnpayGatewayModal({
         </button>
 
         <div className="vp-brand">
-          <span style={{ color: '#D32F2F' }}>VN</span>
-          <span style={{ color: '#0284C7' }}>PAY</span>
-          <sup style={{ color: '#D32F2F', fontSize: '10px' }}>QR</sup>
+          <BrandVectorMark name="VNPAY" size={24} width={72} />
         </div>
 
         {screen === 'METHOD_LIST' ? (
@@ -375,7 +373,7 @@ export default function VnpayGatewayModal({
                       color: card.color,
                     }}
                   >
-                    <BrandVectorMark name={card.label} size={26} />
+                    <BrandVectorMark name={card.label} size={28} width={68} />
                     <span>{card.label}</span>
                   </button>
                 ))}
@@ -390,7 +388,7 @@ export default function VnpayGatewayModal({
             onClick={() => setScreen('APP_VNPAY')}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <BrandVectorMark name="VNPAY APP" size={26} />
+              <BrandVectorMark name="Ví VNPAY" size={26} width={52} />
               <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
                 App <b style={{ color: '#D32F2F' }}>VN</b><b style={{ color: '#0284C7' }}>PAY</b>
               </div>
