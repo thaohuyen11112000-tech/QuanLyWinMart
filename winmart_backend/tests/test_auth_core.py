@@ -15,6 +15,7 @@ from auth_core import (  # noqa: E402
     AdminRolePayload,
     AdminStatusPayload,
     ChangePasswordPayload,
+    CustomerRegisterPayload,
     ForgotPasswordPayload,
     PreferencesPayload,
     create_auth_router,
@@ -239,3 +240,46 @@ def test_forgot_password_and_manager_admin_controls(auth_ctx):
     logs = routes["/api/auth/admin/audit-logs"](authorization=mgr_header, db=db)
     actions = {item["action"] for item in logs}
     assert {"FORGOT_PASSWORD_REQUEST", "ADMIN_TOGGLE_STATUS", "ADMIN_RESET_PASSWORD", "ADMIN_CHANGE_ROLE"}.issubset(actions)
+
+
+def test_customer_login_and_registration_flow(auth_ctx):
+    db, routes = auth_ctx
+
+    # Dang nhap bang tai khoan khach hang mac dinh (ten TK hoac SDT)
+    cust_login = login_with_password(db, "khachhang01", DEFAULT_DEMO_PASSWORD)
+    assert cust_login["role"] == "customer"
+    assert cust_login["is_customer"] is True
+    assert cust_login["SDT"] == "0912345678"
+    assert cust_login["token"]
+
+    cust_phone_login = login_with_password(db, "0912345678", DEFAULT_DEMO_PASSWORD)
+    assert cust_phone_login["TenTK"] == "khachhang01"
+
+    # Sai mat khau hoac bo trong mat khau khach hang bi tu choi 401
+    with pytest.raises(HTTPException) as exc_bad:
+        login_with_password(db, "khachhang01", "WrongPass1")
+    assert exc_bad.value.status_code == 401
+
+    # Khach hang khong the truy cap API quan tri tai khoan nhan vien (403)
+    with pytest.raises(HTTPException) as exc_admin:
+        routes["/api/auth/admin/accounts"](authorization=f"Bearer {cust_login['token']}", db=db)
+    assert exc_admin.value.status_code == 403
+
+    # Dang ky tai khoan khach hang moi
+    reg_res = routes["/api/auth/register-customer"](
+        CustomerRegisterPayload(
+            SDT="0988777666",
+            HoTen="Trần Khách Mới",
+            TenTK="tran.khach",
+            MatKhau="Khach123",
+            confirm_password="Khach123",
+        ),
+        db=db,
+    )
+    assert reg_res["role"] == "customer"
+    assert reg_res["HoTen"] == "Trần Khách Mới"
+    assert reg_res["token"]
+
+    # Dang nhap lai bang tai khoan moi dang ky
+    relogin = login_with_password(db, "tran.khach", "Khach123")
+    assert relogin["SDT"] == "0988777666"

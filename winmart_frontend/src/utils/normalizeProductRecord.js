@@ -49,7 +49,11 @@ export const normalizeStaffProduct = (rawItem) => {
   const merged = applyStoredPricingFallback(rawItem);
   const maSP = normalizeMaSP(pick(merged, 'MaSP', 'masp'));
   const tenSP = String(pick(merged, 'TenSP', 'tensp') ?? maSP).trim();
-  const tenLoai = normalizeCategoryName(pick(merged, 'TenLoai', 'tenloai') ?? 'Khác');
+  const tenLoai = normalizeCategoryName(
+    pick(merged, 'TenLoai', 'tenloai') ?? 'Khác',
+    tenSP,
+    pick(merged, 'NhomBaoQuan', 'nhombaoquan') ?? ''
+  );
   const donVi = String(pick(merged, 'DonVi', 'donvi') ?? 'SP').trim() || 'SP';
 
   const giaBan = Math.max(0, Math.round(Number(pick(merged, 'GiaBan', 'giaban') ?? 0)));

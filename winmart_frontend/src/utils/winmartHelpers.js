@@ -90,9 +90,29 @@ export function formatDateVN(raw) {
   return s;
 }
 
+const CANONICAL_POS_GROUP_ALIAS = {
+  'Thịt - Cá - Hải Sản': 'Thịt sạch MeatDeli',
+  'Rau - Củ - Trái Cây': 'Rau củ quả tươi WinEco',
+  'Thực Phẩm Đông Lạnh': 'Thực phẩm đông lạnh',
+  'Sữa & Chế Phẩm Sữa': 'Sữa tươi & Sữa chua',
+  'Đồ Uống - Giải Khát': 'Nước giải khát & Trà',
+  'Đồ Uống Có Cồn': 'Đồ uống có cồn & Bia',
+  'Bánh Kẹo': 'Bánh kẹo & Đồ ăn vặt',
+  'Mì - Thực Phẩm Ăn Liền': 'Mì ăn liền & Đồ khô',
+  'Thực Phẩm Khô': 'Mì ăn liền & Đồ khô',
+  'Gia Vị & Dầu Ăn': 'Gia vị & Nước chấm',
+  'Chăm Sóc Cá Nhân': 'Hóa mỹ phẩm & Chăm sóc cá nhân',
+  'Chăm Sóc Bé': 'Hóa mỹ phẩm & Chăm sóc cá nhân',
+  'Hóa Phẩm - Tẩy Rửa': 'Giặt tẩy & Vệ sinh nhà cửa',
+  'Đồ Dùng Gia Đình': 'Giặt tẩy & Vệ sinh nhà cửa',
+};
+
 export function findPosPathForCategory(tenLoai) {
+  const mappedTarget = CANONICAL_POS_GROUP_ALIAS[tenLoai] || tenLoai;
   for (const g of POS_TREE) {
-    const child = g.children.find((c) => c.category === tenLoai || c.id === tenLoai);
+    const child = g.children.find(
+      (c) => c.category === mappedTarget || c.id === mappedTarget || c.category === tenLoai || c.id === tenLoai
+    );
     if (child) return { level1: g, level2: child };
   }
   return {
@@ -161,18 +181,36 @@ export function classifyStaffDepartment(chucVu) {
 }
 
 const CATEGORY_VISUALS = {
+  'Thịt - Cá - Hải Sản': { label: 'Thịt & Hải sản', bg: '#fef2f2', color: '#b91c1c' },
   'Thịt sạch MeatDeli': { label: 'Thịt tươi', bg: '#fef2f2', color: '#b91c1c' },
+  'Rau - Củ - Trái Cây': { label: 'Rau củ & Trái cây', bg: '#f0fdf4', color: '#15803d' },
   'Rau củ quả tươi WinEco': { label: 'Rau củ WinEco', bg: '#f0fdf4', color: '#15803d' },
+  'Thực Phẩm Đông Lạnh': { label: 'Đông lạnh', bg: '#fef2f2', color: '#991b1b' },
   'Thực phẩm đông lạnh': { label: 'Đông lạnh', bg: '#fef2f2', color: '#991b1b' },
   'Trái cây nhập khẩu & Nội địa': { label: 'Trái cây', bg: '#fff7ed', color: '#c2410c' },
+  'Sữa & Chế Phẩm Sữa': { label: 'Sữa & Sữa chua', bg: '#f9fafb', color: '#374151' },
   'Sữa tươi & Sữa chua': { label: 'Sữa & Sữa chua', bg: '#f9fafb', color: '#374151' },
+  'Đồ Uống - Giải Khát': { label: 'Giải khát', bg: '#f9fafb', color: '#374151' },
   'Nước giải khát & Trà': { label: 'Giải khát', bg: '#f9fafb', color: '#374151' },
+  'Bánh Kẹo': { label: 'Bánh kẹo', bg: '#fefce8', color: '#a16207' },
   'Bánh kẹo & Đồ ăn vặt': { label: 'Bánh kẹo', bg: '#fefce8', color: '#a16207' },
+  'Đồ Uống Có Cồn': { label: 'Đồ uống', bg: '#fffbeb', color: '#b45309' },
   'Đồ uống có cồn & Bia': { label: 'Đồ uống', bg: '#fffbeb', color: '#b45309' },
+  'Mì - Thực Phẩm Ăn Liền': { label: 'Mì & Ăn liền', bg: '#fff7ed', color: '#c2410c' },
+  'Thực Phẩm Khô': { label: 'Đồ khô', bg: '#fff7ed', color: '#c2410c' },
   'Mì ăn liền & Đồ khô': { label: 'Đồ khô', bg: '#fff7ed', color: '#c2410c' },
+  'Gia Vị & Dầu Ăn': { label: 'Gia vị', bg: '#f9fafb', color: '#374151' },
   'Gia vị & Nước chấm': { label: 'Gia vị', bg: '#f9fafb', color: '#374151' },
+  'Chăm Sóc Cá Nhân': { label: 'Chăm sóc CN', bg: '#fdf2f8', color: '#be185d' },
   'Hóa mỹ phẩm & Chăm sóc cá nhân': { label: 'Chăm sóc CN', bg: '#fdf2f8', color: '#be185d' },
+  'Hóa Phẩm - Tẩy Rửa': { label: 'Tẩy rửa', bg: '#f9fafb', color: '#374151' },
   'Giặt tẩy & Vệ sinh nhà cửa': { label: 'Gia dụng', bg: '#f9fafb', color: '#374151' },
+  'Chăm Sóc Bé': { label: 'Mẹ & Bé', bg: '#fdf2f8', color: '#be185d' },
+  'Đồ Dùng Gia Đình': { label: 'Gia dụng', bg: '#f9fafb', color: '#374151' },
+  'Điện Gia Dụng': { label: 'Điện gia dụng', bg: '#f9fafb', color: '#374151' },
+  'Văn Phòng Phẩm - Đồ Chơi': { label: 'VPP & Đồ chơi', bg: '#f9fafb', color: '#374151' },
+  'Trứng - Đậu Hũ': { label: 'Trứng & Đậu hũ', bg: '#fefce8', color: '#a16207' },
+  'Thực Phẩm Chế Biến': { label: 'Chế biến', bg: '#fef2f2', color: '#991b1b' },
 };
 
 export function getCategoryVisual(tenLoai, nhomBaoQuan) {

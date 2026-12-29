@@ -1,41 +1,11 @@
-const toFoldedKey = (value) =>
-  String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
-
-const CATEGORY_MAP = {
-  'banh keo': 'Bánh Kẹo',
-  'cham soc be': 'Chăm Sóc Bé',
-  'sua ca loai': 'Sữa & Chế Phẩm Sữa',
-  'do uong giai khat': 'Đồ Uống - Giải Khát',
-  'do uong co con': 'Đồ Uống Có Cồn',
-  'dien gia dung': 'Điện Gia Dụng',
-  'gia sieu re': 'Giá Siêu Rẻ',
-  'mi thuc pham an lien': 'Mì - Thực Phẩm Ăn Liền',
-  'thuc pham kho': 'Thực Phẩm Khô',
-  'thuc pham che bien': 'Thực Phẩm Chế Biến',
-  'thuc pham dong lanh': 'Thực Phẩm Đông Lạnh',
-  'rau cu trai cay': 'Rau - Củ - Trái Cây',
-  'thit ca hai san': 'Thịt - Cá - Hải Sản',
-  'thit hai san tuoi': 'Thịt - Cá - Hải Sản',
-  'trung dau hu': 'Trứng - Đậu Hũ',
-  'gia vi': 'Gia vị',
-  'cham soc ca nhan': 'Chăm Sóc Cá Nhân',
-  'hoa pham tay rua': 'Hóa Phẩm - Tẩy Rửa',
-  'do dung gia dinh': 'Đồ Dùng Gia Đình',
-  'van phong pham do choi': 'Văn Phòng Phẩm - Đồ Chơi',
-};
+import { resolveCanonicalCategory } from './categoryCanonicalizer.js';
 
 export function normalizeCatalogItem(item = {}) {
   const maSP = String(item?.MaSP ?? item?.masp ?? '').trim().toUpperCase();
   const rawCat = String(item?.TenLoai ?? item?.tenloai ?? 'Khác').trim();
-  const catKey = toFoldedKey(rawCat);
-  const tenLoai = CATEGORY_MAP[catKey] || rawCat || 'Khác';
+  const tenSP = String(item?.TenSP ?? item?.tensp ?? item?.Title ?? item?.title ?? '').trim();
+  const nhomBaoQuan = String(item?.NhomBaoQuan ?? item?.nhombaoquan ?? '').trim();
+  const tenLoai = resolveCanonicalCategory(rawCat, tenSP, nhomBaoQuan);
   const giaBan = Math.max(0, Number(item?.GiaBan ?? item?.giaban ?? 0) || 0);
   const tonKho = Math.max(
     0,

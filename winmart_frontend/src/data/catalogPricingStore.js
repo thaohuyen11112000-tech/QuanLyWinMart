@@ -1,4 +1,5 @@
 import { CATALOG_IMAGE_PRODUCTS, getProductImageSrc, handleProductImageError } from './catalogImages.js';
+import { resolveCanonicalCategory } from '../utils/categoryCanonicalizer.js';
 
 export { getProductImageSrc, handleProductImageError };
 
@@ -103,12 +104,8 @@ const stripAccentsLower = (value) =>
 
 export const normalizeMaSP = (value) => String(value ?? '').trim().toUpperCase();
 
-export const normalizeCategoryName = (rawCategory) => {
-  const cleaned = String(rawCategory ?? '').replace(/\s+/g, ' ').trim();
-  if (!cleaned) return 'Khác';
-  const key = stripAccentsLower(cleaned);
-  return CATEGORY_ALIASES[key] || cleaned;
-};
+export const normalizeCategoryName = (rawCategory, productName = '', storageGroup = '') =>
+  resolveCanonicalCategory(rawCategory, productName, storageGroup);
 
 const normalizeKey = (value) => stripAccentsLower(value);
 
@@ -221,7 +218,9 @@ export const syncPricingRowsWithCatalog = (
 
     const tenSP = String(prev?.TenSP ?? item?.TenSP ?? item?.tensp ?? key).trim();
     const tenLoai = normalizeCategoryName(
-      item?.TenLoai ?? item?.tenloai ?? prev?.TenLoai ?? defaults.TenLoai
+      item?.TenLoai ?? item?.tenloai ?? prev?.TenLoai ?? defaults.TenLoai,
+      tenSP,
+      item?.NhomBaoQuan ?? item?.nhombaoquan ?? ''
     );
     const donVi = sanitizeUnit(prev?.DonVi ?? item?.DonVi ?? item?.donvi, defaults.DonVi);
 
@@ -289,7 +288,11 @@ export const savePricingRows = (rows) => {
     nextMap[key] = {
       MaSP: maSP,
       TenSP: String(r?.TenSP ?? key).trim(),
-      TenLoai: normalizeCategoryName(r?.TenLoai ?? r?.tenloai ?? 'Khác'),
+      TenLoai: normalizeCategoryName(
+        r?.TenLoai ?? r?.tenloai ?? 'Khác',
+        r?.TenSP ?? key,
+        r?.NhomBaoQuan ?? r?.nhombaoquan ?? ''
+      ),
       DonVi: sanitizeUnit(r?.DonVi, 'SP'),
       GiaBan: sanitizePrice(r?.GiaBan, 0),
       SoLuongTonKho: stock,
@@ -326,7 +329,7 @@ export const exportPricingJson = (rows, catalog = CATALOG_IMAGE_PRODUCTS) => {
     items[key] = {
       MaSP: normalizeMaSP(r.MaSP),
       TenSP: r.TenSP,
-      TenLoai: normalizeCategoryName(r.TenLoai),
+      TenLoai: normalizeCategoryName(r.TenLoai, r.TenSP, r.NhomBaoQuan || ''),
       DonVi: sanitizeUnit(r.DonVi, 'SP'),
       GiaBan: sanitizePrice(r.GiaBan, 0),
       SoLuongTonKho: stock,
@@ -404,7 +407,11 @@ export const importPricingJson = (rawJson, catalog = CATALOG_IMAGE_PRODUCTS) => 
 
     const giaBan = hit && hit.GiaBan !== null ? hit.GiaBan : defaults.GiaBan;
     const stock = hit && hit.SoLuongTonKho !== null ? hit.SoLuongTonKho : defaults.SoLuongTonKho;
-    const tenLoai = normalizeCategoryName(hit?.TenLoai ?? item?.TenLoai ?? defaults.TenLoai);
+    const tenLoai = normalizeCategoryName(
+      hit?.TenLoai ?? item?.TenLoai ?? defaults.TenLoai,
+      hit?.TenSP || String(item?.TenSP || key).trim(),
+      item?.NhomBaoQuan ?? ''
+    );
 
     nextMap[key] = {
       MaSP: maSP,
@@ -463,7 +470,9 @@ export const applyStoredPricingFallback = (item) => {
   );
 
   const resolvedCategory = normalizeCategoryName(
-    item?.TenLoai ?? item?.tenloai ?? entry?.TenLoai ?? defaults.TenLoai
+    item?.TenLoai ?? item?.tenloai ?? entry?.TenLoai ?? defaults.TenLoai,
+    item?.TenSP ?? item?.tensp ?? entry?.TenSP ?? '',
+    item?.NhomBaoQuan ?? item?.nhombaoquan ?? ''
   );
 
   const normalizedStock = Math.max(0, Math.floor(resolvedStock));

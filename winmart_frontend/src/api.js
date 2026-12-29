@@ -215,6 +215,26 @@ export const loginApi = async (TenTK, MatKhau = '') => {
   };
 };
 
+export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKhau, confirm_password }) => {
+  const res = await request('/api/auth/register-customer', {
+    method: 'POST',
+    body: JSON.stringify({
+      SDT: String(SDT || '').trim(),
+      HoTen: String(HoTen || '').trim(),
+      TenTK: String(TenTK || '').trim() || undefined,
+      MatKhau,
+      confirm_password,
+    }),
+  });
+  if (res?.token) {
+    setAuthToken(res.token);
+    if (res.preferences) {
+      saveUserPreferencesLocal(res.TenTK || SDT, res.preferences);
+    }
+  }
+  return res;
+};
+
 export const getPosProductsApi = () => request('/api/pos/products');
 export const getCustomerByPhoneApi = (sdt) =>
   request(`/api/pos/customers/${encodeURIComponent(sdt)}`);

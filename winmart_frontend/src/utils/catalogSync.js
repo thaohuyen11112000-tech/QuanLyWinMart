@@ -1,4 +1,5 @@
 import { mergeCatalogPreservingExisting } from './mergeCatalog.js';
+import { resolveCanonicalCategory } from './categoryCanonicalizer.js';
 
 const STORAGE_KEY = 'winmart_shared_catalog_v2';
 const CHANNEL_NAME = 'winmart_catalog_sync_channel';
@@ -51,9 +52,16 @@ export function loadSharedCatalog(fallbackProducts = []) {
       const k = normalizeProductKey(item);
       if (k) {
         const prev = byKey.get(k) || {};
+        const mergedTenSP = item?.TenSP || prev?.TenSP || '';
+        const mergedNhom = item?.NhomBaoQuan || prev?.NhomBaoQuan || '';
         byKey.set(k, {
           ...prev,
           ...item,
+          TenLoai: resolveCanonicalCategory(
+            item?.TenLoai || prev?.TenLoai || '',
+            mergedTenSP,
+            mergedNhom
+          ),
           UpdatedAt: item?.UpdatedAt || prev?.UpdatedAt || Date.now(),
         });
       }
@@ -71,6 +79,11 @@ export function saveSharedCatalog(products, sourceRole = 'system') {
 
   const stamped = list.map((p) => ({
     ...p,
+    TenLoai: resolveCanonicalCategory(
+      p?.TenLoai ?? p?.tenloai ?? '',
+      p?.TenSP ?? p?.tensp ?? '',
+      p?.NhomBaoQuan ?? p?.nhombaoquan ?? ''
+    ),
     LastEditedBy: p?.LastEditedBy || sourceRole,
     UpdatedAt: p?.UpdatedAt || stamp,
   }));

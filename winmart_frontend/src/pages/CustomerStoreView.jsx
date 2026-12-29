@@ -17,7 +17,6 @@ import {
 } from '../data/footerInfoContent.js';
 import {
   applyStoredPricingFallback,
-  normalizeCategoryName,
   normalizeMaSP,
   PRICING_STORAGE_KEY,
   PRICING_UPDATED_EVENT,
@@ -25,6 +24,7 @@ import {
   readSavedPricingMap,
   getCatalogItemKey,
 } from '../data/catalogPricingStore.js';
+import { resolveCanonicalCategory } from '../utils/categoryCanonicalizer.js';
 import {
   WINX_ACTIVE_PHONE_KEY,
   WINX_POINT_VALUE_VND,
@@ -205,24 +205,8 @@ const resolveStoreByArea = (province, district, ward) => {
   };
 };
 
-const CATEGORY_ALIAS_MAP = [
-  { canonical: 'Bánh Kẹo', keys: ['banh keo', 'an vat', 'snack'] },
-  { canonical: 'Chăm Sóc Bé', keys: ['cham soc be', 'me va be', 'ta bim', 'sua bot'] },
-  { canonical: 'Giá Siêu Rẻ', keys: ['gia sieu re', 'sieu re', 'xa kho', 'gia soc'] },
-  { canonical: 'Đồ Uống - Giải Khát', keys: ['do uong', 'giai khat', 'nuoc ngot', 'tra', 'ca phe'] },
-  { canonical: 'Đồ Uống Có Cồn', keys: ['bia', 'ruou', 'co con'] },
-  { canonical: 'Sữa & Chế Phẩm Sữa', keys: ['sua', 'sua chua', 'phomai', 'bo'] },
-  { canonical: 'Thịt - Cá - Hải Sản', keys: ['thit', 'ca', 'hai san', 'meatdeli', 'trung'] },
-  { canonical: 'Rau - Củ - Trái Cây', keys: ['rau', 'cu', 'trai cay', 'wineco'] },
-  { canonical: 'Mì - Thực Phẩm Ăn Liền', keys: ['mi an lien', 'mi thuc pham an lien', 'pho', 'chao', 'bun'] },
-  { canonical: 'Thực Phẩm Khô', keys: ['thuc pham kho', 'do kho', 'gao', 'yen mach'] },
-  { canonical: 'Thực Phẩm Chế Biến', keys: ['thuc pham che bien', 'lap xuong', 'xuc xich'] },
-  { canonical: 'Thực Phẩm Đông Lạnh', keys: ['thuc pham dong lanh', 'dong lanh'] },
-  { canonical: 'Gia Vị & Dầu Ăn', keys: ['gia vi', 'dau an', 'nuoc mam'] },
-  { canonical: 'Hóa Phẩm - Tẩy Rửa', keys: ['cham soc nha cua', 'giat', 'tay rua', 'xa phong', 'nuoc lau'] },
-  { canonical: 'Chăm Sóc Cá Nhân', keys: ['cham soc ca nhan', 'hoa my pham', 'dau goi', 'sua tam', 'kem danh rang'] },
-  { canonical: 'Đồ Dùng Gia Đình', keys: ['do dung gia dinh', 'gia dung', 'nha bep'] },
-];
+const canonicalStoreCategory = (rawCategory, productName = '', storageGroup = '') =>
+  resolveCanonicalCategory(rawCategory, productName, storageGroup);
 
 const toFoldedKey = (value) =>
   String(value || '')
@@ -272,19 +256,6 @@ const formatVietnameseDisplayName = (raw) => {
     out = out.replace(re, rep);
   }
   return out;
-};
-
-const canonicalStoreCategory = (rawCategory) => {
-  const normalized = normalizeCategoryName(rawCategory || 'Khác');
-  const folded = toFoldedKey(normalized);
-  if (!folded) return 'Khác';
-
-  for (const group of CATEGORY_ALIAS_MAP) {
-    if (group.keys.some((k) => folded.includes(k))) {
-      return group.canonical;
-    }
-  }
-  return normalized;
 };
 
 const inferBrandFromName = (name) => {
@@ -458,7 +429,10 @@ function WinMartAiMascotIcon() {
 export default function CustomerStoreView({
   role = 'customer',
   staffUser = null,
+  customerUser = null,
+  onOpenAuthLogin,
   onOpenStaffLogin,
+  onExitCustomerAccount,
   onExitStaffMode,
   onOpenAccountSettings,
   onOpenModule,
@@ -613,6 +587,18 @@ export default function CustomerStoreView({
   const [useWinxPricing, setUseWinxPricing] = useState(true);
   const [winxRedeemInput, setWinxRedeemInput] = useState('0');
   const [winxNotice, setWinxNotice] = useState('');
+  const [showCustomerAccountModal, setShowCustomerAccountModal] = useState(false);
+
+  const handleLogoutWinxMember = () => {
+    try {
+      localStorage.removeItem(WINX_ACTIVE_PHONE_KEY);
+    } catch {}
+    setWinxMember(null);
+    setWinxPhoneInput('');
+    setWinxNameInput('');
+    setWinxRedeemInput('0');
+    setWinxNotice('Đã đăng xuất tài khoản hội viên WinX.');
+  };
 
   const catMenuRef = useRef(null);
   const searchWrapRef = useRef(null);
@@ -661,6 +647,26 @@ export default function CustomerStoreView({
     window.addEventListener(WINX_UPDATED_EVENT, syncWinx);
     return () => window.removeEventListener(WINX_UPDATED_EVENT, syncWinx);
   }, []);
+
+  useEffect(() => {
+    if (!customerUser) return;
+    const phone = String(customerUser.SDT || customerUser.MaKH || customerUser.TenTK || '').trim();
+    const name = String(customerUser.HoTen || customerUser.TenKH || '').trim();
+    if (phone.length >= 9) {
+      const synced = findOrCreateWinxMember(phone, name);
+      if (synced) {
+        if (Number(customerUser.DiemTichLuy) > synced.points) {
+          synced.points = Number(customerUser.DiemTichLuy);
+        }
+        setWinxMember(synced);
+        setWinxPhoneInput(synced.phone);
+        if (!receiverPhone) setReceiverPhone(synced.phone);
+        if (!receiverName || receiverName === 'Khách hàng WinMart') {
+          setReceiverName(name || synced.fullName);
+        }
+      }
+    }
+  }, [customerUser]);
 
   const handleApplyWinxMember = () => {
     const found = findOrCreateWinxMember(winxPhoneInput, winxNameInput);
@@ -839,7 +845,8 @@ export default function CustomerStoreView({
         const maSP = normalizeMaSP(pick(p, 'MaSP', 'masp'));
         const tenSP = formatVietnameseDisplayName(String(pick(p, 'TenSP', 'tensp') ?? ''));
         const rawTenLoai = String(pick(p, 'TenLoai', 'tenloai') ?? 'Khác');
-        const tenLoai = canonicalStoreCategory(rawTenLoai);
+        const nhomBaoQuan = String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? '');
+        const tenLoai = canonicalStoreCategory(rawTenLoai, tenSP, nhomBaoQuan);
         const giaNiemYet = toSafeNumber(pick(p, 'GiaBan', 'giaban'), 0);
         const promoInfo = promoPriceByProduct[maSP];
 
@@ -1089,6 +1096,7 @@ export default function CustomerStoreView({
     setSelectedBrand(brand);
     setOnlyPromo(false);
     setOnlyExclusive(false);
+    setSearchText('');
     setShowCategoryMenu(false);
     scrollToShelf();
   };
@@ -1888,18 +1896,46 @@ export default function CustomerStoreView({
                   </span>
                   <span>{accountLabel || roleLabel}</span>
                 </button>
+              ) : customerUser ? (
+                <button
+                  type="button"
+                  className="wm-mm-inline-btn"
+                  onClick={() => {
+                    setWinxNotice('');
+                    setShowCustomerAccountModal(true);
+                  }}
+                >
+                  <span className="wm-mm-user-avatar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                      <circle cx="12" cy="8.5" r="4" />
+                      <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+                    </svg>
+                  </span>
+                  <span>{customerUser?.HoTen || customerUser?.TenKH || winxMember?.fullName || 'Tài khoản'}</span>
+                </button>
               ) : (
-                typeof onOpenStaffLogin === 'function' && (
-                  <button type="button" className="wm-mm-inline-btn" onClick={onOpenStaffLogin}>
-                    <span className="wm-mm-user-avatar">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
-                        <circle cx="12" cy="8.5" r="4" />
-                        <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
-                      </svg>
-                    </span>
-                    <span>{accountLabel || 'Tài khoản'}</span>
-                  </button>
-                )
+                <button
+                  type="button"
+                  className="wm-mm-inline-btn"
+                  onClick={() => {
+                    if (typeof onOpenAuthLogin === 'function') {
+                      onOpenAuthLogin();
+                    } else if (typeof onOpenStaffLogin === 'function') {
+                      onOpenStaffLogin();
+                    } else {
+                      setWinxNotice('');
+                      setShowCustomerAccountModal(true);
+                    }
+                  }}
+                >
+                  <span className="wm-mm-user-avatar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+                      <circle cx="12" cy="8.5" r="4" />
+                      <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
+                    </svg>
+                  </span>
+                  <span>{winxMember?.fullName || 'Tài khoản'}</span>
+                </button>
               )}
             </div>
           </div>
@@ -1974,7 +2010,7 @@ export default function CustomerStoreView({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
               <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#4B5563' }}>VN</span>
-              {isStaff && typeof onExitStaffMode === 'function' ? (
+              {isStaff && typeof onExitStaffMode === 'function' && (
                 <button
                   type="button"
                   className="wm-mm-staff-cta"
@@ -1983,9 +2019,7 @@ export default function CustomerStoreView({
                 >
                   Thoát chế độ {roleLabel}
                 </button>
-              ) : typeof onOpenStaffLogin === 'function' ? (
-                <button type="button" className="wm-mm-staff-cta" onClick={onOpenStaffLogin}>Đăng nhập nhân viên</button>
-              ) : null}
+              )}
             </div>
           </div>
 
@@ -2192,7 +2226,7 @@ export default function CustomerStoreView({
                     <div style={{ fontSize: '11px', fontWeight: 800, color: '#D32F2F', marginBottom: '4px' }}>SĂN ƯU ĐÃI CHĂM SÓC GIA ĐÌNH</div>
                     <div style={{ fontSize: '18px', fontWeight: 900, color: '#991B1B' }}>Hóa Mỹ Phẩm &amp; Giặt Tẩy Giá Tốt</div>
                   </div>
-                  <button type="button" className="wm-mm-buy-now-btn" onClick={() => { resetFilters(); setSearchText('Hóa mỹ phẩm'); scrollToShelf(); }}>MUA NGAY</button>
+                  <button type="button" className="wm-mm-buy-now-btn" onClick={() => selectSpecificCategory('Chăm Sóc Cá Nhân')}>MUA NGAY</button>
                 </div>
 
                 <div className="wm-mm-banner-card wm-mm-banner-mid-bot">
@@ -2350,6 +2384,16 @@ export default function CustomerStoreView({
                 {label}
               </button>
             ))}
+            {!isStaff && typeof (onOpenAuthLogin || onOpenStaffLogin) === 'function' && !customerUser && (
+              <button
+                type="button"
+                className="wm-mm-footer-link"
+                onClick={onOpenAuthLogin || onOpenStaffLogin}
+                style={{ color: '#6B7280', fontSize: '12px' }}
+              >
+                Đăng nhập tài khoản WinMart
+              </button>
+            )}
           </div>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 800, marginBottom: '10px' }}>Hỗ trợ khách hàng</div>
@@ -2599,6 +2643,120 @@ export default function CustomerStoreView({
             </>
           )}
         </div>
+      )}
+
+      {showCustomerAccountModal && !isStaff && (
+        <DetailModal
+          title={winxMember ? 'Tài khoản Hội viên WiN' : 'Đăng nhập / Đăng ký Hội viên WiN'}
+          width="460px"
+          onClose={() => setShowCustomerAccountModal(false)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {winxMember ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '13px' }}>
+                  <div><span style={{ color: '#6B7280' }}>Hội viên:</span> <b>{winxMember.fullName}</b></div>
+                  <div><span style={{ color: '#6B7280' }}>Mã thẻ:</span> <b>{winxMember.memberCode}</b></div>
+                  <div><span style={{ color: '#6B7280' }}>Số điện thoại:</span> <b>{winxMember.phone}</b></div>
+                  <div><span style={{ color: '#6B7280' }}>Hạng thẻ:</span> <b style={{ color: '#B71C1C' }}>{winxMember.tier || 'Thành viên WiN'}</b></div>
+                  <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #FECACA', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ color: '#6B7280' }}>Điểm tích lũy hiện có:</span>
+                    <b style={{ fontSize: '16px', color: '#D32F2F' }}>{Number(winxMember.points || 0).toLocaleString('vi-VN')} điểm</b>
+                  </div>
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                  <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
+                  <span>Tự động áp dụng giá ưu đãi Hội viên WiN khi mua sắm</span>
+                </label>
+                {winxNotice && (
+                  <div style={{ fontSize: '12.5px', color: '#166534', fontWeight: 600 }}>{winxNotice}</div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {typeof onOpenAccountSettings === 'function' && (
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        onClick={() => {
+                          setShowCustomerAccountModal(false);
+                          onOpenAccountSettings();
+                        }}
+                      >
+                        Đổi mật khẩu &amp; Cài đặt
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      onClick={() => {
+                        handleLogoutWinxMember();
+                        setShowCustomerAccountModal(false);
+                        if (typeof onExitCustomerAccount === 'function') {
+                          onExitCustomerAccount();
+                        }
+                      }}
+                    >
+                      Đăng xuất
+                    </button>
+                  </div>
+                  <button type="button" className="btn-red" onClick={() => setShowCustomerAccountModal(false)}>
+                    Tiếp tục mua sắm
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleApplyWinxMember();
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
+                <p style={{ margin: 0, fontSize: '13px', color: '#4B5563', lineHeight: 1.5 }}>
+                  Nhập số điện thoại để đăng nhập hoặc kích hoạt thẻ <b>Hội viên WiN</b> nhận giá ưu đãi và tích điểm đổi quà trên từng đơn hàng.
+                </p>
+                <div>
+                  <label htmlFor="cust-winx-phone" style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
+                    Số điện thoại *
+                  </label>
+                  <input
+                    id="cust-winx-phone"
+                    value={winxPhoneInput}
+                    onChange={(e) => setWinxPhoneInput(e.target.value)}
+                    placeholder="Nhập số điện thoại (VD: 0912345678)"
+                    required
+                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="cust-winx-name" style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
+                    Họ và tên (nếu đăng ký hội viên mới)
+                  </label>
+                  <input
+                    id="cust-winx-name"
+                    value={winxNameInput}
+                    onChange={(e) => setWinxNameInput(e.target.value)}
+                    placeholder="Nhập họ tên khách hàng"
+                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
+                  />
+                </div>
+                {winxNotice && (
+                  <div style={{ fontSize: '12.5px', color: winxNotice.includes('hợp lệ') ? '#B91C1C' : '#166534', fontWeight: 600 }}>
+                    {winxNotice}
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+                  <button type="button" className="btn-outline" onClick={() => setShowCustomerAccountModal(false)}>
+                    Đóng
+                  </button>
+                  <button type="submit" className="btn-red">
+                    Kích hoạt / Đăng nhập WiN
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </DetailModal>
       )}
 
       {editingProduct && (

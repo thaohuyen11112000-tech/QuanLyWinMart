@@ -19,6 +19,8 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    func,
+    or_,
     select,
     text,
 )
@@ -102,6 +104,16 @@ account_audit_logs_tbl = Table(
     Column("created_at", DateTime, nullable=False, default=now_utc),
 )
 
+customer_auth_accounts_tbl = Table(
+    "customer_auth_accounts",
+    auth_metadata,
+    Column("ten_tk", String(60), primary_key=True),
+    Column("ma_kh", String(30), nullable=False, unique=True),
+    Column("ho_ten", String(120), nullable=False),
+    Column("sdt", String(25), nullable=False),
+    Column("created_at", DateTime, nullable=False, default=now_utc),
+)
+
 
 def _get_val(mapping: dict, *keys, default=None):
     for k in keys:
@@ -128,6 +140,8 @@ def resolve_store_role(chuc_vu: Optional[str]) -> str:
     if is_manager_role(chuc_vu):
         return "manager"
     cv = str(chuc_vu or "").lower()
+    if "khách hàng" in cv or "khach hang" in cv or cv == "customer":
+        return "customer"
     if "kho" in cv or "warehouse" in cv:
         return "warehouse"
     if "thu ngân" in cv or "thu ngan" in cv or "cashier" in cv:
@@ -249,15 +263,18 @@ def ensure_auth_schema(engine) -> None:
 
 
 def _fetch_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
-    row = db.execute(
-        text("""
-            SELECT tk.MaTK, tk.TenTK, tk.HopDongLaoDong, nv.MaNV, nv.HoTen, nv.ChucVu, nv.SDT
-            FROM TAIKHOAN tk
-            JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
-            WHERE LOWER(tk.TenTK) = LOWER(:ten_tk)
-        """),
-        {"ten_tk": ten_tk.strip()},
-    ).first()
+    try:
+        row = db.execute(
+            text("""
+                SELECT tk.MaTK, tk.TenTK, tk.HopDongLaoDong, nv.MaNV, nv.HoTen, nv.ChucVu, nv.SDT
+                FROM TAIKHOAN tk
+                JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
+                WHERE LOWER(tk.TenTK) = LOWER(:ten_tk)
+            """),
+            {"ten_tk": ten_tk.strip()},
+        ).first()
+    except Exception:
+        row = None
     if not row:
         return None
     m = dict(row._mapping)
@@ -269,6 +286,96 @@ def _fetch_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
         "HoTen": _get_val(m, "HoTen", default=""),
         "ChucVu": _get_val(m, "ChucVu", default=""),
         "SDT": _get_val(m, "SDT", default=""),
+        "is_customer": False,
+    }
+
+
+def _seed_default_customer_account(db: Session) -> None:
+    existing = db.execute(
+        select(customer_auth_accounts_tbl).where(customer_auth_accounts_tbl.c.ten_tk == "khachhang01")
+    ).first()
+    if not existing:
+        existing_phone = db.execute(
+            select(customer_auth_accounts_tbl).where(customer_auth_accounts_tbl.c.ma_kh == "0912345678")
+        ).first()
+        if existing_phone:
+            return
+        ho_ten = "Nguyễn Minh Anh"
+        try:
+            kh_row = db.execute(
+                text("SELECT TenKH FROM KHACHHANG WHERE MaKH = '0912345678'")
+            ).mappings().first()
+            if kh_row and _get_val(dict(kh_row), "TenKH"):
+                ho_ten = str(_get_val(dict(kh_row), "TenKH"))
+        except Exception:
+            pass
+        now = now_utc()
+        db.execute(
+            customer_auth_accounts_tbl.insert().values(
+                ten_tk="khachhang01",
+                ma_kh="0912345678",
+                ho_ten=ho_ten,
+                sdt="0912345678",
+                created_at=now,
+            )
+        )
+        sec_existed = db.execute(
+            select(user_account_security_tbl).where(user_account_security_tbl.c.ten_tk == "khachhang01")
+        ).first()
+        if not sec_existed:
+            db.execute(
+                user_account_security_tbl.insert().values(
+                    ten_tk="khachhang01",
+                    ma_nv="",
+                    password_hash=hash_password(DEFAULT_DEMO_PASSWORD),
+                    is_active=True,
+                    must_change_password=False,
+                    password_updated_at=now,
+                    updated_at=now,
+                )
+            )
+        db.commit()
+
+
+def _fetch_customer_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
+    _seed_default_customer_account(db)
+    clean_lower = ten_tk.strip().lower()
+    row = db.execute(
+        select(customer_auth_accounts_tbl).where(
+            or_(
+                func.lower(customer_auth_accounts_tbl.c.ten_tk) == clean_lower,
+                func.lower(customer_auth_accounts_tbl.c.ma_kh) == clean_lower,
+                func.lower(customer_auth_accounts_tbl.c.sdt) == clean_lower,
+            )
+        )
+    ).mappings().first()
+    if not row:
+        return None
+    diem = 120
+    ho_ten = row["ho_ten"]
+    try:
+        kh = db.execute(
+            text("SELECT TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
+            {"ma_kh": row["ma_kh"]},
+        ).mappings().first()
+        if kh:
+            d = dict(kh)
+            ho_ten = str(_get_val(d, "TenKH", default=ho_ten) or ho_ten)
+            diem = int(_get_val(d, "DiemTichLuy", default=120) or 0)
+    except Exception:
+        pass
+    return {
+        "MaTK": row["ma_kh"],
+        "TenTK": row["ten_tk"],
+        "HopDongLaoDong": "Hội viên WiN",
+        "MaNV": "",
+        "MaKH": row["ma_kh"],
+        "HoTen": ho_ten,
+        "TenKH": ho_ten,
+        "ChucVu": "Khách hàng",
+        "SDT": row["sdt"],
+        "DiemTichLuy": diem,
+        "is_customer": True,
     }
 
 
@@ -372,7 +479,7 @@ def _write_audit_log(
 def _require_current_account(db: Session, authorization: Optional[str]) -> Dict[str, Any]:
     claims = decode_auth_token(authorization)
     ten_tk = str(claims.get("ten_tk") or "").strip()
-    acc = _fetch_account_row(db, ten_tk)
+    acc = _fetch_account_row(db, ten_tk) or _fetch_customer_account_row(db, ten_tk)
     if not acc:
         raise HTTPException(status_code=401, detail="Tài khoản không còn tồn tại trong hệ thống.")
     sec = _ensure_security_row(db, acc)
@@ -433,6 +540,14 @@ class AdminRolePayload(BaseModel):
     chuc_vu: str
 
 
+class CustomerRegisterPayload(BaseModel):
+    SDT: str
+    HoTen: str
+    MatKhau: str
+    confirm_password: Optional[str] = None
+    TenTK: Optional[str] = None
+
+
 def login_with_password(db: Session, ten_tk: str, mat_khau: Optional[str] = None) -> Dict[str, Any]:
     ensure_auth_schema(db.get_bind())
     target = (ten_tk or "").strip()
@@ -443,7 +558,7 @@ def login_with_password(db: Session, ten_tk: str, mat_khau: Optional[str] = None
     if not target or not raw_pwd:
         raise HTTPException(status_code=401, detail=generic_invalid_msg)
 
-    acc = _fetch_account_row(db, target)
+    acc = _fetch_account_row(db, target) or _fetch_customer_account_row(db, target)
     if not acc:
         raise HTTPException(status_code=401, detail=generic_invalid_msg)
 
@@ -480,18 +595,23 @@ def login_with_password(db: Session, ten_tk: str, mat_khau: Optional[str] = None
     )
     db.commit()
 
-    token = create_auth_token(acc["TenTK"], acc["MaNV"], acc["ChucVu"])
+    is_customer = bool(acc.get("is_customer"))
+    token = create_auth_token(acc["TenTK"], acc.get("MaKH") or acc["MaNV"], acc["ChucVu"])
     prefs = _get_or_init_preferences(db, acc["TenTK"])
-    shift = _fetch_current_shift(db, acc["MaNV"])
+    shift = None if is_customer else _fetch_current_shift(db, acc["MaNV"])
 
     return {
         "TenTK": acc["TenTK"],
         "MaTK": acc["MaTK"],
         "MaNV": acc["MaNV"],
+        "MaKH": acc.get("MaKH", ""),
         "HoTen": acc["HoTen"],
+        "TenKH": acc.get("TenKH", acc["HoTen"] if is_customer else ""),
         "ChucVu": acc["ChucVu"],
-        "role": resolve_store_role(acc["ChucVu"]),
+        "role": "customer" if is_customer else resolve_store_role(acc["ChucVu"]),
+        "is_customer": is_customer,
         "SDT": acc["SDT"],
+        "DiemTichLuy": acc.get("DiemTichLuy", 0),
         "HopDongLaoDong": acc["HopDongLaoDong"],
         "is_active": True,
         "has_password": bool(stored_hash),
@@ -509,6 +629,72 @@ def create_auth_router(get_db) -> APIRouter:
     def auth_login(req: LoginPayload, db: Session = Depends(get_db)):
         return login_with_password(db, req.TenTK, req.MatKhau)
 
+    @router.post("/register-customer")
+    def register_customer_account(req: CustomerRegisterPayload, db: Session = Depends(get_db)):
+        ensure_auth_schema(db.get_bind())
+        sdt = re.sub(r"\D", "", req.SDT or "")
+        ho_ten = (req.HoTen or "").strip()
+        if len(sdt) < 9:
+            raise HTTPException(status_code=400, detail="Số điện thoại phải có ít nhất 9 chữ số.")
+        if not ho_ten:
+            raise HTTPException(status_code=400, detail="Vui lòng nhập họ và tên.")
+        if req.confirm_password is not None and req.MatKhau != req.confirm_password:
+            raise HTTPException(status_code=400, detail="Mật khẩu xác nhận không trùng khớp.")
+        validate_password_strength(req.MatKhau)
+
+        ten_tk = (req.TenTK or sdt).strip().lower()
+        if _fetch_account_row(db, ten_tk) or _fetch_customer_account_row(db, ten_tk) or _fetch_customer_account_row(db, sdt):
+            raise HTTPException(status_code=400, detail="Tên tài khoản hoặc số điện thoại đã được đăng ký.")
+
+        now = now_utc()
+        diem = 0
+        try:
+            kh_existed = db.execute(
+                text("SELECT DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
+                {"ma_kh": sdt},
+            ).mappings().first()
+            if not kh_existed:
+                db.execute(
+                    text("INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy) VALUES (:ma_kh, :ten_kh, 0)"),
+                    {"ma_kh": sdt, "ten_kh": ho_ten},
+                )
+            else:
+                diem = int(_get_val(dict(kh_existed), "DiemTichLuy", default=0) or 0)
+        except Exception:
+            pass
+
+        db.execute(
+            customer_auth_accounts_tbl.insert().values(
+                ten_tk=ten_tk,
+                ma_kh=sdt,
+                ho_ten=ho_ten,
+                sdt=sdt,
+                created_at=now,
+            )
+        )
+        db.execute(
+            user_account_security_tbl.insert().values(
+                ten_tk=ten_tk,
+                ma_nv="",
+                password_hash=hash_password(req.MatKhau),
+                is_active=True,
+                must_change_password=False,
+                password_updated_at=now,
+                last_login_at=now,
+                updated_at=now,
+            )
+        )
+        _write_audit_log(
+            db,
+            actor_ten_tk=ten_tk,
+            actor_name=ho_ten,
+            target_ten_tk=ten_tk,
+            action="REGISTER_CUSTOMER",
+            detail="Khách hàng đăng ký tài khoản hội viên WinMart",
+        )
+        db.commit()
+        return login_with_password(db, ten_tk, req.MatKhau)
+
     @router.get("/me")
     def auth_me(
         authorization: Optional[str] = Header(default=None),
@@ -520,12 +706,12 @@ def create_auth_router(get_db) -> APIRouter:
         sec = ctx["sec"]
         return {
             **acc,
-            "role": resolve_store_role(acc["ChucVu"]),
+            "role": "customer" if acc.get("is_customer") else resolve_store_role(acc["ChucVu"]),
             "is_active": bool(sec.get("is_active", True)),
             "has_password": bool(sec.get("password_hash")),
             "must_change_password": bool(sec.get("must_change_password") or not sec.get("password_hash")),
             "last_login_at": sec.get("last_login_at").isoformat() if sec.get("last_login_at") else None,
-            "current_shift": _fetch_current_shift(db, acc["MaNV"]),
+            "current_shift": None if acc.get("is_customer") else _fetch_current_shift(db, acc["MaNV"]),
             "preferences": _get_or_init_preferences(db, acc["TenTK"]),
         }
 
@@ -642,7 +828,7 @@ def create_auth_router(get_db) -> APIRouter:
         if not target:
             raise HTTPException(status_code=400, detail="Vui lòng nhập tên tài khoản cần cấp lại mật khẩu.")
 
-        acc = _fetch_account_row(db, target)
+        acc = _fetch_account_row(db, target) or _fetch_customer_account_row(db, target)
         if acc:
             db.execute(
                 password_reset_requests_tbl.insert().values(

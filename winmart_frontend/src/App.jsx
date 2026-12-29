@@ -13,6 +13,7 @@ import AccountSettingsModal from './components/AccountSettingsModal.jsx';
 import { normalizeVietnamese } from './utils/winmartHelpers.js';
 import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from './data/fullCatalog.js';
 import { loadSharedCatalog, subscribeSharedCatalog } from './utils/catalogSync.js';
+import { WINX_ACTIVE_PHONE_KEY, findOrCreateWinxMember } from './data/winxMemberStore.js';
 
 import Login from './pages/Login.jsx';
 import PosPage from './pages/PosPage.jsx';
@@ -35,6 +36,7 @@ export function normalizeUser(raw) {
 export const resolveStoreRole = (user) => {
   if (!user) return 'customer';
   const cv = normalizeVietnamese(user.ChucVu || user.role || '');
+  if (user.is_customer || cv === 'khach hang' || cv === 'customer') return 'customer';
   if (cv.includes('cua hang truong') || cv.includes('quan ly') || cv === 'manager') return 'manager';
   if (cv.includes('kho') || cv === 'warehouse') return 'warehouse';
   if (cv.includes('thu ngan') || cv === 'cashier') return 'cashier';
@@ -63,7 +65,15 @@ export default function App() {
   });
 
   // 'SHELF' (mặc định: kệ sản phẩm WinMart cho cả khách, nhân viên, quản lý) | 'MODULE' | 'LOGIN'
-  const [viewMode, setViewMode] = useState('SHELF');
+  const [viewMode, setViewMode] = useState(() => {
+    if (typeof window === 'undefined') return 'SHELF';
+    const path = window.location.pathname.toLowerCase();
+    const qs = new URLSearchParams(window.location.search);
+    if (!localStorage.getItem('winmart_user') && (path.endsWith('/login') || path.endsWith('/staff') || qs.get('staff') === '1' || qs.get('login') === '1')) {
+      return 'LOGIN';
+    }
+    return 'SHELF';
+  });
   const [staffTab, setStaffTab] = useState('warehouse'); // 'warehouse' | 'pos' | 'staff' | 'promo_report'
   const [brands, setBrands] = useState(FALLBACK_BRANDS);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
@@ -211,18 +221,36 @@ export default function App() {
     setGlobalSearch('');
     setPosLevel1Id('');
     setPosLevel2Id('');
+    if (nextRole === 'customer') {
+      const custPhone = cleanUser.SDT || cleanUser.MaKH || cleanUser.TenTK;
+      if (custPhone) {
+        try {
+          findOrCreateWinxMember(custPhone, cleanUser.HoTen || cleanUser.TenKH);
+          localStorage.setItem(WINX_ACTIVE_PHONE_KEY, custPhone);
+        } catch {}
+      }
+    }
     if (cleanUser?.preferences) {
       setUserPrefs({ ...DEFAULT_USER_PREFERENCES, ...cleanUser.preferences });
     } else if (cleanUser?.TenTK) {
       setUserPrefs(getUserPreferencesLocal(cleanUser.TenTK));
     }
     setUser(cleanUser);
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState({}, '', '/');
+    }
     setViewMode('SHELF');
   };
 
   const handleLogout = () => {
+    const wasCustomer = resolveStoreRole(user) === 'customer';
     clearAuthToken();
     localStorage.removeItem('winmart_user');
+    if (wasCustomer) {
+      try {
+        localStorage.removeItem(WINX_ACTIVE_PHONE_KEY);
+      } catch {}
+    }
     setShowAccountSettings(false);
     setLockMessage('');
     setStaffTab('warehouse');
@@ -234,9 +262,11 @@ export default function App() {
   };
 
   const storeRole = resolveStoreRole(user);
+  const isCustomerSignedIn = Boolean(user && storeRole === 'customer');
   const isManager = storeRole === 'manager';
   const isWarehouse = storeRole === 'warehouse';
   const canUsePos = isManager || storeRole === 'cashier';
+  const isInternalUser = Boolean(user && storeRole !== 'customer');
   const accountLabel = user?.HoTen || user?.TenTK || user?.MaNV || 'Nhân viên';
 
   const handleQuickUpdatePricing = async ({ maSP, mode, stock, price }) => {
@@ -316,7 +346,12 @@ export default function App() {
     return (
       <Login
         onLoginSuccess={handleLoginSuccess}
-        onBackToCustomer={() => setViewMode('SHELF')}
+        onBackToCustomer={() => {
+          if (typeof window !== 'undefined' && window.history?.replaceState) {
+            window.history.replaceState({}, '', '/');
+          }
+          setViewMode('SHELF');
+        }}
         lockMessage={lockMessage}
       />
     );
@@ -338,18 +373,20 @@ export default function App() {
   );
 
   // Mặc định luôn dùng kệ sản phẩm WinMart cho cả Khách hàng, Nhân viên và Cửa hàng trưởng
-  if (!user || viewMode === 'SHELF') {
+  if (!isInternalUser || viewMode === 'SHELF') {
     return (
       <>
         <CustomerStoreView
           role={storeRole}
-          staffUser={user}
-          onOpenStaffLogin={!user ? () => { setLockMessage(''); setViewMode('LOGIN'); } : undefined}
-          onExitStaffMode={user ? handleLogout : undefined}
+          staffUser={isInternalUser ? user : null}
+          customerUser={isCustomerSignedIn ? user : null}
+          onOpenAuthLogin={!user ? () => { setLockMessage(''); setViewMode('LOGIN'); } : undefined}
+          onExitCustomerAccount={isCustomerSignedIn ? handleLogout : undefined}
+          onExitStaffMode={isInternalUser ? handleLogout : undefined}
           onOpenAccountSettings={user ? () => setShowAccountSettings(true) : undefined}
           onQuickUpdatePricing={handleQuickUpdatePricing}
           onOpenModule={
-            user
+            isInternalUser
               ? (moduleTab) => {
                   setStaffTab(moduleTab);
                   setViewMode('MODULE');
