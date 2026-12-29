@@ -1934,7 +1934,7 @@ export default function CustomerStoreView({
                       <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
                     </svg>
                   </span>
-                  <span>{winxMember?.fullName || 'Tài khoản'}</span>
+                  <span>{winxMember?.fullName || 'Đăng nhập / Đăng ký'}</span>
                 </button>
               )}
             </div>
@@ -2391,7 +2391,7 @@ export default function CustomerStoreView({
                 onClick={onOpenAuthLogin || onOpenStaffLogin}
                 style={{ color: '#6B7280', fontSize: '12px' }}
               >
-                Đăng nhập tài khoản WinMart
+                Đăng nhập / Đăng ký tài khoản WinMart
               </button>
             )}
           </div>

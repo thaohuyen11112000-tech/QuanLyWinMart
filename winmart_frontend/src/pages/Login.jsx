@@ -1,12 +1,17 @@
-﻿import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
   forgotPasswordApi,
   loginApi,
   registerCustomerAccountApi,
+  warmUpAuthServerApi,
 } from '../api';
 
 export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = '' }) {
   const [authTab, setAuthTab] = useState('LOGIN'); // 'LOGIN' | 'REGISTER'
+
+  useEffect(() => {
+    warmUpAuthServerApi();
+  }, []);
   const [tenTK, setTenTK] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -142,10 +147,10 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             letterSpacing: '0.3px',
           }}
         >
-          WINMART POS &amp; MANAGEMENT
+          HỆ THỐNG CỬA HÀNG WINMART
         </h2>
         <p style={{ textAlign: 'center', fontSize: '12.5px', color: '#6B7280', marginBottom: '12px' }}>
-          Đăng nhập tài khoản cho Khách hàng, Nhân viên &amp; Cửa hàng trưởng
+          Đăng nhập &amp; đăng ký tài khoản cho Khách hàng, Nhân viên &amp; Cửa hàng trưởng
         </p>
 
         <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', background: '#F3F4F6', padding: '4px', borderRadius: '8px' }}>
@@ -481,6 +486,25 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             </div>
           </form>
         )}
+        <div
+          style={{
+            marginTop: '14px',
+            padding: '10px 12px',
+            background: '#FFF5F5',
+            border: '1px solid #FECACA',
+            borderRadius: '8px',
+            fontSize: '12px',
+            color: '#374151',
+            lineHeight: 1.5,
+          }}
+        >
+          <div style={{ fontWeight: 700, color: '#991B1B', marginBottom: '4px' }}>
+            Phân quyền theo đối tượng sử dụng:
+          </div>
+          <div>• <b>Khách hàng hội viên WiN:</b> Mua sắm trực tuyến, xem giá ưu đãi, tích &amp; quy đổi điểm.</div>
+          <div>• <b>Thu ngân / Nhân viên kho:</b> Lập hóa đơn POS, chốt ca hoặc nhập/hủy hàng theo lô FEFO.</div>
+          <div>• <b>Cửa hàng trưởng:</b> Quản lý danh mục, giá bán, khuyến mãi, nhân sự &amp; báo cáo.</div>
+        </div>
       </div>
     </div>
   );

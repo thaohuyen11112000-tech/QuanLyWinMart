@@ -170,6 +170,14 @@ export function saveUserPreferencesLocal(tenTK, prefs) {
   return clean;
 }
 
+export const warmUpAuthServerApi = () => {
+  try {
+    fetch(`${BASE_URL}/`, { method: 'GET' }).catch(() => {});
+  } catch {
+    // ignore warmup failure
+  }
+};
+
 export const loginApi = async (TenTK, MatKhau = '') => {
   const cleanTenTK = String(TenTK || '').trim();
   const cleanPwd = String(MatKhau || '');
@@ -179,6 +187,7 @@ export const loginApi = async (TenTK, MatKhau = '') => {
 
   const res = await request('/api/login', {
     method: 'POST',
+    timeoutMs: 45000,
     body: JSON.stringify({ TenTK: cleanTenTK, MatKhau: cleanPwd }),
   });
 
@@ -218,6 +227,7 @@ export const loginApi = async (TenTK, MatKhau = '') => {
 export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKhau, confirm_password }) => {
   const res = await request('/api/auth/register-customer', {
     method: 'POST',
+    timeoutMs: 45000,
     body: JSON.stringify({
       SDT: String(SDT || '').trim(),
       HoTen: String(HoTen || '').trim(),

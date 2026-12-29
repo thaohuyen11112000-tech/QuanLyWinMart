@@ -35,6 +35,40 @@ DEMO_USERNAMES = {
     "cuong_nv03",
     "dung_nv04",
     "dat_nv05",
+    "khachhang01",
+    "kh01",
+}
+THESIS_STAFF_FALLBACKS = {
+    "an_nv01": {
+        "MaTK": "TK101",
+        "TenTK": "an_nv01",
+        "HopDongLaoDong": "HĐ Không thời hạn",
+        "MaNV": "NV01",
+        "HoTen": "Nguyễn Văn An",
+        "ChucVu": "Cửa hàng trưởng",
+        "SDT": "0905111221",
+        "is_customer": False,
+    },
+    "binh_nv02": {
+        "MaTK": "TK102",
+        "TenTK": "binh_nv02",
+        "HopDongLaoDong": "HĐ 24 tháng",
+        "MaNV": "NV02",
+        "HoTen": "Trần Thị Bình",
+        "ChucVu": "Thu ngân",
+        "SDT": "0905111222",
+        "is_customer": False,
+    },
+    "cuong_nv03": {
+        "MaTK": "TK103",
+        "TenTK": "cuong_nv03",
+        "HopDongLaoDong": "HĐ 24 tháng",
+        "MaNV": "NV03",
+        "HoTen": "Lê Minh Cường",
+        "ChucVu": "Nhân viên kho",
+        "SDT": "0905111223",
+        "is_customer": False,
+    },
 }
 PBKDF2_ITERATIONS = 120_000
 TOKEN_TTL_HOURS = 12
@@ -263,6 +297,7 @@ def ensure_auth_schema(engine) -> None:
 
 
 def _fetch_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
+    clean = ten_tk.strip()
     try:
         row = db.execute(
             text("""
@@ -271,70 +306,115 @@ def _fetch_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
                 JOIN NHANVIEN nv ON tk.MaNV = nv.MaNV
                 WHERE LOWER(tk.TenTK) = LOWER(:ten_tk)
             """),
-            {"ten_tk": ten_tk.strip()},
+            {"ten_tk": clean},
         ).first()
     except Exception:
         row = None
-    if not row:
-        return None
-    m = dict(row._mapping)
-    return {
-        "MaTK": _get_val(m, "MaTK", default=""),
-        "TenTK": _get_val(m, "TenTK", default=ten_tk.strip()),
-        "HopDongLaoDong": _get_val(m, "HopDongLaoDong", default=""),
-        "MaNV": _get_val(m, "MaNV", default=""),
-        "HoTen": _get_val(m, "HoTen", default=""),
-        "ChucVu": _get_val(m, "ChucVu", default=""),
-        "SDT": _get_val(m, "SDT", default=""),
-        "is_customer": False,
-    }
+    if row:
+        m = dict(row._mapping)
+        return {
+            "MaTK": _get_val(m, "MaTK", default=""),
+            "TenTK": _get_val(m, "TenTK", default=clean),
+            "HopDongLaoDong": _get_val(m, "HopDongLaoDong", default=""),
+            "MaNV": _get_val(m, "MaNV", default=""),
+            "HoTen": _get_val(m, "HoTen", default=""),
+            "ChucVu": _get_val(m, "ChucVu", default=""),
+            "SDT": _get_val(m, "SDT", default=""),
+            "is_customer": False,
+        }
 
-
-def _seed_default_customer_account(db: Session) -> None:
-    existing = db.execute(
-        select(customer_auth_accounts_tbl).where(customer_auth_accounts_tbl.c.ten_tk == "khachhang01")
-    ).first()
-    if not existing:
-        existing_phone = db.execute(
-            select(customer_auth_accounts_tbl).where(customer_auth_accounts_tbl.c.ma_kh == "0912345678")
-        ).first()
-        if existing_phone:
-            return
-        ho_ten = "Nguyễn Minh Anh"
+    fallback = THESIS_STAFF_FALLBACKS.get(clean.lower())
+    if fallback:
+        acc = dict(fallback)
         try:
+            nv_row = db.execute(
+                text("SELECT MaNV FROM NHANVIEN WHERE MaNV = :ma_nv"),
+                {"ma_nv": acc["MaNV"]},
+            ).first()
+            if not nv_row:
+                any_nv = db.execute(text("SELECT MaNV FROM NHANVIEN ORDER BY MaNV")).first()
+                if any_nv:
+                    acc["MaNV"] = any_nv[0]
+        except Exception:
+            pass
+        return acc
+    return None
+
+
+def _seed_single_customer(db: Session, *, ten_tk: str, ma_kh: str, default_name: str, sdt: str, default_points: int = 120) -> None:
+    existing = db.execute(
+        select(customer_auth_accounts_tbl).where(func.lower(customer_auth_accounts_tbl.c.ten_tk) == ten_tk.lower())
+    ).first()
+    if existing:
+        return
+    existing_makh = db.execute(
+        select(customer_auth_accounts_tbl).where(func.lower(customer_auth_accounts_tbl.c.ma_kh) == ma_kh.lower())
+    ).first()
+    if existing_makh:
+        return
+
+    ho_ten = default_name
+    try:
+        with db.begin_nested():
             kh_row = db.execute(
-                text("SELECT TenKH FROM KHACHHANG WHERE MaKH = '0912345678'")
+                text("SELECT TenKH FROM KHACHHANG WHERE MaKH = :ma_kh"),
+                {"ma_kh": ma_kh},
             ).mappings().first()
             if kh_row and _get_val(dict(kh_row), "TenKH"):
                 ho_ten = str(_get_val(dict(kh_row), "TenKH"))
-        except Exception:
-            pass
-        now = now_utc()
+            elif not kh_row:
+                db.execute(
+                    text("INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy) VALUES (:ma_kh, :ten_kh, :diem)"),
+                    {"ma_kh": ma_kh[:10], "ten_kh": ho_ten, "diem": default_points},
+                )
+    except Exception:
+        pass
+
+    now = now_utc()
+    db.execute(
+        customer_auth_accounts_tbl.insert().values(
+            ten_tk=ten_tk,
+            ma_kh=ma_kh,
+            ho_ten=ho_ten,
+            sdt=sdt,
+            created_at=now,
+        )
+    )
+    sec_existed = db.execute(
+        select(user_account_security_tbl).where(func.lower(user_account_security_tbl.c.ten_tk) == ten_tk.lower())
+    ).first()
+    if not sec_existed:
         db.execute(
-            customer_auth_accounts_tbl.insert().values(
-                ten_tk="khachhang01",
-                ma_kh="0912345678",
-                ho_ten=ho_ten,
-                sdt="0912345678",
-                created_at=now,
+            user_account_security_tbl.insert().values(
+                ten_tk=ten_tk,
+                ma_nv="",
+                password_hash=hash_password(DEFAULT_DEMO_PASSWORD),
+                is_active=True,
+                must_change_password=False,
+                password_updated_at=now,
+                updated_at=now,
             )
         )
-        sec_existed = db.execute(
-            select(user_account_security_tbl).where(user_account_security_tbl.c.ten_tk == "khachhang01")
-        ).first()
-        if not sec_existed:
-            db.execute(
-                user_account_security_tbl.insert().values(
-                    ten_tk="khachhang01",
-                    ma_nv="",
-                    password_hash=hash_password(DEFAULT_DEMO_PASSWORD),
-                    is_active=True,
-                    must_change_password=False,
-                    password_updated_at=now,
-                    updated_at=now,
-                )
-            )
-        db.commit()
+    db.commit()
+
+
+def _seed_default_customer_account(db: Session) -> None:
+    _seed_single_customer(
+        db,
+        ten_tk="khachhang01",
+        ma_kh="0912345678",
+        default_name="Nguyễn Minh Anh",
+        sdt="0912345678",
+        default_points=120,
+    )
+    _seed_single_customer(
+        db,
+        ten_tk="kh01",
+        ma_kh="KH01",
+        default_name="Lê Thị Hồng Nhung",
+        sdt="0912345601",
+        default_points=420,
+    )
 
 
 def _fetch_customer_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, Any]]:
@@ -354,14 +434,15 @@ def _fetch_customer_account_row(db: Session, ten_tk: str) -> Optional[Dict[str, 
     diem = 120
     ho_ten = row["ho_ten"]
     try:
-        kh = db.execute(
-            text("SELECT TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
-            {"ma_kh": row["ma_kh"]},
-        ).mappings().first()
-        if kh:
-            d = dict(kh)
-            ho_ten = str(_get_val(d, "TenKH", default=ho_ten) or ho_ten)
-            diem = int(_get_val(d, "DiemTichLuy", default=120) or 0)
+        with db.begin_nested():
+            kh = db.execute(
+                text("SELECT TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
+                {"ma_kh": row["ma_kh"]},
+            ).mappings().first()
+            if kh:
+                d = dict(kh)
+                ho_ten = str(_get_val(d, "TenKH", default=ho_ten) or ho_ten)
+                diem = int(_get_val(d, "DiemTichLuy", default=120) or 0)
     except Exception:
         pass
     return {
@@ -408,7 +489,7 @@ def _fetch_current_shift(db: Session, ma_nv: str) -> Optional[Dict[str, Any]]:
 def _ensure_security_row(db: Session, acc: Dict[str, Any]) -> Dict[str, Any]:
     ten_tk = acc["TenTK"]
     sec = db.execute(
-        select(user_account_security_tbl).where(user_account_security_tbl.c.ten_tk == ten_tk)
+        select(user_account_security_tbl).where(func.lower(user_account_security_tbl.c.ten_tk) == ten_tk.lower())
     ).mappings().first()
     if sec:
         return dict(sec)
@@ -648,18 +729,20 @@ def create_auth_router(get_db) -> APIRouter:
 
         now = now_utc()
         diem = 0
+        ma_kh_record = sdt[:10]
         try:
-            kh_existed = db.execute(
-                text("SELECT DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
-                {"ma_kh": sdt},
-            ).mappings().first()
-            if not kh_existed:
-                db.execute(
-                    text("INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy) VALUES (:ma_kh, :ten_kh, 0)"),
-                    {"ma_kh": sdt, "ten_kh": ho_ten},
-                )
-            else:
-                diem = int(_get_val(dict(kh_existed), "DiemTichLuy", default=0) or 0)
+            with db.begin_nested():
+                kh_existed = db.execute(
+                    text("SELECT DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
+                    {"ma_kh": ma_kh_record},
+                ).mappings().first()
+                if not kh_existed:
+                    db.execute(
+                        text("INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy) VALUES (:ma_kh, :ten_kh, 0)"),
+                        {"ma_kh": ma_kh_record, "ten_kh": ho_ten},
+                    )
+                else:
+                    diem = int(_get_val(dict(kh_existed), "DiemTichLuy", default=0) or 0)
         except Exception:
             pass
 

@@ -255,6 +255,20 @@ def test_customer_login_and_registration_flow(auth_ctx):
     cust_phone_login = login_with_password(db, "0912345678", DEFAULT_DEMO_PASSWORD)
     assert cust_phone_login["TenTK"] == "khachhang01"
 
+    # Tai khoan khach hang theo mau tieu luan (kh01 / 0912345601)
+    kh01_login = login_with_password(db, "kh01", DEFAULT_DEMO_PASSWORD)
+    assert kh01_login["role"] == "customer"
+    assert kh01_login["MaKH"] == "KH01"
+    assert kh01_login["SDT"] == "0912345601"
+
+    # Tai khoan nhan vien theo tieu luan (an_nv01, binh_nv02, cuong_nv03) ngay ca khi DB seed cu
+    mgr_thesis = login_with_password(db, "an_nv01", DEFAULT_DEMO_PASSWORD)
+    assert mgr_thesis["role"] == "manager"
+    cashier_thesis = login_with_password(db, "binh_nv02", DEFAULT_DEMO_PASSWORD)
+    assert cashier_thesis["role"] == "cashier"
+    wh_thesis = login_with_password(db, "cuong_nv03", DEFAULT_DEMO_PASSWORD)
+    assert wh_thesis["role"] == "warehouse"
+
     # Sai mat khau hoac bo trong mat khau khach hang bi tu choi 401
     with pytest.raises(HTTPException) as exc_bad:
         login_with_password(db, "khachhang01", "WrongPass1")
@@ -265,10 +279,10 @@ def test_customer_login_and_registration_flow(auth_ctx):
         routes["/api/auth/admin/accounts"](authorization=f"Bearer {cust_login['token']}", db=db)
     assert exc_admin.value.status_code == 403
 
-    # Dang ky tai khoan khach hang moi
+    # Dang ky tai khoan khach hang moi (bao gom so dien thoai 11 so)
     reg_res = routes["/api/auth/register-customer"](
         CustomerRegisterPayload(
-            SDT="0988777666",
+            SDT="09887776661",
             HoTen="Trần Khách Mới",
             TenTK="tran.khach",
             MatKhau="Khach123",
@@ -282,4 +296,4 @@ def test_customer_login_and_registration_flow(auth_ctx):
 
     # Dang nhap lai bang tai khoan moi dang ky
     relogin = login_with_password(db, "tran.khach", "Khach123")
-    assert relogin["SDT"] == "0988777666"
+    assert relogin["SDT"] == "09887776661"
