@@ -1063,14 +1063,16 @@ export default function CustomerStoreView({
     let createdInv = null;
     if (isStaff && staffUser?.MaNV) {
       try {
+        const rawMemberCode = String(snap.winxMember?.memberCode || '').trim();
+        const sqlCompatibleMaKH = rawMemberCode && !/^WINX-/i.test(rawMemberCode) ? rawMemberCode : null;
         const res = await checkoutApi({
           MaNV: staffUser.MaNV,
-          MaKH: snap.winxMember?.memberCode || null,
+          MaKH: sqlCompatibleMaKH,
           HinhThucThanhToan: apiPaymentMethod,
           TongTien: snap.finalTotal,
           SoTienGiamGia: totalDiscount,
-          DiemSuDung: snap.winxCalc?.validRedeemPoints || 0,
-          TienGiamTuDiem: snap.winxCalc?.redeemDiscount || 0,
+          DiemSuDung: sqlCompatibleMaKH ? snap.winxCalc?.validRedeemPoints || 0 : 0,
+          TienGiamTuDiem: sqlCompatibleMaKH ? snap.winxCalc?.redeemDiscount || 0 : 0,
           KenhBanHang: 'Online',
           DiaChiGiaoHang: snap.confirmedAddressFull,
           DonViVanChuyen: snapArea.storeName,
@@ -1110,8 +1112,14 @@ export default function CustomerStoreView({
         };
       } catch (err) {
         const msg = String(err?.message || '');
-        const isCatalogOnlyMissing = /không tồn tại|not found|404|kết nối/i.test(msg);
+        const status = Number(err?.status || 0);
+        const isCatalogOnlyMissing =
+          !status ||
+          status === 404 ||
+          status >= 500 ||
+          /không tồn tại|not found|404|hội viên|foreign key|kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|lỗi xử lý|lỗi hệ thống|500|502|503|504/i.test(msg);
         if (!isCatalogOnlyMissing) {
+          setPendingVnpaySession(null);
           setCheckoutSubmitError('Không lưu được lên máy chủ: ' + msg);
           setSubmittingOrder(false);
           return;
@@ -2980,17 +2988,11 @@ export default function CustomerStoreView({
           };
 
           if (paymentMethod === 'Thanh toán online') {
-            if (vnpaySubOption === 'CHOOSE') {
-              setCheckoutMissingField(
-                'Vui lòng chọn 1 phương thức thanh toán VNPAY (QR, Thẻ nội địa, Thẻ quốc tế hoặc App VNPAY).'
-              );
-              return;
-            }
             const generatedOrderCode = `WM${String(Date.now()).slice(-6)}`;
             setPendingVnpaySession({
               orderCode: generatedOrderCode,
               amount: finalTotal,
-              subOption: vnpaySubOption,
+              subOption: vnpaySubOption || 'VNPAY_QR',
               customerName: receiverName.trim(),
               snapshot,
             });
@@ -3313,7 +3315,16 @@ export default function CustomerStoreView({
                             <span>Thanh toán khi nhận hàng (COD)</span>
                           </label>
                           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', border: paymentMethod === 'Thanh toán online' ? '1.5px solid #005BAA' : '1px solid #E5E7EB', borderRadius: '6px', padding: '9px 12px', cursor: 'pointer', fontSize: '13px', fontWeight: 700 }}>
-                            <input type="radio" checked={paymentMethod === 'Thanh toán online'} onChange={() => setPaymentMethod('Thanh toán online')} style={{ accentColor: '#005BAA' }} />
+                            <input
+                              type="radio"
+                              checked={paymentMethod === 'Thanh toán online'}
+                              onChange={() => {
+                                setPaymentMethod('Thanh toán online');
+                                setVnpaySubOption((prev) => (prev === 'CHOOSE' ? 'VNPAY_QR' : prev));
+                                setCheckoutMissingField('');
+                              }}
+                              style={{ accentColor: '#005BAA' }}
+                            />
                             <span>Thanh toán online (VNPAY)</span>
                           </label>
 

@@ -1403,7 +1403,12 @@ export default function PosPage({
         });
       } catch (apiErr) {
         const errText = String(apiErr?.message || '');
-        const isCatalogFallback = /không tồn tại|not found|404|kết nối/i.test(errText);
+        const errStatus = Number(apiErr?.status || 0);
+        const isCatalogFallback =
+          !errStatus ||
+          errStatus === 404 ||
+          errStatus >= 500 ||
+          /không tồn tại|not found|404|hội viên|foreign key|kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|lỗi xử lý|lỗi hệ thống|500|502|503|504/i.test(errText);
         if (!isCatalogFallback) throw apiErr;
         isLocalOnly = true;
         res = {
@@ -1543,6 +1548,7 @@ export default function PosPage({
         await loadProducts();
       }
     } catch (err) {
+      setPendingVnpaySession(null);
       showPosToast('error', 'Lỗi thanh toán: ' + err.message);
     } finally {
       setCheckingOut(false);

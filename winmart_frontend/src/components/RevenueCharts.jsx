@@ -57,6 +57,8 @@ function LineOrBarSeriesChart({
   mode = 'BAR',
   onModeChange,
   valueLabel = 'Doanh thu',
+  xAxisLabel = 'Thời gian',
+  yAxisLabel = 'Doanh thu (VNĐ)',
   emptyText = 'Chưa có dữ liệu để vẽ biểu đồ.',
   ariaLabel,
   secondaryLineKey = '',
@@ -74,12 +76,12 @@ function LineOrBarSeriesChart({
       ? Math.round(safeItems.reduce((s, d) => s + Number(d.value || 0), 0) / safeItems.length)
       : 0;
 
-  const svgW = 580;
-  const svgH = 225;
-  const padL = 52;
-  const padR = 18;
-  const padT = 24;
-  const padB = 36;
+  const svgW = 600;
+  const svgH = 264;
+  const padL = 64;
+  const padR = 24;
+  const padT = 42;
+  const padB = 50;
   const innerW = svgW - padL - padR;
   const innerH = svgH - padT - padB;
   const avgY = padT + innerH - (avgVal / maxVal) * innerH;
@@ -148,20 +150,40 @@ function LineOrBarSeriesChart({
           )}
 
           <svg viewBox={`0 0 ${svgW} ${svgH}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={ariaLabel || title}>
+            <defs>
+              <marker id="axis-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M 0 0 L 6 3 L 0 6 Z" fill="#374151" />
+              </marker>
+            </defs>
+
             {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
               const y = padT + innerH - ratio * innerH;
               return (
                 <g key={ratio}>
-                  <line x1={padL} y1={y} x2={svgW - padR} y2={y} stroke="#F3F4F6" strokeWidth="1" />
-                  <text x={padL - 6} y={y + 3} textAnchor="end" fontSize="10" fill="#6B7280">
+                  {ratio > 0 && (
+                    <line x1={padL} y1={y} x2={svgW - padR} y2={y} stroke="#F3F4F6" strokeWidth="1" />
+                  )}
+                  <line x1={padL - 4} y1={y} x2={padL} y2={y} stroke="#374151" strokeWidth="1.2" />
+                  <text x={padL - 7} y={y + 3.5} textAnchor="end" fontSize="10" fill="#4B5563" fontWeight="600">
                     {formatCompactVnd(Math.round(maxVal * ratio))}
                   </text>
                 </g>
               );
             })}
 
+            {/* Trục tung (Oy) và Trục hoành (Ox) */}
+            <line x1={padL} y1={padT + innerH} x2={padL} y2={padT - 12} stroke="#374151" strokeWidth="1.5" markerEnd="url(#axis-arrow)" />
+            <line x1={padL} y1={padT + innerH} x2={svgW - padR + 10} y2={padT + innerH} stroke="#374151" strokeWidth="1.5" markerEnd="url(#axis-arrow)" />
+            <text x={padL + 4} y={13} textAnchor="start" fontSize="10" fontWeight="700" fill="#374151">
+              Oy: {yAxisLabel}
+            </text>
+            <text x={padL + innerW / 2} y={svgH - 5} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#374151">
+              Ox: {xAxisLabel}
+            </text>
+
             <line x1={padL} y1={avgY} x2={svgW - padR} y2={avgY} stroke="#FCA5A5" strokeDasharray="4 4" strokeWidth="1.4" />
-            <text x={svgW - padR} y={avgY - 4} textAnchor="end" fontSize="9.5" fontWeight="700" fill="#B91C1C">
+            <rect x={svgW - padR - 64} y={avgY - 14} width="64" height="12" rx="3" fill="rgba(255,255,255,0.9)" />
+            <text x={svgW - padR - 2} y={avgY - 5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="#B91C1C">
               TB: {formatCompactVnd(avgVal)}
             </text>
 
@@ -247,12 +269,20 @@ function LineOrBarSeriesChart({
                         stroke="#FFFFFF"
                         strokeWidth="1.8"
                       />
-                      <text x={cx} y={Math.max(11, cy - 8)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#374151">
+                      <text x={cx} y={Math.max(15, cy - 8)} textAnchor="middle" fontSize="9" fontWeight="700" fill="#374151">
                         {formatCompactVnd(item.value)}
                       </text>
                     </>
                   )}
-                  <text x={cx} y={svgH - 12} textAnchor="middle" fontSize="9.5" fill={active ? '#B71C1C' : '#4B5563'} fontWeight={active ? '700' : '500'}>
+                  <line x1={cx} y1={padT + innerH} x2={cx} y2={padT + innerH + 4} stroke="#374151" strokeWidth="1.2" />
+                  <text
+                    x={cx}
+                    y={padT + innerH + 17}
+                    textAnchor="middle"
+                    fontSize={points.length > 8 ? '8.2' : '9.5'}
+                    fill={active ? '#B71C1C' : '#374151'}
+                    fontWeight={active ? '700' : '600'}
+                  >
                     {item.shortLabel || item.label}
                   </text>
                 </g>
@@ -396,6 +426,8 @@ function HorizontalBarSvgChart({
   title,
   subtitle,
   items = [],
+  yAxisLabel = 'Nhóm / Sản phẩm',
+  xAxisLabel = 'Giá trị (VNĐ)',
   emptyText = 'Chưa có dữ liệu.',
   unitFormatter = (v) => `${Number(v || 0).toLocaleString()}đ`,
   headerAction = null,
@@ -403,11 +435,14 @@ function HorizontalBarSvgChart({
   const [hoveredIdx, setHoveredIdx] = useState(null);
   const maxVal = Math.max(1, ...items.map((i) => Math.max(0, Number(i.value || 0))));
   const rowH = 34;
-  const svgW = 540;
-  const svgH = Math.max(60, items.length * rowH + 14);
+  const padT = 28;
+  const padB = 42;
+  const svgW = 560;
   const labelW = 168;
   const valueAreaW = 112;
-  const barAreaW = svgW - labelW - valueAreaW - 14;
+  const barAreaW = svgW - labelW - valueAreaW - 18;
+  const axisBottom = padT + items.length * rowH;
+  const svgH = Math.max(88, axisBottom + padB);
   const hovered = hoveredIdx !== null ? items[hoveredIdx] : null;
 
   return (
@@ -431,10 +466,33 @@ function HorizontalBarSvgChart({
         <div style={{ padding: '18px', textAlign: 'center', color: '#6B7280', fontSize: '13px' }}>{emptyText}</div>
       ) : (
         <svg viewBox={`0 0 ${svgW} ${svgH}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={title}>
+          <defs>
+            <marker id="hbar-axis-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M 0 0 L 6 3 L 0 6 Z" fill="#374151" />
+            </marker>
+          </defs>
+
+          <text x={4} y={13} fontSize="10" fontWeight="700" fill="#374151">Oy: {yAxisLabel}</text>
+
+          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+            const tx = labelW + ratio * barAreaW;
+            return (
+              <g key={ratio}>
+                {ratio > 0 && (
+                  <line x1={tx} y1={padT} x2={tx} y2={axisBottom} stroke="#F3F4F6" strokeDasharray="3 3" strokeWidth="1" />
+                )}
+                <line x1={tx} y1={axisBottom} x2={tx} y2={axisBottom + 4} stroke="#374151" strokeWidth="1.2" />
+                <text x={tx} y={axisBottom + 15} textAnchor="middle" fontSize="9" fontWeight="600" fill="#4B5563">
+                  {formatCompactVnd(Math.round(maxVal * ratio))}
+                </text>
+              </g>
+            );
+          })}
+
           {items.map((item, idx) => {
             const val = Math.max(0, Number(item.value || 0));
             const w = Math.max(6, (val / maxVal) * barAreaW);
-            const y = 8 + idx * rowH;
+            const y = padT + idx * rowH;
             const active = hoveredIdx === idx;
             const shortName = item.label.length > 24 ? `${item.label.slice(0, 22)}...` : item.label;
             return (
@@ -464,6 +522,13 @@ function HorizontalBarSvgChart({
               </g>
             );
           })}
+
+          {/* Trục tung (Oy) & Trục hoành (Ox) cho biểu đồ cột ngang */}
+          <line x1={labelW} y1={axisBottom} x2={labelW} y2={padT - 8} stroke="#374151" strokeWidth="1.4" markerEnd="url(#hbar-axis-arrow)" />
+          <line x1={labelW} y1={axisBottom} x2={labelW + barAreaW + 10} y2={axisBottom} stroke="#374151" strokeWidth="1.4" markerEnd="url(#hbar-axis-arrow)" />
+          <text x={labelW + barAreaW / 2} y={svgH - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#374151">
+            Ox: {xAxisLabel}
+          </text>
         </svg>
       )}
     </div>
@@ -544,9 +609,16 @@ export default function RevenueCharts({
       const openCash = Number(pick(ca, 'TienKetDauCa', 'tienketdauca') ?? 0);
       const shiftName = String(pick(ca, 'TenCa', 'tenca') ?? pick(ca, 'MaCa', 'maca') ?? 'Ca');
       const staff = String(pick(ca, 'TenNhanVien', 'tennhanvien') ?? pick(ca, 'MaNV', 'manv') ?? '');
+      const caMatch = shiftName.match(/Ca\s*\d+/i);
+      const dateMatch = shiftName.match(/(\d{2}\/\d{2})/);
+      const compactShift = caMatch
+        ? `${caMatch[0].replace(/\s+/, '')}${dateMatch ? ` ${dateMatch[1]}` : ''}`
+        : shiftName.length > 9
+        ? shiftName.slice(0, 8)
+        : shiftName;
       return {
         label: shiftName,
-        shortLabel: shiftName.length > 10 ? shiftName.slice(0, 9) : shiftName,
+        shortLabel: compactShift,
         fullLabel: `${shiftName} (${staff})`,
         value: rev,
         openCash,
@@ -643,6 +715,8 @@ export default function RevenueCharts({
             mode={shiftChartMode}
             onModeChange={setShiftChartMode}
             valueLabel="Doanh thu thực tế"
+            xAxisLabel="Ca làm việc"
+            yAxisLabel="Doanh thu (VNĐ)"
             secondaryLineKey="openCash"
             secondaryLabel="Tiền két đầu ca"
             emptyText="Chưa có dữ liệu chốt ca để vẽ biểu đồ."
@@ -669,6 +743,8 @@ export default function RevenueCharts({
             title="Giá trị tồn kho theo nhóm hàng"
             subtitle="Top nhóm loại sản phẩm chiếm giá trị tồn kho cao nhất"
             items={inventoryCategoryBars}
+            yAxisLabel="Loại sản phẩm"
+            xAxisLabel="Giá trị tồn kho (VNĐ)"
             emptyText="Chưa có dữ liệu tồn kho theo nhóm hàng."
           />
           <InteractiveDonutChart
@@ -688,6 +764,8 @@ export default function RevenueCharts({
             title="Biểu đồ Top sản phẩm bán chạy"
             subtitle="Xếp hạng theo doanh thu và số lượng bán ra"
             items={topBarItems}
+            yAxisLabel="Sản phẩm"
+            xAxisLabel="Doanh thu (VNĐ)"
             emptyText="Chưa có dữ liệu sản phẩm bán chạy."
           />
           <InteractiveDonutChart
@@ -710,6 +788,8 @@ export default function RevenueCharts({
               mode={dailyChartMode}
               onModeChange={setDailyChartMode}
               valueLabel="Doanh thu"
+              xAxisLabel="Ngày bán"
+              yAxisLabel="Doanh thu (VNĐ)"
               emptyText="Chưa có dữ liệu doanh thu theo ngày để vẽ biểu đồ."
               ariaLabel="Biểu đồ doanh thu theo ngày"
             />
@@ -728,7 +808,9 @@ export default function RevenueCharts({
               title="Top sản phẩm bán chạy"
               subtitle="Theo doanh thu & số lượng (hover để xem chi tiết)"
               items={topBarItems}
-              emptyText="Chưa có dữ liệu sản phẩm bán chạy."
+              yAxisLabel="Sản phẩm"
+              xAxisLabel="Doanh thu (VNĐ)"
+              emptyText="Chưa có doanh thu theo sản phẩm."
             />
 
             {(() => {
