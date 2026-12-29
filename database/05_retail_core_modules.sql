@@ -91,10 +91,16 @@ CREATE TABLE IF NOT EXISTS promotion_scopes (
     promotion_id INT NOT NULL REFERENCES promotions(id) ON DELETE CASCADE,
     scope_type VARCHAR(20) NOT NULL CHECK (scope_type IN ('category', 'brand_line', 'product')),
     scope_value VARCHAR(80) NOT NULL,
+    category_code VARCHAR(20) REFERENCES category_inventory_configs(category_code),
+    product_code VARCHAR(20),
     override_discount_value NUMERIC(18, 2),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_promotion_scope UNIQUE (promotion_id, scope_type, scope_value)
 );
+
+ALTER TABLE promotion_scopes
+    ADD COLUMN IF NOT EXISTS category_code VARCHAR(20) REFERENCES category_inventory_configs(category_code),
+    ADD COLUMN IF NOT EXISTS product_code VARCHAR(20);
 
 CREATE INDEX IF NOT EXISTS idx_promo_scopes_lookup
     ON promotion_scopes (scope_type, scope_value);

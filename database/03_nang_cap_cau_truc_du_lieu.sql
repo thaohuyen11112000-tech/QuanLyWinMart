@@ -97,10 +97,39 @@ BEGIN
         MaKMPV       VARCHAR(20)   NOT NULL,
         LoaiPhamVi   NVARCHAR(30)  NOT NULL,
         GiaTriPhamVi NVARCHAR(80)  NOT NULL,
+        MaLoai       VARCHAR(10)   NULL,
+        MaSP         VARCHAR(10)   NULL,
         MucGiamRieng DECIMAL(18,2) NULL,
-        CONSTRAINT FK_PHAMVIKM_KHUYENMAIPV FOREIGN KEY (MaKMPV) REFERENCES KHUYENMAIPV(MaKMPV)
+        CONSTRAINT FK_PHAMVIKM_KHUYENMAIPV FOREIGN KEY (MaKMPV) REFERENCES KHUYENMAIPV(MaKMPV),
+        CONSTRAINT FK_PHAMVIKM_LOAISANPHAM FOREIGN KEY (MaLoai) REFERENCES LOAISANPHAM(MaLoai),
+        CONSTRAINT FK_PHAMVIKM_SANPHAM     FOREIGN KEY (MaSP)   REFERENCES SANPHAM(MaSP)
     );
 END
+GO
+
+-- Đảm bảo đồng bộ khóa ngoại MaLoai & MaSP nếu PHAMVIKM đã tồn tại từ bản cũ
+IF COL_LENGTH('dbo.PHAMVIKM', 'MaLoai') IS NULL
+    ALTER TABLE dbo.PHAMVIKM ADD MaLoai VARCHAR(10) NULL;
+IF COL_LENGTH('dbo.PHAMVIKM', 'MaSP') IS NULL
+    ALTER TABLE dbo.PHAMVIKM ADD MaSP VARCHAR(10) NULL;
+GO
+
+UPDATE pv
+SET pv.MaLoai = pv.GiaTriPhamVi
+FROM dbo.PHAMVIKM pv
+JOIN dbo.LOAISANPHAM l ON l.MaLoai = pv.GiaTriPhamVi
+WHERE pv.LoaiPhamVi = N'Loại sản phẩm' AND pv.MaLoai IS NULL;
+
+UPDATE pv
+SET pv.MaSP = pv.GiaTriPhamVi
+FROM dbo.PHAMVIKM pv
+JOIN dbo.SANPHAM s ON s.MaSP = pv.GiaTriPhamVi
+WHERE pv.LoaiPhamVi = N'Mã sản phẩm' AND pv.MaSP IS NULL;
+
+IF OBJECT_ID('dbo.FK_PHAMVIKM_LOAISANPHAM', 'F') IS NULL
+    ALTER TABLE dbo.PHAMVIKM ADD CONSTRAINT FK_PHAMVIKM_LOAISANPHAM FOREIGN KEY (MaLoai) REFERENCES dbo.LOAISANPHAM(MaLoai);
+IF OBJECT_ID('dbo.FK_PHAMVIKM_SANPHAM', 'F') IS NULL
+    ALTER TABLE dbo.PHAMVIKM ADD CONSTRAINT FK_PHAMVIKM_SANPHAM FOREIGN KEY (MaSP) REFERENCES dbo.SANPHAM(MaSP);
 GO
 
 -- 21. LICHSUGIA: Lịch sử điều chỉnh giá bán
@@ -298,11 +327,12 @@ GO
 
 IF NOT EXISTS (SELECT 1 FROM PHAMVIKM WHERE MaPhamVi = 'PV01')
 BEGIN
-    INSERT INTO PHAMVIKM (MaPhamVi, MaKMPV, LoaiPhamVi, GiaTriPhamVi, MucGiamRieng) VALUES
-    ('PV01', 'KMPV01', N'Loại sản phẩm', N'LSP01', 20),
-    ('PV02', 'KMPV01', N'Loại sản phẩm', N'LSP02', 20),
-    ('PV03', 'KMPV02', N'Thương hiệu',   N'Vinamilk', 15),
-    ('PV04', 'KMPV03', N'Loại sản phẩm', N'LSP04', 6000);
+    INSERT INTO PHAMVIKM (MaPhamVi, MaKMPV, LoaiPhamVi, GiaTriPhamVi, MaLoai, MaSP, MucGiamRieng) VALUES
+    ('PV01', 'KMPV01', N'Loại sản phẩm', N'LSP01',    'LSP01', NULL,   20),
+    ('PV02', 'KMPV01', N'Loại sản phẩm', N'LSP02',    'LSP02', NULL,   20),
+    ('PV03', 'KMPV02', N'Thương hiệu',   N'Vinamilk', NULL,    NULL,   15),
+    ('PV04', 'KMPV03', N'Loại sản phẩm', N'LSP04',    'LSP04', NULL,   6000),
+    ('PV05', 'KMPV04', N'Mã sản phẩm',   N'SP06',     NULL,    'SP06', 8500);
 END
 GO
 

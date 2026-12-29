@@ -272,8 +272,12 @@ CREATE TABLE PHAMVIKM (
     MaKMPV       VARCHAR(20)   NOT NULL,
     LoaiPhamVi   NVARCHAR(30)  NOT NULL,
     GiaTriPhamVi NVARCHAR(80)  NOT NULL,
+    MaLoai       VARCHAR(10)   NULL,
+    MaSP         VARCHAR(10)   NULL,
     MucGiamRieng DECIMAL(18,2) NULL,
-    CONSTRAINT FK_PHAMVIKM_KHUYENMAIPV FOREIGN KEY (MaKMPV) REFERENCES KHUYENMAIPV(MaKMPV)
+    CONSTRAINT FK_PHAMVIKM_KHUYENMAIPV FOREIGN KEY (MaKMPV) REFERENCES KHUYENMAIPV(MaKMPV),
+    CONSTRAINT FK_PHAMVIKM_LOAISANPHAM FOREIGN KEY (MaLoai) REFERENCES LOAISANPHAM(MaLoai),
+    CONSTRAINT FK_PHAMVIKM_SANPHAM     FOREIGN KEY (MaSP)   REFERENCES SANPHAM(MaSP)
 );
 GO
 
@@ -648,17 +652,17 @@ INSERT INTO KHUYENMAIPV VALUES
 ('KMPV10', N'Combo ăn nhanh văn phòng',   N'Phần trăm', 10, 0, 20, '2026-04-01', '2026-04-30', N'Đang áp dụng');
 GO
 
-INSERT INTO PHAMVIKM VALUES
-('PV01', 'KMPV01', N'Loại sản phẩm', N'LSP01', 20),
-('PV02', 'KMPV01', N'Loại sản phẩm', N'LSP02', 20),
-('PV03', 'KMPV02', N'Thương hiệu',   N'Vinamilk', 15),
-('PV04', 'KMPV03', N'Loại sản phẩm', N'LSP04', 6000),
-('PV05', 'KMPV04', N'Mã sản phẩm',   N'SP06', 8500),
-('PV06', 'KMPV05', N'Thương hiệu',   N'MEATDeli', 25),
-('PV07', 'KMPV06', N'Mã sản phẩm',   N'SP08', 5000),
-('PV08', 'KMPV07', N'Loại sản phẩm', N'LSP09', 10),
-('PV09', 'KMPV08', N'Mã sản phẩm',   N'SP09', 12),
-('PV10', 'KMPV10', N'Loại sản phẩm', N'LSP06', 10);
+INSERT INTO PHAMVIKM (MaPhamVi, MaKMPV, LoaiPhamVi, GiaTriPhamVi, MaLoai, MaSP, MucGiamRieng) VALUES
+('PV01', 'KMPV01', N'Loại sản phẩm', N'LSP01',    'LSP01', NULL,   20),
+('PV02', 'KMPV01', N'Loại sản phẩm', N'LSP02',    'LSP02', NULL,   20),
+('PV03', 'KMPV02', N'Thương hiệu',   N'Vinamilk', NULL,    NULL,   15),
+('PV04', 'KMPV03', N'Loại sản phẩm', N'LSP04',    'LSP04', NULL,   6000),
+('PV05', 'KMPV04', N'Mã sản phẩm',   N'SP06',     NULL,    'SP06', 8500),
+('PV06', 'KMPV05', N'Thương hiệu',   N'MEATDeli', NULL,    NULL,   25),
+('PV07', 'KMPV06', N'Mã sản phẩm',   N'SP08',     NULL,    'SP08', 5000),
+('PV08', 'KMPV07', N'Loại sản phẩm', N'LSP09',    'LSP09', NULL,   10),
+('PV09', 'KMPV08', N'Mã sản phẩm',   N'SP09',     NULL,    'SP09', 12),
+('PV10', 'KMPV10', N'Loại sản phẩm', N'LSP06',    'LSP06', NULL,   10);
 GO
 
 INSERT INTO LICHSUGIA (MaLSGia, MaSP, GiaCu, GiaMoi, LyDoDoiGia, LoaiPhamVi, GiaTriPhamVi, MaNV) VALUES

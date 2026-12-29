@@ -53,16 +53,18 @@ VALUES
     ('KM_WINECO_5K',   'Rau WinEco đồng giảm 5.000đ',                   'amount',  5000, FALSE, 10, CURRENT_DATE - INTERVAL '3 days', CURRENT_DATE + INTERVAL '45 days', TRUE)
 ON CONFLICT (promotion_code) DO NOTHING;
 
-INSERT INTO promotion_scopes (promotion_id, scope_type, scope_value)
-SELECT p.id, v.scope_type, v.scope_value
+INSERT INTO promotion_scopes (promotion_id, scope_type, scope_value, category_code, product_code)
+SELECT p.id, v.scope_type, v.scope_value, v.category_code, v.product_code
 FROM promotions p
 JOIN (
     VALUES
-        ('KM_MEATDELI_15',  'brand_line', 'MeatDeli'),
-        ('KM_VIP_FROZEN_10','category',   'CAT_FROZEN'),
-        ('KM_WINECO_5K',    'brand_line', 'WinEco')
-) AS v(promo_code, scope_type, scope_value) ON p.promotion_code = v.promo_code
-ON CONFLICT (promotion_id, scope_type, scope_value) DO NOTHING;
+        ('KM_MEATDELI_15',  'brand_line', 'MeatDeli',   NULL,         NULL),
+        ('KM_VIP_FROZEN_10','category',   'CAT_FROZEN', 'CAT_FROZEN', NULL),
+        ('KM_WINECO_5K',    'brand_line', 'WinEco',     NULL,         NULL)
+) AS v(promo_code, scope_type, scope_value, category_code, product_code) ON p.promotion_code = v.promo_code
+ON CONFLICT (promotion_id, scope_type, scope_value) DO UPDATE
+SET category_code = EXCLUDED.category_code,
+    product_code  = EXCLUDED.product_code;
 
 -- 4. Đồng bộ Sổ cái hội viên từ KHACHHANG & Tài khoản khách hàng đăng nhập (khachhang01, kh01)
 INSERT INTO loyalty_accounts (customer_code, customer_name, phone, points_balance, lifetime_points, tier, version)
