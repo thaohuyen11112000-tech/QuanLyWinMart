@@ -355,70 +355,41 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          background-image:
-            linear-gradient(90deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.02) 55%, rgba(248,250,252,0.22) 100%),
-            url('/images/ui/login-bg-scene.jpg');
+          background-image: url('/images/ui/login-bg-scene.png');
           background-size: cover;
-          background-position: 30% 92%;
+          background-position: 14% bottom;
           overflow: hidden;
-        }
-        .wm-login-corner-leaves-left {
-          position: absolute;
-          top: -6px;
-          left: -10px;
-          pointer-events: none;
-          z-index: 1;
-          opacity: 0.92;
-        }
-        .wm-login-corner-leaves-right {
-          position: absolute;
-          top: -4px;
-          right: -10px;
-          pointer-events: none;
-          z-index: 1;
-          opacity: 0.92;
         }
         .wm-login-stage-grid {
           width: 100%;
-          max-width: 1340px;
+          max-width: 1400px;
           margin: 0 auto;
-          padding: 12px 36px 26px;
+          padding: 16px 5.2% 24px 4%;
           flex: 1;
           display: grid;
-          grid-template-columns: minmax(0, 1.2fr) minmax(350px, 418px);
+          grid-template-columns: minmax(0, 1.35fr) minmax(350px, 418px);
           gap: 28px;
           align-items: center;
           position: relative;
           z-index: 2;
         }
-        .wm-login-hero-copy {
-          align-self: flex-start;
-          padding-top: 0;
-          padding-left: 26px;
-          margin-top: -4px;
-          max-width: 500px;
-          text-align: center;
-          transform: rotate(-2.4deg);
-          transform-origin: center;
-          user-select: none;
+        .wm-login-hero-spacer {
+          min-height: 320px;
+          position: relative;
         }
-        .wm-login-hero-svg {
-          width: 100%;
-          max-width: 470px;
-          height: auto;
-          display: block;
-          margin: 0 auto;
-          filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.14));
+        .wm-login-sr-only {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          padding: 0;
+          margin: -1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          border: 0;
         }
-        .wm-login-hero-tagline {
-          margin-top: 2px;
-          font-size: 15.5px;
-          font-weight: 800;
-          font-style: italic;
-          color: #1E293B;
-          text-shadow:
-            0 1px 0 rgba(255, 255, 255, 0.98),
-            0 0 12px rgba(255, 255, 255, 0.95);
+        .wm-login-mobile-banner {
+          display: none;
         }
         .wm-login-card {
           background: rgba(255, 255, 255, 0.98);
@@ -509,8 +480,8 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-wave-footer {
           position: relative;
           z-index: 3;
-          padding: 28px 32px 34px;
-          margin-top: -20px;
+          padding: 28px 32px 26px;
+          margin-top: -12px;
         }
         .wm-login-wave-bg {
           position: absolute;
@@ -562,8 +533,25 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           padding-bottom: 6px;
         }
         @media (max-width: 980px) {
-          .wm-login-stage-grid { grid-template-columns: 1fr; padding: 20px 18px 26px; }
-          .wm-login-hero-copy { padding-left: 0; margin: 0 auto; transform: rotate(-1.5deg); }
+          .wm-login-stage { background-position: 20% bottom; }
+          .wm-login-stage-grid { grid-template-columns: 1fr; padding: 14px 16px 26px; gap: 12px; }
+          .wm-login-hero-spacer { display: none; }
+          .wm-login-mobile-banner {
+            display: block;
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
+          }
+          .wm-login-mobile-banner img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: cover;
+            object-position: left center;
+          }
           .wm-login-card { max-width: 420px; margin: 0 auto; }
           .wm-login-loc-btn { display: none; }
           .wm-login-signature { padding-right: 0; }
@@ -637,130 +625,17 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
       </header>
 
       <div className="wm-login-stage">
-        {/* Decorative sunlit foliage framing upper corners */}
-        <svg className="wm-login-corner-leaves-left" width="140" height="110" viewBox="0 0 140 110" fill="none" aria-hidden="true">
-          <path d="M-8 18 C22 2 52 12 62 34 C38 42 12 38 -8 18Z" fill="#529E31" />
-          <path d="M4 58 C34 42 64 52 72 72 C48 80 22 76 4 58Z" fill="#6BBF3F" />
-          <path d="M34 -6 C66 2 84 26 76 46 C52 40 34 22 34 -6Z" fill="#448926" />
-        </svg>
-        <svg className="wm-login-corner-leaves-right" width="120" height="110" viewBox="0 0 120 110" fill="none" aria-hidden="true">
-          <path d="M128 16 C98 4 70 16 62 36 C86 42 110 36 128 16Z" fill="#59A836" />
-          <path d="M116 56 C88 46 66 58 64 76 C88 80 108 72 116 56Z" fill="#74C446" />
-        </svg>
-
         <div className="wm-login-stage-grid">
-          <div className="wm-login-hero-copy">
-            <svg
-              className="wm-login-hero-svg"
-              viewBox="0 0 560 175"
-              fill="none"
-              role="img"
-              aria-label="WinMart Tươi ngon mỗi ngày"
-            >
-              {/* Yellow burst rays top-left */}
-              <line x1="88" y1="30" x2="62" y2="17" stroke="#FBBF24" strokeWidth="6" strokeLinecap="round" />
-              <line x1="104" y1="18" x2="92" y2="4" stroke="#FBBF24" strokeWidth="6" strokeLinecap="round" />
-              <line x1="82" y1="49" x2="54" y2="54" stroke="#FBBF24" strokeWidth="6" strokeLinecap="round" />
-
-              {/* Line 1: WinMart with thick smooth white sticker outline */}
-              <g transform="translate(120, 62) rotate(-7)">
-                <text
-                  x="0"
-                  y="0"
-                  fill="#DF1A22"
-                  stroke="#FFFFFF"
-                  strokeWidth="12"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  paintOrder="stroke fill"
-                  fontSize="56"
-                  fontWeight="900"
-                  fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-                >
-                  W
-                </text>
-              </g>
-              <text
-                x="176"
-                y="62"
-                fill="#DF1A22"
-                stroke="#FFFFFF"
-                strokeWidth="12"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                paintOrder="stroke fill"
-                fontSize="54"
-                fontWeight="900"
-                fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-                letterSpacing="-1"
-              >
-                inMart
-              </text>
-              <text
-                x="354"
-                y="34"
-                fill="#DF1A22"
-                stroke="#FFFFFF"
-                strokeWidth="5"
-                strokeLinejoin="round"
-                paintOrder="stroke fill"
-                fontSize="16"
-                fontWeight="800"
-                fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-              >
-                ®
-              </text>
-
-              {/* Line 2: Tươi ngon mỗi ngày + red heart */}
-              <text
-                x="238"
-                y="122"
-                textAnchor="middle"
-                fill="#D8161E"
-                stroke="#FFFFFF"
-                strokeWidth="11"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                paintOrder="stroke fill"
-                fontSize="43"
-                fontWeight="900"
-                fontStyle="italic"
-                fontFamily="'Segoe UI', Georgia, sans-serif"
-              >
-                Tươi ngon mỗi ngày
-              </text>
-
-              {/* Hand-drawn outline heart */}
-              <g transform="translate(476, 87) rotate(8)">
-                <path
-                  d="M20 34 C9 25 2 18 2 10.5 C2 5.2 6.2 1.5 11.2 1.5 C14.5 1.5 17.5 3.3 20 6.5 C22.5 3.3 25.5 1.5 28.8 1.5 C33.8 1.5 38 5.2 38 10.5 C38 18 31 25 20 34 Z"
-                  fill="none"
-                  stroke="#FFFFFF"
-                  strokeWidth="8.5"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M20 34 C9 25 2 18 2 10.5 C2 5.2 6.2 1.5 11.2 1.5 C14.5 1.5 17.5 3.3 20 6.5 C22.5 3.3 25.5 1.5 28.8 1.5 C33.8 1.5 38 5.2 38 10.5 C38 18 31 25 20 34 Z"
-                  fill="none"
-                  stroke="#DF1A22"
-                  strokeWidth="3.6"
-                  strokeLinejoin="round"
-                />
-              </g>
-
-              {/* Curved golden yellow brush underline */}
-              <path
-                d="M95 148 Q 272 131 445 145"
-                stroke="#FBBF24"
-                strokeWidth="6.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-            </svg>
-
-            <div className="wm-login-hero-tagline">
-              Mua sắm dễ dàng &nbsp;•&nbsp; Sống tiện lợi hơn
-            </div>
+          <div className="wm-login-hero-spacer">
+            <span className="wm-login-sr-only">
+              WinMart Tươi ngon mỗi ngày — Mua sắm dễ dàng • Sống tiện lợi hơn
+            </span>
+          </div>
+          <div className="wm-login-mobile-banner">
+            <img
+              src="/images/ui/login-bg-scene.png"
+              alt="WinMart Tươi ngon mỗi ngày"
+            />
           </div>
 
           <div className="wm-login-card">
