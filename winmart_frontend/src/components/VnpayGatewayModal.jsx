@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
 import { BankLogoBadge, BrandVectorMark } from '../utils/paymentBankLogos.jsx';
+import { ScannableQrCode, buildVietQrEmvPayload } from '../utils/qrCodeHelper.jsx';
 
 const DOMESTIC_BANKS = [
   'Vietcombank', 'VietinBank', 'BIDV', 'AGRIBANK',
@@ -43,45 +44,6 @@ const DEFAULT_QR_BANK = {
   accountName: 'WINCOMMERCE WINMART',
 };
 
-function QrMatrixFallback({ seedText }) {
-  const size = 21;
-  const cells = useMemo(() => {
-    let hash = 2166136261;
-    const str = String(seedText || 'VNPAY');
-    for (let i = 0; i < str.length; i += 1) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const isFinder = (r, c) =>
-      (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-    const finderPixel = (r, c) => {
-      const lr = r >= size - 7 ? r - (size - 7) : r;
-      const lc = c >= size - 7 ? c - (size - 7) : c;
-      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
-      return lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
-    };
-    const pts = [];
-    for (let r = 0; r < size; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        const on = isFinder(r, c)
-          ? finderPixel(r, c)
-          : (Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0) % 2 === 0;
-        if (on) pts.push({ r, c });
-      }
-    }
-    return pts;
-  }, [seedText]);
-
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} width="164" height="164" role="img" aria-label="Mã QR VNPAY">
-      <rect width={size} height={size} fill="#FFFFFF" />
-      {cells.map((cell) => (
-        <rect key={`${cell.r}-${cell.c}`} x={cell.c} y={cell.r} width="1" height="1" fill="#111827" />
-      ))}
-    </svg>
-  );
-}
-
 const initialScreenForOption = (preselected) => {
   if (preselected === 'VNPAY_QR') return 'VNPAY_QR';
   if (preselected === 'APP_VNPAY') return 'APP_VNPAY';
@@ -113,7 +75,6 @@ export default function VnpayGatewayModal({
   const [cardCvv, setCardCvv] = useState('');
   const [cardError, setCardError] = useState('');
   const [showGuide, setShowGuide] = useState(false);
-  const [qrImgFailed, setQrImgFailed] = useState(false);
   const [remainSec, setRemainSec] = useState(900); // 15:00 theo VNPAY thật
   const [checkingMsg, setCheckingMsg] = useState('');
 
@@ -134,7 +95,12 @@ export default function VnpayGatewayModal({
   const ss = String(remainSec % 60).padStart(2, '0');
   const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
   const safeOrderCode = orderCode || `1798${String(Date.now()).slice(-9)}`;
-  const qrUrl = `https://img.vietqr.io/image/${DEFAULT_QR_BANK.bin}-${DEFAULT_QR_BANK.accountNo}-compact2.png?amount=${safeAmount}&addInfo=${encodeURIComponent(`VNPAY ${safeOrderCode}`)}&accountName=${encodeURIComponent(DEFAULT_QR_BANK.accountName)}`;
+  const vietQrPayload = buildVietQrEmvPayload({
+    bankBin: DEFAULT_QR_BANK.bin,
+    accountNo: DEFAULT_QR_BANK.accountNo,
+    amount: safeAmount,
+    addInfo: `VNPAY ${safeOrderCode}`,
+  });
 
   const handleBack = () => {
     setCardError('');
@@ -472,18 +438,10 @@ export default function VnpayGatewayModal({
                   <span style={{ color: '#0284C7' }}>PAY</span>
                   <sup style={{ color: '#D32F2F' }}>QR</sup>
                 </div>
-                {!qrImgFailed ? (
-                  <img
-                    src={qrUrl}
-                    alt="Mã VNPAY-QR"
-                    width="164"
-                    height="164"
-                    style={{ width: '164px', height: '164px', objectFit: 'contain' }}
-                    onError={() => setQrImgFailed(true)}
-                  />
-                ) : (
-                  <QrMatrixFallback seedText={`VNPAY|${safeOrderCode}|${safeAmount}`} />
-                )}
+                <ScannableQrCode value={vietQrPayload} size={164} alt="Mã VNPAY-QR chuẩn VietQR" />
+                <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', fontWeight: 600 }}>
+                  NAPAS 247 · {DEFAULT_QR_BANK.accountNo}
+                </div>
                 <div style={{ fontSize: '12px', fontStyle: 'italic', color: '#0284C7', fontWeight: 700, marginTop: '6px' }}>
                   Scan to Pay
                 </div>

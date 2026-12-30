@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
 import { BankLogoBadge } from '../utils/paymentBankLogos.jsx';
 import { buildInvoiceLookupUrl } from '../utils/winmartIntelligenceEngine.js';
+import { ScannableQrCode, buildVietQrEmvPayload } from '../utils/qrCodeHelper.jsx';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -16,62 +17,6 @@ const DEFAULT_BANK = {
   AccountNo: '108866889999',
   AccountName: 'WINMART STORE HUE',
 };
-
-const buildVietQrUrl = (maHD, amount) => {
-  const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
-  const addInfo = encodeURIComponent(`WINMART ${maHD || ''}`.trim());
-  const accName = encodeURIComponent(DEFAULT_BANK.AccountName);
-  return `https://img.vietqr.io/image/${DEFAULT_BANK.BankBin}-${DEFAULT_BANK.AccountNo}-compact2.png?amount=${safeAmount}&addInfo=${addInfo}&accountName=${accName}`;
-};
-
-// Sinh ma trận QR SVG 21x21 ổn định theo mã hóa đơn khi mất mạng hoặc ảnh VietQR bị chặn
-function FallbackQrMatrix({ seedText }) {
-  const size = 21;
-  const cells = useMemo(() => {
-    let hash = 2166136261;
-    const str = String(seedText || 'WINMART');
-    for (let i = 0; i < str.length; i += 1) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    const isFinder = (r, c) =>
-      (r < 7 && c < 7) ||
-      (r < 7 && c >= size - 7) ||
-      (r >= size - 7 && c < 7);
-
-    const finderPixel = (r, c) => {
-      const lr = r >= size - 7 ? r - (size - 7) : r;
-      const lc = c >= size - 7 ? c - (size - 7) : c;
-      if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
-      if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
-      return false;
-    };
-
-    const grid = [];
-    for (let r = 0; r < size; r += 1) {
-      for (let c = 0; c < size; c += 1) {
-        let on = false;
-        if (isFinder(r, c)) {
-          on = finderPixel(r, c);
-        } else {
-          const mix = Math.imul(hash ^ (r * 31 + c * 17), 2654435761) >>> 0;
-          on = mix % 2 === 0;
-        }
-        if (on) grid.push({ r, c });
-      }
-    }
-    return grid;
-  }, [seedText]);
-
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} width="136" height="136" role="img" aria-label="Mã QR thanh toán chuyển khoản">
-      <rect width={size} height={size} fill="#FFFFFF" />
-      {cells.map((cell) => (
-        <rect key={`${cell.r}-${cell.c}`} x={cell.c} y={cell.r} width="1" height="1" fill="#111827" />
-      ))}
-    </svg>
-  );
-}
 
 export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onConfirmPayment }) {
   const [qrImgFailed, setQrImgFailed] = useState(false);
@@ -128,8 +73,14 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
 
   const isTransferOrQr = /qr|chuyển khoản|ck|trực tuyến|online|vnpay/i.test(httt);
   const showQrSection = isTransferOrQr || forceShowQr;
-  const qrUrl = pick(invoice, 'QRUrl', 'qrurl') || buildVietQrUrl(maHD, tongTien);
+  const customQrUrl = pick(invoice, 'QRUrl', 'qrurl');
   const transferContent = invoice?.BankInfo?.Content || `WINMART ${maHD}`;
+  const vietQrPayload = buildVietQrEmvPayload({
+    bankBin: invoice?.BankInfo?.BankBin || DEFAULT_BANK.BankBin,
+    accountNo: invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo,
+    amount: tongTien,
+    addInfo: transferContent,
+  });
   const isOnlineOrder = /online/i.test(kenhBan) || Boolean(diaChiGiao);
   const lookupInfo = buildInvoiceLookupUrl(maHD);
   const allocatedLots = Array.isArray(invoice?.AllocatedLots) ? invoice.AllocatedLots : [];
@@ -323,9 +274,9 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
         {showQrSection && (
           <div className="einv-qr-card">
             <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '6px', background: '#FFFFFF' }}>
-              {!qrImgFailed ? (
+              {customQrUrl && !qrImgFailed ? (
                 <img
-                  src={qrUrl}
+                  src={customQrUrl}
                   alt={`QR thanh toán ${maHD}`}
                   width="136"
                   height="136"
@@ -333,7 +284,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
                   onError={() => setQrImgFailed(true)}
                 />
               ) : (
-                <FallbackQrMatrix seedText={`${DEFAULT_BANK.AccountNo}|${maHD}|${tongTien}`} />
+                <ScannableQrCode value={vietQrPayload} size={136} alt={`QR VietQR thanh toán ${maHD}`} />
               )}
             </div>
             <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.7 }}>
@@ -377,7 +328,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
         {/* Mục 8.3: Mã QR tra cứu hóa đơn ngẫu nhiên bảo mật (chỉ chứa token xác thực, không nhúng PII) */}
         <div className="einv-box" style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', background: '#FFFFFF' }}>
           <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '6px', background: '#FFFFFF' }}>
-            <FallbackQrMatrix seedText={lookupInfo.url} />
+            <ScannableQrCode value={lookupInfo.url} size={136} alt={`QR tra cứu hóa đơn ${maHD}`} />
           </div>
           <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.6 }}>
             <div style={{ fontWeight: 800, color: '#D32F2F', fontSize: '13px' }}>MÃ QR TRA CỨU HÓA ĐƠN ĐIỆN TỬ</div>
