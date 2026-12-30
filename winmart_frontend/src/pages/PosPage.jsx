@@ -2886,7 +2886,19 @@ export default function PosPage({
             {salesChannel === 'Online' && (
               <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div>
-                  <label htmlFor="pos-delivery-addr" style={{ fontSize: '11.5px', marginBottom: '2px' }}>Địa điểm giao hàng</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
+                    <label htmlFor="pos-delivery-addr" style={{ fontSize: '11.5px', marginBottom: 0 }}>Địa điểm giao hàng</label>
+                    {deliveryAddress.trim() && (
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(deliveryAddress.trim())}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ fontSize: '11px', fontWeight: 700, color: '#D32F2F', textDecoration: 'none' }}
+                      >
+                        Mở Google Maps ↗
+                      </a>
+                    )}
+                  </div>
                   <input id="pos-delivery-addr" value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} placeholder="Số nhà, đường, phường..." style={{ width: '100%', fontSize: '12px', padding: '6px 8px' }} />
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>

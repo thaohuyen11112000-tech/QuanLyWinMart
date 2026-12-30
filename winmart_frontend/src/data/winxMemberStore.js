@@ -181,17 +181,30 @@ export const findOrCreateWinxMember = (phoneInput, fullNameInput = '') => {
  * Tính toàn bộ ưu đãi giá WinX, tiền quy đổi điểm và điểm tích lũy dự kiến cho giỏ hàng
  */
 export const calculateWinxCheckout = ({
-  cart = [],
+  cart,
+  cartItems,
   member = null,
-  useMemberPricing = true,
-  pointsToRedeem = 0,
+  useMemberPricing,
+  useMemberDiscount,
+  pointsToRedeem,
+  redeemPointsInput,
+  voucherDiscount = 0,
 }) => {
-  const items = (Array.isArray(cart) ? cart : [])
+  const rawCart = Array.isArray(cart) ? cart : Array.isArray(cartItems) ? cartItems : [];
+  const resolveUseMemberPricing =
+    useMemberPricing !== undefined
+      ? Boolean(useMemberPricing)
+      : useMemberDiscount !== undefined
+      ? Boolean(useMemberDiscount)
+      : true;
+  const rawPointsInput = pointsToRedeem !== undefined ? pointsToRedeem : redeemPointsInput ?? 0;
+
+  const items = rawCart
     .map(normalizeCartItemForWinx)
     .filter((x) => x.qty > 0);
 
   const retailSubtotal = items.reduce((sum, item) => sum + item.GiaBan * item.qty, 0);
-  const canApplyMember = Boolean(member) && Boolean(useMemberPricing);
+  const canApplyMember = Boolean(member) && resolveUseMemberPricing;
 
   const memberSubtotal = items.reduce((sum, item) => {
     const unitPrice =
@@ -202,24 +215,25 @@ export const calculateWinxCheckout = ({
   }, 0);
 
   const memberDiscount = Math.max(0, retailSubtotal - memberSubtotal);
-  const baseForRedeem = canApplyMember ? memberSubtotal : retailSubtotal;
+  const safeVoucher = Math.max(0, Number(voucherDiscount) || 0);
+  const baseAfterMemberAndVoucher = Math.max(0, (canApplyMember ? memberSubtotal : retailSubtotal) - safeVoucher);
 
-  // Giới hạn điểm được phép đổi: không vượt quá điểm hiện có và tối đa 50% giá trị nền
+  // Giới hạn điểm được phép đổi: không vượt quá điểm hiện có và tối đa 50% giá trị thực sau KM/voucher
   const availablePoints = member ? Math.max(0, Math.floor(Number(member.points) || 0)) : 0;
   const maxRedeemByOrder = Math.floor(
-    (baseForRedeem * WINX_MAX_REDEEM_RATIO) / WINX_POINT_VALUE_VND
+    (baseAfterMemberAndVoucher * WINX_MAX_REDEEM_RATIO) / WINX_POINT_VALUE_VND
   );
   const maxRedeemablePoints = member ? Math.min(availablePoints, maxRedeemByOrder) : 0;
 
   const validRedeemPoints = member
-    ? Math.max(0, Math.min(Math.floor(Number(pointsToRedeem) || 0), maxRedeemablePoints))
+    ? Math.max(0, Math.min(Math.floor(Number(rawPointsInput) || 0), maxRedeemablePoints))
     : 0;
 
-  const redeemDiscount = Math.min(baseForRedeem, validRedeemPoints * WINX_POINT_VALUE_VND);
-  const finalPayable = Math.max(0, baseForRedeem - redeemDiscount);
+  const redeemDiscount = Math.min(baseAfterMemberAndVoucher, validRedeemPoints * WINX_POINT_VALUE_VND);
+  const finalPayable = Math.max(0, baseAfterMemberAndVoucher - redeemDiscount);
 
-  // Tính điểm tích lũy theo từng sản phẩm (tỷ lệ trên số tiền thực trả sau khi trừ đổi điểm)
-  const payRatio = baseForRedeem > 0 ? finalPayable / baseForRedeem : 0;
+  // Tính điểm tích lũy theo từng sản phẩm (tỷ lệ trên số tiền thực trả sau voucher + đổi điểm)
+  const payRatio = memberSubtotal > 0 ? finalPayable / memberSubtotal : 0;
   let earnedPoints = 0;
   const itemEarnBreakdown = [];
 

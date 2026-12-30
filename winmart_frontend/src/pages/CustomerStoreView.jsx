@@ -26,7 +26,14 @@ import {
   getCatalogItemKey,
 } from '../data/catalogPricingStore.js';
 import { resolveCanonicalCategory } from '../utils/categoryCanonicalizer.js';
-import { AREA_DIRECTORY, FALLBACK_VN_ADDRESS_TREE, resolveStoreByArea } from '../data/winmartStores.js';
+import {
+  AREA_DIRECTORY,
+  FALLBACK_VN_ADDRESS_TREE,
+  buildGoogleMapsUrls,
+  calculateWinmartShippingFee,
+  findNearestStoreByCoords,
+  resolveStoreByArea,
+} from '../data/winmartStores.js';
 import {
   WINX_ACTIVE_PHONE_KEY,
   WINX_POINT_VALUE_VND,
@@ -449,8 +456,20 @@ export default function CustomerStoreView({
   const [addrDefault, setAddrDefault] = useState(true);
 
   const [referrerStaffCode, setReferrerStaffCode] = useState(() => staffUser?.MaNV || '');
-  const [deliveryDateOption, setDeliveryDateOption] = useState('Hôm nay');
-  const [deliveryWindow, setDeliveryWindow] = useState('08:00 - 10:00');
+  const [deliveryDateOption, setDeliveryDateOption] = useState(() => (new Date().getHours() >= 19 ? 'Ngày mai' : 'Hôm nay'));
+  const [deliveryWindow, setDeliveryWindow] = useState(() => {
+    const hr = new Date().getHours();
+    if (hr < 9) return '08:00 - 10:00';
+    if (hr < 11) return '10:00 - 12:00';
+    if (hr < 14) return '13:00 - 15:00';
+    if (hr < 16) return '15:00 - 17:00';
+    if (hr < 18) return '17:00 - 19:00';
+    if (hr < 19) return '19:00 - 21:00';
+    return '08:00 - 10:00';
+  });
+  const [gpsLocationNote, setGpsLocationNote] = useState('');
+  const [showCheckoutMap, setShowCheckoutMap] = useState(true);
+  const [showAreaMap, setShowAreaMap] = useState(true);
   const [orderNote, setOrderNote] = useState('');
   const [requireVatInvoice, setRequireVatInvoice] = useState(false);
   const [vatType, setVatType] = useState('personal');
@@ -2768,17 +2787,41 @@ export default function CustomerStoreView({
                       const checked = e.target.checked;
                       setAreaAllowLocation(checked);
                       if (checked && navigator.geolocation) {
+                        setGpsLocationNote('Đang định vị GPS & tìm siêu thị WinMart gần bạn nhất...');
                         navigator.geolocation.getCurrentPosition(
-                          () => {},
-                          () => setAreaAllowLocation(false),
-                          { timeout: 4000 }
+                          (pos) => {
+                            const nearest = findNearestStoreByCoords(pos.coords.latitude, pos.coords.longitude);
+                            if (nearest) {
+                              setSelectedArea((prev) => ({
+                                ...prev,
+                                ...nearest,
+                                gpsLat: pos.coords.latitude,
+                                gpsLng: pos.coords.longitude,
+                              }));
+                              setGpsLocationNote(
+                                `Đã định vị GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) → ${nearest.storeName} (${nearest.distanceKm}km).`
+                              );
+                            }
+                          },
+                          () => {
+                            setAreaAllowLocation(false);
+                            setGpsLocationNote('Trình duyệt chưa cấp quyền vị trí GPS. Bạn vẫn có thể chọn Tỉnh/Huyện bên dưới.');
+                          },
+                          { timeout: 5000 }
                         );
+                      } else if (!checked) {
+                        setGpsLocationNote('');
                       }
                     }}
                     style={{ width: '16px', height: '16px', accentColor: '#D42323', marginTop: '2px' }}
                   />
-                  <span>Bằng việc nhấn vào đây, bạn đồng ý để WinMart truy cập vào vị trí hiện tại của bạn.</span>
+                  <span>Bằng việc nhấn vào đây, bạn đồng ý để WinMart truy cập vị trí GPS hiện tại (Google Maps) để tìm siêu thị gần nhất.</span>
                 </label>
+                {gpsLocationNote && (
+                  <div style={{ fontSize: '12px', background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '6px', padding: '7px 10px' }}>
+                    {gpsLocationNote}
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                   <span style={{ fontSize: '13px', color: '#111827', minWidth: '145px' }}>Tỉnh/Thành phố (*)</span>
@@ -2831,6 +2874,43 @@ export default function CustomerStoreView({
                   </select>
                 </div>
 
+                {draftAreaProvince && (() => {
+                  const previewStore = resolveStoreByArea(draftAreaProvince, draftAreaDistrict, draftAreaWard);
+                  const previewDest = [draftAreaWard, draftAreaDistrict, draftAreaProvince].filter(Boolean).join(', ');
+                  const previewMaps = buildGoogleMapsUrls({
+                    ...previewStore,
+                    destAddress: previewDest,
+                  });
+                  return (
+                    <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <div style={{ fontSize: '12px', color: '#1F2937' }}>
+                          Siêu thị phục vụ: <b style={{ color: '#B71C1C' }}>{previewStore.storeName}</b> ({previewStore.distanceKm}km)
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowAreaMap((v) => !v)}
+                          style={{ border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#B71C1C', borderRadius: '5px', padding: '2px 8px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          {showAreaMap ? 'Thu gọn bản đồ' : 'Xem Google Maps'}
+                        </button>
+                      </div>
+                      <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{previewStore.storeAddress}</div>
+                      {showAreaMap && (
+                        <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #E5E7EB', background: '#FFFFFF' }}>
+                          <iframe
+                            title="Google Maps WinMart Store"
+                            src={previewMaps.embedRouteUrl}
+                            style={{ width: '100%', height: '165px', border: 0, display: 'block' }}
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 <div style={{ display: 'flex', justifyContent: 'center', marginTop: '6px' }}>
                   <button
                     type="button"
@@ -2875,42 +2955,55 @@ export default function CustomerStoreView({
               ...resolveStoreByArea(confirmedAddress.province, confirmedAddress.district, confirmedAddress.ward),
             }
           : selectedArea;
-        const winxCalc = calculateWinxCheckout({
-          cartItems: cart.map((it) => ({
-            MaSP: it.MaSP,
-            TenSP: it.TenSP,
-            TenLoai: it.TenLoai,
-            GiaBan: it.GiaBan,
-            SoLuong: it.qty,
-            ThanhTien: it.GiaBan * it.qty,
-          })),
-          member: winxMember,
-          useMemberDiscount: useWinxPricing,
-          redeemPointsInput: winxRedeemInput,
-        });
-
         const voucherDiscount = appliedVoucher
           ? appliedVoucher.type === 'percent'
             ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
             : appliedVoucher.value
           : 0;
+        const winxCalc = calculateWinxCheckout({
+          cart: cart.map((it) => ({
+            MaSP: it.MaSP,
+            TenSP: it.TenSP,
+            TenLoai: it.TenLoai,
+            GiaBan: it.GiaBan,
+            GiaHoiVien: it.GiaHoiVien,
+            IsWinExclusive: it.IsWinExclusive,
+            SoLuong: it.qty,
+            ThanhTien: it.GiaBan * it.qty,
+          })),
+          member: winxMember,
+          useMemberPricing: useWinxPricing,
+          pointsToRedeem: winxRedeemInput,
+          voucherDiscount,
+        });
+
         const afterDiscounts = Math.max(
           0,
           totalCartAmount - voucherDiscount - winxCalc.memberDiscount - winxCalc.redeemDiscount
         );
-        const activeDistanceKm = confirmedAddress?.distanceKm ?? selectedArea.distanceKm ?? 2;
-        const shippingFee =
-          totalCartItems === 0
-            ? 0
-            : afterDiscounts >= 300000
-            ? activeDistanceKm <= 5
-              ? 0
-              : (activeDistanceKm - 5) * 5000
-            : activeDistanceKm <= 5
-            ? 25000
-            : 25000 + (activeDistanceKm - 5) * 5000;
+        const activeDistanceKm = confirmedAddress?.distanceKm ?? handlingStore.distanceKm ?? selectedArea.distanceKm ?? 2;
+        const shipCalc = calculateWinmartShippingFee({
+          subtotalAfterDiscounts: afterDiscounts,
+          distanceKm: activeDistanceKm,
+          itemCount: totalCartItems,
+        });
+        const shippingFee = shipCalc.fee;
         const finalTotal = afterDiscounts + shippingFee;
         const tomorrowInfo = getTomorrowDateInfo();
+        const checkoutDestAddress =
+          confirmedAddress?.full ||
+          [handlingStore.ward || selectedArea.ward, handlingStore.district || selectedArea.district, handlingStore.province || selectedArea.province]
+            .filter(Boolean)
+            .join(', ');
+        const checkoutMaps = buildGoogleMapsUrls({
+          storeName: handlingStore.storeName,
+          storeAddress: handlingStore.storeAddress,
+          storeLat: handlingStore.storeLat,
+          storeLng: handlingStore.storeLng,
+          destAddress: checkoutDestAddress,
+          destLat: confirmedAddress?.destLat ?? handlingStore.destLat,
+          destLng: confirmedAddress?.destLng ?? handlingStore.destLng,
+        });
 
         const handleApplyVoucher = (v) => {
           if (totalCartAmount < v.minOrder) {
@@ -3048,9 +3141,9 @@ export default function CustomerStoreView({
                     </button>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', background: '#FFFFFF', border: '1px dashed #FECACA', borderRadius: '6px', padding: '6px 8px', fontSize: '11.5px', color: '#374151' }}>
-                    <div>Số dư hiện có: <b>{currentBalance.toLocaleString('vi-VN')}đ</b></div>
-                    <div>Điểm dùng đơn này: <b style={{ color: '#B71C1C' }}>-{usedPts.toLocaleString('vi-VN')}</b></div>
-                    <div>Điểm cộng dự kiến: <b style={{ color: '#166534' }}>+{earnPts.toLocaleString('vi-VN')}</b></div>
+                    <div>Số dư hiện có: <b>{currentBalance.toLocaleString('vi-VN')} điểm</b> <span style={{ color: '#6B7280' }}>(≈ {(currentBalance * WINX_POINT_VALUE_VND).toLocaleString('vi-VN')}đ)</span></div>
+                    <div>Điểm dùng đơn này: <b style={{ color: '#B71C1C' }}>-{usedPts.toLocaleString('vi-VN')} điểm</b></div>
+                    <div>Điểm cộng dự kiến: <b style={{ color: '#166534' }}>+{earnPts.toLocaleString('vi-VN')} điểm</b></div>
                     <div>Số dư sau GD: <b style={{ color: '#D32F2F' }}>{afterBalance.toLocaleString('vi-VN')} điểm</b></div>
                   </div>
                 </div>
@@ -3140,8 +3233,9 @@ export default function CustomerStoreView({
                           </div>
                           {showShipTooltip && (
                             <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '6px', padding: '8px 10px', fontSize: '11.5px', color: '#334155', lineHeight: 1.5 }}>
-- Đơn hàng dưới 300.000đ: Phí giao hàng 25.000đ cho 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.<br />
-- Đơn hàng từ 300.000đ trở lên: Miễn phí giao hàng 5km đầu tiên. Trên 5km cộng thêm 5.000đ/km.
+• Nội thành (&le; 5km): Đơn từ 300.000đ <b>Miễn phí</b> · Dưới 300.000đ phí <b>25.000đ</b>.<br />
+• Lân cận (5–15km): Phụ thu 5.000đ/km vượt 5km (trần tối đa 45.000đ–55.000đ).<br />
+• Giao liên huyện (&gt; 15km): Đồng giá hỗ trợ cước <b>35.000đ</b> (hoặc <b>15.000đ</b> với đơn từ 300.000đ).
                             </div>
                           )}
                           <div style={{ borderTop: '1px solid #F1F5F9', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13.5px' }}>
@@ -3228,12 +3322,47 @@ export default function CustomerStoreView({
                           )}
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                          <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Cửa hàng xử lý</span>
-                          <div style={{ border: '1px solid #E5E7EB', borderRadius: '6px', padding: '9px 12px', fontSize: '12.5px', background: '#F9FAFB' }}>
-                            <b>{handlingStore.storeName}</b> - {handlingStore.storeAddress}
-                            <span style={{ color: '#166534', fontWeight: 700, marginLeft: '8px' }}>· Dự kiến giao: {deliveryDateOption} ({deliveryWindow})</span>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Cửa hàng xử lý &amp; Bản đồ Google Maps</span>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                              <a
+                                href={checkoutMaps.directionsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{ fontSize: '11.5px', fontWeight: 700, color: '#D42323', textDecoration: 'none' }}
+                              >
+                                Mở lộ trình Google Maps ↗
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => setShowCheckoutMap((v) => !v)}
+                                style={{ border: '1px solid #D1D5DB', background: '#FFFFFF', borderRadius: '5px', padding: '2px 8px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer', color: '#374151' }}
+                              >
+                                {showCheckoutMap ? 'Ẩn bản đồ' : 'Hiện Google Maps'}
+                              </button>
+                            </div>
                           </div>
+                          <div style={{ border: '1px solid #E5E7EB', borderRadius: '6px', padding: '9px 12px', fontSize: '12.5px', background: '#F9FAFB', lineHeight: 1.5 }}>
+                            <div>
+                              <b>{handlingStore.storeName}</b> - {handlingStore.storeAddress}
+                            </div>
+                            <div style={{ marginTop: '3px', display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '12px' }}>
+                              <span style={{ color: '#B71C1C', fontWeight: 700 }}>Khoảng cách ước tính: ~{activeDistanceKm}km ({shipCalc.tierLabel})</span>
+                              <span style={{ color: '#166534', fontWeight: 700 }}>· Dự kiến giao: {deliveryDateOption} ({deliveryWindow})</span>
+                            </div>
+                          </div>
+                          {showCheckoutMap && (
+                            <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', overflow: 'hidden', background: '#F8FAFC' }}>
+                              <iframe
+                                title="Bản đồ Google Maps lộ trình giao hàng WinMart"
+                                src={checkoutMaps.embedRouteUrl}
+                                style={{ width: '100%', height: '210px', border: 0, display: 'block' }}
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                              />
+                            </div>
+                          )}
                         </div>
 
                         <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', fontWeight: 600 }}>
@@ -3247,16 +3376,47 @@ export default function CustomerStoreView({
                             {['Hôm nay', 'Ngày mai'].map((opt) => {
                               const label = opt === 'Hôm nay' ? `Hôm nay ${formatDateVN(todayStr)}` : `${tomorrowInfo.dayLabel} ${formatDateVN(tomorrowInfo.iso)}`;
                               return (
-                                <button key={opt} type="button" onClick={() => setDeliveryDateOption(opt)} style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12.5px', fontWeight: 700, border: deliveryDateOption === opt ? '1px solid #D42323' : '1px solid #D1D5DB', background: deliveryDateOption === opt ? '#FFF5F5' : '#FFFFFF', color: deliveryDateOption === opt ? '#D42323' : '#374151', cursor: 'pointer' }}>
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  onClick={() => {
+                                    setDeliveryDateOption(opt);
+                                    if (opt === 'Hôm nay') {
+                                      const curHr = new Date().getHours();
+                                      const firstValid = [
+                                        { slot: '08:00 - 10:00', endHr: 10 },
+                                        { slot: '10:00 - 12:00', endHr: 12 },
+                                        { slot: '13:00 - 15:00', endHr: 15 },
+                                        { slot: '15:00 - 17:00', endHr: 17 },
+                                        { slot: '17:00 - 19:00', endHr: 19 },
+                                        { slot: '19:00 - 21:00', endHr: 21 },
+                                      ].find((x) => x.endHr > curHr);
+                                      if (firstValid) setDeliveryWindow(firstValid.slot);
+                                    }
+                                  }}
+                                  style={{ padding: '6px 12px', borderRadius: '6px', fontSize: '12.5px', fontWeight: 700, border: deliveryDateOption === opt ? '1px solid #D42323' : '1px solid #D1D5DB', background: deliveryDateOption === opt ? '#FFF5F5' : '#FFFFFF', color: deliveryDateOption === opt ? '#D42323' : '#374151', cursor: 'pointer' }}
+                                >
                                   {label}
                                 </button>
                               );
                             })}
                           </div>
                           <select value={deliveryWindow} onChange={(e) => setDeliveryWindow(e.target.value)} style={{ border: '1px solid #D1D5DB', borderRadius: '6px', padding: '8px 10px', fontSize: '13px', minWidth: '180px' }}>
-                            {['08:00 - 10:00', '10:00 - 12:00', '13:00 - 15:00', '15:00 - 17:00', '17:00 - 19:00'].map((slot) => (
-                              <option key={slot} value={slot}>{slot}</option>
-                            ))}
+                            {[
+                              { slot: '08:00 - 10:00', endHr: 10 },
+                              { slot: '10:00 - 12:00', endHr: 12 },
+                              { slot: '13:00 - 15:00', endHr: 15 },
+                              { slot: '15:00 - 17:00', endHr: 17 },
+                              { slot: '17:00 - 19:00', endHr: 19 },
+                              { slot: '19:00 - 21:00', endHr: 21 },
+                            ].map((item) => {
+                              const isPastToday = deliveryDateOption === 'Hôm nay' && item.endHr <= new Date().getHours();
+                              return (
+                                <option key={item.slot} value={item.slot} disabled={isPastToday}>
+                                  {item.slot}{isPastToday ? ' (Đã qua giờ)' : ''}
+                                </option>
+                              );
+                            })}
                           </select>
                         </div>
 
@@ -3372,7 +3532,10 @@ export default function CustomerStoreView({
 
                         <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Tạm tính</span><b>{totalCartAmount.toLocaleString('vi-VN')} ₫</b></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Phí giao hàng ({activeDistanceKm}km)</span><b>{shippingFee.toLocaleString('vi-VN')} ₫</b></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                            <span>Phí giao hàng ({activeDistanceKm}km{shipCalc.isInterDistrict ? ' · Liên huyện' : ''})</span>
+                            <b>{shippingFee.toLocaleString('vi-VN')} ₫</b>
+                          </div>
                           {voucherDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Voucher ({appliedVoucher.code})</span><b>-{voucherDiscount.toLocaleString('vi-VN')} ₫</b></div>}
                           {winxCalc.memberDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Ưu đãi WinX</span><b>-{winxCalc.memberDiscount.toLocaleString('vi-VN')} ₫</b></div>}
                           {winxCalc.redeemDiscount > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534' }}><span>Đổi điểm WinX</span><b>-{winxCalc.redeemDiscount.toLocaleString('vi-VN')} ₫</b></div>}
@@ -3472,6 +3635,8 @@ export default function CustomerStoreView({
                             detail: addrDetail.trim(),
                             full: `${addrDetail.trim()}, ${addrWard}, ${addrDistrict}, ${addrProvince}`,
                             distanceKm: info.distanceKm,
+                            destLat: info.destLat,
+                            destLng: info.destLng,
                             isDefault: addrDefault,
                           });
                           setSelectedArea({

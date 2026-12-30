@@ -212,7 +212,19 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
                   <div>Người nhận: <b>{receiverName || 'Khách hàng'}</b>{receiverPhone ? ` · SĐT: ${receiverPhone}` : ''}</div>
                 )}
                 <div>Địa điểm giao hàng: <b>{diaChiGiao || 'Chưa cập nhật địa chỉ'}</b></div>
-                <div>Cửa hàng giao: <b>{donViVC || 'Siêu thị WinMart'}</b> · Thời gian: <b>{thoiGianGiao || 'Theo khung giờ'}</b></div>
+                <div>
+                  Cửa hàng giao: <b>{donViVC || 'Siêu thị WinMart'}</b> · Thời gian: <b>{thoiGianGiao || 'Theo khung giờ'}</b>
+                  {diaChiGiao && (
+                    <a
+                      href={`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(donViVC || 'WinMart')}&destination=${encodeURIComponent(diaChiGiao)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ marginLeft: '8px', color: '#D32F2F', fontWeight: 700, fontSize: '11.5px', textDecoration: 'none' }}
+                    >
+                      Bản đồ Google Maps ↗
+                    </a>
+                  )}
+                </div>
                 {orderNote && <div>Ghi chú: <b>{orderNote}</b></div>}
               </>
             ) : (
