@@ -46,6 +46,18 @@ import {
 } from '../data/winxMemberStore.js';
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
+import CustomerPortalModal from '../components/CustomerPortalModal.jsx';
+import {
+  CUSTOMER_NOTIFS_KEY,
+  clearSearchHistory,
+  getProductRatingSummary,
+  loadCustomerNotifications,
+  loadSearchHistory,
+  loadWishlistCodes,
+  pushCustomerNotification,
+  pushSearchHistory,
+  toggleWishlistCode,
+} from '../utils/customerPortalStore.js';
 import { buildProductPath, parseProductCodeFromPath } from '../utils/productUrl.js';
 import { formatDateVN, matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
@@ -378,8 +390,15 @@ export default function CustomerStoreView({
   const [expandedCategories, setExpandedCategories] = useState({});
   const [onlyPromo, setOnlyPromo] = useState(false);
   const [onlyExclusive, setOnlyExclusive] = useState(false);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [priceBand, setPriceBand] = useState('ALL');
   const [searchText, setSearchText] = useState('');
+  const [searchHistory, setSearchHistory] = useState(() => loadSearchHistory());
   const [showSuggestDropdown, setShowSuggestDropdown] = useState(false);
+  const [wishlistCodes, setWishlistCodes] = useState(() => loadWishlistCodes());
+  const [customerNotifs, setCustomerNotifs] = useState(() => loadCustomerNotifications());
+  const [portalTab, setPortalTab] = useState('');
+  const [substitutionMode, setSubstitutionMode] = useState('CALL_SUBSTITUTE');
 
   const [showCategoryMenu, setShowCategoryMenu] = useState(false);
   const [hoveredCategory, setHoveredCategory] = useState('');
@@ -924,12 +943,22 @@ export default function CustomerStoreView({
 
   const showCategorySidebar = selectedCategory !== 'ALL';
 
+  useEffect(() => {
+    const syncNotifs = () => setCustomerNotifs(loadCustomerNotifications());
+    window.addEventListener(CUSTOMER_NOTIFS_KEY, syncNotifs);
+    return () => window.removeEventListener(CUSTOMER_NOTIFS_KEY, syncNotifs);
+  }, []);
+
   const filteredProducts = useMemo(() => {
     const list = publicProducts.filter((p) => {
       if (selectedCategory !== 'ALL' && p.TenLoai !== selectedCategory) return false;
       if (selectedBrand !== 'ALL' && p.ThuongHieu !== selectedBrand) return false;
       if (onlyPromo && p.DiscountPercent <= 0 && !p.HasMemberPromo) return false;
       if (onlyExclusive && !p.IsWinExclusive) return false;
+      if (onlyInStock && !p.InStock) return false;
+      if (priceBand === 'UNDER_50K' && (p.GiaBan <= 0 || p.GiaBan >= 50000)) return false;
+      if (priceBand === '50K_150K' && (p.GiaBan < 50000 || p.GiaBan > 150000)) return false;
+      if (priceBand === 'OVER_150K' && p.GiaBan <= 150000) return false;
       if (searchText.trim()) {
         return matchesAccentInsensitive(
           `${p.MaSP} ${p.TenSP} ${p.TenLoai} ${p.RawTenLoai} ${p.ThuongHieu}`,
@@ -948,14 +977,19 @@ export default function CustomerStoreView({
     if (sortBy === 'discount_desc') {
       return [...list].sort((a, b) => (b.DiscountPercent || 0) - (a.DiscountPercent || 0));
     }
+    if (sortBy === 'rating_desc') {
+      return [...list].sort((a, b) => getProductRatingSummary(b.MaSP).avg - getProductRatingSummary(a.MaSP).avg);
+    }
     return list;
-  }, [publicProducts, selectedCategory, selectedBrand, onlyPromo, onlyExclusive, searchText, sortBy]);
+  }, [publicProducts, selectedCategory, selectedBrand, onlyPromo, onlyExclusive, onlyInStock, priceBand, searchText, sortBy]);
 
   const hasActiveFilter =
     selectedCategory !== 'ALL' ||
     selectedBrand !== 'ALL' ||
     onlyPromo ||
     onlyExclusive ||
+    onlyInStock ||
+    priceBand !== 'ALL' ||
     Boolean(searchText.trim());
 
   const sectionsToRender = useMemo(() => {
@@ -1243,6 +1277,21 @@ export default function CustomerStoreView({
       }
     }
     setWinxRedeemInput('0');
+    createdInv = {
+      ...createdInv,
+      OrderStatus: isOnlinePay ? 'Đã xác nhận' : 'Chờ xác nhận',
+      SubstitutionPreference: substitutionMode,
+    };
+    try {
+      const prevSync = JSON.parse(localStorage.getItem('winmart_pos_invoices_sync_v1') || '[]');
+      const nextSync = [createdInv, ...(Array.isArray(prevSync) ? prevSync.filter((x) => x.MaHD !== createdInv.MaHD) : [])].slice(0, 60);
+      localStorage.setItem('winmart_pos_invoices_sync_v1', JSON.stringify(nextSync));
+    } catch {}
+    pushCustomerNotification({
+      type: isOnlinePay ? 'PAYMENT' : 'ORDER',
+      title: `Đơn hàng #${createdInv.MaHD} · ${createdInv.OrderStatus}`,
+      message: `${snapArea.storeName} đã tiếp nhận đơn ${snap.finalTotal.toLocaleString('vi-VN')}đ (${methodLabel}).`,
+    });
     cacheEInvoiceMeta(createdInv);
     setPendingVnpaySession(null);
     setShowCartModal(false);
@@ -1261,6 +1310,8 @@ export default function CustomerStoreView({
     setSortBy('featured');
     setOnlyPromo(false);
     setOnlyExclusive(false);
+    setOnlyInStock(false);
+    setPriceBand('ALL');
     setSearchText('');
   };
 
@@ -1450,8 +1501,44 @@ export default function CustomerStoreView({
 
   const hideFloatingAssistant =
     showCartModal ||
+    showCustomerAccountModal ||
+    Boolean(portalTab) ||
     Boolean(pendingVnpaySession) ||
     Boolean(activeEInvoice);
+
+  const renderSortAndFilterBar = (showCategoryCrumbs = false) => (
+    <div className="wm-mm-sort-bar">
+      <div className="wm-mm-sort-tabs">
+        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'featured' ? 'active' : ''}`} onClick={() => setSortBy('featured')}>Nổi bật</button>
+        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'discount_desc' ? 'active' : ''}`} onClick={() => setSortBy('discount_desc')}>Khuyến mãi tốt nhất</button>
+        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_asc' ? 'active' : ''}`} onClick={() => setSortBy('price_asc')}>Giá tăng dần</button>
+        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_desc' ? 'active' : ''}`} onClick={() => setSortBy('price_desc')}>Giá giảm dần</button>
+        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'rating_desc' ? 'active' : ''}`} onClick={() => setSortBy('rating_desc')}>Đánh giá cao</button>
+        <select value={priceBand} onChange={(e) => setPriceBand(e.target.value)} aria-label="Khoảng giá" style={{ fontSize: '12px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
+          <option value="ALL">Mọi mức giá</option>
+          <option value="UNDER_50K">Dưới 50.000đ</option>
+          <option value="50K_150K">50.000đ – 150.000đ</option>
+          <option value="OVER_150K">Trên 150.000đ</option>
+        </select>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 600, color: '#374151', cursor: 'pointer', padding: '0 4px' }}>
+          <input type="checkbox" checked={onlyInStock} onChange={(e) => setOnlyInStock(e.target.checked)} style={{ accentColor: '#D32F2F' }} />
+          Còn hàng
+        </label>
+      </div>
+      <div style={{ fontSize: '12.5px', color: '#6B7280', fontWeight: 600 }}>
+        {showCategoryCrumbs ? (
+          <>
+            <button type="button" onClick={resetFilters} style={{ background: 'transparent', border: 'none', color: '#374151', fontWeight: 600, cursor: 'pointer', padding: 0 }}>Trang chủ</button>
+            {' / '}
+            <span style={{ color: '#D32F2F' }}>{selectedCategory}</span>
+            {selectedBrand !== 'ALL' ? ` / ${selectedBrand}` : ''}
+          </>
+        ) : (
+          <span>Tìm thấy <b style={{ color: '#D32F2F' }}>{filteredProducts.length}</b> sản phẩm</span>
+        )}
+      </div>
+    </div>
+  );
 
   const renderProductCard = (sp) => {
     const qtyInCart = getCartQty(sp.MaSP);
@@ -1719,6 +1806,7 @@ export default function CustomerStoreView({
                 onSubmit={(e) => {
                   e.preventDefault();
                   closeProductDetail();
+                  if (searchText.trim()) setSearchHistory(pushSearchHistory(searchText));
                   setShowSuggestDropdown(false);
                   scrollToShelf();
                 }}
@@ -1730,11 +1818,15 @@ export default function CustomerStoreView({
                 <input
                   value={searchText}
                   onFocus={() => setShowSuggestDropdown(true)}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Tích điểm 20% Rau WinEco & Thịt MeatDeli"
+                  onClick={() => setShowSuggestDropdown(true)}
+                  onChange={(e) => {
+                    setSearchText(e.target.value);
+                    setShowSuggestDropdown(true);
+                  }}
+                  placeholder="Tìm sản phẩm, thương hiệu, mã SKU (hỗ trợ không dấu)..."
                 />
                 {searchText && (
-                  <button type="button" onClick={() => setSearchText('')} style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
+                  <button type="button" onClick={() => { setSearchText(''); setShowSuggestDropdown(true); }} style={{ background: 'transparent', border: 'none', color: '#6B7280', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>
                     Xóa
                   </button>
                 )}
@@ -1742,6 +1834,33 @@ export default function CustomerStoreView({
 
               {showSuggestDropdown && (
                 <div className="wm-mm-suggest-pop">
+                  {searchHistory.length > 0 && (
+                    <div style={{ marginBottom: '10px', paddingBottom: '8px', borderBottom: '1px solid #F3F4F6' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#6B7280' }}>TÌM KIẾM GẦN ĐÂY</span>
+                        <button type="button" onClick={() => setSearchHistory(clearSearchHistory())} style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}>Xóa lịch sử</button>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        {searchHistory.map((term) => (
+                          <button
+                            key={term}
+                            type="button"
+                            className="wm-mm-today-pill"
+                            onClick={() => {
+                              closeProductDetail();
+                              setSearchText(term);
+                              setSelectedCategory('ALL');
+                              setSelectedBrand('ALL');
+                              setShowSuggestDropdown(false);
+                              scrollToShelf();
+                            }}
+                          >
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', marginBottom: '8px' }}>
                     GỢI Ý TÌM KIẾM NHANH TẠI WINMART
                   </div>
@@ -1754,6 +1873,7 @@ export default function CustomerStoreView({
                         onClick={() => {
                           closeProductDetail();
                           setSearchText(chip.keyword);
+                          setSearchHistory(pushSearchHistory(chip.keyword));
                           setSelectedCategory('ALL');
                           setSelectedBrand('ALL');
                           setShowSuggestDropdown(false);
@@ -1909,6 +2029,23 @@ export default function CustomerStoreView({
                 Ấn phẩm khuyến mãi ({activePromos.length})
               </button>
 
+              {!isStaff && (
+                <>
+                  <button type="button" className={`wm-mm-sublink ${portalTab === 'orders' ? 'active' : ''}`} onClick={() => setPortalTab('orders')}>
+                    Đơn hàng của tôi
+                  </button>
+                  <button type="button" className={`wm-mm-sublink ${portalTab === 'wishlist' ? 'active' : ''}`} onClick={() => setPortalTab('wishlist')}>
+                    Yêu thích ({wishlistCodes.length})
+                  </button>
+                  <button type="button" className={`wm-mm-sublink ${portalTab === 'notifications' ? 'active' : ''}`} onClick={() => setPortalTab('notifications')}>
+                    Thông báo{customerNotifs.filter((n) => !n.isRead).length > 0 ? ` (${customerNotifs.filter((n) => !n.isRead).length})` : ''}
+                  </button>
+                  <button type="button" className={`wm-mm-sublink ${portalTab === 'support' ? 'active' : ''}`} onClick={() => setPortalTab('support')}>
+                    Hỗ trợ
+                  </button>
+                </>
+              )}
+
               {isStaff && typeof onOpenModule === 'function' && (
                 <>
                   <button type="button" className="wm-mm-sublink" onClick={() => onOpenModule('warehouse')}>Kho &amp; Hạn SD</button>
@@ -2036,6 +2173,13 @@ export default function CustomerStoreView({
             onBack={closeProductDetail}
             onSelectProduct={openProductDetail}
             onAddToCart={addToCart}
+            onBuyNow={(sp, q) => {
+              addToCart(sp, q);
+              setCartStep('CHECKOUT');
+              setShowCartModal(true);
+            }}
+            isFavorite={wishlistCodes.includes(selectedProduct.MaSP)}
+            onToggleFavorite={(code) => setWishlistCodes(toggleWishlistCode(code))}
             resolveProductImageSrc={getProductImageSrc}
             handleProductImgError={handleProductImageError}
           />
@@ -2081,20 +2225,7 @@ export default function CustomerStoreView({
             </aside>
 
             <main style={{ minWidth: 0 }} ref={shelfRef}>
-              <div className="wm-mm-sort-bar">
-                <div className="wm-mm-sort-tabs">
-                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'featured' ? 'active' : ''}`} onClick={() => setSortBy('featured')}>Nổi bật</button>
-                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'discount_desc' ? 'active' : ''}`} onClick={() => setSortBy('discount_desc')}>Khuyến mãi tốt nhất</button>
-                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_asc' ? 'active' : ''}`} onClick={() => setSortBy('price_asc')}>Giá tăng dần</button>
-                  <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_desc' ? 'active' : ''}`} onClick={() => setSortBy('price_desc')}>Giá giảm dần</button>
-                </div>
-                <div style={{ fontSize: '12.5px', color: '#6B7280', fontWeight: 600 }}>
-                  <button type="button" onClick={resetFilters} style={{ background: 'transparent', border: 'none', color: '#374151', fontWeight: 600, cursor: 'pointer', padding: 0 }}>Trang chủ</button>
-                  {' / '}
-                  <span style={{ color: '#D32F2F' }}>{selectedCategory}</span>
-                  {selectedBrand !== 'ALL' ? ` / ${selectedBrand}` : ''}
-                </div>
-              </div>
+              {renderSortAndFilterBar(true)}
 
               {sectionsToRender.map((sec) => (
                 <section key={sec.key} className="wm-mm-shelf">
@@ -2204,6 +2335,7 @@ export default function CustomerStoreView({
             )}
 
             <div ref={shelfRef}>
+              {hasActiveFilter && renderSortAndFilterBar(false)}
               {loading ? (
                 <section className="wm-mm-shelf"><div style={{ padding: '32px', textAlign: 'center', color: '#6B7280' }}>Đang tải sản phẩm...</div></section>
               ) : sectionsToRender.length === 0 || sectionsToRender.every((s) => s.items.length === 0) ? (
@@ -2565,118 +2697,88 @@ export default function CustomerStoreView({
         </div>
       )}
 
-      {showCustomerAccountModal && !isStaff && (
-        <DetailModal
-          title={winxMember ? 'Tài khoản Hội viên WiN' : 'Đăng nhập / Đăng ký Hội viên WiN'}
-          width="460px"
-          onClose={() => setShowCustomerAccountModal(false)}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            {winxMember ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '13px' }}>
-                  <div><span style={{ color: '#6B7280' }}>Hội viên:</span> <b>{winxMember.fullName}</b></div>
-                  <div><span style={{ color: '#6B7280' }}>Mã thẻ:</span> <b>{winxMember.memberCode}</b></div>
-                  <div><span style={{ color: '#6B7280' }}>Số điện thoại:</span> <b>{winxMember.phone}</b></div>
-                  <div><span style={{ color: '#6B7280' }}>Hạng thẻ:</span> <b style={{ color: '#B71C1C' }}>{winxMember.tier || 'Thành viên WiN'}</b></div>
-                  <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #FECACA', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#6B7280' }}>Điểm tích lũy hiện có:</span>
-                    <b style={{ fontSize: '16px', color: '#D32F2F' }}>{Number(winxMember.points || 0).toLocaleString('vi-VN')} điểm</b>
-                  </div>
-                </div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={useWinxPricing} onChange={(e) => setUseWinxPricing(e.target.checked)} />
-                  <span>Tự động áp dụng giá ưu đãi Hội viên WiN khi mua sắm</span>
-                </label>
-                {winxNotice && (
-                  <div style={{ fontSize: '12.5px', color: '#166534', fontWeight: 600 }}>{winxNotice}</div>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}>
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                    {typeof onOpenAccountSettings === 'function' && (
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        onClick={() => {
-                          setShowCustomerAccountModal(false);
-                          onOpenAccountSettings();
-                        }}
-                      >
-                        Đổi mật khẩu &amp; Cài đặt
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => {
-                        handleLogoutWinxMember();
-                        setShowCustomerAccountModal(false);
-                        if (typeof onExitCustomerAccount === 'function') {
-                          onExitCustomerAccount();
-                        }
-                      }}
-                    >
-                      Đăng xuất
-                    </button>
-                  </div>
-                  <button type="button" className="btn-red" onClick={() => setShowCustomerAccountModal(false)}>
-                    Tiếp tục mua sắm
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleApplyWinxMember();
-                }}
-                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
-              >
-                <p style={{ margin: 0, fontSize: '13px', color: '#4B5563', lineHeight: 1.5 }}>
-                  Nhập số điện thoại để đăng nhập hoặc kích hoạt thẻ <b>Hội viên WiN</b> nhận giá ưu đãi và tích điểm đổi quà trên từng đơn hàng.
-                </p>
-                <div>
-                  <label htmlFor="cust-winx-phone" style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                    Số điện thoại *
-                  </label>
-                  <input
-                    id="cust-winx-phone"
-                    value={winxPhoneInput}
-                    onChange={(e) => setWinxPhoneInput(e.target.value)}
-                    placeholder="Nhập số điện thoại (VD: 0912345678)"
-                    required
-                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cust-winx-name" style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '4px' }}>
-                    Họ và tên (nếu đăng ký hội viên mới)
-                  </label>
-                  <input
-                    id="cust-winx-name"
-                    value={winxNameInput}
-                    onChange={(e) => setWinxNameInput(e.target.value)}
-                    placeholder="Nhập họ tên khách hàng"
-                    style={{ width: '100%', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
-                  />
-                </div>
-                {winxNotice && (
-                  <div style={{ fontSize: '12.5px', color: winxNotice.includes('hợp lệ') ? '#B91C1C' : '#166534', fontWeight: 600 }}>
-                    {winxNotice}
-                  </div>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-                  <button type="button" className="btn-outline" onClick={() => setShowCustomerAccountModal(false)}>
-                    Đóng
-                  </button>
-                  <button type="submit" className="btn-red">
-                    Kích hoạt / Đăng nhập WiN
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </DetailModal>
+      {(showCustomerAccountModal || Boolean(portalTab)) && !isStaff && (
+        <CustomerPortalModal
+          initialTab={portalTab || 'account'}
+          onClose={() => {
+            setShowCustomerAccountModal(false);
+            setPortalTab('');
+          }}
+          products={publicProducts}
+          wishlistCodes={wishlistCodes}
+          onWishlistChange={(nextCodes) => setWishlistCodes(nextCodes)}
+          onAddProductToCart={(sp, q) => {
+            addToCart(sp, q);
+            setOrderNotice(`Đã thêm "${sp.TenSP}" vào giỏ hàng.`);
+          }}
+          onReorderItems={(list) => {
+            (list || []).forEach(({ product, qty }) => addToCart(product, qty));
+            setPortalTab('');
+            setShowCustomerAccountModal(false);
+            setShowCartModal(true);
+            setCartStep('CART');
+          }}
+          onSelectDeliveryAddress={(ad) => {
+            const info = resolveStoreByArea(ad.province, ad.district, ad.ward);
+            setConfirmedAddress({
+              province: ad.province,
+              district: ad.district,
+              ward: ad.ward,
+              detail: ad.detail,
+              full: ad.full,
+              distanceKm: info.distanceKm,
+              destLat: info.destLat,
+              destLng: info.destLng,
+              isDefault: ad.isDefault,
+            });
+            setSelectedArea({
+              province: ad.province,
+              district: ad.district,
+              ward: ad.ward,
+              ...info,
+            });
+          }}
+          onOpenEInvoice={(hd) => setActiveEInvoice(hd)}
+          onCancelOrder={async (maHD, reason) => {
+            try {
+              const rawList = JSON.parse(localStorage.getItem('winmart_pos_invoices_sync_v1') || '[]');
+              const target = rawList.find((x) => x.MaHD === maHD);
+              const nextList = rawList.map((x) =>
+                x.MaHD === maHD ? { ...x, OrderStatus: 'Đã hủy', TrangThaiThanhToan: 'Đã hủy', CancelReason: reason } : x
+              );
+              localStorage.setItem('winmart_pos_invoices_sync_v1', JSON.stringify(nextList));
+              if (target && Array.isArray(target.items)) {
+                const returnMap = new Map(target.items.map((it) => [normalizeMaSP(it.MaSP), Number(it.SoLuong || 0)]));
+                const restored = effectiveProducts.map((p) => {
+                  const add = returnMap.get(normalizeMaSP(pick(p, 'MaSP', 'masp'))) || 0;
+                  if (!add) return p;
+                  const nextQty = toSafeNumber(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon'), 0) + add;
+                  return { ...p, SoLuongTonKho: nextQty, SoLuongTon: nextQty, LocalOverride: true, UpdatedAt: Date.now() };
+                });
+                saveSharedCatalog(restored, 'customer-cancel-restore');
+                setProducts(restored);
+              }
+              pushCustomerNotification({
+                type: 'ORDER',
+                title: `Đã hủy đơn hàng #${maHD}`,
+                message: `Lý do: ${reason}. Tồn kho đã được hoàn về cửa hàng.`,
+              });
+            } catch {}
+          }}
+          vnAddressTree={vnAddressTree}
+          winxMember={winxMember}
+          winxPhoneInput={winxPhoneInput}
+          setWinxPhoneInput={setWinxPhoneInput}
+          winxNameInput={winxNameInput}
+          setWinxNameInput={setWinxNameInput}
+          useWinxPricing={useWinxPricing}
+          setUseWinxPricing={setUseWinxPricing}
+          winxNotice={winxNotice}
+          onApplyWinxMember={handleApplyWinxMember}
+          onLogoutWinxMember={handleLogoutWinxMember}
+          onOpenAccountSettings={onOpenAccountSettings}
+          onExitCustomerAccount={onExitCustomerAccount}
+        />
       )}
 
       {editingProduct && (
@@ -3220,6 +3322,18 @@ export default function CustomerStoreView({
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {afterDiscounts < 300000 ? (
+                            <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '6px', padding: '7px 10px', fontSize: '12px', color: '#B71C1C' }}>
+                              Mua thêm <b>{(300000 - afterDiscounts).toLocaleString('vi-VN')} ₫</b> để được <b>Miễn phí giao hàng nội thành (≤ 5km)</b>
+                              <div style={{ marginTop: '5px', height: '5px', background: '#FEE2E2', borderRadius: '999px', overflow: 'hidden' }}>
+                                <div style={{ width: `${Math.min(100, Math.round((afterDiscounts / 300000) * 100))}%`, height: '100%', background: '#D32F2F' }} />
+                              </div>
+                            </div>
+                          ) : (
+                            <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '6px', padding: '7px 10px', fontSize: '12px', color: '#166534', fontWeight: 700 }}>
+                              Đơn hàng đã đạt mức ưu đãi Freeship nội thành WinMart (từ 300.000đ)
+                            </div>
+                          )}
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13.5px' }}>
                             <span style={{ color: '#4B5563' }}>Tạm tính giỏ hàng:</span>
                             <b>{totalCartAmount.toLocaleString('vi-VN')} ₫</b>
@@ -3422,8 +3536,22 @@ export default function CustomerStoreView({
 
                         <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', fontWeight: 600 }}>
                           Ghi chú đơn hàng
-                          <textarea value={orderNote} onChange={(e) => setOrderNote(e.target.value)} rows={2} placeholder="Ghi chú giao hàng..." style={{ border: '1px solid #D1D5DB', borderRadius: '6px', padding: '8px 10px', fontSize: '13px', resize: 'vertical' }} />
+                          <textarea value={orderNote} onChange={(e) => setOrderNote(e.target.value)} rows={2} placeholder="Ghi chú giao hàng (tầng, số phòng, hướng dẫn tìm đường)..." style={{ border: '1px solid #D1D5DB', borderRadius: '6px', padding: '8px 10px', fontSize: '13px', resize: 'vertical' }} />
                         </label>
+
+                        <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#F9FAFB', fontSize: '12.5px' }}>
+                          <div style={{ fontWeight: 700, color: '#111827', marginBottom: '6px' }}>Xử lý nếu sản phẩm tạm hết hàng lúc soạn đơn:</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                              <input type="radio" name="subMode" checked={substitutionMode === 'CALL_SUBSTITUTE'} onChange={() => setSubstitutionMode('CALL_SUBSTITUTE')} style={{ accentColor: '#D42323' }} />
+                              <span>Nhân viên WinMart gọi điện đề xuất sản phẩm thay thế (chỉ đổi khi bạn đồng ý)</span>
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                              <input type="radio" name="subMode" checked={substitutionMode === 'NO_SUBSTITUTE'} onChange={() => setSubstitutionMode('NO_SUBSTITUTE')} style={{ accentColor: '#D42323' }} />
+                              <span>Không thay thế — chỉ giao các sản phẩm còn đủ tồn kho</span>
+                            </label>
+                          </div>
+                        </div>
 
                         <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '12px' }}>
                           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 700, cursor: 'pointer' }}>

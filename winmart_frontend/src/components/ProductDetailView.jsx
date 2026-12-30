@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { formatDateVN } from '../utils/winmartHelpers.js';
 import { resolveProductMeta } from '../data/productCatalogMeta.js';
+import {
+  getReviewsForProduct,
+  loadCustomerOrders,
+  markReviewHelpful,
+  submitVerifiedReview,
+} from '../utils/customerPortalStore.js';
 
 const KNOWN_BRANDS = [
   'Nam Dương',
@@ -30,6 +36,7 @@ export default function ProductDetailView({
   onBack,
   onSelectProduct,
   onAddToCart,
+  onBuyNow,
   onToggleFavorite,
   isFavorite = false,
   resolveProductImageSrc,
@@ -39,6 +46,11 @@ export default function ProductDetailView({
   const [activeTab, setActiveTab] = useState('info');
   const [selectedVariant, setSelectedVariant] = useState('');
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [reviews, setReviews] = useState(() => getReviewsForProduct(product?.MaSP));
+  const [starFilter, setStarFilter] = useState(0);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewNotice, setReviewNotice] = useState('');
 
   const unitLabel = String(product?.DonVi || 'CHAI').toUpperCase();
 
@@ -79,8 +91,30 @@ export default function ProductDetailView({
     setActiveTab('info');
     setActiveImageIdx(0);
     setSelectedVariant(unitLabel);
+    setReviews(getReviewsForProduct(product?.MaSP));
+    setReviewNotice('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [product?.MaSP, unitLabel]);
+
+  const verifiedOrder = useMemo(() => {
+    const code = String(product?.MaSP || '').trim().toUpperCase();
+    return loadCustomerOrders().find(
+      (hd) =>
+        hd.OrderStatus !== 'Đã hủy' &&
+        Array.isArray(hd.items) &&
+        hd.items.some((it) => String(it.MaSP || '').trim().toUpperCase() === code)
+    );
+  }, [product?.MaSP]);
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return 0;
+    return Number((reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1));
+  }, [reviews]);
+
+  const filteredReviews = useMemo(
+    () => (starFilter === 0 ? reviews : reviews.filter((r) => Number(r.rating) === starFilter)),
+    [reviews, starFilter]
+  );
 
   const maxQty = Math.max(0, Number(product?.MaxQty ?? 0));
   const inStock = Boolean(product?.InStock && maxQty > 0);
@@ -122,6 +156,7 @@ export default function ProductDetailView({
     () => [
       { label: 'Thương hiệu', value: brand },
       { label: 'SKU', value: sku },
+      { label: 'Hạn sử dụng', value: product?.HSD ? formatDateVN(String(product.HSD).slice(0, 10)) : 'Đang cập nhật' },
       { label: 'Quy cách đóng gói', value: product?.QuyCach || packText },
       { label: 'Chiều dài', value: product?.ChieuDai || 'Đang cập nhật' },
       { label: 'Chiều rộng', value: product?.ChieuRong || 'Đang cập nhật' },
@@ -216,7 +251,7 @@ export default function ProductDetailView({
         .wm-pd-fav-btn.active { border-color: #D32F2F; color: #D32F2F; background: #FFF5F5; }
 
         .wm-pd-tabs-card { background: #FFFFFF; border: 1px solid #ECECEC; border-radius: 6px; overflow: hidden; }
-        .wm-pd-tabs-head { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #E5E7EB; background: #FAFAFA; }
+        .wm-pd-tabs-head { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #E5E7EB; background: #FAFAFA; }
         .wm-pd-tab-btn { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 15px 16px; font-size: 14.5px; font-weight: 700; color: #4B5563; cursor: pointer; }
         .wm-pd-tab-btn.active { background: #FFFFFF; color: #D32F2F; border-bottom-color: #D32F2F; }
         .wm-pd-tab-body { padding: 8px 20px 20px; }
@@ -349,22 +384,29 @@ export default function ProductDetailView({
 
           <div className="wm-pd-meta-row no-border">
             <div className="wm-pd-meta-label" style={{ paddingTop: '8px' }}>Số lượng</div>
-            <div className="wm-pd-stepper">
-              <button
-                type="button"
-                disabled={!inStock || qty <= 1}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
-                −
-              </button>
-              <span>{qty}</span>
-              <button
-                type="button"
-                disabled={!inStock || qty >= maxQty}
-                onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
-              >
-                +
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div className="wm-pd-stepper">
+                <button
+                  type="button"
+                  disabled={!inStock || qty <= 1}
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                >
+                  −
+                </button>
+                <span>{qty}</span>
+                <button
+                  type="button"
+                  disabled={!inStock || qty >= maxQty}
+                  onClick={() => setQty((q) => Math.min(maxQty, q + 1))}
+                >
+                  +
+                </button>
+              </div>
+              {inStock && (
+                <span style={{ fontSize: '12px', color: qty >= maxQty ? '#D32F2F' : '#6B7280', fontWeight: qty >= maxQty ? 700 : 500 }}>
+                  {qty >= maxQty ? `Tối đa ${maxQty} ${product.DonVi} hiện có` : `Cửa hàng còn ${maxQty} ${product.DonVi}`}
+                </span>
+              )}
             </div>
           </div>
 
@@ -377,6 +419,16 @@ export default function ProductDetailView({
             >
               {inStock ? '🛒 Thêm vào giỏ' : 'Tạm hết hàng'}
             </button>
+            {inStock && (
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ padding: '10px 16px', fontSize: '13.5px', fontWeight: 700, borderColor: '#D32F2F', color: '#D32F2F' }}
+                onClick={() => (onBuyNow ? onBuyNow(product, qty) : onAddToCart(product, qty))}
+              >
+                Mua ngay
+              </button>
+            )}
             <button
               type="button"
               className={`wm-pd-fav-btn ${isFavorite ? 'active' : ''}`}
@@ -404,6 +456,13 @@ export default function ProductDetailView({
           >
             Mô tả
           </button>
+          <button
+            type="button"
+            className={`wm-pd-tab-btn ${activeTab === 'reviews' ? 'active' : ''}`}
+            onClick={() => setActiveTab('reviews')}
+          >
+            Đánh giá ({reviews.length})
+          </button>
         </div>
 
         <div className="wm-pd-tab-body">
@@ -424,6 +483,97 @@ export default function ProductDetailView({
                 ))}
               </tbody>
             </table>
+          ) : activeTab === 'reviews' ? (
+            <div style={{ padding: '12px 6px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px 14px' }}>
+                <div>
+                  <b style={{ fontSize: '18px', color: '#D32F2F' }}>{reviews.length > 0 ? `${avgRating}/5 ★` : 'Chưa có đánh giá'}</b>
+                  <span style={{ fontSize: '12.5px', color: '#4B5563', marginLeft: '8px' }}>({reviews.length} đánh giá xác thực)</span>
+                </div>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {[0, 5, 4, 3, 2, 1].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setStarFilter(s)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        border: starFilter === s ? '1px solid #D32F2F' : '1px solid #D1D5DB',
+                        background: starFilter === s ? '#D32F2F' : '#FFFFFF',
+                        color: starFilter === s ? '#FFFFFF' : '#374151',
+                      }}
+                    >
+                      {s === 0 ? 'Tất cả' : `${s} ★`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {verifiedOrder ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!reviewComment.trim()) return;
+                    submitVerifiedReview({
+                      maSP: product.MaSP,
+                      orderCode: verifiedOrder.MaHD,
+                      customerName: verifiedOrder.NguoiNhan || 'Khách hàng WinMart',
+                      rating: reviewRating,
+                      comment: reviewComment,
+                    });
+                    setReviews(getReviewsForProduct(product.MaSP));
+                    setReviewComment('');
+                    setReviewNotice('Đã ghi nhận đánh giá xác thực từ đơn hàng #' + verifiedOrder.MaHD);
+                  }}
+                  style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}
+                >
+                  <select value={reviewRating} onChange={(e) => setReviewRating(Number(e.target.value))} style={{ padding: '6px 8px', border: '1px solid #D1D5DB', borderRadius: '6px' }}>
+                    {[5, 4, 3, 2, 1].map((s) => <option key={s} value={s}>{s} sao</option>)}
+                  </select>
+                  <input value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} placeholder={`Nhận xét về ${product.TenSP} (Đơn #${verifiedOrder.MaHD})...`} style={{ flex: 1, minWidth: '200px', padding: '6px 9px', border: '1px solid #D1D5DB', borderRadius: '6px' }} />
+                  <button type="submit" className="btn-red" style={{ padding: '6px 14px', fontSize: '12.5px' }}>Gửi đánh giá</button>
+                </form>
+              ) : (
+                <div style={{ fontSize: '12.5px', color: '#6B7280', background: '#F9FAFB', borderRadius: '6px', padding: '8px 12px' }}>
+                  Chỉ khách hàng đã mua sản phẩm này trên hệ thống mới có thể gửi đánh giá xác thực (đảm bảo minh bạch chất lượng).
+                </div>
+              )}
+
+              {reviewNotice && <div style={{ fontSize: '12.5px', color: '#166534', fontWeight: 700 }}>{reviewNotice}</div>}
+
+              {filteredReviews.length === 0 ? (
+                <div style={{ fontSize: '13px', color: '#6B7280', padding: '8px 0' }}>Chưa có nhận xét nào ở mức sao này.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {filteredReviews.map((rv) => (
+                    <div key={rv.id} style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px 12px', background: '#FFFFFF' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.5px' }}>
+                        <span>
+                          <b>{rv.customerName}</b> <span style={{ color: '#D32F2F', fontWeight: 800, marginLeft: '6px' }}>{'★'.repeat(rv.rating)}</span>
+                          <span style={{ color: '#166534', fontSize: '11px', marginLeft: '6px', fontWeight: 700 }}>✓ Đã mua tại WinMart (#{rv.orderCode})</span>
+                        </span>
+                        <span style={{ fontSize: '11px', color: '#6B7280' }}>{new Date(rv.createdAt).toLocaleDateString('vi-VN')}</span>
+                      </div>
+                      <div style={{ fontSize: '13px', color: '#374151', marginTop: '4px' }}>{rv.comment}</div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          markReviewHelpful(rv.id);
+                          setReviews(getReviewsForProduct(product.MaSP));
+                        }}
+                        style={{ marginTop: '6px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '2px 8px', fontSize: '11.5px', cursor: 'pointer', color: '#4B5563' }}
+                      >
+                        Hữu ích ({rv.helpfulCount || 0})
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           ) : (
             <div style={{ padding: '14px 10px', fontSize: '14px', lineHeight: 1.75, color: '#374151' }}>
               <p style={{ marginTop: 0 }}>
