@@ -29,9 +29,12 @@ import { resolveCanonicalCategory } from '../utils/categoryCanonicalizer.js';
 import {
   AREA_DIRECTORY,
   FALLBACK_VN_ADDRESS_TREE,
+  GRAB_DELIVERY_TIERS,
   buildGoogleMapsUrls,
-  calculateWinmartShippingFee,
+  buildGrabDispatchSession,
+  calculateGrabShippingFee,
   findNearestStoreByCoords,
+  findNearestStoresRanked,
   resolveStoreByArea,
 } from '../data/winmartStores.js';
 import {
@@ -47,6 +50,7 @@ import {
 import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
 import CustomerPortalModal from '../components/CustomerPortalModal.jsx';
+import GrabTrackingModal from '../components/GrabTrackingModal.jsx';
 import {
   CUSTOMER_NOTIFS_KEY,
   clearSearchHistory,
@@ -379,7 +383,6 @@ export default function CustomerStoreView({
     ...resolveStoreByArea('Thành phố Hà Nội', 'Quận Hoàn Kiếm', 'Phường Tràng Tiền'),
   });
   const [showAreaModal, setShowAreaModal] = useState(false);
-  const [areaAllowLocation, setAreaAllowLocation] = useState(false);
   const [draftAreaProvince, setDraftAreaProvince] = useState('Thành phố Hà Nội');
   const [draftAreaDistrict, setDraftAreaDistrict] = useState('Quận Hoàn Kiếm');
   const [draftAreaWard, setDraftAreaWard] = useState('Phường Tràng Tiền');
@@ -487,8 +490,12 @@ export default function CustomerStoreView({
     return '08:00 - 10:00';
   });
   const [gpsLocationNote, setGpsLocationNote] = useState('');
+  const [checkoutGpsLocation, setCheckoutGpsLocation] = useState(null);
+  const [selectedNearestStoreName, setSelectedNearestStoreName] = useState('');
+  const [grabTierId, setGrabTierId] = useState('GRAB_EXPRESS_SAVER');
   const [showCheckoutMap, setShowCheckoutMap] = useState(true);
-  const [showAreaMap, setShowAreaMap] = useState(true);
+  const [activeGrabOrder, setActiveGrabOrder] = useState(null);
+  const [lastPlacedOrder, setLastPlacedOrder] = useState(null);
   const [orderNote, setOrderNote] = useState('');
   const [requireVatInvoice, setRequireVatInvoice] = useState(false);
   const [vatType, setVatType] = useState('personal');
@@ -1095,6 +1102,8 @@ export default function CustomerStoreView({
     const snapOrderNote = (snap.orderNote ?? orderNote).trim();
     const snapReferrer = (snap.referrerStaffCode ?? referrerStaffCode).trim();
     const snapArea = snap.selectedArea ?? selectedArea;
+    const snapGrabTierId = snap.grabTierId || 'GRAB_EXPRESS_SAVER';
+    const snapShippingCarrier = snap.shippingCarrier || snapArea.storeName;
     const snapVat = snap.vat ?? {
       required: requireVatInvoice,
       type: vatType,
@@ -1195,7 +1204,7 @@ export default function CustomerStoreView({
         HinhThucThanhToan: methodLabel,
         KenhBanHang: 'Online',
         DiaChiGiaoHang: snap.confirmedAddressFull,
-        DonViVanChuyen: `${snapArea.storeName} (${snap.activeDistanceKm}km)`,
+        DonViVanChuyen: snapShippingCarrier,
         ThoiGianGiaoHang: deliveryWindowFull,
         TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán qua VNPAY' : 'Tiền mặt khi nhận hàng (COD)',
         TamTinh: snap.totalCartAmount,
@@ -1277,8 +1286,30 @@ export default function CustomerStoreView({
       }
     }
     setWinxRedeemInput('0');
+    const grabTracking = buildGrabDispatchSession({
+      orderCode: createdInv.MaHD,
+      storeName: snapArea.storeName,
+      storeAddress: snapArea.storeAddress,
+      storeLat: snapArea.storeLat,
+      storeLng: snapArea.storeLng,
+      destAddress: snap.confirmedAddressFull,
+      destLat: snap.destLat ?? snapArea.destLat,
+      destLng: snap.destLng ?? snapArea.destLng,
+      distanceKm: snap.activeDistanceKm,
+      tierId: snapGrabTierId,
+      initialStage: isOnlinePay ? 1 : 0,
+    });
     createdInv = {
       ...createdInv,
+      StoreName: snapArea.storeName,
+      StoreAddress: snapArea.storeAddress,
+      StoreLat: snapArea.storeLat,
+      StoreLng: snapArea.storeLng,
+      DestLat: snap.destLat ?? snapArea.destLat,
+      DestLng: snap.destLng ?? snapArea.destLng,
+      DistanceKm: snap.activeDistanceKm,
+      DonViVanChuyen: snapShippingCarrier,
+      GrabTracking: grabTracking,
       OrderStatus: isOnlinePay ? 'Đã xác nhận' : 'Chờ xác nhận',
       SubstitutionPreference: substitutionMode,
     };
@@ -1293,10 +1324,11 @@ export default function CustomerStoreView({
       message: `${snapArea.storeName} đã tiếp nhận đơn ${snap.finalTotal.toLocaleString('vi-VN')}đ (${methodLabel}).`,
     });
     cacheEInvoiceMeta(createdInv);
+    setLastPlacedOrder(createdInv);
     setPendingVnpaySession(null);
     setShowCartModal(false);
     setActiveEInvoice(createdInv);
-    setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} · ${snap.finalTotal.toLocaleString('vi-VN')} ₫.`);
+    setOrderNotice(`Đã đặt hàng thành công #${createdInv.MaHD} (${snapArea.storeName}) · ${snap.finalTotal.toLocaleString('vi-VN')} ₫.`);
     setCart([]);
     setCartStep('CART');
     setAppliedVoucher(null);
@@ -2739,6 +2771,11 @@ export default function CustomerStoreView({
             });
           }}
           onOpenEInvoice={(hd) => setActiveEInvoice(hd)}
+          onTrackGrab={(hd) => {
+            setShowCustomerAccountModal(false);
+            setPortalTab('');
+            setActiveGrabOrder(hd);
+          }}
           onCancelOrder={async (maHD, reason) => {
             try {
               const rawList = JSON.parse(localStorage.getItem('winmart_pos_invoices_sync_v1') || '[]');
@@ -2881,49 +2918,9 @@ export default function CustomerStoreView({
                 </button>
               </div>
               <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', color: '#111827', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={areaAllowLocation}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setAreaAllowLocation(checked);
-                      if (checked && navigator.geolocation) {
-                        setGpsLocationNote('Đang định vị GPS & tìm siêu thị WinMart gần bạn nhất...');
-                        navigator.geolocation.getCurrentPosition(
-                          (pos) => {
-                            const nearest = findNearestStoreByCoords(pos.coords.latitude, pos.coords.longitude);
-                            if (nearest) {
-                              setSelectedArea((prev) => ({
-                                ...prev,
-                                ...nearest,
-                                gpsLat: pos.coords.latitude,
-                                gpsLng: pos.coords.longitude,
-                              }));
-                              setGpsLocationNote(
-                                `Đã định vị GPS (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}) → ${nearest.storeName} (${nearest.distanceKm}km).`
-                              );
-                            }
-                          },
-                          () => {
-                            setAreaAllowLocation(false);
-                            setGpsLocationNote('Trình duyệt chưa cấp quyền vị trí GPS. Bạn vẫn có thể chọn Tỉnh/Huyện bên dưới.');
-                          },
-                          { timeout: 5000 }
-                        );
-                      } else if (!checked) {
-                        setGpsLocationNote('');
-                      }
-                    }}
-                    style={{ width: '16px', height: '16px', accentColor: '#D42323', marginTop: '2px' }}
-                  />
-                  <span>Bằng việc nhấn vào đây, bạn đồng ý để WinMart truy cập vị trí GPS hiện tại (Google Maps) để tìm siêu thị gần nhất.</span>
-                </label>
-                {gpsLocationNote && (
-                  <div style={{ fontSize: '12px', background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '6px', padding: '7px 10px' }}>
-                    {gpsLocationNote}
-                  </div>
-                )}
+                <div style={{ fontSize: '12.5px', color: '#4B5563', background: '#F8FAFC', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '8px 10px', lineHeight: 1.5 }}>
+                  Chọn khu vực giao hàng để xem tồn kho và giá theo địa bàn. Khi đặt hàng, bạn có thể dùng Google Maps để ghim tọa độ chính xác và tìm siêu thị gần nhất.
+                </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                   <span style={{ fontSize: '13px', color: '#111827', minWidth: '145px' }}>Tỉnh/Thành phố (*)</span>
@@ -2978,37 +2975,12 @@ export default function CustomerStoreView({
 
                 {draftAreaProvince && (() => {
                   const previewStore = resolveStoreByArea(draftAreaProvince, draftAreaDistrict, draftAreaWard);
-                  const previewDest = [draftAreaWard, draftAreaDistrict, draftAreaProvince].filter(Boolean).join(', ');
-                  const previewMaps = buildGoogleMapsUrls({
-                    ...previewStore,
-                    destAddress: previewDest,
-                  });
                   return (
-                    <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                        <div style={{ fontSize: '12px', color: '#1F2937' }}>
-                          Siêu thị phục vụ: <b style={{ color: '#B71C1C' }}>{previewStore.storeName}</b> ({previewStore.distanceKm}km)
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowAreaMap((v) => !v)}
-                          style={{ border: '1px solid #FCA5A5', background: '#FFFFFF', color: '#B71C1C', borderRadius: '5px', padding: '2px 8px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
-                        >
-                          {showAreaMap ? 'Thu gọn bản đồ' : 'Xem Google Maps'}
-                        </button>
+                    <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '9px 12px', fontSize: '12px', color: '#1F2937', lineHeight: 1.5 }}>
+                      <div>
+                        Khu vực phục vụ mặc định: <b style={{ color: '#B71C1C' }}>{previewStore.storeName}</b>
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{previewStore.storeAddress}</div>
-                      {showAreaMap && (
-                        <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #E5E7EB', background: '#FFFFFF' }}>
-                          <iframe
-                            title="Google Maps WinMart Store"
-                            src={previewMaps.embedRouteUrl}
-                            style={{ width: '100%', height: '165px', border: 0, display: 'block' }}
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                          />
-                        </div>
-                      )}
                     </div>
                   );
                 })()}
@@ -3025,6 +2997,14 @@ export default function CustomerStoreView({
                         ward: draftAreaWard,
                         ...info,
                       });
+                      setConfirmedAddress((prev) => {
+                        if (!prev) return null;
+                        if (prev.province !== draftAreaProvince || prev.district !== draftAreaDistrict) return null;
+                        return prev;
+                      });
+                      setCheckoutGpsLocation(null);
+                      setSelectedNearestStoreName('');
+                      setGpsLocationNote('');
                       setShowAreaModal(false);
                     }}
                     style={{
@@ -3049,14 +3029,28 @@ export default function CustomerStoreView({
       })()}
 
       {showCartModal && (() => {
-        const handlingStore = confirmedAddress
-          ? {
-              province: confirmedAddress.province,
-              district: confirmedAddress.district,
-              ward: confirmedAddress.ward,
-              ...resolveStoreByArea(confirmedAddress.province, confirmedAddress.district, confirmedAddress.ward),
-            }
-          : selectedArea;
+        const activeProv = confirmedAddress?.province || checkoutGpsLocation?.province || selectedArea.province;
+        const activeDist = confirmedAddress?.district || checkoutGpsLocation?.district || selectedArea.district;
+        const activeWard = confirmedAddress?.ward || checkoutGpsLocation?.ward || selectedArea.ward;
+        const activeDestLat = checkoutGpsLocation?.lat ?? confirmedAddress?.destLat ?? selectedArea.destLat;
+        const activeDestLng = checkoutGpsLocation?.lng ?? confirmedAddress?.destLng ?? selectedArea.destLng;
+
+        const rankedNearestStores = findNearestStoresRanked({
+          lat: activeDestLat,
+          lng: activeDestLng,
+          province: activeProv,
+          district: activeDist,
+          ward: activeWard,
+          limit: 3,
+        });
+        const handlingStore =
+          rankedNearestStores.find((s) => s.storeName === selectedNearestStoreName) ||
+          rankedNearestStores[0] || {
+            province: activeProv,
+            district: activeDist,
+            ward: activeWard,
+            ...resolveStoreByArea(activeProv, activeDist, activeWard),
+          };
         const voucherDiscount = appliedVoucher
           ? appliedVoucher.type === 'percent'
             ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
@@ -3083,28 +3077,32 @@ export default function CustomerStoreView({
           0,
           totalCartAmount - voucherDiscount - winxCalc.memberDiscount - winxCalc.redeemDiscount
         );
-        const activeDistanceKm = confirmedAddress?.distanceKm ?? handlingStore.distanceKm ?? selectedArea.distanceKm ?? 2;
-        const shipCalc = calculateWinmartShippingFee({
+        const activeDistanceKm = handlingStore.distanceKm ?? confirmedAddress?.distanceKm ?? selectedArea.distanceKm ?? 2;
+        const shipCalc = calculateGrabShippingFee({
           subtotalAfterDiscounts: afterDiscounts,
           distanceKm: activeDistanceKm,
           itemCount: totalCartItems,
+          tierId: grabTierId,
         });
         const shippingFee = shipCalc.fee;
         const finalTotal = afterDiscounts + shippingFee;
         const tomorrowInfo = getTomorrowDateInfo();
         const checkoutDestAddress =
           confirmedAddress?.full ||
-          [handlingStore.ward || selectedArea.ward, handlingStore.district || selectedArea.district, handlingStore.province || selectedArea.province]
-            .filter(Boolean)
-            .join(', ');
+          checkoutGpsLocation?.fullLabel ||
+          [activeWard, activeDist, activeProv].filter(Boolean).join(', ');
+        const mapDestQuery =
+          Number.isFinite(activeDestLat) && Number.isFinite(activeDestLng)
+            ? `${activeDestLat},${activeDestLng}`
+            : checkoutDestAddress;
         const checkoutMaps = buildGoogleMapsUrls({
           storeName: handlingStore.storeName,
           storeAddress: handlingStore.storeAddress,
           storeLat: handlingStore.storeLat,
           storeLng: handlingStore.storeLng,
-          destAddress: checkoutDestAddress,
-          destLat: confirmedAddress?.destLat ?? handlingStore.destLat,
-          destLng: confirmedAddress?.destLng ?? handlingStore.destLng,
+          destAddress: mapDestQuery,
+          destLat: activeDestLat ?? handlingStore.destLat,
+          destLng: activeDestLng ?? handlingStore.destLng,
         });
 
         const handleApplyVoucher = (v) => {
@@ -3143,9 +3141,7 @@ export default function CustomerStoreView({
             return;
           }
 
-          const finalDeliveryAddress =
-            confirmedAddress?.full ||
-            `${selectedArea.ward}, ${selectedArea.district}, ${selectedArea.province}`;
+          const finalDeliveryAddress = checkoutDestAddress;
 
           if (requireVatInvoice && vatType === 'business') {
             if (
@@ -3167,6 +3163,10 @@ export default function CustomerStoreView({
             finalTotal,
             activeDistanceKm,
             confirmedAddressFull: finalDeliveryAddress,
+            destLat: activeDestLat ?? handlingStore.destLat,
+            destLng: activeDestLng ?? handlingStore.destLng,
+            grabTierId,
+            shippingCarrier: shipCalc.carrierLabel,
             receiverName: receiverName.trim(),
             receiverPhone: receiverPhone.trim(),
             orderNote: orderNote.trim(),
@@ -3385,7 +3385,14 @@ export default function CustomerStoreView({
                   ) : (
                     <form onSubmit={handlePlaceOrder} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(330px, 1fr)', gap: '14px', alignItems: 'start' }}>
                       <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E5E7EB', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#D42323' }}>Giao Hàng từ {handlingStore.storeName}</div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          <div style={{ fontSize: '13px', fontWeight: 800, color: '#D42323' }}>
+                            Giao Hàng từ {handlingStore.storeName}
+                          </div>
+                          <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#007A33', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '999px', padding: '2px 10px' }}>
+                            Đối tác GrabExpress · {handlingStore.etaMinutes ? `~${handlingStore.etaMinutes} phút` : 'Siêu tốc'}
+                          </span>
+                        </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                           <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', fontWeight: 600 }}>
@@ -3411,15 +3418,91 @@ export default function CustomerStoreView({
                         </div>
 
                         <div>
-                          <div style={{ fontSize: '12.5px', fontWeight: 600, marginBottom: '5px' }}>Địa chỉ giao hàng</div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '5px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Địa chỉ giao hàng &amp; Định vị Google Maps</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!navigator.geolocation) {
+                                  setGpsLocationNote('Trình duyệt không hỗ trợ GPS. Vui lòng chọn địa chỉ thủ công.');
+                                  return;
+                                }
+                                setGpsLocationNote('Đang lấy tọa độ GPS chính xác từ Google Maps...');
+                                navigator.geolocation.getCurrentPosition(
+                                  (pos) => {
+                                    const lat = pos.coords.latitude;
+                                    const lng = pos.coords.longitude;
+                                    const nearest = findNearestStoreByCoords(lat, lng);
+                                    if (!nearest) return;
+                                    const nextProv = nearest.province || selectedArea.province;
+                                    const nextDist = nearest.district || selectedArea.district;
+                                    const nextWard = nearest.ward || selectedArea.ward;
+                                    const gpsLabel = [nextWard, nextDist, nextProv].filter(Boolean).join(', ');
+                                    const gpsFull = `Vị trí GPS (${lat.toFixed(4)}, ${lng.toFixed(4)}) · ${gpsLabel}`;
+                                    setCheckoutGpsLocation({
+                                      lat,
+                                      lng,
+                                      province: nextProv,
+                                      district: nextDist,
+                                      ward: nextWard,
+                                      fullLabel: gpsFull,
+                                    });
+                                    setConfirmedAddress({
+                                      province: nextProv,
+                                      district: nextDist,
+                                      ward: nextWard,
+                                      detail: `Ghim GPS (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+                                      full: gpsFull,
+                                      distanceKm: nearest.distanceKm,
+                                      destLat: lat,
+                                      destLng: lng,
+                                      isDefault: false,
+                                      isGpsPin: true,
+                                    });
+                                    setSelectedArea((prev) => ({
+                                      ...prev,
+                                      province: nextProv,
+                                      district: nextDist,
+                                      ward: nextWard,
+                                      ...nearest,
+                                    }));
+                                    setSelectedNearestStoreName(nearest.storeName);
+                                    setShowCheckoutMap(true);
+                                    setGpsLocationNote(
+                                      `Đã ghim Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) → Gợi ý gần nhất: ${nearest.storeName} (~${nearest.distanceKm}km · Grab ~${nearest.etaMinutes} phút).`
+                                    );
+                                  },
+                                  () => {
+                                    setGpsLocationNote('Trình duyệt chưa cấp quyền vị trí GPS. Bạn vẫn có thể chọn/nhập địa chỉ giao hàng bên dưới.');
+                                  },
+                                  { timeout: 6000 }
+                                );
+                              }}
+                              style={{ border: '1px solid #00B14F', background: '#F0FDF4', color: '#007A33', borderRadius: '999px', padding: '4px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Định vị GPS chính xác (Google Maps)
+                            </button>
+                          </div>
                           {confirmedAddress ? (
                             <div style={{ border: '1px solid #D1D5DB', borderRadius: '6px', padding: '9px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '13px' }}>
                               <span>{confirmedAddress.full}</span>
-                              <button type="button" onClick={() => setShowAddAddressModal(true)} style={{ border: 'none', background: 'transparent', color: '#D42323', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Thay đổi</button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAddrProvince(confirmedAddress.province || selectedArea.province);
+                                  setAddrDistrict(confirmedAddress.district || selectedArea.district);
+                                  setAddrWard(confirmedAddress.ward || selectedArea.ward);
+                                  setAddrDetail(confirmedAddress.isGpsPin ? '' : confirmedAddress.detail || '');
+                                  setShowAddAddressModal(true);
+                                }}
+                                style={{ border: 'none', background: 'transparent', color: '#D42323', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                              >
+                                Thay đổi
+                              </button>
                             </div>
                           ) : (
                             <div style={{ border: '1px solid #D1D5DB', borderRadius: '6px', padding: '9px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '13px' }}>
-                              <span>{selectedArea.ward}, {selectedArea.district}, {selectedArea.province} <span style={{ color: '#6B7280', fontSize: '11.5px' }}>(mặc định từ khu vực giao hàng)</span></span>
+                              <span>{checkoutDestAddress} <span style={{ color: '#6B7280', fontSize: '11.5px' }}>(mặc định từ khu vực giao hàng)</span></span>
                               <button
                                 type="button"
                                 onClick={() => {
@@ -3434,11 +3517,18 @@ export default function CustomerStoreView({
                               </button>
                             </div>
                           )}
+                          {gpsLocationNote && (
+                            <div style={{ marginTop: '6px', fontSize: '12px', background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '6px', padding: '7px 10px' }}>
+                              {gpsLocationNote}
+                            </div>
+                          )}
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '12.5px', fontWeight: 600 }}>Cửa hàng xử lý &amp; Bản đồ Google Maps</span>
+                            <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#111827' }}>
+                              Gợi ý cửa hàng WinMart gần nhất (Google Maps)
+                            </span>
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                               <a
                                 href={checkoutMaps.directionsUrl}
@@ -3457,15 +3547,48 @@ export default function CustomerStoreView({
                               </button>
                             </div>
                           </div>
-                          <div style={{ border: '1px solid #E5E7EB', borderRadius: '6px', padding: '9px 12px', fontSize: '12.5px', background: '#F9FAFB', lineHeight: 1.5 }}>
-                            <div>
-                              <b>{handlingStore.storeName}</b> - {handlingStore.storeAddress}
-                            </div>
-                            <div style={{ marginTop: '3px', display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '12px' }}>
-                              <span style={{ color: '#B71C1C', fontWeight: 700 }}>Khoảng cách ước tính: ~{activeDistanceKm}km ({shipCalc.tierLabel})</span>
-                              <span style={{ color: '#166534', fontWeight: 700 }}>· Dự kiến giao: {deliveryDateOption} ({deliveryWindow})</span>
-                            </div>
+
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {rankedNearestStores.map((st, idx) => {
+                              const isPicked = st.storeName === handlingStore.storeName;
+                              return (
+                                <button
+                                  key={st.storeName}
+                                  type="button"
+                                  onClick={() => setSelectedNearestStoreName(st.storeName)}
+                                  style={{
+                                    textAlign: 'left',
+                                    border: isPicked ? '1.5px solid #D32F2F' : '1px solid #E5E7EB',
+                                    background: isPicked ? '#FFF5F5' : '#FFFFFF',
+                                    borderRadius: '8px',
+                                    padding: '8px 11px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                  }}
+                                >
+                                  <div style={{ minWidth: 0 }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12.5px', fontWeight: 800, color: '#111827' }}>
+                                      <span>{st.storeName}</span>
+                                      {idx === 0 && (
+                                        <span style={{ fontSize: '10.5px', fontWeight: 800, background: '#DCFCE7', color: '#166534', borderRadius: '999px', padding: '1px 7px' }}>
+                                          Gần nhất · Đề xuất
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '2px' }}>{st.storeAddress}</div>
+                                  </div>
+                                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                    <div style={{ fontSize: '12px', fontWeight: 800, color: '#B71C1C' }}>~{st.distanceKm} km</div>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#007A33' }}>Grab ~{st.etaMinutes}p</div>
+                                  </div>
+                                </button>
+                              );
+                            })}
                           </div>
+
                           {showCheckoutMap && (
                             <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', overflow: 'hidden', background: '#F8FAFC' }}>
                               <iframe
@@ -3477,6 +3600,62 @@ export default function CustomerStoreView({
                               />
                             </div>
                           )}
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 700, color: '#111827' }}>Dịch vụ giao hàng (GrabExpress &amp; WinMart)</span>
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#007A33' }}>Theo dõi tài xế trực tiếp</span>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {GRAB_DELIVERY_TIERS.map((tier) => {
+                              const active = grabTierId === tier.id;
+                              const tierPreview = calculateGrabShippingFee({
+                                subtotalAfterDiscounts: afterDiscounts,
+                                distanceKm: activeDistanceKm,
+                                itemCount: totalCartItems,
+                                tierId: tier.id,
+                              });
+                              const isGrab = tier.id.startsWith('GRAB_');
+                              return (
+                                <label
+                                  key={tier.id}
+                                  style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    border: active ? (isGrab ? '1.5px solid #00B14F' : '1.5px solid #D32F2F') : '1px solid #E5E7EB',
+                                    background: active ? (isGrab ? '#F0FDF4' : '#FFF5F5') : '#FFFFFF',
+                                    borderRadius: '8px',
+                                    padding: '8px 11px',
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
+                                    <input
+                                      type="radio"
+                                      checked={active}
+                                      onChange={() => setGrabTierId(tier.id)}
+                                      style={{ accentColor: isGrab ? '#00B14F' : '#D32F2F', marginTop: '3px' }}
+                                    />
+                                    <div style={{ minWidth: 0 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12.5px', fontWeight: 800, color: '#111827' }}>
+                                        <span>{tier.name}</span>
+                                        <span style={{ fontSize: '10.5px', fontWeight: 700, padding: '1px 7px', borderRadius: '999px', background: isGrab ? '#DCFCE7' : '#FEE2E2', color: isGrab ? '#166534' : '#B71C1C' }}>
+                                          {tier.etaText} · {tier.badge}
+                                        </span>
+                                      </div>
+                                      <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '2px' }}>{tier.description}</div>
+                                    </div>
+                                  </div>
+                                  <div style={{ fontSize: '13px', fontWeight: 800, color: tierPreview.fee === 0 ? '#166534' : '#111827', whiteSpace: 'nowrap' }}>
+                                    {tierPreview.fee === 0 ? 'Miễn phí' : `${tierPreview.fee.toLocaleString('vi-VN')} ₫`}
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
                         </div>
 
                         <label style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', fontWeight: 600 }}>
@@ -3773,6 +3952,9 @@ export default function CustomerStoreView({
                             ward: addrWard,
                             ...info,
                           });
+                          setCheckoutGpsLocation(null);
+                          setSelectedNearestStoreName('');
+                          setGpsLocationNote('');
                           setShowAddAddressModal(false);
                         }}
                       >
@@ -3832,9 +4014,26 @@ export default function CustomerStoreView({
         />
       )}
 
+      {activeGrabOrder && (
+        <GrabTrackingModal
+          order={activeGrabOrder}
+          isStaffMode={false}
+          onClose={() => setActiveGrabOrder(null)}
+        />
+      )}
+
       {orderNotice && (
-        <div style={{ position: 'fixed', left: '18px', bottom: '18px', zIndex: 1050, background: '#166534', color: '#FFFFFF', borderRadius: '8px', padding: '10px 14px', fontSize: '13px', fontWeight: 700, boxShadow: '0 8px 20px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ position: 'fixed', left: '18px', bottom: '18px', zIndex: 1050, background: '#166534', color: '#FFFFFF', borderRadius: '8px', padding: '10px 14px', fontSize: '13px', fontWeight: 700, boxShadow: '0 8px 20px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span>{orderNotice}</span>
+          {lastPlacedOrder && (
+            <button
+              type="button"
+              onClick={() => setActiveGrabOrder(lastPlacedOrder)}
+              style={{ background: '#00B14F', color: '#FFFFFF', border: '1px solid #86EFAC', borderRadius: '999px', padding: '4px 10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Theo dõi GrabLive
+            </button>
+          )}
           <button type="button" onClick={() => setOrderNotice('')} style={{ background: 'transparent', border: 'none', color: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>×</button>
         </div>
       )}

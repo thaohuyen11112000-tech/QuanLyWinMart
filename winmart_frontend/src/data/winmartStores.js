@@ -378,6 +378,15 @@ const lookupDistrictCoords = (districtName = '') => {
 const ALL_UNIQUE_STORES = (() => {
   const seen = new Set();
   const out = [];
+  const resolveProvLabel = (keys = []) => {
+    const k = (keys[0] || '').toLowerCase();
+    if (k === 'hue') return 'Thành phố Huế';
+    if (k === 'ha noi') return 'Thành phố Hà Nội';
+    if (k === 'ho chi minh') return 'Thành phố Hồ Chí Minh';
+    if (k === 'da nang') return 'Thành phố Đà Nẵng';
+    if (k === 'gia lai') return 'Tỉnh Gia Lai';
+    return '';
+  };
   DISTRICT_STORE_RULES.forEach((r) => {
     if (!r.storeLat || !r.storeLng) return;
     if (seen.has(r.storeName)) return;
@@ -388,10 +397,56 @@ const ALL_UNIQUE_STORES = (() => {
       storePhone: '0247 1066866',
       storeLat: r.storeLat,
       storeLng: r.storeLng,
+      provinceHint: resolveProvLabel(r.prov),
+      provKeys: r.prov || [],
+    });
+  });
+  Object.entries(AREA_DIRECTORY).forEach(([provName, dists]) => {
+    Object.values(dists).forEach((wards) => {
+      Object.values(wards).forEach((info) => {
+        if (!info.storeLat || !info.storeLng || seen.has(info.storeName)) return;
+        seen.add(info.storeName);
+        out.push({
+          storeName: info.storeName,
+          storeAddress: info.storeAddress,
+          storePhone: info.storePhone || '0247 1066866',
+          storeLat: info.storeLat,
+          storeLng: info.storeLng,
+          provinceHint: provName,
+          provKeys: [foldVn(provName)],
+        });
+      });
     });
   });
   return out;
 })();
+
+const findClosestAreaEntryByCoords = (lat, lng) => {
+  let best = null;
+  let bestDist = Infinity;
+  Object.entries(AREA_DIRECTORY).forEach(([provName, dists]) => {
+    Object.entries(dists).forEach(([distName, wards]) => {
+      Object.entries(wards).forEach(([wardName, info]) => {
+        const refLat = info.destLat ?? info.storeLat;
+        const refLng = info.destLng ?? info.storeLng;
+        if (!Number.isFinite(refLat) || !Number.isFinite(refLng)) return;
+        const d = haversineKm(lat, lng, refLat, refLng);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { province: provName, district: distName, ward: wardName };
+        }
+      });
+    });
+  });
+  return bestDist <= 35 ? best : null;
+};
+
+export const estimateGrabEtaMinutes = (distanceKm = 2, tierId = 'GRAB_EXPRESS_SUPER') => {
+  const km = Math.max(1, Number(distanceKm) || 2);
+  if (tierId === 'GRAB_EXPRESS_SUPER') return Math.max(12, Math.min(45, Math.round(km * 3.4 + 8)));
+  if (tierId === 'GRAB_EXPRESS_SAVER') return Math.max(25, Math.min(90, Math.round(km * 5 + 22)));
+  return Math.max(45, Math.min(180, Math.round(km * 6 + 40)));
+};
 
 export const findNearestStoreByCoords = (lat, lng) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
@@ -404,13 +459,71 @@ export const findNearestStoreByCoords = (lat, lng) => {
       best = st;
     }
   });
+  const areaMatch = findClosestAreaEntryByCoords(lat, lng);
   return {
     ...best,
+    province: areaMatch?.province || best.provinceHint || '',
+    district: areaMatch?.district || '',
+    ward: areaMatch?.ward || '',
     destLat: lat,
     destLng: lng,
     distanceKm: bestKm,
+    etaMinutes: estimateGrabEtaMinutes(bestKm),
     isInterDistrict: bestKm > 15,
   };
+};
+
+export const findNearestStoresRanked = ({
+  lat,
+  lng,
+  province = '',
+  district = '',
+  ward = '',
+  limit = 3,
+} = {}) => {
+  let targetLat = Number.isFinite(lat) ? lat : null;
+  let targetLng = Number.isFinite(lng) ? lng : null;
+  const resolved = province ? resolveStoreByArea(province, district, ward) : null;
+  if (targetLat === null || targetLng === null) {
+    if (resolved && Number.isFinite(resolved.destLat) && Number.isFinite(resolved.destLng)) {
+      targetLat = resolved.destLat;
+      targetLng = resolved.destLng;
+    } else if (resolved && Number.isFinite(resolved.storeLat) && Number.isFinite(resolved.storeLng)) {
+      targetLat = resolved.storeLat;
+      targetLng = resolved.storeLng;
+    }
+  }
+  if (targetLat === null || targetLng === null) {
+    return resolved ? [{ ...resolved, etaMinutes: estimateGrabEtaMinutes(resolved.distanceKm), isNearest: true }] : [];
+  }
+
+  const pNorm = foldVn(province);
+  const scored = ALL_UNIQUE_STORES.map((st) => {
+    const km = calcRoadDistanceKm(st.storeLat, st.storeLng, targetLat, targetLng, 1);
+    const sameProv = pNorm && st.provKeys.some((pk) => pNorm.includes(pk) || pk.includes(pNorm));
+    return {
+      ...st,
+      province: province || st.provinceHint || '',
+      district,
+      ward,
+      destLat: targetLat,
+      destLng: targetLng,
+      distanceKm: km,
+      etaMinutes: estimateGrabEtaMinutes(km),
+      isInterDistrict: km > 15,
+      _sortWeight: sameProv ? km : km + 500,
+    };
+  }).sort((a, b) => a._sortWeight - b._sortWeight || a.distanceKm - b.distanceKm);
+
+  const list = scored.slice(0, Math.max(1, limit)).map((s, idx) => ({
+    ...s,
+    isNearest: idx === 0,
+  }));
+  // Nếu địa bàn chưa có chi nhánh chi tiết trong list tỉnh khác, ưu tiên resolved ở top
+  if (resolved && list.length > 0 && pNorm && !ALL_UNIQUE_STORES.some((st) => st.provKeys.some((pk) => pNorm.includes(pk)))) {
+    return [{ ...resolved, etaMinutes: estimateGrabEtaMinutes(resolved.distanceKm), isNearest: true }];
+  }
+  return list;
 };
 
 export const buildGoogleMapsUrls = ({
@@ -564,5 +677,134 @@ export const resolveStoreByArea = (province, district, ward) => {
     destLng: distCoords?.[1] ?? 105.8492,
     distanceKm: distCoords ? calcRoadDistanceKm(21.0117, 105.8492, distCoords[0], distCoords[1], 6) : 10,
     isInterDistrict: Boolean(distCoords),
+  };
+};
+
+/* =========================================================
+ * TÍCH HỢP GIAO HÀNG GRABEXPRESS & THEO DÕI REALTIME
+ * ========================================================= */
+export const GRAB_DELIVERY_TIERS = [
+  {
+    id: 'GRAB_EXPRESS_SUPER',
+    name: 'GrabExpress Siêu Tốc',
+    carrier: 'GrabExpress Siêu Tốc (WinMart x Grab)',
+    etaText: '15–30 phút',
+    badge: 'Ưu tiên nhanh nhất',
+    description: 'Tài xế GrabBike đến lấy hàng ngay tại siêu thị WinMart gần nhất & giao thẳng tận tay.',
+    extraFee: 10000,
+  },
+  {
+    id: 'GRAB_EXPRESS_SAVER',
+    name: 'GrabExpress Tiết Kiệm',
+    carrier: 'GrabExpress Tiết Kiệm',
+    etaText: '45–90 phút',
+    badge: 'Phổ biến · Freeship ≥ 300k',
+    description: 'Ghép tuyến GrabExpress tối ưu chi phí; miễn phí nội thành ≤ 5km cho đơn từ 300.000đ.',
+    extraFee: 0,
+  },
+  {
+    id: 'WINMART_EXPRESS',
+    name: 'WinMart Giao Theo Khung Giờ',
+    carrier: 'WinMart Express (Hẹn giờ)',
+    etaText: 'Khung 2–4 giờ',
+    badge: 'Chọn khung giờ linh hoạt',
+    description: 'Đội giao nhận WinMart / Grab đối tác giao đúng khung giờ bạn chọn.',
+    extraFee: 0,
+  },
+];
+
+export const GRAB_DELIVERY_STAGES = [
+  { id: 0, label: 'Đang tìm tài xế Grab', sub: 'Hệ thống đang kết nối tài xế GrabBike gần siêu thị WinMart nhất' },
+  { id: 1, label: 'Tài xế đang đến siêu thị', sub: 'Tài xế Grab đang di chuyển tới quầy lấy hàng WinMart Click & Get' },
+  { id: 2, label: 'Đã nhận hàng & đang giao', sub: 'Hàng tươi sống bảo quản túi giữ nhiệt Grab x WinMart đang trên đường tới bạn' },
+  { id: 3, label: 'Tài xế sắp đến nơi', sub: 'Còn khoảng 300m nữa tài xế sẽ tới điểm giao hàng — chuẩn bị nhận hàng' },
+  { id: 4, label: 'Giao hàng thành công', sub: 'Đơn hàng đã bàn giao tận tay thành công qua GrabExpress' },
+];
+
+export const calculateGrabShippingFee = ({
+  subtotalAfterDiscounts = 0,
+  distanceKm = 2,
+  itemCount = 0,
+  tierId = 'GRAB_EXPRESS_SAVER',
+} = {}) => {
+  const base = calculateWinmartShippingFee({ subtotalAfterDiscounts, distanceKm, itemCount });
+  if (!itemCount || itemCount <= 0) return base;
+  const tier = GRAB_DELIVERY_TIERS.find((t) => t.id === tierId) || GRAB_DELIVERY_TIERS[1];
+  const extra = Number(tier.extraFee || 0);
+  return {
+    ...base,
+    fee: base.fee + extra,
+    tierId: tier.id,
+    tierName: tier.name,
+    carrierLabel: tier.carrier,
+    etaMinutes: estimateGrabEtaMinutes(distanceKm, tier.id),
+    tierLabel: extra > 0 ? `${tier.name} · ${base.tierLabel} (+${extra.toLocaleString('vi-VN')}đ)` : `${tier.name} · ${base.tierLabel}`,
+  };
+};
+
+const DRIVERS_POOL = [
+  { name: 'Nguyễn Hoàng Nam', phone: '0905 842 193', rating: '4.95', trips: 1842, vehicle: 'Honda Winner X · Túi giữ nhiệt WinMart' },
+  { name: 'Trần Minh Tuấn', phone: '0938 614 275', rating: '4.92', trips: 1356, vehicle: 'Yamaha Exciter · GrabBike Express' },
+  { name: 'Lê Quốc Khánh', phone: '0914 739 502', rating: '4.97', trips: 2190, vehicle: 'Honda AirBlade · Túi giữ nhiệt lạnh' },
+];
+
+export const buildGrabDispatchSession = ({
+  orderCode = '',
+  storeName = 'Siêu thị WinMart',
+  storeAddress = '',
+  storeLat,
+  storeLng,
+  destAddress = '',
+  destLat,
+  destLng,
+  distanceKm = 3,
+  tierId = 'GRAB_EXPRESS_SAVER',
+  initialStage = 1,
+} = {}) => {
+  const seedNum = String(orderCode || '1001')
+    .split('')
+    .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const driver = DRIVERS_POOL[seedNum % DRIVERS_POOL.length];
+  const addrFold = foldVn(`${storeAddress} ${destAddress}`);
+  const platePrefix = addrFold.includes('hue')
+    ? '75F1'
+    : addrFold.includes('ha noi')
+    ? '29D1'
+    : addrFold.includes('da nang')
+    ? '43C1'
+    : addrFold.includes('gia lai')
+    ? '81B2'
+    : '59X2';
+  const plateTail = `${100 + (seedNum % 899)}.${10 + ((seedNum * 7) % 89)}`;
+  const etaMins = estimateGrabEtaMinutes(distanceKm, tierId);
+  return {
+    provider: 'GrabExpress',
+    tierId,
+    trackingCode: `GRAB-WM-${String(orderCode || '1001').replace(/[^A-Z0-9]/gi, '').slice(-6)}`,
+    driverName: driver.name,
+    driverPhone: driver.phone,
+    driverRating: driver.rating,
+    driverTrips: driver.trips,
+    vehicle: driver.vehicle,
+    plateNumber: `${platePrefix}-${plateTail}`,
+    pinCode: String(1000 + ((seedNum * 37) % 9000)),
+    stageIndex: initialStage,
+    etaMinutes: etaMins,
+    distanceKm: Number(distanceKm || 3),
+    storeName,
+    storeAddress,
+    storeLat,
+    storeLng,
+    destAddress,
+    destLat,
+    destLng,
+    messages: [
+      {
+        sender: 'driver',
+        text: `Chào anh/chị, mình là tài xế Grab ${driver.name}. Mình đang nhận đơn tại ${storeName} và sẽ giao sớm nhất ạ!`,
+        at: new Date().toISOString(),
+      },
+    ],
+    updatedAt: new Date().toISOString(),
   };
 };

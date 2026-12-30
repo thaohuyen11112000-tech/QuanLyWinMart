@@ -23,6 +23,7 @@ import {
   recordLocalLoyaltyTx,
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
+import GrabTrackingModal from '../components/GrabTrackingModal.jsx';
 import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
 import { BankLogoBadge, BrandVectorMark } from '../utils/paymentBankLogos.jsx';
 import {
@@ -408,6 +409,7 @@ export default function PosPage({
   const [cashReceivedInput, setCashReceivedInput] = useState('');
   const [draftInvoiceSeed, setDraftInvoiceSeed] = useState(() => String(Date.now()).slice(-6));
   const [activeEInvoice, setActiveEInvoice] = useState(null);
+  const [activeGrabOrder, setActiveGrabOrder] = useState(null);
   const [checkingOut, setCheckingOut] = useState(false);
 
   const [showCloseShiftModal, setShowCloseShiftModal] = useState(false);
@@ -3228,11 +3230,29 @@ export default function PosPage({
 
                 {activeOnlineOrder && (
                   <div className="wm-member-box" style={{ background: '#FFFFFF', border: '1px solid #FECACA', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
                       <b style={{ color: '#D32F2F', fontSize: '14.5px' }}>Soạn &amp; xử lý đơn #{activeOnlineOrder.MaHD}</b>
-                      <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px' }} onClick={() => handleOpenInvoiceDetail(activeOnlineOrder)}>
-                        Xem HĐĐT &amp; QR
-                      </button>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          style={{
+                            padding: '4px 9px',
+                            fontSize: '11.5px',
+                            fontWeight: 800,
+                            borderRadius: '6px',
+                            border: '1px solid #00B14F',
+                            background: '#F0FDF4',
+                            color: '#007A33',
+                            cursor: 'pointer',
+                          }}
+                          onClick={() => setActiveGrabOrder(activeOnlineOrder)}
+                        >
+                          Điều phối GrabExpress
+                        </button>
+                        <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px' }} onClick={() => handleOpenInvoiceDetail(activeOnlineOrder)}>
+                          Xem HĐĐT &amp; QR
+                        </button>
+                      </div>
                     </div>
                     <div style={{ fontSize: '12px', color: '#374151', lineHeight: 1.55 }}>
                       <div><b>Khách nhận:</b> {activeOnlineOrder.NguoiNhan || activeOnlineOrder.TenKH || 'Khách lẻ'} ({activeOnlineOrder.SdtNguoiNhan || activeOnlineOrder.MaKH || '-'})</div>
@@ -3964,6 +3984,16 @@ export default function PosPage({
             </div>
           </form>
         </DetailModal>
+      )}
+
+      {activeGrabOrder && (
+        <GrabTrackingModal
+          order={activeGrabOrder}
+          isStaffMode={true}
+          staffUser={user}
+          onSynced={() => setOpsTick((t) => t + 1)}
+          onClose={() => setActiveGrabOrder(null)}
+        />
       )}
 
       {activeEInvoice && (

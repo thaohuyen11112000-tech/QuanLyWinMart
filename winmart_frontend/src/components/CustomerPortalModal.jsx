@@ -44,6 +44,7 @@ export default function CustomerPortalModal({
   onReorderItems,
   onSelectDeliveryAddress,
   onOpenEInvoice,
+  onTrackGrab,
   onCancelOrder,
   vnAddressTree = FALLBACK_VN_ADDRESS_TREE,
   winxMember,
@@ -313,6 +314,24 @@ export default function CustomerPortalModal({
                           <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => onOpenEInvoice?.(hd)}>
                             Xem HĐĐT &amp; QR
                           </button>
+                          {(hd.KenhBanHang === 'Online' || hd.GrabTracking) && hd.OrderStatus !== 'Đã hủy' && (
+                            <button
+                              type="button"
+                              style={{
+                                padding: '4px 10px',
+                                fontSize: '12px',
+                                fontWeight: 800,
+                                borderRadius: '6px',
+                                border: '1px solid #00B14F',
+                                background: '#F0FDF4',
+                                color: '#007A33',
+                                cursor: 'pointer',
+                              }}
+                              onClick={() => onTrackGrab?.(hd)}
+                            >
+                              Theo dõi GrabLive
+                            </button>
+                          )}
                           <button type="button" className="btn-red" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => handleReorder(hd)}>
                             Mua lại (Giá hiện tại)
                           </button>
