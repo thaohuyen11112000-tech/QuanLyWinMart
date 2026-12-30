@@ -98,6 +98,28 @@ const saveShiftHistory = (list) => {
   }
 };
 
+const PARKED_ORDERS_STORAGE_KEY = 'winmart_pos_parked_orders_v1';
+
+const loadParkedOrders = () => {
+  try {
+    if (typeof window === 'undefined') return [];
+    const raw = window.localStorage.getItem(PARKED_ORDERS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveParkedOrders = (list) => {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(PARKED_ORDERS_STORAGE_KEY, JSON.stringify((list || []).slice(0, 15)));
+  } catch {
+    // ignore storage quota errors
+  }
+};
+
 const BRAND_SVG_FALLBACK =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
@@ -373,6 +395,7 @@ export default function PosPage({
   const [expectedCashInfo, setExpectedCashInfo] = useState(null);
   const [closingShift, setClosingShift] = useState(false);
   const [shiftHistory, setShiftHistory] = useState(() => loadShiftHistory());
+  const [parkedOrders, setParkedOrders] = useState(() => loadParkedOrders());
 
   const [invoices, setInvoices] = useState([]);
   const [invoiceSectionTab, setInvoiceSectionTab] = useState('INVOICES'); // 'INVOICES' | 'SHIFTS'
@@ -1015,7 +1038,12 @@ export default function PosPage({
             : item
         )
       );
-      showPosToast('success', `Đã tăng SL ${sp.TenSP} lên ${currentInCart + addQty}.`);
+      showPosToast(
+        'success',
+        sp.IsNearDate
+          ? `Đã tăng SL ${sp.TenSP} lên ${currentInCart + addQty} (Lưu ý: hàng cận date còn ${sp.SoNgayConLai} ngày).`
+          : `Đã tăng SL ${sp.TenSP} lên ${currentInCart + addQty}.`
+      );
     } else {
       setCart([
         ...cart,
@@ -1034,8 +1062,75 @@ export default function PosPage({
           MaxTonKho: sp.SoLuongTonKho,
         },
       ]);
-      showPosToast('success', `Đã thêm ${sp.TenSP} (${sp.MaSP}) vào hóa đơn.`);
+      showPosToast(
+        'success',
+        sp.IsNearDate
+          ? `Đã thêm ${sp.TenSP} (${sp.MaSP}) — Lưu ý cận date (${sp.SoNgayConLai} ngày).`
+          : `Đã thêm ${sp.TenSP} (${sp.MaSP}) vào hóa đơn.`
+      );
     }
+  };
+
+  const handleParkCurrentOrder = () => {
+    if (cart.length === 0) {
+      showPosToast('error', 'Giỏ hàng đang trống, không thể lưu tạm.');
+      return;
+    }
+    const parked = {
+      id: `TAM-${String(Date.now()).slice(-5)}`,
+      createdAt: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      cart,
+      customer,
+      sdt,
+      salesChannel,
+      paymentMethod,
+      total: tongThanhToan,
+      itemCount: totalCartItems,
+    };
+    const next = [parked, ...parkedOrders].slice(0, 12);
+    setParkedOrders(next);
+    saveParkedOrders(next);
+    setCart([]);
+    setCustomer(null);
+    setSdt('');
+    setRedeemPointsUsed(0);
+    setRedeemInputPoints('0');
+    setDraftInvoiceSeed(String(Date.now()).slice(-6));
+    showPosToast('success', `Đã lưu tạm đơn #${parked.id} (${parked.itemCount} món).`);
+  };
+
+  const handleResumeParkedOrder = (parkedId) => {
+    const target = parkedOrders.find((p) => p.id === parkedId);
+    if (!target) return;
+    if (cart.length > 0 && !window.confirm('Đơn hiện tại chưa thanh toán sẽ được thay bằng đơn lưu tạm này. Tiếp tục?')) {
+      return;
+    }
+    setCart(Array.isArray(target.cart) ? target.cart : []);
+    setCustomer(target.customer || null);
+    setSdt(target.sdt || '');
+    if (target.salesChannel) setSalesChannel(target.salesChannel);
+    if (target.paymentMethod) setPaymentMethod(target.paymentMethod);
+    const remaining = parkedOrders.filter((p) => p.id !== parkedId);
+    setParkedOrders(remaining);
+    saveParkedOrders(remaining);
+    showPosToast('success', `Đã khôi phục đơn lưu tạm #${target.id}.`);
+  };
+
+  const handleDeleteParkedOrder = (parkedId) => {
+    const remaining = parkedOrders.filter((p) => p.id !== parkedId);
+    setParkedOrders(remaining);
+    saveParkedOrders(remaining);
+  };
+
+  const handleClearCurrentCart = () => {
+    if (cart.length === 0) return;
+    setCart([]);
+    setCustomer(null);
+    setSdt('');
+    setRedeemPointsUsed(0);
+    setRedeemInputPoints('0');
+    setCashReceivedInput('');
+    showPosToast('success', 'Đã hủy giỏ hàng hiện tại.');
   };
 
   const handleQuickAddByCode = (e) => {
@@ -1182,6 +1277,30 @@ export default function PosPage({
   const estimatedEarnedPoints = Math.floor(
     subtotalAfterDiscount / Math.max(1000, Number(earnSpendPerPoint) || 10000)
   );
+  const memberFrequentItems = useMemo(() => {
+    if (!customer) return [];
+    const khCode = String(pick(customer, 'MaKH', 'makh') ?? '').trim();
+    const khInvoices = invoices.filter((hd) => String(pick(hd, 'MaKH', 'makh') ?? '').trim() === khCode);
+    const freqMap = new Map();
+    khInvoices.forEach((hd) => {
+      const items = Array.isArray(hd?.items) ? hd.items : [];
+      items.forEach((it) => {
+        const code = String(pick(it, 'MaSP', 'masp') ?? '').trim().toUpperCase();
+        if (!code) return;
+        freqMap.set(code, (freqMap.get(code) || 0) + Number(pick(it, 'SoLuong', 'soluong') || 1));
+      });
+    });
+    const matched = [...freqMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([code]) => normalizedProducts.find((p) => p.MaSP === code))
+      .filter((p) => p && p.CanSell)
+      .slice(0, 3);
+    if (matched.length >= 2) return matched;
+    const staples = normalizedProducts
+      .filter((p) => p.CanSell && (p.HasMemberOnlyPromo || p.HasPublicPromo || /meatdeli|wineco|vinamilk/i.test(p.TenSP)))
+      .slice(0, 3);
+    return [...matched, ...staples.filter((s) => !matched.some((m) => m.MaSP === s.MaSP))].slice(0, 3);
+  }, [customer, invoices, normalizedProducts]);
   const afterOrderPoints = customer
     ? Math.max(0, customerPoints - safeRedeemPointsUsed + estimatedEarnedPoints)
     : 0;
@@ -2362,10 +2481,40 @@ export default function PosPage({
         {/* CỘT PHẢI: HÓA ĐƠN */}
         <aside id="pos-cart-panel" className="sapo-invoice-card" aria-label="Hóa đơn thanh toán">
           <div style={{ borderBottom: '1px solid #F3F4F6', paddingBottom: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <h3 style={{ fontSize: '16.5px', fontWeight: 800, color: '#111827', margin: 0 }}>Hóa đơn thanh toán</h3>
-              <span className="wm-badge wm-badge-ok">{totalCartItems} món</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {parkedOrders.length > 0 && (
+                  <span className="wm-badge wm-badge-warn" title="Số đơn đang lưu tạm">
+                    Lưu tạm: {parkedOrders.length}
+                  </span>
+                )}
+                <span className="wm-badge wm-badge-ok">{totalCartItems} món</span>
+              </div>
             </div>
+            {parkedOrders.length > 0 && (
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '7px' }}>
+                {parkedOrders.slice(0, 4).map((pk) => (
+                  <div key={pk.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '6px', padding: '3px 7px', fontSize: '11px' }}>
+                    <button
+                      type="button"
+                      onClick={() => handleResumeParkedOrder(pk.id)}
+                      style={{ background: 'transparent', border: 'none', color: '#92400E', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                    >
+                      Mở {pk.id} ({pk.itemCount} món · {Number(pk.total || 0).toLocaleString()}đ)
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Xóa đơn lưu tạm ${pk.id}`}
+                      onClick={() => handleDeleteParkedOrder(pk.id)}
+                      style={{ background: 'transparent', border: 'none', color: '#B91C1C', fontWeight: 800, cursor: 'pointer', padding: '0 2px' }}
+                    >
+                      x
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 10px', fontSize: '11.5px', color: '#4B5563', marginTop: '8px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '7px 9px' }}>
               <div>Mã HĐ dự kiến: <b style={{ color: '#111827' }}>#{draftInvoiceCode}</b></div>
               <div>Ngày lập: <b>{new Date().toLocaleDateString('vi-VN')}</b></div>
@@ -2468,6 +2617,34 @@ export default function PosPage({
                 <div style={{ fontSize: '10.5px', color: '#6B7280', lineHeight: 1.4 }}>
                   Quy tắc: Tích {earnSpendPerPoint.toLocaleString()}đ = 1 điểm (trên giá sau giảm, cộng khi hoàn tất) · Đổi 1 điểm = {pointValueVnd.toLocaleString()}đ (tối đa không vượt số dư &amp; tiền hàng; khóa chống trừ trùng <code>idempotency_key</code>).
                 </div>
+                {memberFrequentItems.length > 0 && (
+                  <div style={{ borderTop: '1px dashed #FCA5A5', paddingTop: '6px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: '#991B1B', marginBottom: '4px' }}>
+                      Gợi ý khách hàng thường mua:
+                    </div>
+                    <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                      {memberFrequentItems.map((sug) => (
+                        <button
+                          key={sug.MaSP}
+                          type="button"
+                          onClick={() => handleAddToCart(sug, 1)}
+                          style={{
+                            background: '#FFFFFF',
+                            border: '1px solid #FCA5A5',
+                            color: '#B91C1C',
+                            borderRadius: '999px',
+                            padding: '2px 8px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          + {sug.TenSP.length > 22 ? `${sug.TenSP.slice(0, 20)}...` : sug.TenSP}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             {customerMsg && !customer && (
@@ -2499,10 +2676,10 @@ export default function PosPage({
 
             <form onSubmit={handleQuickAddByCode} style={{ display: 'flex', gap: '6px' }}>
               <input
-                aria-label="Nhập mã SP hoặc tên SP để thêm vào hóa đơn"
+                aria-label="Quét barcode, nhập mã SP hoặc tên SP để thêm vào hóa đơn"
                 value={quickAddCode}
                 onChange={(e) => setQuickAddCode(e.target.value)}
-                placeholder="Nhập mã SP / tên SP rồi nhấn Enter..."
+                placeholder="Quét barcode / nhập mã SP hoặc tên rồi nhấn Enter..."
                 style={{ flex: 1, minWidth: 0, fontSize: '12.5px', padding: '7px 9px' }}
               />
               <button type="submit" className="btn-red" style={{ padding: '7px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }}>
@@ -2723,7 +2900,27 @@ export default function PosPage({
             <b style={{ fontSize: '21px', fontWeight: 900, color: '#D32F2F' }}>{tongThanhToan.toLocaleString()}đ</b>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '9px 10px', fontSize: '12px', whiteSpace: 'nowrap', color: '#B91C1C', borderColor: '#FCA5A5' }}
+              disabled={cart.length === 0 || checkingOut}
+              onClick={handleClearCurrentCart}
+              title="Hủy giỏ hàng hiện tại"
+            >
+              Hủy đơn
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '9px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+              disabled={cart.length === 0 || checkingOut}
+              onClick={handleParkCurrentOrder}
+              title="Lưu tạm hóa đơn đang lập để phục vụ khách tiếp theo"
+            >
+              Lưu tạm
+            </button>
             <button type="button" className="btn-red" style={{ flex: 1, padding: '10px 12px', fontSize: '13.5px', whiteSpace: 'nowrap' }} disabled={checkingOut || cart.length === 0} onClick={handleCheckout}>
               {checkingOut ? 'Đang xử lý...' : paymentMethod === 'Tiền mặt' ? 'Thanh toán' : 'Thanh toán QR / CK'}
             </button>

@@ -67,15 +67,44 @@ const DEFAULT_ROLE_PERMS = {
     pos_sell: false,
     member_care: false,
     confirm_payment: false,
+    warehouse_edit: true,
+    hr_report: false,
+  },
+  'Nhân viên bán hàng': {
+    view_products: true,
+    pos_sell: true,
+    member_care: true,
+    confirm_payment: false,
     warehouse_edit: false,
     hr_report: false,
   },
 };
 
+const WEEK_DAYS = [
+  { id: 'T2', label: 'Thứ 2' },
+  { id: 'T3', label: 'Thứ 3' },
+  { id: 'T4', label: 'Thứ 4' },
+  { id: 'T5', label: 'Thứ 5' },
+  { id: 'T6', label: 'Thứ 6' },
+  { id: 'T7', label: 'Thứ 7' },
+  { id: 'CN', label: 'Chủ nhật' },
+];
+
+const SHIFT_SLOTS = [
+  { id: 'S1', name: 'Ca sáng', time: '06:00–14:00', hours: 8, bg: '#FEF2F2', border: '#FCA5A5', color: '#B91C1C' },
+  { id: 'S2', name: 'Ca chiều', time: '14:00–22:00', hours: 8, bg: '#FFF7ED', border: '#FDBA74', color: '#C2410C' },
+  { id: 'S3', name: 'Ca đêm', time: '22:00–06:00', hours: 8, bg: '#EFF6FF', border: '#93C5FD', color: '#1D4ED8' },
+  { id: 'OFF', name: 'Nghỉ phép', time: 'Cả ngày', hours: 0, bg: '#F3F4F6', border: '#D1D5DB', color: '#4B5563' },
+];
+
+const WEEKLY_SCHEDULE_KEY = 'winmart_weekly_schedule_v1';
+const SHIFT_SWAP_LOG_KEY = 'winmart_shift_swap_logs_v1';
+
 const resolveRoleGroup = (chucVu) => {
   const n = normalizeVietnamese(chucVu);
   if (n.includes('truong') || n.includes('quan ly')) return 'Cửa hàng trưởng';
   if (n.includes('kho') || n.includes('tiep nhan')) return 'Nhân viên kho';
+  if (n.includes('ban hang') || n.includes('tu van')) return 'Nhân viên bán hàng';
   return 'Thu ngân';
 };
 
@@ -128,6 +157,30 @@ export default function StaffShiftPage({ intent }) {
   const [shiftTienKet, setShiftTienKet] = useState('500000');
   const [shiftDoanhThu, setShiftDoanhThu] = useState('0');
   const [assigningShift, setAssigningShift] = useState(false);
+
+  const [weeklySchedule, setWeeklySchedule] = useState(() => {
+    try {
+      const raw = localStorage.getItem(WEEKLY_SCHEDULE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [swapLogs, setSwapLogs] = useState(() => {
+    try {
+      const raw = localStorage.getItem(SHIFT_SWAP_LOG_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [schedMaNV, setSchedMaNV] = useState('');
+  const [schedDayId, setSchedDayId] = useState('T2');
+  const [schedSlotId, setSchedSlotId] = useState('S1');
+  const [selectedShiftCell, setSelectedShiftCell] = useState(null);
+  const [swapTargetMaNV, setSwapTargetMaNV] = useState('');
 
   const showNotice = (type, text) => setNotice({ type, text });
 
@@ -456,6 +509,157 @@ export default function StaffShiftPage({ intent }) {
     }
   };
 
+  useEffect(() => {
+    if (normalizedStaff.length === 0) return;
+    setSchedMaNV((prev) => prev || normalizedStaff[0].MaNV);
+    setSwapTargetMaNV((prev) => prev || normalizedStaff[Math.min(1, normalizedStaff.length - 1)].MaNV);
+    if (weeklySchedule.length === 0) {
+      const seed = [];
+      normalizedStaff.forEach((nv, sIdx) => {
+        WEEK_DAYS.forEach((day, dIdx) => {
+          if ((sIdx + dIdx) % 7 === 6) return;
+          const slotId = (sIdx + dIdx) % 2 === 0 ? 'S1' : 'S2';
+          seed.push({
+            id: `${nv.MaNV}-${day.id}-${slotId}`,
+            MaNV: nv.MaNV,
+            dayId: day.id,
+            slotId,
+            attendance: dIdx <= 1 ? 'Đúng giờ' : 'Đã xếp ca',
+          });
+        });
+      });
+      setWeeklySchedule(seed);
+      try {
+        localStorage.setItem(WEEKLY_SCHEDULE_KEY, JSON.stringify(seed));
+      } catch {}
+    }
+  }, [normalizedStaff, weeklySchedule.length]);
+
+  const persistWeeklySchedule = (nextList) => {
+    setWeeklySchedule(nextList);
+    try {
+      localStorage.setItem(WEEKLY_SCHEDULE_KEY, JSON.stringify(nextList));
+    } catch {}
+  };
+
+  const handleAssignWeeklyShift = async (e) => {
+    e.preventDefault();
+    if (!schedMaNV) return;
+    const emp = normalizedStaff.find((x) => x.MaNV === schedMaNV);
+    const slotMeta = SHIFT_SLOTS.find((s) => s.id === schedSlotId) || SHIFT_SLOTS[0];
+
+    const sameDayEntries = weeklySchedule.filter((x) => x.MaNV === schedMaNV && x.dayId === schedDayId);
+    const exactDuplicate = sameDayEntries.find((x) => x.slotId === schedSlotId);
+    if (exactDuplicate) {
+      showNotice('error', `Phát hiện trùng ca: ${emp?.HoTen || schedMaNV} đã được xếp ${slotMeta.name} (${slotMeta.time}) vào ${schedDayId}!`);
+      return;
+    }
+    if (schedSlotId !== 'OFF' && sameDayEntries.some((x) => x.slotId === 'OFF')) {
+      showNotice('error', `${emp?.HoTen || schedMaNV} đang đăng ký Nghỉ phép vào ${schedDayId}, không thể xếp thêm ca.`);
+      return;
+    }
+    if (schedSlotId === 'OFF' && sameDayEntries.length > 0) {
+      showNotice('error', `${emp?.HoTen || schedMaNV} đang có ca làm việc vào ${schedDayId}, hãy gỡ ca trước khi đặt Nghỉ phép.`);
+      return;
+    }
+
+    const newItem = {
+      id: `${schedMaNV}-${schedDayId}-${schedSlotId}-${Date.now()}`,
+      MaNV: schedMaNV,
+      dayId: schedDayId,
+      slotId: schedSlotId,
+      attendance: schedSlotId === 'OFF' ? 'Nghỉ phép' : 'Đã xếp ca',
+    };
+    const next = [...weeklySchedule, newItem];
+    persistWeeklySchedule(next);
+
+    if (schedSlotId !== 'OFF') {
+      assignShiftApi({
+        MaNV: schedMaNV,
+        TenCa: `${slotMeta.name} (${slotMeta.time})`,
+        TienKetDauCa: 500000,
+        DoanhThuTienMatThucTe: 0,
+      }).catch(() => {});
+    }
+
+    const newWeeklyHours = next
+      .filter((x) => x.MaNV === schedMaNV)
+      .reduce((s, x) => s + (SHIFT_SLOTS.find((sl) => sl.id === x.slotId)?.hours || 0), 0);
+    if (newWeeklyHours > 48) {
+      showNotice('error', `Cảnh báo vượt định mức: ${emp?.HoTen || schedMaNV} đã đạt ${newWeeklyHours} giờ/tuần (> 48h).`);
+    } else {
+      showNotice('success', `Đã phân ${slotMeta.name} (${schedDayId}) cho ${emp?.HoTen || schedMaNV}.`);
+    }
+  };
+
+  const handleUpdateAttendance = (cellId, status) => {
+    const next = weeklySchedule.map((item) => (item.id === cellId ? { ...item, attendance: status } : item));
+    persistWeeklySchedule(next);
+    setSelectedShiftCell((prev) => (prev && prev.id === cellId ? { ...prev, attendance: status } : prev));
+    showNotice('success', `Đã cập nhật chấm công: ${status}.`);
+  };
+
+  const handleSwapShiftToStaff = (cellItem) => {
+    if (!cellItem || !swapTargetMaNV || swapTargetMaNV === cellItem.MaNV) {
+      showNotice('error', 'Vui lòng chọn nhân viên khác để đổi ca.');
+      return;
+    }
+    const targetEmp = normalizedStaff.find((x) => x.MaNV === swapTargetMaNV);
+    const sourceEmp = normalizedStaff.find((x) => x.MaNV === cellItem.MaNV);
+    const conflict = weeklySchedule.some(
+      (x) => x.MaNV === swapTargetMaNV && x.dayId === cellItem.dayId && x.slotId === cellItem.slotId
+    );
+    if (conflict) {
+      showNotice('error', `Không thể đổi ca: ${targetEmp?.HoTen || swapTargetMaNV} đã có ca này vào ${cellItem.dayId}.`);
+      return;
+    }
+    const next = weeklySchedule.map((x) =>
+      x.id === cellItem.id ? { ...x, MaNV: swapTargetMaNV, attendance: 'Nhận đổi ca' } : x
+    );
+    persistWeeklySchedule(next);
+    const slotMeta = SHIFT_SLOTS.find((s) => s.id === cellItem.slotId);
+    const swapRecord = {
+      id: `SWAP-${Date.now()}`,
+      time: new Date().toLocaleString('vi-VN'),
+      text: `${sourceEmp?.HoTen || cellItem.MaNV} → ${targetEmp?.HoTen || swapTargetMaNV} (${cellItem.dayId} · ${slotMeta?.name || cellItem.slotId})`,
+    };
+    const nextLogs = [swapRecord, ...swapLogs].slice(0, 20);
+    setSwapLogs(nextLogs);
+    try {
+      localStorage.setItem(SHIFT_SWAP_LOG_KEY, JSON.stringify(nextLogs));
+    } catch {}
+    setSelectedShiftCell(null);
+    showNotice('success', `Đã ghi nhận đổi ca: ${swapRecord.text}`);
+  };
+
+  const handleRemoveShiftCell = (cellId) => {
+    persistWeeklySchedule(weeklySchedule.filter((x) => x.id !== cellId));
+    setSelectedShiftCell(null);
+  };
+
+  const scheduleAlerts = useMemo(() => {
+    const understaffed = [];
+    const overLimit = [];
+    WEEK_DAYS.forEach((day) => {
+      ['S1', 'S2'].forEach((slotId) => {
+        const count = weeklySchedule.filter((x) => x.dayId === day.id && x.slotId === slotId).length;
+        if (count < 2) {
+          const sl = SHIFT_SLOTS.find((s) => s.id === slotId);
+          understaffed.push(`${day.label} (${sl?.name}): ${count}/2 NV`);
+        }
+      });
+    });
+    normalizedStaff.forEach((nv) => {
+      const hours = weeklySchedule
+        .filter((x) => x.MaNV === nv.MaNV)
+        .reduce((s, x) => s + (SHIFT_SLOTS.find((sl) => sl.id === x.slotId)?.hours || 0), 0);
+      if (hours > 48) {
+        overLimit.push(`${nv.HoTen}: ${hours}h/tuần`);
+      }
+    });
+    return { understaffed, overLimit };
+  }, [weeklySchedule, normalizedStaff]);
+
   const syncedActiveStaff = activeStaff
     ? normalizedStaff.find((x) => x.MaNV === activeStaff.MaNV) || activeStaff
     : null;
@@ -573,6 +777,7 @@ export default function StaffShiftPage({ intent }) {
           <div className="st-hr-tabs" role="tablist" aria-label="Phân mục quản lý nhân sự">
             {[
               { id: 'DIRECTORY', label: 'Hồ sơ & Tài khoản' },
+              { id: 'SCHEDULE', label: 'Lịch phân ca tuần' },
               { id: 'PERMISSIONS', label: 'Phân quyền vai trò' },
               { id: 'SALES_TOP', label: 'Doanh số & Top nhân viên' },
               { id: 'ACTIVITY', label: `Nhật ký hoạt động (${activityLogs.length})` },
@@ -583,7 +788,180 @@ export default function StaffShiftPage({ intent }) {
             ))}
           </div>
 
-          {hrSection === 'PERMISSIONS' ? (
+          {hrSection === 'SCHEDULE' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <SectionHeader
+                title="Lịch phân ca tuần & Chấm công WinMart"
+                description="Ca sáng (06:00–14:00) · Ca chiều (14:00–22:00) · Ca đêm (22:00–06:00) · Tự động kiểm tra trùng ca, thiếu nhân sự và vượt 48h/tuần"
+                badge={`${weeklySchedule.filter((x) => x.slotId !== 'OFF').length} ca đã xếp`}
+              />
+
+              {(scheduleAlerts.understaffed.length > 0 || scheduleAlerts.overLimit.length > 0) && (
+                <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '10px 14px', fontSize: '12.5px', color: '#92400E', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {scheduleAlerts.understaffed.length > 0 && (
+                    <div>
+                      <b>Cảnh báo ca thiếu nhân viên (&lt;2 người):</b> {scheduleAlerts.understaffed.slice(0, 5).join(' · ')}
+                      {scheduleAlerts.understaffed.length > 5 ? ` (+${scheduleAlerts.understaffed.length - 5} ca khác)` : ''}
+                    </div>
+                  )}
+                  {scheduleAlerts.overLimit.length > 0 && (
+                    <div style={{ color: '#B91C1C' }}>
+                      <b>Cảnh báo vượt giới hạn 48 giờ/tuần:</b> {scheduleAlerts.overLimit.join(', ')}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <form onSubmit={handleAssignWeeklyShift} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px' }}>
+                <div style={{ flex: '1 1 180px' }}>
+                  <label htmlFor="sched-staff" style={{ fontSize: '12px' }}>Nhân viên</label>
+                  <select id="sched-staff" value={schedMaNV} onChange={(e) => setSchedMaNV(e.target.value)} style={{ width: '100%', fontSize: '13px' }}>
+                    {normalizedStaff.map((nv) => (
+                      <option key={nv.MaNV} value={nv.MaNV}>{nv.HoTen} ({nv.RoleGroup})</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="sched-day" style={{ fontSize: '12px' }}>Ngày trong tuần</label>
+                  <select id="sched-day" value={schedDayId} onChange={(e) => setSchedDayId(e.target.value)} style={{ fontSize: '13px' }}>
+                    {WEEK_DAYS.map((d) => (
+                      <option key={d.id} value={d.id}>{d.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="sched-slot" style={{ fontSize: '12px' }}>Khung ca</label>
+                  <select id="sched-slot" value={schedSlotId} onChange={(e) => setSchedSlotId(e.target.value)} style={{ fontSize: '13px' }}>
+                    {SHIFT_SLOTS.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name} ({s.time})</option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className="btn-red" style={{ padding: '7px 14px', fontSize: '12.5px', whiteSpace: 'nowrap' }}>
+                  + Đăng ký / Gán ca
+                </button>
+              </form>
+
+              <div className="st-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nhân viên</th>
+                      <th>Giờ/tuần</th>
+                      {WEEK_DAYS.map((d) => (
+                        <th key={d.id} style={{ textAlign: 'center', minWidth: '105px' }}>{d.label}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {normalizedStaff.map((nv) => {
+                      const empEntries = weeklySchedule.filter((x) => x.MaNV === nv.MaNV);
+                      const weekHours = empEntries.reduce((s, x) => s + (SHIFT_SLOTS.find((sl) => sl.id === x.slotId)?.hours || 0), 0);
+                      const isOver = weekHours > 48;
+                      return (
+                        <tr key={nv.MaNV}>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <b>{nv.HoTen}</b>
+                            <div style={{ fontSize: '11px', color: '#6B7280' }}>{nv.RoleGroup}</div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <span className={isOver ? 'badge-danger' : 'badge-ok'}>
+                              {weekHours}h / 48h
+                            </span>
+                          </td>
+                          {WEEK_DAYS.map((day) => {
+                            const dayCells = empEntries.filter((x) => x.dayId === day.id);
+                            return (
+                              <td key={day.id} style={{ verticalAlign: 'top', padding: '8px' }}>
+                                {dayCells.length === 0 ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSchedMaNV(nv.MaNV);
+                                      setSchedDayId(day.id);
+                                    }}
+                                    style={{ width: '100%', padding: '6px 4px', border: '1px dashed #D1D5DB', borderRadius: '6px', background: 'transparent', color: '#9CA3AF', fontSize: '11px', cursor: 'pointer' }}
+                                  >
+                                    + Gán ca
+                                  </button>
+                                ) : (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                    {dayCells.map((cell) => {
+                                      const sl = SHIFT_SLOTS.find((s) => s.id === cell.slotId) || SHIFT_SLOTS[0];
+                                      const isSelected = selectedShiftCell?.id === cell.id;
+                                      return (
+                                        <button
+                                          key={cell.id}
+                                          type="button"
+                                          onClick={() => setSelectedShiftCell(isSelected ? null : cell)}
+                                          style={{
+                                            textAlign: 'left',
+                                            background: sl.bg,
+                                            border: `1.5px solid ${isSelected ? '#D32F2F' : sl.border}`,
+                                            color: sl.color,
+                                            borderRadius: '6px',
+                                            padding: '4px 6px',
+                                            fontSize: '11px',
+                                            cursor: 'pointer',
+                                            lineHeight: 1.25,
+                                          }}
+                                        >
+                                          <b style={{ display: 'block' }}>{sl.name}</b>
+                                          <span style={{ fontSize: '10px', opacity: 0.9 }}>{sl.time}</span>
+                                          <div style={{ fontSize: '10px', fontWeight: 700, marginTop: '2px', color: '#1F2937' }}>{cell.attendance}</div>
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {selectedShiftCell && (
+                <div style={{ background: '#FFF5F5', border: '1px solid #FCA5A5', borderRadius: '10px', padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: '12.5px' }}>
+                    <b>Thao tác ca ({selectedShiftCell.dayId}):</b>{' '}
+                    {normalizedStaff.find((x) => x.MaNV === selectedShiftCell.MaNV)?.HoTen} ·{' '}
+                    {SHIFT_SLOTS.find((s) => s.id === selectedShiftCell.slotId)?.name}
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    {['Đúng giờ', 'Đi muộn', 'Vắng'].map((st) => (
+                      <button key={st} type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px' }} onClick={() => handleUpdateAttendance(selectedShiftCell.id, st)}>
+                        {st}
+                      </button>
+                    ))}
+                    <select aria-label="Chọn nhân viên đổi ca" value={swapTargetMaNV} onChange={(e) => setSwapTargetMaNV(e.target.value)} style={{ fontSize: '12px', padding: '4px 8px' }}>
+                      {normalizedStaff.filter((x) => x.MaNV !== selectedShiftCell.MaNV).map((nv) => (
+                        <option key={nv.MaNV} value={nv.MaNV}>Đổi sang: {nv.HoTen}</option>
+                      ))}
+                    </select>
+                    <button type="button" className="btn-red" style={{ padding: '4px 10px', fontSize: '11.5px' }} onClick={() => handleSwapShiftToStaff(selectedShiftCell)}>
+                      Xác nhận đổi ca
+                    </button>
+                    <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px', color: '#B91C1C', borderColor: '#FCA5A5' }} onClick={() => handleRemoveShiftCell(selectedShiftCell.id)}>
+                      Gỡ ca
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {swapLogs.length > 0 && (
+                <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '10px 14px', fontSize: '12px' }}>
+                  <b style={{ color: '#991B1B', display: 'block', marginBottom: '6px' }}>Lịch sử đổi ca gần đây:</b>
+                  {swapLogs.slice(0, 5).map((lg) => (
+                    <div key={lg.id} style={{ color: '#374151', padding: '2px 0' }}>• <b>{lg.time}:</b> {lg.text}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : hrSection === 'PERMISSIONS' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <SectionHeader title="Phân quyền nhân viên theo vai trò" description="Cấu hình checklist quyền thao tác phù hợp cho từng vai trò trong cửa hàng" badge={selectedRoleKey} />
 
@@ -594,6 +972,7 @@ export default function StaffShiftPage({ intent }) {
                     <select id="st-role-select" value={selectedRoleKey} onChange={(e) => setSelectedRoleKey(e.target.value)} style={{ display: 'block', minWidth: '240px' }}>
                       <option value="Cửa hàng trưởng">Cửa hàng trưởng (Quản lý)</option>
                       <option value="Thu ngân">Thu ngân (Bán hàng POS)</option>
+                      <option value="Nhân viên bán hàng">Nhân viên bán hàng (Tư vấn &amp; POS)</option>
                       <option value="Nhân viên kho">Nhân viên kho &amp; tiếp nhận</option>
                     </select>
                   </div>

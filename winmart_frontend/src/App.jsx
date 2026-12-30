@@ -22,6 +22,7 @@ import StaffShiftPage from './pages/StaffShiftPage.jsx';
 import PromoReportPage from './pages/PromoReportPage.jsx';
 import CustomerStoreView from './pages/CustomerStoreView.jsx';
 import DashboardOverviewPage from './pages/DashboardOverviewPage.jsx';
+import CustomerWinClubPage from './pages/CustomerWinClubPage.jsx';
 import { loadWinxMembers } from './data/winxMemberStore.js';
 
 export function normalizeUser(raw) {
@@ -905,56 +906,11 @@ export default function App() {
             />
           )}
           {staffTab === 'customers' && (
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-                <div>
-                  <h3 style={{ color: '#D32F2F', margin: 0 }}>Khách hàng &amp; Hội viên WinX</h3>
-                  <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
-                    Theo dõi hạng thành viên, số dư điểm tích lũy và tổng chi tiêu
-                  </div>
-                </div>
-                {canUsePos && (
-                  <button
-                    type="button"
-                    className="btn-red"
-                    style={{ padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto' }}
-                    onClick={() => navigateDashboardTab('pos')}
-                  >
-                    + Tra cứu / Tích điểm tại quầy POS
-                  </button>
-                )}
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mã thẻ WinX</th>
-                      <th>Họ và tên</th>
-                      <th>Số điện thoại</th>
-                      <th>Hạng thành viên</th>
-                      <th>Điểm khả dụng</th>
-                      <th>Tổng chi tiêu</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {winxList.length === 0 ? (
-                      <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có dữ liệu hội viên.</td></tr>
-                    ) : (
-                      winxList.map((m) => (
-                        <tr key={m.memberCode || m.phone}>
-                          <td><b>{m.memberCode}</b></td>
-                          <td>{m.fullName}</td>
-                          <td>{m.phone}</td>
-                          <td><span className="badge-ok">{m.tier || 'WinX Member'}</span></td>
-                          <td><b style={{ color: '#D32F2F' }}>{Number(m.points || 0).toLocaleString()} điểm</b></td>
-                          <td><b>{Number(m.totalSpent || 0).toLocaleString()}đ</b></td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <CustomerWinClubPage
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              canUsePos={canUsePos}
+              onOpenPos={() => navigateDashboardTab('pos')}
+            />
           )}
           {staffTab === 'warehouse' && <WarehousePage user={user} intent={warehouseIntent} />}
           {staffTab === 'pos' && canUsePos && (

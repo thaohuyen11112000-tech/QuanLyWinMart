@@ -1,0 +1,547 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  getLoyaltyLedgerApi,
+  getRecentInvoicesApi,
+  registerCustomerApi,
+} from '../api';
+import { FULL_CATALOG_PRODUCTS } from '../data/fullCatalog.js';
+import {
+  findOrCreateWinxMember,
+  loadWinxMembers,
+  saveWinxMembers,
+} from '../data/winxMemberStore.js';
+import { matchesAccentInsensitive } from '../utils/winmartHelpers.js';
+
+const pick = (obj, ...keys) => {
+  for (const k of keys) {
+    if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+  }
+  return undefined;
+};
+
+const TIERS = [
+  { id: 'SILVER', name: 'Bạc', minSpend: 0, discountPct: 3, earnRate: '10.000đ = 1đ', color: '#64748B', bg: '#F1F5F9' },
+  { id: 'GOLD', name: 'Vàng', minSpend: 3000000, discountPct: 5, earnRate: '10.000đ = 1đ (x2 MeatDeli/WinEco)', color: '#B45309', bg: '#FEF3C7' },
+  { id: 'DIAMOND', name: 'Kim Cương', minSpend: 10000000, discountPct: 8, earnRate: '10.000đ = 1.5đ', color: '#B91C1C', bg: '#FEE2E2' },
+];
+
+const resolveTierMeta = (spent, points) => {
+  const s = Number(spent || 0);
+  const p = Number(points || 0);
+  if (s >= 10000000 || p >= 2000) return TIERS[2];
+  if (s >= 3000000 || p >= 500) return TIERS[1];
+  return TIERS[0];
+};
+
+const readLocalInvoicesSafe = () => {
+  try {
+    const raw = localStorage.getItem('winmart_local_synced_invoices_v1');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+export default function CustomerWinClubPage({ quickData = {}, canUsePos = true, onOpenPos }) {
+  const [members, setMembers] = useState(() => loadWinxMembers());
+  const [invoices, setInvoices] = useState(() =>
+    Array.isArray(quickData?.quickInvoices) && quickData.quickInvoices.length > 0
+      ? quickData.quickInvoices
+      : readLocalInvoicesSafe()
+  );
+  const [ledgerRows, setLedgerRows] = useState([]);
+  const [searchText, setSearchText] = useState('');
+  const [tierFilter, setTierFilter] = useState('ALL');
+  const [selectedMemberCode, setSelectedMemberCode] = useState(() => loadWinxMembers()[0]?.memberCode || '');
+  const [detailTab, setDetailTab] = useState('POINTS'); // 'POINTS' | 'PURCHASES' | 'RECOMMEND'
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+
+  const [regName, setRegName] = useState('');
+  const [regPhone, setRegPhone] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regBirthday, setRegBirthday] = useState('1998-01-01');
+  const [regInitPoints, setRegInitPoints] = useState('100');
+  const [savingReg, setSavingReg] = useState(false);
+  const [notice, setNotice] = useState({ type: '', text: '' });
+
+  useEffect(() => {
+    Promise.all([
+      getRecentInvoicesApi().catch(() => []),
+      getLoyaltyLedgerApi('', 100).catch(() => null),
+    ]).then(([invs, ledger]) => {
+      const local = readLocalInvoicesSafe();
+      const seen = new Set();
+      const merged = [];
+      [...local, ...(Array.isArray(invs) ? invs : [])].forEach((row) => {
+        const id = String(pick(row, 'MaHD', 'mahd') || '').trim();
+        if (id && seen.has(id)) return;
+        if (id) seen.add(id);
+        merged.push(row);
+      });
+      setInvoices(merged);
+      if (ledger && Array.isArray(ledger.items)) {
+        setLedgerRows(ledger.items);
+      }
+    });
+  }, []);
+
+  const enrichedMembers = useMemo(() => {
+    const map = new Map();
+    members.forEach((m) => {
+      const phone = String(m.phone || '').trim();
+      const code = String(m.memberCode || phone || '').trim();
+      if (!code) return;
+      map.set(code, {
+        MaKH: code,
+        HoTen: m.fullName || 'Hội viên WinClub',
+        SDT: phone,
+        Email: m.email || `${phone || 'member'}@winmart.vn`,
+        NgaySinh: m.birthday || '1996-05-15',
+        NgayDangKy: m.createdAt ? String(m.createdAt).slice(0, 10) : '2026-10-01',
+        DiemTichLuy: Number(m.points || 0),
+        TongChiTieu: Number(m.totalSpent || 0),
+        history: Array.isArray(m.history) ? m.history : [],
+      });
+    });
+
+    invoices.forEach((hd) => {
+      const maKH = String(pick(hd, 'MaKH', 'makh') ?? '').trim();
+      if (!maKH) return;
+      const existing = map.get(maKH);
+      const amt = Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
+      if (existing) {
+        if (existing.TongChiTieu === 0) existing.TongChiTieu += amt;
+      } else {
+        map.set(maKH, {
+          MaKH: maKH,
+          HoTen: String(pick(hd, 'TenKH', 'tenkh') || `Hội viên ${maKH}`),
+          SDT: String(pick(hd, 'SDT', 'sdt') || maKH),
+          Email: 'winclub@winmart.vn',
+          NgaySinh: '1995-08-20',
+          NgayDangKy: String(pick(hd, 'NgayTao', 'ngaytao') || '2026-11-01').slice(0, 10),
+          DiemTichLuy: Math.max(0, Math.round(amt / 10000)),
+          TongChiTieu: amt,
+          history: [],
+        });
+      }
+    });
+
+    return [...map.values()].map((m) => {
+      const tier = resolveTierMeta(m.TongChiTieu, m.DiemTichLuy);
+      const memberOrders = invoices.filter(
+        (hd) => String(pick(hd, 'MaKH', 'makh') ?? '').trim() === m.MaKH || String(pick(hd, 'SDTNhanHang') ?? '').trim() === m.SDT
+      );
+      return {
+        ...m,
+        tier,
+        orderCount: memberOrders.length,
+        orders: memberOrders,
+      };
+    });
+  }, [members, invoices]);
+
+  const filteredMembers = useMemo(() => {
+    return enrichedMembers.filter((m) => {
+      if (tierFilter !== 'ALL' && m.tier.id !== tierFilter) return false;
+      if (!searchText.trim()) return true;
+      return matchesAccentInsensitive(`${m.MaKH} ${m.HoTen} ${m.SDT} ${m.Email} ${m.tier.name}`, searchText);
+    });
+  }, [enrichedMembers, tierFilter, searchText]);
+
+  const activeMember = useMemo(() => {
+    return (
+      enrichedMembers.find((m) => m.MaKH === selectedMemberCode) ||
+      filteredMembers[0] ||
+      enrichedMembers[0] ||
+      null
+    );
+  }, [enrichedMembers, filteredMembers, selectedMemberCode]);
+
+  const smartSuggestions = useMemo(() => {
+    if (!activeMember) return [];
+    const productsPool =
+      Array.isArray(quickData?.quickProducts) && quickData.quickProducts.length > 0
+        ? quickData.quickProducts
+        : FULL_CATALOG_PRODUCTS;
+    const freqMap = new Map();
+    const catCount = new Map();
+    activeMember.orders.forEach((hd) => {
+      const items = Array.isArray(hd?.items) ? hd.items : [];
+      items.forEach((it) => {
+        const code = String(pick(it, 'MaSP', 'masp') ?? '').trim().toUpperCase();
+        if (!code) return;
+        freqMap.set(code, (freqMap.get(code) || 0) + Number(pick(it, 'SoLuong', 'soluong') || 1));
+      });
+    });
+
+    const boughtFirst = [...freqMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([code]) => {
+        const p = productsPool.find((x) => String(pick(x, 'MaSP', 'masp') || '').toUpperCase() === code);
+        if (p) {
+          const cat = String(pick(p, 'TenLoai', 'tenloai') || '');
+          if (cat) catCount.set(cat, (catCount.get(cat) || 0) + 1);
+        }
+        return p ? { ...p, reason: 'Khách đã mua nhiều lần' } : null;
+      })
+      .filter(Boolean);
+
+    const topCats = [...catCount.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+    const related = productsPool
+      .filter((p) => {
+        const code = String(pick(p, 'MaSP', 'masp') || '').toUpperCase();
+        if (freqMap.has(code)) return false;
+        const cat = String(pick(p, 'TenLoai', 'tenloai') || '');
+        return topCats.length > 0
+          ? topCats.includes(cat)
+          : /wineco|meatdeli|vinamilk|omachi/i.test(String(pick(p, 'TenSP', 'tensp') || ''));
+      })
+      .slice(0, 5)
+      .map((p) => ({
+        ...p,
+        reason: topCats.length > 0 ? `Cùng nhóm ${pick(p, 'TenLoai', 'tenloai')}` : 'Hàng thiết yếu WinMart',
+      }));
+
+    return [...boughtFirst, ...related].slice(0, 6);
+  }, [activeMember, quickData]);
+
+  const totalPointsPool = enrichedMembers.reduce((s, m) => s + m.DiemTichLuy, 0);
+  const memberPointsHistory = useMemo(() => {
+    if (!activeMember) return [];
+    const serverEntries = ledgerRows
+      .filter((r) => String(r.customer_code || '').trim() === activeMember.MaKH)
+      .map((r) => ({
+        id: r.id || r.idempotency_key || Math.random(),
+        createdAt: r.created_at || '',
+        type: r.tx_type || (Number(r.points_delta) >= 0 ? 'EARN' : 'REDEEM'),
+        pointsDelta: Number(r.points_delta || 0),
+        note: r.note || `Hóa đơn ${r.invoice_code || ''}`,
+      }));
+    return [...serverEntries, ...(activeMember.history || [])].slice(0, 20);
+  }, [activeMember, ledgerRows]);
+
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    if (!regName.trim() || !regPhone.trim()) {
+      setNotice({ type: 'error', text: 'Vui lòng nhập đầy đủ Họ tên và Số điện thoại.' });
+      return;
+    }
+    setSavingReg(true);
+    setNotice({ type: '', text: '' });
+    const pts = Math.max(0, Math.floor(Number(regInitPoints) || 0));
+    try {
+      await registerCustomerApi({
+        TenKH: regName.trim(),
+        SDT: regPhone.trim(),
+        DiemTichLuy: pts,
+      }).catch(() => null);
+
+      const created = findOrCreateWinxMember(regPhone.trim(), regName.trim());
+      const all = loadWinxMembers().map((m) =>
+        m.phone === created.phone
+          ? {
+              ...m,
+              email: regEmail.trim() || m.email,
+              birthday: regBirthday || m.birthday,
+              createdAt: new Date().toISOString(),
+              points: Math.max(m.points || 0, pts),
+            }
+          : m
+      );
+      saveWinxMembers(all);
+      setMembers(all);
+      setSelectedMemberCode(created.memberCode);
+      setShowRegisterModal(false);
+      setRegName('');
+      setRegPhone('');
+      setRegEmail('');
+      setNotice({ type: 'success', text: `Đã đăng ký thành công hội viên WinClub: ${created.fullName} (${created.memberCode}).` });
+    } finally {
+      setSavingReg(false);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <style>{`
+        .wc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .wc-kpi-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px; }
+        .wc-main-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+        .wc-tier-ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        @media (max-width: 1040px) { .wc-main-grid { grid-template-columns: 1fr; } .wc-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .wc-kpi-grid, .wc-tier-ladder { grid-template-columns: 1fr; } }
+      `}</style>
+
+      {notice.text && (
+        <div
+          role="status"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '10px 14px',
+            borderRadius: '8px',
+            fontSize: '13px',
+            fontWeight: 600,
+            background: notice.type === 'error' ? '#FEF2F2' : '#F0FDF4',
+            border: `1px solid ${notice.type === 'error' ? '#FECACA' : '#86EFAC'}`,
+            color: notice.type === 'error' ? '#991B1B' : '#166534',
+          }}
+        >
+          <span>{notice.text}</span>
+          <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => setNotice({ type: '', text: '' })}>Đóng</button>
+        </div>
+      )}
+
+      {/* KPI tổng quan WinClub */}
+      <div className="wc-kpi-grid">
+        <div className="wc-kpi-card">
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Tổng hội viên WinClub</div>
+          <div style={{ fontSize: '22px', fontWeight: 800, color: '#D32F2F', marginTop: '4px' }}>{enrichedMembers.length}</div>
+          <div style={{ fontSize: '11.5px', color: '#16A34A', fontWeight: 600, marginTop: '2px' }}>Đang kích hoạt thẻ thành viên</div>
+        </div>
+        <div className="wc-kpi-card">
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Tổng điểm lưu hành</div>
+          <div style={{ fontSize: '22px', fontWeight: 800, color: '#111827', marginTop: '4px' }}>{totalPointsPool.toLocaleString()} điểm</div>
+          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>Giá trị quy đổi ~{(totalPointsPool * 100).toLocaleString()}đ</div>
+        </div>
+        <div className="wc-kpi-card">
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Quy tắc tích điểm</div>
+          <div style={{ fontSize: '16px', fontWeight: 800, color: '#B91C1C', marginTop: '6px' }}>10.000đ = 1 điểm</div>
+          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '3px' }}>x2 với rau WinEco &amp; thịt MeatDeli</div>
+        </div>
+        <div className="wc-kpi-card">
+          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Quy tắc đổi điểm</div>
+          <div style={{ fontSize: '16px', fontWeight: 800, color: '#15803D', marginTop: '6px' }}>100 điểm = 10.000đ</div>
+          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '3px' }}>Trừ trực tiếp trên hóa đơn POS &amp; Online</div>
+        </div>
+      </div>
+
+      {/* Bậc thang xếp hạng thành viên */}
+      <div className="card" style={{ padding: '14px 16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+          <b style={{ fontSize: '14px', color: '#111827' }}>Xếp hạng thành viên WinClub (Bạc · Vàng · Kim Cương)</b>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <button type="button" className={`wm-query-chip ${tierFilter === 'ALL' ? 'active' : ''}`} onClick={() => setTierFilter('ALL')}>Tất cả ({enrichedMembers.length})</button>
+            {TIERS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`wm-query-chip ${tierFilter === t.id ? 'active' : ''}`}
+                onClick={() => setTierFilter(tierFilter === t.id ? 'ALL' : t.id)}
+              >
+                Hạng {t.name} ({enrichedMembers.filter((m) => m.tier.id === t.id).length})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="wc-tier-ladder">
+          {TIERS.map((t) => (
+            <div key={t.id} style={{ background: t.bg, border: '1px solid #E5E7EB', borderRadius: '10px', padding: '10px 12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <b style={{ color: t.color, fontSize: '14px' }}>Hạng {t.name}</b>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: t.color }}>Giảm {t.discountPct}%</span>
+              </div>
+              <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '4px' }}>
+                Ngưỡng chi tiêu: <b>{t.minSpend === 0 ? 'Từ 0đ' : `${t.minSpend.toLocaleString()}đ+`}</b> · Tích: {t.earnRate}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="wc-main-grid">
+        {/* Danh sách hội viên */}
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+            <h3 style={{ color: '#D32F2F', margin: 0 }}>Danh sách Khách hàng &amp; WinClub</h3>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Tìm mã KH, tên, SĐT, email..."
+                style={{ minWidth: '185px', fontSize: '13px', padding: '6px 9px' }}
+              />
+              <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowRegisterModal(true)}>
+                + Đăng ký hội viên
+              </button>
+              {canUsePos && (
+                <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => onOpenPos && onOpenPos()}>
+                  Mở POS quầy
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã KH / Hội viên</th>
+                  <th>Số điện thoại</th>
+                  <th>Hạng</th>
+                  <th>Điểm tích lũy</th>
+                  <th>Đơn hàng</th>
+                  <th>Tổng chi tiêu</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredMembers.length === 0 ? (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6B7280' }}>Không tìm thấy khách hàng phù hợp.</td></tr>
+                ) : (
+                  filteredMembers.map((m) => {
+                    const isSel = activeMember?.MaKH === m.MaKH;
+                    return (
+                      <tr
+                        key={m.MaKH}
+                        onClick={() => setSelectedMemberCode(m.MaKH)}
+                        style={{ cursor: 'pointer', background: isSel ? '#FFF5F5' : undefined }}
+                      >
+                        <td>
+                          <b style={{ color: '#111827' }}>{m.HoTen}</b>
+                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{m.MaKH} · {m.Email}</div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{m.SDT}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span style={{ background: m.tier.bg, color: m.tier.color, padding: '3px 8px', borderRadius: '999px', fontSize: '11.5px', fontWeight: 700 }}>
+                            {m.tier.name}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#D32F2F' }}>{m.DiemTichLuy.toLocaleString()} điểm</b></td>
+                        <td style={{ textAlign: 'center' }}>{m.orderCount}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}><b>{m.TongChiTieu.toLocaleString()}đ</b></td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Hồ sơ chi tiết + Lịch sử điểm + Lịch sử mua + Gợi ý thông minh */}
+        <div className="card">
+          {!activeMember ? (
+            <div style={{ textAlign: 'center', padding: '24px', color: '#6B7280' }}>Chọn một khách hàng để xem hồ sơ WinClub.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #F3F4F6', paddingBottom: '10px' }}>
+                <div>
+                  <div style={{ fontSize: '16px', fontWeight: 800, color: '#111827' }}>{activeMember.HoTen}</div>
+                  <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px' }}>
+                    Mã: <b>{activeMember.MaKH}</b> · SĐT: <b>{activeMember.SDT}</b>
+                  </div>
+                </div>
+                <span style={{ background: activeMember.tier.bg, color: activeMember.tier.color, padding: '4px 10px', borderRadius: '999px', fontSize: '12px', fontWeight: 800 }}>
+                  Hạng {activeMember.tier.name}
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 10px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '9px 11px', fontSize: '12px', color: '#374151' }}>
+                <div>Email: <b>{activeMember.Email}</b></div>
+                <div>Ngày sinh: <b>{activeMember.NgaySinh}</b></div>
+                <div>Ngày đăng ký: <b>{activeMember.NgayDangKy}</b></div>
+                <div>Điểm tích lũy: <b style={{ color: '#D32F2F' }}>{activeMember.DiemTichLuy.toLocaleString()} điểm</b></div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <button type="button" className={`wm-query-chip ${detailTab === 'POINTS' ? 'active' : ''}`} onClick={() => setDetailTab('POINTS')}>
+                  Lịch sử điểm ({memberPointsHistory.length})
+                </button>
+                <button type="button" className={`wm-query-chip ${detailTab === 'PURCHASES' ? 'active' : ''}`} onClick={() => setDetailTab('PURCHASES')}>
+                  Lịch sử mua ({activeMember.orders.length})
+                </button>
+                <button type="button" className={`wm-query-chip ${detailTab === 'RECOMMEND' ? 'active' : ''}`} onClick={() => setDetailTab('RECOMMEND')}>
+                  Gợi ý sản phẩm ({smartSuggestions.length})
+                </button>
+              </div>
+
+              {detailTab === 'POINTS' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto' }}>
+                  {memberPointsHistory.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '12px', textAlign: 'center' }}>Chưa phát sinh giao dịch cộng/trừ điểm.</div>
+                  ) : (
+                    memberPointsHistory.map((tx, idx) => (
+                      <div key={`${tx.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', border: '1px solid #F3F4F6', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                        <div>
+                          <div style={{ fontWeight: 700, color: '#111827' }}>{tx.note}</div>
+                          <div style={{ fontSize: '11px', color: '#6B7280' }}>{tx.createdAt ? new Date(tx.createdAt).toLocaleString('vi-VN') : 'Gần đây'}</div>
+                        </div>
+                        <b style={{ color: tx.pointsDelta >= 0 ? '#16A34A' : '#B91C1C', whiteSpace: 'nowrap' }}>
+                          {tx.pointsDelta >= 0 ? `+${tx.pointsDelta}` : tx.pointsDelta} điểm
+                        </b>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {detailTab === 'PURCHASES' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto' }}>
+                  {activeMember.orders.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '12px', textAlign: 'center' }}>Khách hàng chưa có hóa đơn ghi nhận trên hệ thống.</div>
+                  ) : (
+                    activeMember.orders.map((hd, idx) => (
+                      <div key={`${pick(hd, 'MaHD', 'mahd')}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #F3F4F6', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                        <div>
+                          <b>#{pick(hd, 'MaHD', 'mahd')}</b> · {pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || 'Tiền mặt'}
+                          <div style={{ fontSize: '11px', color: '#6B7280' }}>{String(pick(hd, 'NgayTao', 'ngaytao') || '').replace('T', ' ').slice(0, 16)}</div>
+                        </div>
+                        <b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') || 0).toLocaleString()}đ</b>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {detailTab === 'RECOMMEND' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ fontSize: '11.5px', color: '#4B5563', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 10px' }}>
+                    <b>Gợi ý thông minh WinClub:</b> Dựa trên lịch sử hóa đơn và nhóm hàng hay mua của hội viên (chỉ phục vụ tư vấn bán hàng &amp; bảo mật thông tin cá nhân).
+                  </div>
+                  {smartSuggestions.map((sp) => (
+                    <div key={String(pick(sp, 'MaSP', 'masp'))} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', border: '1px solid #F3F4F6', borderRadius: '8px', padding: '7px 10px', fontSize: '12px' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {pick(sp, 'TenSP', 'tensp')}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#6B7280' }}>{sp.reason}</div>
+                      </div>
+                      <b style={{ color: '#D32F2F', whiteSpace: 'nowrap' }}>{Number(pick(sp, 'GiaBan', 'giaban') || 0).toLocaleString()}đ</b>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {showRegisterModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(15,23,42,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+          onClick={() => setShowRegisterModal(false)}
+        >
+          <form className="card" style={{ maxWidth: '420px', width: '100%' }} onClick={(e) => e.stopPropagation()} onSubmit={handleRegisterSubmit}>
+            <h3 style={{ color: '#D32F2F', margin: '0 0 10px' }}>Đăng ký hội viên WinClub mới</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px' }}>
+              <div><label htmlFor="wc-reg-name">Họ và tên *</label><input id="wc-reg-name" value={regName} onChange={(e) => setRegName(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="wc-reg-phone">Số điện thoại *</label><input id="wc-reg-phone" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="wc-reg-email">Email</label><input id="wc-reg-email" type="email" value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="khachhang@gmail.com" style={{ width: '100%' }} /></div>
+              <div><label htmlFor="wc-reg-dob">Ngày sinh</label><input id="wc-reg-dob" type="date" value={regBirthday} onChange={(e) => setRegBirthday(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="wc-reg-pts">Điểm tặng mở thẻ</label><input id="wc-reg-pts" type="number" min="0" value={regInitPoints} onChange={(e) => setRegInitPoints(e.target.value)} style={{ width: '100%' }} /></div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '14px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowRegisterModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={savingReg}>{savingReg ? 'Đang lưu...' : 'Xác nhận đăng ký'}</button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

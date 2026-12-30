@@ -488,6 +488,7 @@ export default function WarehousePage({ user, intent }) {
           return false;
         }
         if (alertFilterMode === 'LOW_STOCK' && sp.SoLuongTonKho > sp.LowStockThreshold) return false;
+        if (alertFilterMode === 'OUT_OF_STOCK' && sp.SoLuongTonKho > 0) return false;
         if (alertFilterMode === 'SLOW_90D' && (sp.SoLuongTonKho <= 0 || slowMovingCodes.recentOutCodes.has(sp.MaSP.toUpperCase()))) {
           return false;
         }
@@ -563,7 +564,11 @@ export default function WarehousePage({ user, intent }) {
     const defaultLot = pLots[0]?.lot_code || `LOT-${sp.MaSP}-01`;
     setImportMaNCC(sp.MaNCC || String(pick(suppliers[0], 'MaNCC', 'mancc') ?? ''));
     setImportGia(String(sp.GiaNhap || 10000));
-    setImportSL('10');
+    const suggestedQty =
+      sp.SoLuongTonKho <= sp.LowStockThreshold
+        ? Math.max(10, sp.LowStockThreshold * 2 - sp.SoLuongTonKho)
+        : 10;
+    setImportSL(String(suggestedQty));
     setImportUnitFactor('1');
     setImportLotCode(`LOT-${sp.MaSP}-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`);
     setImportLocation(STORE_LOCATIONS[0]);
@@ -1420,6 +1425,41 @@ export default function WarehousePage({ user, intent }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportInventoryCsv = () => {
+    const headers = ['MaSP', 'TenSP', 'LoaiHang', 'NhomBaoQuan', 'NhaCungCap', 'TonKho', 'NguongMin', 'DonVi', 'GiaBan', 'HSD', 'TrangThai'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredProducts.map((sp) => {
+      const isExp = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
+      const status = isExp ? 'Qua han' : sp.SoLuongTonKho <= 0 ? 'Het hang' : sp.SoLuongTonKho <= sp.LowStockThreshold ? 'Ton thap' : 'Con hang';
+      return [
+        sp.MaSP,
+        sp.TenSP,
+        sp.TenLoai,
+        sp.NhomBaoQuan,
+        sp.TenNCC,
+        sp.SoLuongTonKho,
+        sp.LowStockThreshold,
+        sp.DonVi,
+        sp.GiaBan,
+        sp.HSD || '',
+        status,
+      ].map(esc).join(',');
+    });
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ton-kho-winmart-${toLocalIsoDate()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const outOfStockList = useMemo(
+    () => normalized.filter((sp) => sp.SoLuongTonKho <= 0),
+    [normalized]
+  );
+
   const activeFilterTags = [];
   if (activeStorageGroup) {
     activeFilterTags.push({
@@ -1454,6 +1494,7 @@ export default function WarehousePage({ user, intent }) {
       EXPIRED: 'Đã quá hạn',
       NEAR_DATE: 'Cận date (0–3 ngày)',
       LOW_STOCK: 'Tồn thấp theo ngưỡng từng loại/nhóm',
+      OUT_OF_STOCK: 'Hết hàng (Tồn = 0)',
       SLOW_90D: 'Chậm xuất (90 ngày)',
     };
     activeFilterTags.push({
@@ -1503,6 +1544,7 @@ export default function WarehousePage({ user, intent }) {
       EXPIRED: 'Đã quá hạn',
       NEAR_DATE: 'Cận date (0–3 ngày)',
       LOW_STOCK: 'Tồn thấp (theo từng loại/nhóm)',
+      OUT_OF_STOCK: 'Hết hàng (Tồn = 0)',
       SLOW_90D: 'Hàng chậm xuất (90 ngày)',
     };
     breadcrumbItems.push({ label: labelMap[alertFilterMode] });
@@ -1787,6 +1829,45 @@ export default function WarehousePage({ user, intent }) {
             </div>
           )}
 
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px', marginBottom: '12px' }} aria-label="Thống kê kho nhanh">
+                <button
+                  type="button"
+                  onClick={() => { clearAllFilters(); setQuickSection('INVENTORY'); }}
+                  style={{ textAlign: 'left', background: '#FFFFFF', border: !alertFilterMode ? '1.5px solid #D32F2F' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng sản phẩm kho</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#111827', marginTop: '3px' }}>{normalized.length.toLocaleString()}</div>
+                  <div style={{ fontSize: '11px', color: '#16A34A', fontWeight: 700, marginTop: '2px' }}>{categoryCards.length} danh mục</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
+                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'LOW_STOCK' ? '1.5px solid #D97706' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tồn kho thấp</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#D97706', marginTop: '3px' }}>{lowStockList.length.toLocaleString()}</div>
+                  <div style={{ fontSize: '11px', color: '#92400E', fontWeight: 600, marginTop: '2px' }}>Đề xuất nhập {lowStockBySupplier.length} NCC</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'OUT_OF_STOCK' ? '' : 'OUT_OF_STOCK'); }}
+                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'OUT_OF_STOCK' ? '1.5px solid #DC2626' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Hết hàng (Tồn = 0)</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#DC2626', marginTop: '3px' }}>{outOfStockList.length.toLocaleString()}</div>
+                  <div style={{ fontSize: '11px', color: '#B91C1C', fontWeight: 600, marginTop: '2px' }}>Cần nhập bổ sung ngay</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? 'EXPIRED' : 'NEAR_DATE'); }}
+                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'NEAR_DATE' || alertFilterMode === 'EXPIRED' ? '1.5px solid #B91C1C' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
+                >
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Cận date / Quá hạn</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#B91C1C', marginTop: '3px' }}>{(nearDateList.length + expiredList.length).toLocaleString()}</div>
+                  <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600, marginTop: '2px' }}>Cận: {nearDateList.length} · Quá hạn: {expiredList.length}</div>
+                </button>
+              </div>
+
           <div className="wh-entry-strip" role="tablist" aria-label="Lối vào nhanh quản lý kho">
             <button type="button" role="tab" aria-selected={quickSection === 'PRODUCTS'} className={`wh-entry-btn ${quickSection === 'PRODUCTS' ? 'active' : ''}`} onClick={() => setQuickSection('PRODUCTS')}>
               <div className="wh-entry-title">Danh sách sản phẩm</div>
@@ -1814,6 +1895,9 @@ export default function WarehousePage({ user, intent }) {
             <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý kho &amp; hạn sử dụng</h3>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Tìm mã, tên SP, loại, NCC..." style={{ minWidth: '190px', fontSize: '13px', padding: '6px 9px' }} />
+              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportInventoryCsv}>
+                Xuất CSV kho
+              </button>
               <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openThresholdConfigModal}>
                 Ngưỡng tồn theo loại
               </button>
@@ -2145,7 +2229,27 @@ export default function WarehousePage({ user, intent }) {
                                 {isExpired ? <span className="badge-danger">Hết hạn</span> : sp.SoLuongTonKho <= 0 ? <span className="badge-danger">Hết hàng</span> : isNearDate ? <span className="badge-warning">Cận date</span> : isLowStock ? <span className="badge-warning">Tồn thấp</span> : <span className="badge-ok">Có thể bán</span>}
                               </div>
                             </td>
-                            <td style={{ whiteSpace: 'nowrap' }}><b>{sp.SoLuongTonKho}</b> {sp.DonVi}</td>
+                            <td style={{ whiteSpace: 'nowrap', minWidth: '145px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', gap: '8px', marginBottom: '4px' }}>
+                                <b>{sp.SoLuongTonKho} {sp.DonVi}</b>
+                                <span style={{ color: '#6B7280' }}>Min: {sp.LowStockThreshold}</span>
+                              </div>
+                              <div style={{ width: '100%', height: '6px', background: '#E5E7EB', borderRadius: '999px', overflow: 'hidden' }}>
+                                <div
+                                  style={{
+                                    height: '100%',
+                                    width: `${Math.min(100, Math.round((sp.SoLuongTonKho / Math.max(1, sp.LowStockThreshold * 2)) * 100))}%`,
+                                    background: sp.SoLuongTonKho <= 0 ? '#DC2626' : isLowStock ? '#F59E0B' : '#10B981',
+                                    borderRadius: '999px',
+                                  }}
+                                />
+                              </div>
+                              {isLowStock && (
+                                <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#B45309', marginTop: '3px' }}>
+                                  Đề xuất nhập: +{Math.max(10, sp.LowStockThreshold * 2 - sp.SoLuongTonKho)} {sp.DonVi}
+                                </div>
+                              )}
+                            </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <div>{formatDateVN(sp.HSD)}</div>
                               <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{formatExpiryText(sp.HSD, sp.SoNgayConLai)}</div>
