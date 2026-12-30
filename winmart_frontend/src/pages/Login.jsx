@@ -551,7 +551,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           backdrop-filter: none;
           -webkit-backdrop-filter: none;
           border-radius: 20px;
-          padding: 24px 28px 22px;
+          padding: 22px 28px 18px;
           box-shadow: 0 18px 42px rgba(15, 23, 42, 0.15);
           border: 1px solid #F1F5F9;
           width: 100%;
@@ -1101,6 +1101,31 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   </svg>
                   <span>Đăng nhập bằng Google</span>
                 </button>
+
+                <div style={{ textAlign: 'center', marginTop: '11px', fontSize: '12.5px', color: '#4B5563' }}>
+                  Bạn chưa có tài khoản?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setGoogleNotice('');
+                      setShowForgot(false);
+                      setAuthTab('REGISTER');
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#DF1A22',
+                      fontSize: '12.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      padding: 0,
+                    }}
+                  >
+                    Đăng ký ngay
+                  </button>
+                </div>
 
                 {googleNotice && (
                   <div style={{ marginTop: '10px', background: '#FFF5F5', border: '1px solid #FECACA', color: '#991B1B', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
