@@ -9,6 +9,15 @@ import {
 import { FULL_CATALOG_PRODUCTS } from '../data/fullCatalog.js';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
 import { loadWinxMembers } from '../data/winxMemberStore.js';
+import {
+  STAFF_OPS_EVENT,
+  getTodayShiftAttendance,
+  loadAllSupportTickets,
+  loadInternalNotices,
+  loadStaffOnlineOrders,
+  markInternalNoticeRead,
+  recordEmployeeClock,
+} from '../utils/staffOperationsStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -37,11 +46,23 @@ const readLocalInvoicesSafe = () => {
 
 export default function DashboardOverviewPage({
   quickData = {},
+  user = null,
+  storeRole = 'manager',
   canUsePos = true,
   isManager = false,
   onNavigateTab,
   onOpenShelf,
 }) {
+  const [opsTick, setOpsTick] = useState(0);
+  useEffect(() => {
+    const onOps = () => setOpsTick((t) => t + 1);
+    window.addEventListener(STAFF_OPS_EVENT, onOps);
+    window.addEventListener('storage', onOps);
+    return () => {
+      window.removeEventListener(STAFF_OPS_EVENT, onOps);
+      window.removeEventListener('storage', onOps);
+    };
+  }, []);
   const [report, setReport] = useState(null);
   const [retailCharts, setRetailCharts] = useState(null);
   const [invoices, setInvoices] = useState(() =>
@@ -97,6 +118,33 @@ export default function DashboardOverviewPage({
   }, []);
 
   const winxMembers = useMemo(() => loadWinxMembers(), []);
+  const onlineOrders = useMemo(() => loadStaffOnlineOrders(invoices), [invoices, opsTick]);
+  const pendingOnlineOrders = useMemo(
+    () => onlineOrders.filter((o) => o.OrderStatus === 'Chờ xác nhận' || o.OrderStatus === 'Đã xác nhận'),
+    [onlineOrders]
+  );
+  const supportTickets = useMemo(() => loadAllSupportTickets(), [opsTick]);
+  const openSupportTickets = useMemo(
+    () => supportTickets.filter((t) => t.status !== 'Đã giải quyết'),
+    [supportTickets]
+  );
+  const internalNotices = useMemo(() => loadInternalNotices(), [opsTick]);
+  const todayAttendance = useMemo(
+    () => getTodayShiftAttendance(user?.MaNV || user?.TenTK),
+    [user, opsTick]
+  );
+  const roleDisplay =
+    storeRole === 'manager'
+      ? 'Cửa hàng trưởng'
+      : storeRole === 'warehouse'
+      ? 'Nhân viên kho'
+      : 'Thu ngân & Bán hàng';
+
+  const handleClockAction = () => {
+    const action = todayAttendance?.status === 'Đang trong ca' ? 'CLOCK_OUT' : 'CLOCK_IN';
+    recordEmployeeClock({ user, action, shiftName: 'Ca làm việc hiện tại' });
+    setOpsTick((t) => t + 1);
+  };
 
   const totalRevenue = useMemo(() => {
     const repRev = Number(report?.TongDoanhThu ?? 0);
@@ -483,11 +531,114 @@ export default function DashboardOverviewPage({
               type="button"
               className="btn-outline"
               style={{ padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto', borderRadius: '999px', background: '#FFFFFF' }}
+              onClick={() => onNavigateTab && onNavigateTab('warehouse')}
+            >
+              Kiểm tra kho &amp; HSD
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto', borderRadius: '999px', background: '#FFFFFF' }}
+              onClick={handleClockAction}
+            >
+              {todayAttendance?.status === 'Đang trong ca' ? 'Tan ca (Chấm công ra)' : 'Chấm công vào ca'}
+            </button>
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto', borderRadius: '999px', background: '#FFFFFF' }}
               onClick={() => typeof onOpenShelf === 'function' && onOpenShelf()}
             >
               Xem kệ hàng trực tuyến
             </button>
           </div>
+          {user && (
+            <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px', fontSize: '12px', color: '#374151', background: 'rgba(255,255,255,0.88)', padding: '7px 11px', borderRadius: '10px', border: '1px solid #FECACA' }}>
+              <span><b>Nhân viên:</b> {user.HoTen || user.TenTK} ({user.MaNV || '-'})</span>
+              <span>·</span>
+              <span><b>Vai trò:</b> {roleDisplay}</span>
+              <span>·</span>
+              <span style={{ color: todayAttendance?.status === 'Đang trong ca' ? '#15803D' : '#B91C1C', fontWeight: 700 }}>
+                {todayAttendance?.status === 'Đang trong ca'
+                  ? `Đang trong ca (${new Date(todayAttendance.clockInAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                  : todayAttendance?.status || 'Chưa chấm công vào ca hôm nay'}
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Khối việc cần xử lý theo ca & vai trò (Đồng bộ View Khách hàng <-> Nhân viên) */}
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }} aria-label="Việc cần xử lý trong ca">
+        <div className="wm-dash-card" style={{ padding: '14px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <b style={{ fontSize: '13.5px', color: '#D32F2F' }}>Đơn Online cần xử lý ({pendingOnlineOrders.length})</b>
+            {canUsePos && (
+              <button type="button" className="btn-outline" style={{ padding: '3px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => onNavigateTab && onNavigateTab('pos')}>
+                Mở đơn hàng
+              </button>
+            )}
+          </div>
+          {pendingOnlineOrders.length === 0 ? (
+            <div style={{ fontSize: '12px', color: '#6B7280' }}>Không có đơn Online mới đang chờ xác nhận.</div>
+          ) : (
+            pendingOnlineOrders.slice(0, 3).map((ord) => (
+              <div key={ord.MaHD} style={{ fontSize: '12px', padding: '5px 0', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>#{ord.MaHD}</b> · {ord.NguoiNhan || ord.DiaChiGiaoHang || 'Khách Online'}</span>
+                <span style={{ color: '#B45309', fontWeight: 700, whiteSpace: 'nowrap' }}>{ord.OrderStatus}</span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="wm-dash-card" style={{ padding: '14px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <b style={{ fontSize: '13.5px', color: '#D32F2F' }}>Hỗ trợ &amp; Khiếu nại KH ({openSupportTickets.length})</b>
+            <button type="button" className="btn-outline" style={{ padding: '3px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => onNavigateTab && onNavigateTab('customers')}>
+              Tiếp nhận KH
+            </button>
+          </div>
+          {openSupportTickets.length === 0 ? (
+            <div style={{ fontSize: '12px', color: '#6B7280' }}>Tất cả yêu cầu hỗ trợ của khách đã được giải quyết.</div>
+          ) : (
+            openSupportTickets.slice(0, 3).map((tk) => (
+              <div key={tk.id} style={{ fontSize: '12px', padding: '5px 0', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>#{tk.id}</b> · {tk.category}</span>
+                <span style={{ color: '#B91C1C', fontWeight: 700, whiteSpace: 'nowrap' }}>{tk.status}</span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="wm-dash-card" style={{ padding: '14px 16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <b style={{ fontSize: '13.5px', color: '#D32F2F' }}>Thông báo nội bộ ({internalNotices.length})</b>
+            <button type="button" className="btn-outline" style={{ padding: '3px 10px', fontSize: '11.5px', minHeight: 'auto' }} onClick={() => onNavigateTab && onNavigateTab('staff')}>
+              Ca &amp; Nội bộ
+            </button>
+          </div>
+          {internalNotices.slice(0, 2).map((n) => {
+            const read = Array.isArray(n.readBy) && user?.MaNV && n.readBy.includes(String(user.MaNV));
+            return (
+              <div key={n.id} style={{ fontSize: '12px', padding: '5px 0', borderTop: '1px solid #F3F4F6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: read ? 500 : 700 }}>
+                  [{n.category}] {n.title}
+                </span>
+                {!read && user?.MaNV && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markInternalNoticeRead(n.id, user.MaNV);
+                      setOpsTick((t) => t + 1);
+                    }}
+                    style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#D32F2F', fontSize: '11px', borderRadius: '6px', padding: '2px 7px', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                  >
+                    Đã xem
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
 

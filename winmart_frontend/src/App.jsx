@@ -38,6 +38,12 @@ import {
   resolveInvoiceLookupQuery,
   saveAlertsState,
 } from './utils/winmartIntelligenceEngine.js';
+import {
+  STAFF_OPS_EVENT,
+  loadAllSupportTickets,
+  loadInternalNotices,
+  loadStaffOnlineOrders,
+} from './utils/staffOperationsStore.js';
 
 export function normalizeUser(raw) {
   const u = raw?.user ?? raw?.data ?? raw ?? {};
@@ -98,13 +104,21 @@ export default function App() {
   const [showAlertsPop, setShowAlertsPop] = useState(false);
   const [alertPopFilter, setAlertPopFilter] = useState('ALL');
   const [alertsState, setAlertsState] = useState(() => loadAlertsState());
+  const [opsSyncTick, setOpsSyncTick] = useState(0);
   const [lockMessage, setLockMessage] = useState('');
   const [qrLookupInvoice, setQrLookupInvoice] = useState(null);
 
   useEffect(() => {
     const syncAlerts = () => setAlertsState(loadAlertsState());
+    const syncOps = () => setOpsSyncTick((t) => t + 1);
     window.addEventListener('winmart:alerts-updated', syncAlerts);
-    return () => window.removeEventListener('winmart:alerts-updated', syncAlerts);
+    window.addEventListener(STAFF_OPS_EVENT, syncOps);
+    window.addEventListener('storage', syncOps);
+    return () => {
+      window.removeEventListener('winmart:alerts-updated', syncAlerts);
+      window.removeEventListener(STAFF_OPS_EVENT, syncOps);
+      window.removeEventListener('storage', syncOps);
+    };
   }, []);
   const [userPrefs, setUserPrefs] = useState(() =>
     user?.TenTK ? getUserPreferencesLocal(user.TenTK) : { ...DEFAULT_USER_PREFERENCES }
@@ -499,6 +513,14 @@ export default function App() {
     setAlertsState(next);
   };
 
+  const pendingOnlineCount = loadStaffOnlineOrders(quickInvoices).filter(
+    (o) => o.OrderStatus === 'Chờ xác nhận' || o.OrderStatus === 'Đã xác nhận'
+  ).length + (opsSyncTick ? 0 : 0);
+  const openTicketsCount = loadAllSupportTickets().filter((t) => t.status !== 'Đã giải quyết').length;
+  const unreadNoticesCount = loadInternalNotices().filter(
+    (n) => !Array.isArray(n.readBy) || (user?.MaNV && !n.readBy.includes(String(user.MaNV)))
+  ).length;
+
   const sidebarNavItems = [
     {
       id: 'overview',
@@ -513,6 +535,7 @@ export default function App() {
     {
       id: 'pos',
       label: 'Đơn hàng',
+      badge: pendingOnlineCount,
       visible: canUsePos,
       icon: (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -537,6 +560,7 @@ export default function App() {
     {
       id: 'customers',
       label: 'Khách hàng',
+      badge: openTicketsCount,
       visible: true,
       icon: (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -549,8 +573,9 @@ export default function App() {
     },
     {
       id: 'staff',
-      label: 'Nhân viên',
-      visible: isManager,
+      label: isManager ? 'Nhân viên & Ca' : 'Ca làm & Nội bộ',
+      badge: unreadNoticesCount,
+      visible: true,
       icon: (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -1076,6 +1101,8 @@ export default function App() {
           {staffTab === 'overview' && (
             <DashboardOverviewPage
               quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              user={user}
+              storeRole={storeRole}
               canUsePos={canUsePos}
               isManager={isManager}
               onNavigateTab={navigateDashboardTab}
@@ -1085,6 +1112,8 @@ export default function App() {
           {staffTab === 'customers' && (
             <CustomerWinClubPage
               quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              user={user}
+              isManager={isManager}
               canUsePos={canUsePos}
               onOpenPos={() => navigateDashboardTab('pos')}
             />
@@ -1107,7 +1136,9 @@ export default function App() {
               quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
             />
           )}
-          {staffTab === 'staff' && isManager && <StaffShiftPage intent={staffIntent} />}
+          {staffTab === 'staff' && (
+            <StaffShiftPage intent={staffIntent} user={user} storeRole={storeRole} isManager={isManager} />
+          )}
           {(staffTab === 'promo' || staffTab === 'report' || staffTab === 'promo_report') && isManager && (
             <PromoReportPage intent={promoIntent} onNavigateInvoices={() => navigateDashboardTab('pos')} />
           )}

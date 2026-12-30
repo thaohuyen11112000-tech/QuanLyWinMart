@@ -11,6 +11,12 @@ import {
   saveWinxMembers,
 } from '../data/winxMemberStore.js';
 import { matchesAccentInsensitive } from '../utils/winmartHelpers.js';
+import {
+  STAFF_OPS_EVENT,
+  SUPPORT_TICKET_STATUSES,
+  loadAllSupportTickets,
+  replyAndUpdateSupportTicket,
+} from '../utils/staffOperationsStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -43,7 +49,13 @@ const readLocalInvoicesSafe = () => {
   }
 };
 
-export default function CustomerWinClubPage({ quickData = {}, canUsePos = true, onOpenPos }) {
+export default function CustomerWinClubPage({ quickData = {}, user = null, isManager = false, canUsePos = true, onOpenPos }) {
+  const [viewTab, setViewTab] = useState('MEMBERS'); // 'MEMBERS' | 'SUPPORT'
+  const [opsTick, setOpsTick] = useState(0);
+  const [ticketFilter, setTicketFilter] = useState('ALL');
+  const [selectedTicketId, setSelectedTicketId] = useState('');
+  const [replyStatus, setReplyStatus] = useState('Đang xử lý');
+  const [replyText, setReplyText] = useState('');
   const [members, setMembers] = useState(() => loadWinxMembers());
   const [invoices, setInvoices] = useState(() =>
     Array.isArray(quickData?.quickInvoices) && quickData.quickInvoices.length > 0
@@ -64,6 +76,25 @@ export default function CustomerWinClubPage({ quickData = {}, canUsePos = true, 
   const [regInitPoints, setRegInitPoints] = useState('100');
   const [savingReg, setSavingReg] = useState(false);
   const [notice, setNotice] = useState({ type: '', text: '' });
+
+  useEffect(() => {
+    const onOps = () => setOpsTick((t) => t + 1);
+    window.addEventListener(STAFF_OPS_EVENT, onOps);
+    window.addEventListener('storage', onOps);
+    return () => {
+      window.removeEventListener(STAFF_OPS_EVENT, onOps);
+      window.removeEventListener('storage', onOps);
+    };
+  }, []);
+
+  const supportTickets = useMemo(() => loadAllSupportTickets(), [opsTick]);
+  const openTicketsCount = supportTickets.filter((t) => t.status !== 'Đã giải quyết').length;
+  const filteredTickets = useMemo(
+    () => supportTickets.filter((t) => ticketFilter === 'ALL' || t.status === ticketFilter),
+    [supportTickets, ticketFilter]
+  );
+  const activeTicket =
+    filteredTickets.find((t) => t.id === selectedTicketId) || filteredTickets[0] || null;
 
   useEffect(() => {
     Promise.all([
@@ -294,7 +325,165 @@ export default function CustomerWinClubPage({ quickData = {}, canUsePos = true, 
         </div>
       )}
 
-      {/* KPI tổng quan WinClub */}
+      {/* Thanh chuyển đổi Hội viên WinClub vs Hỗ trợ & Khiếu nại KH */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button
+          type="button"
+          className={viewTab === 'MEMBERS' ? 'btn-red' : 'btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '13px', minHeight: 'auto', borderRadius: '999px' }}
+          onClick={() => setViewTab('MEMBERS')}
+        >
+          Hội viên WinClub ({enrichedMembers.length})
+        </button>
+        <button
+          type="button"
+          className={viewTab === 'SUPPORT' ? 'btn-red' : 'btn-outline'}
+          style={{ padding: '7px 14px', fontSize: '13px', minHeight: 'auto', borderRadius: '999px' }}
+          onClick={() => setViewTab('SUPPORT')}
+        >
+          Hỗ trợ &amp; Khiếu nại KH ({openTicketsCount} mở / {supportTickets.length})
+        </button>
+      </div>
+
+      {viewTab === 'SUPPORT' ? (
+        <div className="wc-main-grid">
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Tiếp nhận Hỗ trợ &amp; Khiếu nại khách hàng</h3>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {['ALL', ...SUPPORT_TICKET_STATUSES].map((st) => (
+                  <button key={st} type="button" className={`wm-query-chip ${ticketFilter === st ? 'active' : ''}`} onClick={() => setTicketFilter(st)}>
+                    {st === 'ALL' ? `Tất cả (${supportTickets.length})` : st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredTickets.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280', background: '#F9FAFB', borderRadius: '8px' }}>
+                Chưa có yêu cầu hỗ trợ hoặc khiếu nại nào khớp bộ lọc.
+              </div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã phiếu</th>
+                      <th>Phân loại &amp; Đơn hàng</th>
+                      <th>Khách hàng</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredTickets.map((tk) => (
+                      <tr
+                        key={tk.id}
+                        onClick={() => {
+                          setSelectedTicketId(tk.id);
+                          setReplyStatus(tk.status === 'Đang tiếp nhận' ? 'Đang xử lý' : tk.status);
+                        }}
+                        style={{ cursor: 'pointer', background: activeTicket?.id === tk.id ? '#FFF5F5' : undefined }}
+                      >
+                        <td><b>#{tk.id}</b></td>
+                        <td>
+                          <div style={{ fontWeight: 700, color: '#111827' }}>{tk.category}</div>
+                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{tk.orderCode ? `Đơn #${tk.orderCode}` : 'Không gắn mã đơn'}</div>
+                        </td>
+                        <td>
+                          <div>{tk.customerName}</div>
+                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{tk.customerPhone || '-'}</div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={tk.status === 'Đã giải quyết' ? 'badge-ok' : tk.status === 'Chuyển Cửa hàng trưởng' ? 'badge-danger' : 'badge-warning'}>
+                            {tk.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="card">
+            {!activeTicket ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#6B7280' }}>Chọn một phiếu hỗ trợ để xử lý và phản hồi cho khách hàng.</div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  replyAndUpdateSupportTicket({
+                    ticketId: activeTicket.id,
+                    status: replyStatus,
+                    staffReply: replyText,
+                    staffUser: user,
+                  });
+                  setReplyText('');
+                  setOpsTick((t) => t + 1);
+                  setNotice({ type: 'success', text: `Đã cập nhật & gửi phản hồi phiếu #${activeTicket.id} sang mục Thông báo của khách hàng.` });
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
+                <div style={{ borderBottom: '1px solid #F3F4F6', paddingBottom: '8px' }}>
+                  <b style={{ color: '#D32F2F', fontSize: '15px' }}>Phiếu #{activeTicket.id} · {activeTicket.category}</b>
+                  <div style={{ fontSize: '12px', color: '#6B7280', marginTop: '2px' }}>
+                    Khách hàng: <b>{activeTicket.customerName}</b> {activeTicket.customerPhone ? `(${activeTicket.customerPhone})` : ''}
+                  </div>
+                </div>
+                <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px', fontSize: '13px', color: '#1F2937' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', marginBottom: '4px' }}>Nội dung phản ánh của khách:</div>
+                  {activeTicket.detail}
+                </div>
+                <div style={{ fontSize: '12px', color: '#166534', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '8px 10px' }}>
+                  <b>Phản hồi hiện tại:</b> {activeTicket.staffReply || 'Chưa có phản hồi'}
+                </div>
+                <div>
+                  <label htmlFor="tk-next-status" style={{ fontSize: '12px', fontWeight: 700 }}>Cập nhật trạng thái xử lý</label>
+                  <select id="tk-next-status" value={replyStatus} onChange={(e) => setReplyStatus(e.target.value)} style={{ width: '100%', fontSize: '13px', padding: '6px 8px' }}>
+                    {SUPPORT_TICKET_STATUSES.map((st) => (
+                      <option key={st} value={st} disabled={!isManager && st === 'Đã giải quyết' && activeTicket.category.includes('Thanh toán')}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="tk-reply-input" style={{ fontSize: '12px', fontWeight: 700 }}>Nội dung phản hồi gửi khách *</label>
+                  <textarea id="tk-reply-input" rows={3} required value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="VD: Cửa hàng đã kiểm tra hóa đơn & sẽ bù sản phẩm thiếu trong 60 phút tới..." style={{ width: '100%', fontSize: '13px', padding: '7px 9px' }} />
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="submit" className="btn-red" style={{ flex: 1, padding: '8px 12px', fontSize: '13px' }}>
+                    Gửi phản hồi &amp; Đồng bộ khách
+                  </button>
+                  {!isManager && (
+                    <button
+                      type="button"
+                      className="btn-outline"
+                      style={{ padding: '8px 12px', fontSize: '12.5px' }}
+                      onClick={() => {
+                        replyAndUpdateSupportTicket({
+                          ticketId: activeTicket.id,
+                          status: 'Chuyển Cửa hàng trưởng',
+                          staffReply: replyText || 'Đã chuyển Cửa hàng trưởng kiểm tra và phê duyệt xử lý.',
+                          staffUser: user,
+                        });
+                        setReplyText('');
+                        setOpsTick((t) => t + 1);
+                        setNotice({ type: 'success', text: `Đã chuyển phiếu #${activeTicket.id} lên Cửa hàng trưởng.` });
+                      }}
+                    >
+                      Chuyển quản lý
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* KPI tổng quan WinClub */}
       <div className="wc-kpi-grid">
         <div className="wc-kpi-card">
           <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Tổng hội viên WinClub</div>
@@ -541,6 +730,8 @@ export default function CustomerWinClubPage({ quickData = {}, canUsePos = true, 
             </div>
           </form>
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -15,6 +15,18 @@ import {
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from '../utils/winmartHelpers.js';
+import {
+  STAFF_OPS_EVENT,
+  getTodayShiftAttendance,
+  loadAttendanceLogs,
+  loadInternalNotices,
+  loadShiftRequests,
+  markInternalNoticeRead,
+  publishInternalNotice,
+  recordEmployeeClock,
+  resolveShiftRequest,
+  submitShiftRequest,
+} from '../utils/staffOperationsStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -116,7 +128,36 @@ const SUB_GROUPS = [
   { id: 'SHIFT_2', title: 'Phân theo Ca 2 (14:00–22:30)' },
 ];
 
-export default function StaffShiftPage({ intent }) {
+export default function StaffShiftPage({ intent, user = null, storeRole = 'manager', isManager = true }) {
+  const [opsTick, setOpsTick] = useState(0);
+  const [reqType, setReqType] = useState('Đổi ca làm việc');
+  const [reqSlot, setReqSlot] = useState('Ca chiều (14:00–22:00)');
+  const [reqDate, setReqDate] = useState(() => toLocalIsoDate());
+  const [reqReason, setReqReason] = useState('');
+  const [noticeCat, setNoticeCat] = useState('Vận hành');
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeContent, setNoticeContent] = useState('');
+  const [selfTab, setSelfTab] = useState('MY_SHIFTS'); // 'MY_SHIFTS' | 'NOTICES'
+
+  useEffect(() => {
+    const onOps = () => setOpsTick((t) => t + 1);
+    window.addEventListener(STAFF_OPS_EVENT, onOps);
+    window.addEventListener('storage', onOps);
+    return () => {
+      window.removeEventListener(STAFF_OPS_EVENT, onOps);
+      window.removeEventListener('storage', onOps);
+    };
+  }, []);
+
+  const attendanceLogs = useMemo(() => loadAttendanceLogs(), [opsTick]);
+  const todayMyAttendance = useMemo(
+    () => getTodayShiftAttendance(user?.MaNV || user?.TenTK),
+    [user, opsTick]
+  );
+  const shiftRequests = useMemo(() => loadShiftRequests(), [opsTick]);
+  const pendingShiftReqsCount = shiftRequests.filter((r) => String(r.status || '').includes('Chờ')).length;
+  const internalNotices = useMemo(() => loadInternalNotices(), [opsTick]);
+
   const [staffList, setStaffList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
   const [invoices, setInvoices] = useState([]);
@@ -736,6 +777,112 @@ export default function StaffShiftPage({ intent }) {
         </div>
       )}
 
+      {!isManager ? (
+        <div className="card" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', borderBottom: '1px solid #E5E7EB', paddingBottom: '12px' }}>
+            <div>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Ca làm việc &amp; Thông báo nội bộ WinMart</h3>
+              <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '3px' }}>
+                Nhân viên: <b>{user?.HoTen || user?.TenTK}</b> ({user?.MaNV || '-'}) · Vai trò: <b>{storeRole === 'warehouse' ? 'Nhân viên kho' : 'Thu ngân & Bán hàng'}</b>
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn-red"
+                style={{ padding: '7px 14px', fontSize: '12.5px' }}
+                onClick={() => {
+                  const action = todayMyAttendance?.status === 'Đang trong ca' ? 'CLOCK_OUT' : 'CLOCK_IN';
+                  recordEmployeeClock({ user, action, shiftName: 'Ca làm việc WinMart' });
+                  setOpsTick((t) => t + 1);
+                  showNotice('success', action === 'CLOCK_IN' ? 'Đã chấm công vào ca thành công!' : 'Đã chấm công kết thúc ca!');
+                }}
+              >
+                {todayMyAttendance?.status === 'Đang trong ca' ? 'Chấm công tan ca' : 'Chấm công vào ca'}
+              </button>
+            </div>
+          </div>
+
+          <div className="st-hr-tabs" role="tablist">
+            <button type="button" className={`st-hr-tab ${selfTab === 'MY_SHIFTS' ? 'active' : ''}`} onClick={() => setSelfTab('MY_SHIFTS')}>
+              Chấm công &amp; Đổi ca của tôi
+            </button>
+            <button type="button" className={`st-hr-tab ${selfTab === 'NOTICES' ? 'active' : ''}`} onClick={() => setSelfTab('NOTICES')}>
+              Thông báo nội bộ ({internalNotices.length})
+            </button>
+          </div>
+
+          {selfTab === 'MY_SHIFTS' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '14px', alignItems: 'start' }}>
+              <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#F9FAFB' }}>
+                <b style={{ color: '#D32F2F', fontSize: '13.5px', display: 'block', marginBottom: '6px' }}>Lịch sử chấm công cá nhân</b>
+                {attendanceLogs.filter((a) => String(a.maNV) === String(user?.MaNV || user?.TenTK)).length === 0 ? (
+                  <div style={{ fontSize: '12.5px', color: '#6B7280' }}>Bạn chưa bấm chấm công hôm nay. Bấm "Chấm công vào ca" ở góc trên để ghi nhận giờ vào ca.</div>
+                ) : (
+                  attendanceLogs
+                    .filter((a) => String(a.maNV) === String(user?.MaNV || user?.TenTK))
+                    .slice(0, 7)
+                    .map((a) => (
+                      <div key={a.id} style={{ padding: '6px 0', borderTop: '1px solid #E5E7EB', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between' }}>
+                        <span><b>{a.date}</b> · {a.clockInAt ? new Date(a.clockInAt).toLocaleTimeString('vi-VN') : '-'}</span>
+                        <span className={a.status === 'Đang trong ca' ? 'badge-ok' : 'badge-warning'}>{a.status}</span>
+                      </div>
+                    ))
+                )}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!reqReason.trim()) return;
+                  submitShiftRequest({ user, requestType: reqType, shiftSlot: reqSlot, targetDate: reqDate, reason: reqReason });
+                  setReqReason('');
+                  setOpsTick((t) => t + 1);
+                  showNotice('success', 'Đã gửi yêu cầu đổi ca / nghỉ phép tới Cửa hàng trưởng.');
+                }}
+                style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: '8px' }}
+              >
+                <b style={{ color: '#D32F2F', fontSize: '13.5px' }}>Gửi yêu cầu đổi ca / Xin nghỉ phép</b>
+                <select value={reqType} onChange={(e) => setReqType(e.target.value)} style={{ fontSize: '12.5px', padding: '6px 8px' }}>
+                  <option value="Đổi ca làm việc">Đổi ca làm việc</option>
+                  <option value="Xin nghỉ phép">Xin nghỉ phép</option>
+                  <option value="Điều chỉnh chấm công">Điều chỉnh chấm công</option>
+                </select>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input type="date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} style={{ flex: 1, fontSize: '12.5px', padding: '6px 8px' }} />
+                  <select value={reqSlot} onChange={(e) => setReqSlot(e.target.value)} style={{ flex: 1, fontSize: '12.5px', padding: '6px 8px' }}>
+                    {SHIFT_SLOTS.map((s) => (
+                      <option key={s.id} value={`${s.name} (${s.time})`}>{s.name} ({s.time})</option>
+                    ))}
+                  </select>
+                </div>
+                <input value={reqReason} onChange={(e) => setReqReason(e.target.value)} required placeholder="Lý do đổi ca / nghỉ phép..." style={{ fontSize: '12.5px', padding: '6px 8px' }} />
+                <button type="submit" className="btn-red" style={{ padding: '7px 12px', fontSize: '12.5px' }}>Gửi đề nghị cho Quản lý</button>
+              </form>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {internalNotices.map((n) => {
+                const isRead = Array.isArray(n.readBy) && user?.MaNV && n.readBy.includes(String(user.MaNV));
+                return (
+                  <div key={n.id} style={{ border: isRead ? '1px solid #E5E7EB' : '1px solid #FECACA', background: isRead ? '#FFFFFF' : '#FFF5F5', borderRadius: '10px', padding: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <b style={{ color: '#D32F2F', fontSize: '13.5px' }}>[{n.category}] {n.title}</b>
+                      {!isRead && user?.MaNV && (
+                        <button type="button" className="btn-outline" style={{ padding: '3px 9px', fontSize: '11.5px' }} onClick={() => { markInternalNoticeRead(n.id, user.MaNV); setOpsTick((t) => t + 1); }}>
+                          Đánh dấu đã xem
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '12.5px', color: '#374151', marginTop: '4px' }}>{n.content}</div>
+                    <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '4px' }}>{n.author} · {new Date(n.createdAt).toLocaleString('vi-VN')}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
       <div className="st-sidebar-layout">
         <aside className="card" style={{ padding: '12px' }}>
           <div style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F', textTransform: 'uppercase', padding: '4px 8px 8px 8px', borderBottom: '1px solid #e5e7eb', marginBottom: '8px' }}>
@@ -778,6 +925,7 @@ export default function StaffShiftPage({ intent }) {
             {[
               { id: 'DIRECTORY', label: 'Hồ sơ & Tài khoản' },
               { id: 'SCHEDULE', label: 'Lịch phân ca tuần' },
+              { id: 'ATTENDANCE_NOTICES', label: `Chấm công & Nội bộ (${pendingShiftReqsCount})` },
               { id: 'PERMISSIONS', label: 'Phân quyền vai trò' },
               { id: 'SALES_TOP', label: 'Doanh số & Top nhân viên' },
               { id: 'ACTIVITY', label: `Nhật ký hoạt động (${activityLogs.length})` },
@@ -788,7 +936,131 @@ export default function StaffShiftPage({ intent }) {
             ))}
           </div>
 
-          {hrSection === 'SCHEDULE' ? (
+          {hrSection === 'ATTENDANCE_NOTICES' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <SectionHeader
+                title="Chấm công trong ngày, Phê duyệt đổi ca & Thông báo nội bộ"
+                description="Kiểm soát nhân viên vào/ra ca, phê duyệt đề nghị đổi ca/nghỉ phép và phát thông báo vận hành toàn cửa hàng"
+                badge={`${attendanceLogs.length} lượt chấm công`}
+              />
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: '14px', alignItems: 'start' }}>
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF' }}>
+                  <b style={{ color: '#D32F2F', fontSize: '13.5px', display: 'block', marginBottom: '8px' }}>
+                    Đề nghị đổi ca / Nghỉ phép từ nhân viên ({shiftRequests.length})
+                  </b>
+                  {shiftRequests.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#6B7280' }}>Chưa có yêu cầu đổi ca hoặc xin nghỉ nào.</div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '260px', overflowY: 'auto' }}>
+                      {shiftRequests.map((rq) => (
+                        <div key={rq.id} style={{ border: '1px solid #F3F4F6', borderRadius: '8px', padding: '9px 11px', fontSize: '12.5px', background: '#FAFAFA' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                            <b>{rq.hoTen} ({rq.maNV}) · {rq.requestType}</b>
+                            <span style={{ fontWeight: 700, color: rq.status === 'Đã duyệt' ? '#15803D' : rq.status === 'Từ chối' ? '#B91C1C' : '#B45309' }}>
+                              {rq.status}
+                            </span>
+                          </div>
+                          <div style={{ color: '#4B5563' }}>Ngày: <b>{rq.targetDate}</b> · Khung: <b>{rq.shiftSlot}</b></div>
+                          <div style={{ color: '#374151', marginTop: '3px' }}>Lý do: {rq.reason}</div>
+                          {String(rq.status || '').includes('Chờ') && (
+                            <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                              <button
+                                type="button"
+                                className="btn-red"
+                                style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                                onClick={() => {
+                                  resolveShiftRequest({ requestId: rq.id, approved: true, managerUser: user });
+                                  setOpsTick((t) => t + 1);
+                                  showNotice('success', `Đã phê duyệt yêu cầu #${rq.id} của ${rq.hoTen}.`);
+                                }}
+                              >
+                                Phê duyệt
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                                onClick={() => {
+                                  resolveShiftRequest({ requestId: rq.id, approved: false, managerUser: user });
+                                  setOpsTick((t) => t + 1);
+                                  showNotice('success', `Đã từ chối yêu cầu #${rq.id}.`);
+                                }}
+                              >
+                                Từ chối
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!noticeTitle.trim() || !noticeContent.trim()) return;
+                    publishInternalNotice({
+                      category: noticeCat,
+                      title: noticeTitle,
+                      content: noticeContent,
+                      managerUser: user,
+                    });
+                    setNoticeTitle('');
+                    setNoticeContent('');
+                    setOpsTick((t) => t + 1);
+                    showNotice('success', 'Đã đăng thông báo nội bộ đến toàn thể nhân viên WinMart.');
+                  }}
+                  style={{ border: '1px solid #FECACA', borderRadius: '10px', padding: '12px', background: '#FFF5F5', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                >
+                  <b style={{ color: '#B71C1C', fontSize: '13.5px' }}>Phát thông báo nội bộ cửa hàng</b>
+                  <select value={noticeCat} onChange={(e) => setNoticeCat(e.target.value)} style={{ fontSize: '12.5px', padding: '6px 8px' }}>
+                    <option value="Vận hành">Vận hành</option>
+                    <option value="Công việc">Công việc</option>
+                    <option value="Khuyến mãi">Khuyến mãi</option>
+                    <option value="Nhân sự">Nhân sự</option>
+                  </select>
+                  <input value={noticeTitle} onChange={(e) => setNoticeTitle(e.target.value)} required placeholder="Tiêu đề thông báo / nhiệm vụ..." style={{ fontSize: '12.5px', padding: '6px 8px' }} />
+                  <textarea rows={2} value={noticeContent} onChange={(e) => setNoticeContent(e.target.value)} required placeholder="Nội dung chỉ đạo chi tiết cho ca làm việc..." style={{ fontSize: '12.5px', padding: '6px 8px' }} />
+                  <button type="submit" className="btn-red" style={{ padding: '7px 12px', fontSize: '12.5px' }}>Đăng thông báo nội bộ</button>
+                </form>
+              </div>
+
+              <div className="st-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Ngày</th>
+                      <th>Mã NV</th>
+                      <th>Họ tên</th>
+                      <th>Chức vụ</th>
+                      <th>Giờ vào ca</th>
+                      <th>Giờ tan ca</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {attendanceLogs.length === 0 ? (
+                      <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có lượt chấm công vào/ra ca nào hôm nay.</td></tr>
+                    ) : (
+                      attendanceLogs.map((att) => (
+                        <tr key={att.id}>
+                          <td>{att.date}</td>
+                          <td><b>{att.maNV}</b></td>
+                          <td>{att.hoTen}</td>
+                          <td>{att.chucVu}</td>
+                          <td>{att.clockInAt ? new Date(att.clockInAt).toLocaleTimeString('vi-VN') : '-'}</td>
+                          <td>{att.clockOutAt ? new Date(att.clockOutAt).toLocaleTimeString('vi-VN') : '-'}</td>
+                          <td><span className={att.status === 'Đang trong ca' ? 'badge-ok' : 'badge-warning'}>{att.status}</span></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : hrSection === 'SCHEDULE' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <SectionHeader
                 title="Lịch phân ca tuần & Chấm công WinMart"
@@ -1200,6 +1472,7 @@ export default function StaffShiftPage({ intent }) {
           )}
         </section>
       </div>
+      )}
 
       {syncedActiveStaff && (
         <DetailModal title={`${syncedActiveStaff.MaNV} — ${syncedActiveStaff.HoTen}`} subtitle={`${syncedActiveStaff.DeptTitle} · ${syncedActiveStaff.ChucVu}`} width="660px" onClose={() => setActiveStaff(null)}>

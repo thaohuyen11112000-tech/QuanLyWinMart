@@ -59,6 +59,16 @@ import {
   resolveProductBrandAndBanner,
 } from '../utils/brandBannerMapping.js';
 import {
+  STAFF_OPS_EVENT,
+  WINMART_ORDER_STATUSES,
+  addCashLedgerEntry,
+  computeShiftCashReconciliation,
+  getNextOnlineOrderStatus,
+  loadCashLedgerEntries,
+  loadStaffOnlineOrders,
+  updateOnlineOrderWorkflow,
+} from '../utils/staffOperationsStore.js';
+import {
   applyStockMovementToLedger,
   recordDirectStockDelta,
   recordSaleOrReturnBatch,
@@ -410,10 +420,23 @@ export default function PosPage({
   const [parkedOrders, setParkedOrders] = useState(() => loadParkedOrders());
 
   const [invoices, setInvoices] = useState([]);
-  const [invoiceSectionTab, setInvoiceSectionTab] = useState('INVOICES'); // 'INVOICES' | 'SHIFTS'
+  const [invoiceSectionTab, setInvoiceSectionTab] = useState('INVOICES'); // 'INVOICES' | 'ONLINE_ORDERS' | 'SHIFTS'
+  const [invoiceChannelFilter, setInvoiceChannelFilter] = useState('ALL');
   const [invoiceGroupMode, setInvoiceGroupMode] = useState('PAYMENT');
   const [selectedInvoiceGroup, setSelectedInvoiceGroup] = useState('');
   const [invoiceSearch, setInvoiceSearch] = useState('');
+
+  const [opsTick, setOpsTick] = useState(0);
+  const [onlineStatusFilter, setOnlineStatusFilter] = useState('ALL');
+  const [selectedOnlineCode, setSelectedOnlineCode] = useState('');
+  const [onlineActionNote, setOnlineActionNote] = useState('');
+  const [onlineSubProposal, setOnlineSubProposal] = useState('');
+  const [onlineCarrierInput, setOnlineCarrierInput] = useState('');
+
+  const [cashLedgerEntries, setCashLedgerEntries] = useState(() => loadCashLedgerEntries());
+  const [cashEntryType, setCashEntryType] = useState('OUT');
+  const [cashEntryAmount, setCashEntryAmount] = useState('');
+  const [cashEntryReason, setCashEntryReason] = useState('');
 
   const showPosToast = (type, text) => {
     setPosToast({ type, text });
@@ -534,9 +557,18 @@ export default function PosPage({
     refreshExpectedCash(false);
     const unsubCatalog = subscribeSharedCatalog((nextList) => setProducts(nextList));
     const unsubLowStock = subscribeLowStockConfig((cfg) => setLowStockConfig(cfg));
+    const onOps = () => {
+      setOpsTick((t) => t + 1);
+      setCashLedgerEntries(loadCashLedgerEntries());
+      loadInvoices();
+    };
+    window.addEventListener(STAFF_OPS_EVENT, onOps);
+    window.addEventListener('storage', onOps);
     return () => {
       unsubCatalog();
       unsubLowStock();
+      window.removeEventListener(STAFF_OPS_EVENT, onOps);
+      window.removeEventListener('storage', onOps);
     };
   }, []);
 
@@ -1820,14 +1852,53 @@ export default function PosPage({
   }, [invoices, invoiceGroupMode]);
 
   const visibleInvoices = useMemo(() => {
-    if (invoiceSearch.trim()) return invoices;
-    if (selectedInvoiceGroup === '__ALL__') return invoices;
+    let base = invoices;
+    if (invoiceChannelFilter === 'POS') {
+      base = base.filter((hd) => !/online/i.test(String(pick(hd, 'KenhBanHang', 'kenhbanhang') || '')));
+    } else if (invoiceChannelFilter === 'ONLINE') {
+      base = base.filter((hd) => /online/i.test(String(pick(hd, 'KenhBanHang', 'kenhbanhang') || '')));
+    }
+    if (invoiceSearch.trim()) return base;
+    if (selectedInvoiceGroup === '__ALL__') return base;
     if (selectedInvoiceGroup) {
       const found = invoiceGroups.find((g) => g.key === selectedInvoiceGroup);
-      return found ? found.rows : invoices;
+      return found
+        ? found.rows.filter((hd) =>
+            invoiceChannelFilter === 'ALL'
+              ? true
+              : invoiceChannelFilter === 'ONLINE'
+              ? /online/i.test(String(pick(hd, 'KenhBanHang', 'kenhbanhang') || ''))
+              : !/online/i.test(String(pick(hd, 'KenhBanHang', 'kenhbanhang') || ''))
+          )
+        : base;
     }
-    return invoices;
-  }, [invoiceSearch, invoices, selectedInvoiceGroup, invoiceGroups]);
+    return base;
+  }, [invoiceSearch, invoices, invoiceChannelFilter, selectedInvoiceGroup, invoiceGroups]);
+
+  const onlineOrdersList = useMemo(() => loadStaffOnlineOrders(invoices), [invoices, opsTick]);
+  const pendingOnlineOrdersCount = useMemo(
+    () => onlineOrdersList.filter((o) => o.OrderStatus === 'Chờ xác nhận' || o.OrderStatus === 'Đã xác nhận').length,
+    [onlineOrdersList]
+  );
+  const filteredOnlineOrders = useMemo(
+    () =>
+      onlineOrdersList.filter((o) =>
+        onlineStatusFilter === 'ALL' ? true : o.OrderStatus === onlineStatusFilter
+      ),
+    [onlineOrdersList, onlineStatusFilter]
+  );
+  const activeOnlineOrder =
+    filteredOnlineOrders.find((o) => o.MaHD === selectedOnlineCode) || filteredOnlineOrders[0] || null;
+
+  const shiftCashReconciliation = useMemo(
+    () =>
+      computeShiftCashReconciliation({
+        openingCash: Number(openingCash || 0),
+        posCashSales: Number(expectedCashInfo?.TienMatHeThong || 0),
+        entries: cashLedgerEntries,
+      }),
+    [openingCash, expectedCashInfo, cashLedgerEntries]
+  );
 
   const totalInvoiceRevenue = useMemo(
     () => invoices.reduce((sum, hd) => sum + Number(pick(hd, 'TongTien', 'tongtien') ?? 0), 0),
@@ -3052,6 +3123,15 @@ export default function PosPage({
           <button
             type="button"
             role="tab"
+            aria-selected={invoiceSectionTab === 'ONLINE_ORDERS'}
+            className={`wm-member-tab ${invoiceSectionTab === 'ONLINE_ORDERS' ? 'active' : ''}`}
+            onClick={() => setInvoiceSectionTab('ONLINE_ORDERS')}
+          >
+            Đơn hàng Online ({pendingOnlineOrdersCount} chờ · {onlineOrdersList.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={invoiceSectionTab === 'SHIFTS'}
             className={`wm-member-tab ${invoiceSectionTab === 'SHIFTS' ? 'active' : ''}`}
             onClick={() => {
@@ -3059,7 +3139,7 @@ export default function PosPage({
               refreshExpectedCash(false);
             }}
           >
-            Chốt ca &amp; Đối soát ({shiftHistory.length})
+            Thu chi &amp; Chốt ca ({shiftHistory.length})
           </button>
           <button
             type="button"
@@ -3075,7 +3155,196 @@ export default function PosPage({
           </button>
         </div>
 
-        {invoiceSectionTab === 'INVOICES' ? (
+        {invoiceSectionTab === 'ONLINE_ORDERS' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <SectionHeader
+              title="Tiếp nhận & Xử lý đơn hàng trực tuyến (View Khách hàng <-> WinMart POS)"
+              description="Kiểm tra tồn kho, đánh dấu nhặt hàng, đề xuất thay thế theo yêu cầu khách và đồng bộ trạng thái về tài khoản khách hàng"
+              badge={`${pendingOnlineOrdersCount} đơn chờ xử lý`}
+            />
+
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {['ALL', ...WINMART_ORDER_STATUSES].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  className={onlineStatusFilter === st ? 'btn-red' : 'btn-outline'}
+                  style={{ padding: '5px 11px', fontSize: '12px' }}
+                  onClick={() => setOnlineStatusFilter(st)}
+                >
+                  {st === 'ALL' ? `Tất cả (${onlineOrdersList.length})` : `${st} (${onlineOrdersList.filter((x) => x.OrderStatus === st).length})`}
+                </button>
+              ))}
+            </div>
+
+            {filteredOnlineOrders.length === 0 ? (
+              <div className="wm-member-box" style={{ textAlign: 'center', color: '#6B7280' }}>
+                Chưa có đơn hàng trực tuyến nào thuộc trạng thái này.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.25fr) minmax(300px, 1fr)', gap: '12px', alignItems: 'start' }}>
+                <div className="wm-pos-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách &amp; Giao hàng</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredOnlineOrders.map((ord) => {
+                        const isSel = activeOnlineOrder?.MaHD === ord.MaHD;
+                        return (
+                          <tr
+                            key={ord.MaHD}
+                            onClick={() => {
+                              setSelectedOnlineCode(ord.MaHD);
+                              setOnlineCarrierInput(ord.DonViVanChuyen || 'WinMart Giao Nhanh 2h');
+                            }}
+                            style={{ cursor: 'pointer', background: isSel ? '#FFF5F5' : undefined }}
+                          >
+                            <td>
+                              <b>#{ord.MaHD}</b>
+                              <div style={{ fontSize: '11px', color: '#6B7280' }}>{ord.NgayTao ? new Date(ord.NgayTao).toLocaleString('vi-VN') : '-'}</div>
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: 700, color: '#111827' }}>{ord.NguoiNhan || ord.TenKH || 'Khách Online'}</div>
+                              <div style={{ fontSize: '11.5px', color: '#4B5563' }}>{ord.DiaChiGiaoHang || '-'}</div>
+                            </td>
+                            <td><b style={{ color: '#D32F2F' }}>{Number(ord.TongTien || 0).toLocaleString()}đ</b></td>
+                            <td>
+                              <span className={ord.OrderStatus === 'Đã hủy' ? 'badge-danger' : ord.OrderStatus === 'Đã giao thành công' ? 'badge-ok' : 'badge-warning'} style={{ whiteSpace: 'nowrap' }}>
+                                {ord.OrderStatus}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {activeOnlineOrder && (
+                  <div className="wm-member-box" style={{ background: '#FFFFFF', border: '1px solid #FECACA', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #F3F4F6', paddingBottom: '8px' }}>
+                      <b style={{ color: '#D32F2F', fontSize: '14.5px' }}>Soạn &amp; xử lý đơn #{activeOnlineOrder.MaHD}</b>
+                      <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px' }} onClick={() => handleOpenInvoiceDetail(activeOnlineOrder)}>
+                        Xem HĐĐT &amp; QR
+                      </button>
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#374151', lineHeight: 1.55 }}>
+                      <div><b>Khách nhận:</b> {activeOnlineOrder.NguoiNhan || activeOnlineOrder.TenKH || 'Khách lẻ'} ({activeOnlineOrder.SdtNguoiNhan || activeOnlineOrder.MaKH || '-'})</div>
+                      <div><b>Giao đến:</b> {activeOnlineOrder.DiaChiGiaoHang || '-'}</div>
+                      <div><b>Cửa hàng xử lý:</b> {activeOnlineOrder.DonViVanChuyen || 'WinMart Giao Nhanh 2h'}</div>
+                      <div>
+                        <b>Khi thiếu hàng:</b>{' '}
+                        <span style={{ color: '#B71C1C', fontWeight: 700 }}>
+                          {activeOnlineOrder.SubstitutionMode === 'NO_SUBSTITUTE' ? 'Không thay thế (Hoàn tiền món thiếu)' : 'Nhân viên gọi điện đề xuất SP thay thế'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px 10px' }}>
+                      <b style={{ fontSize: '12px', color: '#111827', display: 'block', marginBottom: '6px' }}>
+                        Danh sách nhặt hàng ({Array.isArray(activeOnlineOrder.items) ? activeOnlineOrder.items.length : 0} món):
+                      </b>
+                      {(Array.isArray(activeOnlineOrder.items) ? activeOnlineOrder.items : []).map((it, idx) => {
+                        const code = String(it.MaSP || it.masp || idx);
+                        const checked = (activeOnlineOrder.pickedCodes || []).includes(code);
+                        return (
+                          <label key={`${code}-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', padding: '3px 0', cursor: 'pointer' }}>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => {
+                                const cur = Array.isArray(activeOnlineOrder.pickedCodes) ? activeOnlineOrder.pickedCodes : [];
+                                const nextPicked = cur.includes(code) ? cur.filter((x) => x !== code) : [...cur, code];
+                                updateOnlineOrderWorkflow({
+                                  orderCode: activeOnlineOrder.MaHD,
+                                  staffUser: user,
+                                  pickedCodes: nextPicked,
+                                  note: `Đánh dấu nhặt hàng ${it.TenSP || code}`,
+                                });
+                                setOpsTick((t) => t + 1);
+                              }}
+                              style={{ accentColor: '#D32F2F' }}
+                            />
+                            <span style={{ textDecoration: checked ? 'line-through' : 'none', flex: 1 }}>
+                              {it.TenSP || code} (x{it.SoLuong || 1})
+                            </span>
+                            <b>{Number(it.ThanhTien || (it.DonGia || 0) * (it.SoLuong || 1)).toLocaleString()}đ</b>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    <input
+                      value={onlineSubProposal}
+                      onChange={(e) => setOnlineSubProposal(e.target.value)}
+                      placeholder="Đề xuất SP thay thế nếu thiếu (tùy chọn)..."
+                      style={{ fontSize: '12px', padding: '6px 8px' }}
+                    />
+                    <input
+                      value={onlineActionNote}
+                      onChange={(e) => setOnlineActionNote(e.target.value)}
+                      placeholder="Ghi chú bàn giao / shipper / lý do hủy..."
+                      style={{ fontSize: '12px', padding: '6px 8px' }}
+                    />
+
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {getNextOnlineOrderStatus(activeOnlineOrder.OrderStatus) && (
+                        <button
+                          type="button"
+                          className="btn-red"
+                          style={{ flex: 1, padding: '7px 10px', fontSize: '12.5px' }}
+                          onClick={() => {
+                            const nextStatus = getNextOnlineOrderStatus(activeOnlineOrder.OrderStatus);
+                            updateOnlineOrderWorkflow({
+                              orderCode: activeOnlineOrder.MaHD,
+                              nextStatus,
+                              staffUser: user,
+                              carrierName: onlineCarrierInput || activeOnlineOrder.DonViVanChuyen,
+                              substitutionProposal: onlineSubProposal,
+                              note: onlineActionNote || `Chuyển sang ${nextStatus}`,
+                            });
+                            setOnlineActionNote('');
+                            setOnlineSubProposal('');
+                            setOpsTick((t) => t + 1);
+                            showPosToast('success', `Đơn #${activeOnlineOrder.MaHD} đã chuyển sang "${nextStatus}".`);
+                          }}
+                        >
+                          Chuyển: {getNextOnlineOrderStatus(activeOnlineOrder.OrderStatus)}
+                        </button>
+                      )}
+                      {activeOnlineOrder.OrderStatus !== 'Đã hủy' && activeOnlineOrder.OrderStatus !== 'Đã giao thành công' && (
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          style={{ padding: '7px 10px', fontSize: '12px', color: '#B91C1C', borderColor: '#FCA5A5' }}
+                          onClick={() => {
+                            updateOnlineOrderWorkflow({
+                              orderCode: activeOnlineOrder.MaHD,
+                              nextStatus: 'Đã hủy',
+                              staffUser: user,
+                              note: onlineActionNote || 'Hết hàng / Khách yêu cầu hủy',
+                            });
+                            setOnlineActionNote('');
+                            setOpsTick((t) => t + 1);
+                            showPosToast('success', `Đã hủy đơn #${activeOnlineOrder.MaHD} và thông báo tới khách hàng.`);
+                          }}
+                        >
+                          Hủy đơn
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        ) : invoiceSectionTab === 'INVOICES' ? (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
               <SectionHeader
@@ -3084,6 +3353,17 @@ export default function PosPage({
                 badge={`${invoices.length} HĐ`}
               />
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                {['ALL', 'POS', 'ONLINE'].map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    className={invoiceChannelFilter === ch ? 'btn-red' : 'btn-outline'}
+                    style={{ padding: '5px 10px', fontSize: '12px' }}
+                    onClick={() => setInvoiceChannelFilter(ch)}
+                  >
+                    {ch === 'ALL' ? 'Tất cả kênh' : ch === 'POS' ? 'Tại quầy' : 'Online'}
+                  </button>
+                ))}
                 <button type="button" className={invoiceGroupMode === 'PAYMENT' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('PAYMENT'); setSelectedInvoiceGroup(''); }}>Theo hình thức TT</button>
                 <button type="button" className={invoiceGroupMode === 'CUSTOMER' ? 'btn-red' : 'btn-outline'} style={{ padding: '6px 11px', fontSize: '12.5px' }} onClick={() => { setInvoiceGroupMode('CUSTOMER'); setSelectedInvoiceGroup(''); }}>Theo khách hàng</button>
                 <form onSubmit={(e) => { e.preventDefault(); loadInvoices(invoiceSearch); }} style={{ display: 'flex', gap: '6px' }}>
@@ -3218,6 +3498,58 @@ export default function PosPage({
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#6B7280' }}>Cập nhật sau mỗi lần chốt</div>
               </div>
+            </div>
+
+            {/* Sổ Thu / Chi tiền mặt trong ca (CALAMVIEC) */}
+            <div className="wm-member-box" style={{ background: '#FFFFFF', border: '1px solid #FECACA', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <b style={{ color: '#D32F2F', fontSize: '13.5px' }}>Quản lý thu chi tiền mặt trong ca</b>
+                  <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
+                    Tiền dự kiến cuối ca = Đầu ca ({shiftCashReconciliation.openingCash.toLocaleString()}đ) + Thu POS ({shiftCashReconciliation.posCashSales.toLocaleString()}đ) + Thu khác ({shiftCashReconciliation.otherCashIn.toLocaleString()}đ) − Chi duyệt ({shiftCashReconciliation.approvedCashOut.toLocaleString()}đ) ={' '}
+                    <b style={{ color: '#B71C1C' }}>{shiftCashReconciliation.expectedClosingCash.toLocaleString()}đ</b>
+                  </div>
+                </div>
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const amt = Number(cashEntryAmount || 0);
+                  if (!amt || !cashEntryReason.trim()) return;
+                  const next = addCashLedgerEntry({
+                    type: cashEntryType,
+                    amount: amt,
+                    reason: cashEntryReason,
+                    staffUser: user,
+                    shiftName,
+                  });
+                  setCashLedgerEntries(next);
+                  setCashEntryAmount('');
+                  setCashEntryReason('');
+                  showPosToast('success', 'Đã ghi nhận chứng từ thu/chi tiền mặt trong ca.');
+                }}
+                style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}
+              >
+                <select value={cashEntryType} onChange={(e) => setCashEntryType(e.target.value)} style={{ fontSize: '12.5px', padding: '6px 8px' }}>
+                  <option value="OUT">Chi nội bộ được duyệt (-)</option>
+                  <option value="IN">Thu tiền mặt khác (+)</option>
+                </select>
+                <input type="number" min="1000" step="1000" value={cashEntryAmount} onChange={(e) => setCashEntryAmount(e.target.value)} placeholder="Số tiền (đ)..." required style={{ width: '135px', fontSize: '12.5px', padding: '6px 8px' }} />
+                <input value={cashEntryReason} onChange={(e) => setCashEntryReason(e.target.value)} placeholder="Nội dung (VD: Đổi tiền lẻ, mua túi đóng gói, thu chênh lệch)..." required style={{ flex: 1, minWidth: '200px', fontSize: '12.5px', padding: '6px 8px' }} />
+                <button type="submit" className="btn-red" style={{ padding: '6px 12px', fontSize: '12px' }}>Ghi sổ thu chi</button>
+              </form>
+              {shiftCashReconciliation.todayEntries.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '140px', overflowY: 'auto' }}>
+                  {shiftCashReconciliation.todayEntries.map((ce) => (
+                    <div key={ce.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '4px 8px', background: '#F9FAFB', borderRadius: '6px' }}>
+                      <span><b>#{ce.id}</b> · {ce.reason} <span style={{ color: '#6B7280' }}>({ce.staffName})</span></span>
+                      <b style={{ color: ce.type === 'IN' ? '#15803D' : '#B91C1C' }}>
+                        {ce.type === 'IN' ? '+' : '-'}{Number(ce.amount || 0).toLocaleString()}đ
+                      </b>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {shiftHistory.length > 0 ? (
