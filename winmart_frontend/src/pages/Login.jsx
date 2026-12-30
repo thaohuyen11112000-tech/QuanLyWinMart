@@ -13,9 +13,9 @@ const BENEFIT_ITEMS = [
     key: 'variety',
     label: 'Sản phẩm\nđa dạng',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="9" cy="20" r="1.5" fill="#FFFFFF" stroke="none" />
-        <circle cx="18" cy="20" r="1.5" fill="#FFFFFF" stroke="none" />
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="9" cy="20" r="1.5" fill="#E3181F" stroke="none" />
+        <circle cx="18" cy="20" r="1.5" fill="#E3181F" stroke="none" />
         <path d="M3 4h2l2.3 10.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L20.5 7H6.2" />
       </svg>
     ),
@@ -24,9 +24,9 @@ const BENEFIT_ITEMS = [
     key: 'quality',
     label: 'Chất lượng\nđảm bảo',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3l7 3v5c0 4.5-3 8.2-7 9.8C8 19.2 5 15.5 5 11V6l7-3Z" />
-        <path d="m9 12 2 2 4-4" />
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="#E3181F" aria-hidden="true">
+        <path d="M12 2.5l7 3v5.2c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V5.5l7-3Z" />
+        <path d="m9.2 12 2 2 3.8-4" fill="none" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -34,11 +34,11 @@ const BENEFIT_ITEMS = [
     key: 'fast',
     label: 'Giao hàng\nnhanh chóng',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="2" y="6" width="13" height="10" rx="2" />
-        <path d="M15 9h4l3 3v4h-7V9Z" />
-        <circle cx="7" cy="18" r="1.8" />
-        <circle cx="18" cy="18" r="1.8" />
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="#E3181F" aria-hidden="true">
+        <rect x="2" y="6" width="13" height="9.5" rx="2" />
+        <path d="M15 9h4.2l2.8 3v3.5h-7V9Z" />
+        <circle cx="7" cy="18" r="2" fill="#FFFFFF" stroke="#E3181F" strokeWidth="1.8" />
+        <circle cx="18" cy="18" r="2" fill="#FFFFFF" stroke="#E3181F" strokeWidth="1.8" />
       </svg>
     ),
   },
@@ -46,10 +46,10 @@ const BENEFIT_ITEMS = [
     key: 'promo',
     label: 'Nhiều ưu đãi\nhấp dẫn',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="8" width="18" height="4" rx="1" />
-        <path d="M5 12v8h14v-8" />
-        <path d="M12 8v12" />
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="8" width="18" height="4" rx="1" fill="#E3181F" />
+        <path d="M5 12v8h14v-8" fill="#E3181F" />
+        <path d="M12 8v12" stroke="#FFFFFF" strokeWidth="2" />
         <path d="M12 8H8.5a2 2 0 1 1 0-4C10.5 4 12 8 12 8Z" />
         <path d="M12 8h3.5a2 2 0 1 0 0-4C13.5 4 12 8 12 8Z" />
       </svg>
@@ -327,36 +327,47 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-hero-copy {
           align-self: flex-start;
-          padding-top: 8px;
-          padding-left: 16px;
+          padding-top: 4px;
+          padding-left: 52px;
           max-width: 560px;
+          text-align: center;
+          position: relative;
         }
         .wm-login-hero-title {
-          font-size: clamp(32px, 3.8vw, 48px);
+          font-size: clamp(34px, 4.1vw, 52px);
           font-weight: 900;
           color: #E3181F;
-          line-height: 1.08;
-          letter-spacing: -0.6px;
-          text-shadow: 0 3px 0 #FFFFFF, 0 6px 16px rgba(255, 255, 255, 0.9);
+          line-height: 1.04;
+          letter-spacing: -0.8px;
+          -webkit-text-stroke: 4px #FFFFFF;
+          paint-order: stroke fill;
+          text-shadow: 0 5px 14px rgba(15, 23, 42, 0.14);
           margin: 0;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
         }
         .wm-login-hero-sub {
-          font-size: clamp(24px, 3vw, 36px);
-          font-weight: 800;
+          font-size: clamp(25px, 3.1vw, 37px);
+          font-weight: 900;
           font-style: italic;
           color: #D5141D;
-          text-shadow: 0 2px 0 #FFFFFF, 0 4px 12px rgba(255, 255, 255, 0.85);
+          -webkit-text-stroke: 3.5px #FFFFFF;
+          paint-order: stroke fill;
+          text-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
           margin: 2px 0 4px;
           display: inline-flex;
           align-items: center;
+          justify-content: center;
           gap: 8px;
         }
         .wm-login-hero-tagline {
           margin-top: 6px;
-          font-size: 16px;
-          font-weight: 700;
+          font-size: 16.5px;
+          font-weight: 800;
+          font-style: italic;
           color: #1E293B;
-          text-shadow: 0 1px 6px rgba(255, 255, 255, 0.95);
+          text-shadow: 0 2px 8px rgba(255, 255, 255, 0.96);
         }
         .wm-login-card {
           background: rgba(255, 255, 255, 0.97);
@@ -455,11 +466,20 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-wave-footer {
           position: relative;
           z-index: 3;
-          background: linear-gradient(180deg, rgba(254, 247, 232, 0.97) 0%, #FDF2DA 80%, #D81820 80%, #C41018 100%);
-          border-top: 2px solid rgba(253, 224, 71, 0.45);
-          padding: 12px 28px 22px;
+          padding: 36px 28px 24px;
+          margin-top: -12px;
+        }
+        .wm-login-wave-bg {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
+          z-index: 0;
         }
         .wm-login-wave-inner {
+          position: relative;
+          z-index: 2;
           max-width: 1320px;
           margin: 0 auto;
           display: flex;
@@ -471,7 +491,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-benefits {
           display: flex;
           align-items: center;
-          gap: 26px;
+          gap: 28px;
           flex-wrap: wrap;
         }
         .wm-login-benefit-item {
@@ -480,15 +500,15 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           gap: 10px;
         }
         .wm-login-benefit-circle {
-          width: 40px;
-          height: 40px;
+          width: 44px;
+          height: 44px;
           border-radius: 999px;
-          background: #E3181F;
-          border: 3px solid #FEE2E2;
+          background: #FDE8E8;
+          border: 2px solid #FECACA;
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 4px 10px rgba(211, 47, 47, 0.25);
+          box-shadow: 0 4px 10px rgba(211, 47, 47, 0.14);
           flex-shrink: 0;
         }
         @media (max-width: 960px) {
@@ -541,7 +561,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               </svg>
               <span style={{ lineHeight: 1.2 }}>
                 <b style={{ display: 'block', fontSize: '12px' }}>Giao Hàng</b>
-                <span style={{ fontSize: '10.5px', opacity: 0.88 }}>Chọn khu vực giao hàng</span>
+                <span style={{ fontSize: '10.5px', opacity: 0.88 }}>Phường Tràng Tiền, Quận Hoàn Kiếm... ⌄</span>
               </span>
             </button>
 
@@ -551,7 +571,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                 <circle cx="18" cy="20" r="1.4" fill="#FFFFFF" stroke="none" />
                 <path d="M3 4h2l2.2 10.5a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L20.5 7H6.2" />
               </svg>
-              <span>Giỏ hàng</span>
+              <span>Giỏ hàng (0)</span>
             </button>
 
             <span className="wm-login-active-pill">
@@ -568,15 +588,32 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
       <div className="wm-login-stage">
         <div className="wm-login-stage-grid">
           <div className="wm-login-hero-copy">
-            <div className="wm-login-hero-title">WinMart</div>
+            <div style={{ display: 'inline-block', position: 'relative' }}>
+              <svg
+                width="34"
+                height="30"
+                viewBox="0 0 34 30"
+                fill="none"
+                aria-hidden="true"
+                style={{ position: 'absolute', left: '-30px', top: '-10px' }}
+              >
+                <line x1="16" y1="12" x2="4" y2="6" stroke="#FBBF24" strokeWidth="3.5" strokeLinecap="round" />
+                <line x1="22" y1="8" x2="18" y2="1" stroke="#FBBF24" strokeWidth="3.5" strokeLinecap="round" />
+                <line x1="12" y1="21" x2="3" y2="23" stroke="#FBBF24" strokeWidth="3.5" strokeLinecap="round" />
+              </svg>
+              <div className="wm-login-hero-title">
+                <span style={{ display: 'inline-block', transform: 'rotate(-8deg)', marginRight: '1px' }}>W</span>
+                <span>inMart</span>
+              </div>
+            </div>
             <div className="wm-login-hero-sub">
               <span>Tươi ngon mỗi ngày</span>
               <svg width="30" height="28" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M12 20.5s-7-4.5-9-9a5 5 0 0 1 9-4 5 5 0 0 1 9 4c-2 4.5-9 9-9 9Z" />
               </svg>
             </div>
-            <svg width="290" height="16" viewBox="0 0 290 16" fill="none" aria-hidden="true" style={{ display: 'block', marginTop: '-2px' }}>
-              <path d="M4 12 Q 145 1 286 8" stroke="#FBBF24" strokeWidth="4.5" strokeLinecap="round" />
+            <svg width="320" height="16" viewBox="0 0 320 16" fill="none" aria-hidden="true" style={{ display: 'block', margin: '-2px auto 0' }}>
+              <path d="M6 12 Q 160 1 314 9" stroke="#FBBF24" strokeWidth="4.5" strokeLinecap="round" />
             </svg>
             <div className="wm-login-hero-tagline">
               Mua sắm dễ dàng &nbsp;•&nbsp; Sống tiện lợi hơn
@@ -584,9 +621,10 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           </div>
 
           <div className="wm-login-card">
-            <div style={{ textAlign: 'center', marginBottom: '12px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '14px' }}>
               <div style={{ display: 'inline-flex', alignItems: 'flex-start', gap: '2px', color: '#E3181F', fontWeight: 900, fontSize: '30px', letterSpacing: '-0.8px', lineHeight: 1 }}>
-                <span>WinMart</span>
+                <span style={{ display: 'inline-block', transform: 'rotate(-6deg)' }}>W</span>
+                <span>inMart</span>
                 <span style={{ fontSize: '10px', marginTop: '3px', fontWeight: 800 }}>®</span>
               </div>
               <h1 style={{ fontSize: '21px', fontWeight: 800, color: '#111827', margin: '6px 0 3px' }}>
@@ -594,36 +632,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               </h1>
               <p style={{ fontSize: '12.5px', color: '#6B7280', margin: 0 }}>
                 {authTab === 'LOGIN'
-                  ? 'Bắt đầu quản lý cửa hàng hoặc mua sắm ngay hôm nay!'
+                  ? 'Bắt đầu quản lý cửa hàng của bạn ngay hôm nay!'
                   : 'Tạo tài khoản khách hàng WinX để tích & đổi điểm mua hàng'}
               </p>
-            </div>
-
-            <div className="wm-login-tabbar">
-              <button
-                type="button"
-                className="wm-login-tabbtn"
-                onClick={() => { setError(''); setGoogleNotice(''); setAuthTab('LOGIN'); }}
-                style={{
-                  background: authTab === 'LOGIN' ? '#FFFFFF' : 'transparent',
-                  color: authTab === 'LOGIN' ? '#D32F2F' : '#4B5563',
-                  boxShadow: authTab === 'LOGIN' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
-                }}
-              >
-                Đăng nhập
-              </button>
-              <button
-                type="button"
-                className="wm-login-tabbtn"
-                onClick={() => { setError(''); setGoogleNotice(''); setShowForgot(false); setAuthTab('REGISTER'); }}
-                style={{
-                  background: authTab === 'REGISTER' ? '#FFFFFF' : 'transparent',
-                  color: authTab === 'REGISTER' ? '#D32F2F' : '#4B5563',
-                  boxShadow: authTab === 'REGISTER' ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
-                }}
-              >
-                Đăng ký Khách hàng
-              </button>
             </div>
 
             {lockMessage && (
@@ -802,6 +813,17 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   <span>Đăng nhập bằng Google</span>
                 </button>
 
+                <div style={{ textAlign: 'center', marginTop: '10px', fontSize: '12px', color: '#6B7280' }}>
+                  Khách hàng mới?{' '}
+                  <button
+                    type="button"
+                    onClick={() => { setError(''); setGoogleNotice(''); setShowForgot(false); setAuthTab('REGISTER'); }}
+                    style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+                  >
+                    Đăng ký tài khoản hội viên
+                  </button>
+                </div>
+
                 {googleNotice && (
                   <div style={{ marginTop: '8px', background: '#FFF5F5', border: '1px solid #FECACA', color: '#991B1B', borderRadius: '8px', padding: '7px 10px', fontSize: '12px' }}>
                     {googleNotice}
@@ -914,6 +936,15 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                 <button type="submit" className="wm-login-submit" disabled={submitting}>
                   <span>{submitting ? 'Đang tạo tài khoản...' : 'Đăng ký hội viên'}</span>
                 </button>
+                <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                  <button
+                    type="button"
+                    onClick={() => { setError(''); setAuthTab('LOGIN'); }}
+                    style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    ← Quay lại Đăng nhập
+                  </button>
+                </div>
               </form>
             )}
 
@@ -972,6 +1003,21 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         </div>
 
         <div className="wm-login-wave-footer">
+          <svg
+            className="wm-login-wave-bg"
+            viewBox="0 0 1440 130"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,26 C260,-10 520,58 840,36 C1120,16 1300,-6 1440,18 L1440,130 L0,130 Z"
+              fill="#FDF4DF"
+            />
+            <path
+              d="M0,98 C340,126 760,72 1140,104 C1280,115 1375,112 1440,100 L1440,130 L0,130 Z"
+              fill="#D61A22"
+            />
+          </svg>
           <div className="wm-login-wave-inner">
             <div className="wm-login-benefits">
               {BENEFIT_ITEMS.map((b) => (
@@ -984,12 +1030,14 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               ))}
             </div>
 
-            <div style={{ textAlign: 'right', lineHeight: 1.15 }}>
-              <div style={{ fontSize: '20px', fontWeight: 900, color: '#E3181F', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+            <div style={{ textAlign: 'right', lineHeight: 1.15, transform: 'rotate(-3deg)' }}>
+              <div style={{ fontSize: '21px', fontWeight: 900, color: '#E3181F', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <span>WinMart</span>
-                <span style={{ color: '#E3181F' }}>♥</span>
+                <svg width="20" height="19" viewBox="0 0 24 24" fill="none" stroke="#E3181F" strokeWidth="2.4" aria-hidden="true">
+                  <path d="M12 20.5s-7-4.5-9-9a5 5 0 0 1 9-4 5 5 0 0 1 9 4c-2 4.5-9 9-9 9Z" />
+                </svg>
               </div>
-              <div style={{ fontSize: '14.5px', fontWeight: 800, fontStyle: 'italic', color: '#B91C1C' }}>
+              <div style={{ fontSize: '15.5px', fontWeight: 900, fontStyle: 'italic', color: '#B91C1C' }}>
                 Luôn bên bạn!
               </div>
             </div>
