@@ -490,3 +490,297 @@ export function markInternalNoticeRead(noticeId, maNV) {
   emitStaffOpsChange();
   return next;
 }
+
+/* =========================================================
+ * 5. TRUNG TÂM PHÊ DUYỆT, CHỈ TIÊU, NHIỆM VỤ & SỰ CỐ CỬA HÀNG TRƯỞNG
+ * ========================================================= */
+export const MANAGER_APPROVALS_KEY = 'winmart_manager_approvals_v1';
+export const STORE_TARGET_KEY = 'winmart_store_target_v1';
+export const STORE_TASKS_KEY = 'winmart_store_tasks_v1';
+export const STORE_INCIDENTS_KEY = 'winmart_store_incidents_v1';
+
+export const MANAGER_APPROVAL_LIMIT_VND = 10000000; // Hạn mức phê duyệt tại chi nhánh: 10 triệu đồng
+
+export const APPROVAL_TYPES = [
+  'Đề xuất nhập hàng',
+  'Điều chỉnh kiểm kê',
+  'Khoản chi nội bộ',
+  'Hủy đơn / Hoàn tiền',
+  'Điều chỉnh giá bán',
+  'Đổi ca / Nghỉ phép',
+];
+
+const DEFAULT_APPROVALS = [
+  {
+    id: 'PD-1001',
+    type: 'Đề xuất nhập hàng',
+    title: 'Nhập bổ sung lô thịt MeatDeli & sữa Vinamilk dưới ngưỡng tồn',
+    detail: 'Kho đề xuất bổ sung +40 sản phẩm nhóm Thực phẩm tươi sống & Sữa chuẩn bị ca sáng cuối tuần.',
+    productCode: 'SP01',
+    supplierName: 'MeatDeli & Vinamilk',
+    qty: 40,
+    amount: 3450000,
+    requesterName: 'Nhân viên kho WinMart',
+    requesterRole: 'Nhân viên kho',
+    status: 'Chờ duyệt',
+    decisionNote: '',
+    decidedBy: '',
+    decidedAt: '',
+    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+  },
+];
+
+export function loadApprovalQueue() {
+  let base = safeParse(localStorage.getItem(MANAGER_APPROVALS_KEY), null);
+  if (!Array.isArray(base)) {
+    base = DEFAULT_APPROVALS;
+    try {
+      localStorage.setItem(MANAGER_APPROVALS_KEY, JSON.stringify(base));
+    } catch {
+      // ignore
+    }
+  }
+  const shiftReqs = loadShiftRequests().map((rq) => ({
+    id: rq.id,
+    sourceKind: 'SHIFT_REQUEST',
+    type: 'Đổi ca / Nghỉ phép',
+    title: `${rq.requestType} (${rq.targetDate})`,
+    detail: `${rq.hoTen} (${rq.maNV}) · Khung: ${rq.shiftSlot} · Lý do: ${rq.reason}`,
+    amount: 0,
+    requesterName: `${rq.hoTen} (${rq.maNV})`,
+    requesterRole: rq.chucVu || 'Nhân viên',
+    status: String(rq.status || '').includes('Chờ') ? 'Chờ duyệt' : rq.status,
+    decisionNote: '',
+    decidedBy: rq.approvedBy || '',
+    decidedAt: rq.resolvedAt || '',
+    createdAt: rq.createdAt,
+  }));
+  return [...base, ...shiftReqs].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+}
+
+export function submitApprovalRequest({
+  type = 'Đề xuất nhập hàng',
+  title,
+  detail,
+  amount = 0,
+  productCode = '',
+  supplierName = '',
+  qty = 0,
+  staffUser,
+}) {
+  const existing = safeParse(localStorage.getItem(MANAGER_APPROVALS_KEY), DEFAULT_APPROVALS);
+  const list = Array.isArray(existing) ? existing : DEFAULT_APPROVALS;
+  const item = {
+    id: `PD-${Date.now().toString().slice(-6)}`,
+    type,
+    title: String(title || type).trim(),
+    detail: String(detail || '').trim(),
+    productCode: String(productCode || '').trim(),
+    supplierName: String(supplierName || '').trim(),
+    qty: Number(qty || 0),
+    amount: Math.max(0, Number(amount || 0)),
+    requesterName: staffUser?.HoTen || staffUser?.TenTK || 'Nhân viên WinMart',
+    requesterRole: staffUser?.ChucVu || 'Nhân viên',
+    status: 'Chờ duyệt',
+    decisionNote: '',
+    decidedBy: '',
+    decidedAt: '',
+    createdAt: new Date().toISOString(),
+  };
+  const next = [item, ...list].slice(0, 80);
+  try {
+    localStorage.setItem(MANAGER_APPROVALS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return loadApprovalQueue();
+}
+
+export function decideApprovalRequest({ id, decision, note = '', managerUser }) {
+  const actor = managerUser?.HoTen || managerUser?.TenTK || 'Cửa hàng trưởng';
+  if (String(id || '').startsWith('YC-')) {
+    resolveShiftRequest({
+      requestId: id,
+      approved: decision === 'Đã duyệt',
+      managerUser,
+    });
+    return loadApprovalQueue();
+  }
+  const existing = safeParse(localStorage.getItem(MANAGER_APPROVALS_KEY), DEFAULT_APPROVALS);
+  const list = Array.isArray(existing) ? existing : DEFAULT_APPROVALS;
+  const next = list.map((item) =>
+    item.id === id
+      ? {
+          ...item,
+          status: decision,
+          decisionNote: String(note || '').trim(),
+          decidedBy: actor,
+          decidedAt: new Date().toISOString(),
+        }
+      : item
+  );
+  try {
+    localStorage.setItem(MANAGER_APPROVALS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return loadApprovalQueue();
+}
+
+export function loadStoreTarget() {
+  const saved = safeParse(localStorage.getItem(STORE_TARGET_KEY), null);
+  if (saved && Number(saved.monthlyTarget || 0) > 0) return saved;
+  return {
+    monthlyTarget: 150000000,
+    dailyTarget: 5000000,
+    updatedBy: 'Hệ thống WinMart',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function saveStoreTarget({ monthlyTarget, dailyTarget, managerUser }) {
+  const payload = {
+    monthlyTarget: Math.max(1000000, Number(monthlyTarget || 150000000)),
+    dailyTarget: Math.max(100000, Number(dailyTarget || 5000000)),
+    updatedBy: managerUser?.HoTen || managerUser?.TenTK || 'Cửa hàng trưởng',
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(STORE_TARGET_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return payload;
+}
+
+const DEFAULT_STORE_TASKS = [
+  {
+    id: 'NV-201',
+    title: 'Kiểm tra & dồn lô FEFO quầy Rau WinEco & Thịt MeatDeli',
+    area: 'Quầy hàng tươi sống',
+    assigneeMaNV: 'NV02',
+    assigneeName: 'Nhân viên bán hàng / Kho',
+    deadline: todayIso(),
+    priority: 'Cao',
+    status: 'Đang thực hiện',
+    createdBy: 'Cửa hàng trưởng',
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+  },
+];
+
+export function loadStoreTasks() {
+  const raw = localStorage.getItem(STORE_TASKS_KEY);
+  if (!raw) {
+    try {
+      localStorage.setItem(STORE_TASKS_KEY, JSON.stringify(DEFAULT_STORE_TASKS));
+    } catch {
+      // ignore
+    }
+    return DEFAULT_STORE_TASKS;
+  }
+  const parsed = safeParse(raw, DEFAULT_STORE_TASKS);
+  return Array.isArray(parsed) ? parsed : DEFAULT_STORE_TASKS;
+}
+
+export function createStoreTask({ title, area, assigneeMaNV, assigneeName, deadline, priority, managerUser }) {
+  const list = loadStoreTasks();
+  const item = {
+    id: `NV-${Date.now().toString().slice(-5)}`,
+    title: String(title || '').trim(),
+    area: String(area || 'Toàn cửa hàng').trim(),
+    assigneeMaNV: String(assigneeMaNV || '').trim(),
+    assigneeName: String(assigneeName || 'Nhân viên trong ca').trim(),
+    deadline: deadline || todayIso(),
+    priority: priority || 'Trung bình',
+    status: 'Mới giao',
+    createdBy: managerUser?.HoTen || managerUser?.TenTK || 'Cửa hàng trưởng',
+    createdAt: new Date().toISOString(),
+  };
+  const next = [item, ...list].slice(0, 80);
+  try {
+    localStorage.setItem(STORE_TASKS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return next;
+}
+
+export function updateStoreTaskStatus({ taskId, status, actorUser }) {
+  const actor = actorUser?.HoTen || actorUser?.TenTK || 'Nhân viên WinMart';
+  const list = loadStoreTasks();
+  const next = list.map((tk) =>
+    tk.id === taskId
+      ? {
+          ...tk,
+          status,
+          completedBy: status === 'Hoàn thành' ? actor : tk.completedBy,
+          updatedAt: new Date().toISOString(),
+        }
+      : tk
+  );
+  try {
+    localStorage.setItem(STORE_TASKS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return next;
+}
+
+export function loadStoreIncidents() {
+  const list = safeParse(localStorage.getItem(STORE_INCIDENTS_KEY), []);
+  return Array.isArray(list) ? list : [];
+}
+
+export function createStoreIncident({ category, severity, title, detail, assigneeName, reporterUser }) {
+  const list = loadStoreIncidents();
+  const item = {
+    id: `SC-${Date.now().toString().slice(-5)}`,
+    category: category || 'Sự cố vận hành',
+    severity: severity || 'Trung bình',
+    title: String(title || '').trim(),
+    detail: String(detail || '').trim(),
+    assigneeName: String(assigneeName || 'Cửa hàng trưởng').trim(),
+    reporter: reporterUser?.HoTen || reporterUser?.TenTK || 'Cửa hàng trưởng',
+    status: 'Đang tiếp nhận',
+    resolution: '',
+    createdAt: new Date().toISOString(),
+  };
+  const next = [item, ...list].slice(0, 60);
+  try {
+    localStorage.setItem(STORE_INCIDENTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return next;
+}
+
+export function updateStoreIncidentStatus({ incidentId, status, resolution = '', actorUser }) {
+  const actor = actorUser?.HoTen || actorUser?.TenTK || 'Cửa hàng trưởng';
+  const list = loadStoreIncidents();
+  const next = list.map((sc) =>
+    sc.id === incidentId
+      ? {
+          ...sc,
+          status,
+          resolution: resolution || sc.resolution,
+          handledBy: actor,
+          updatedAt: new Date().toISOString(),
+        }
+      : sc
+  );
+  try {
+    localStorage.setItem(STORE_INCIDENTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return next;
+}

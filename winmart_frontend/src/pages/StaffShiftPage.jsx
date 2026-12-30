@@ -21,11 +21,13 @@ import {
   loadAttendanceLogs,
   loadInternalNotices,
   loadShiftRequests,
+  loadStoreTasks,
   markInternalNoticeRead,
   publishInternalNotice,
   recordEmployeeClock,
   resolveShiftRequest,
   submitShiftRequest,
+  updateStoreTaskStatus,
 } from '../utils/staffOperationsStore.js';
 
 const pick = (obj, ...keys) => {
@@ -157,6 +159,16 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   const shiftRequests = useMemo(() => loadShiftRequests(), [opsTick]);
   const pendingShiftReqsCount = shiftRequests.filter((r) => String(r.status || '').includes('Chờ')).length;
   const internalNotices = useMemo(() => loadInternalNotices(), [opsTick]);
+  const storeTasks = useMemo(() => loadStoreTasks(), [opsTick]);
+  const openTasksForMe = useMemo(
+    () =>
+      storeTasks.filter(
+        (tk) =>
+          tk.status !== 'Hoàn thành' &&
+          (!tk.assigneeMaNV || !user?.MaNV || String(tk.assigneeMaNV) === String(user.MaNV))
+      ),
+    [storeTasks, user]
+  );
 
   const [staffList, setStaffList] = useState([]);
   const [shiftList, setShiftList] = useState([]);
@@ -807,6 +819,9 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
             <button type="button" className={`st-hr-tab ${selfTab === 'MY_SHIFTS' ? 'active' : ''}`} onClick={() => setSelfTab('MY_SHIFTS')}>
               Chấm công &amp; Đổi ca của tôi
             </button>
+            <button type="button" className={`st-hr-tab ${selfTab === 'TASKS' ? 'active' : ''}`} onClick={() => setSelfTab('TASKS')}>
+              Nhiệm vụ được giao ({openTasksForMe.length})
+            </button>
             <button type="button" className={`st-hr-tab ${selfTab === 'NOTICES' ? 'active' : ''}`} onClick={() => setSelfTab('NOTICES')}>
               Thông báo nội bộ ({internalNotices.length})
             </button>
@@ -859,6 +874,40 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                 <input value={reqReason} onChange={(e) => setReqReason(e.target.value)} required placeholder="Lý do đổi ca / nghỉ phép..." style={{ fontSize: '12.5px', padding: '6px 8px' }} />
                 <button type="submit" className="btn-red" style={{ padding: '7px 12px', fontSize: '12.5px' }}>Gửi đề nghị cho Quản lý</button>
               </form>
+            </div>
+          ) : selfTab === 'TASKS' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {storeTasks.length === 0 ? (
+                <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '16px', textAlign: 'center' }}>Chưa có nhiệm vụ nào được Cửa hàng trưởng giao.</div>
+              ) : (
+                storeTasks.map((tk) => (
+                  <div key={tk.id} style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <div>
+                      <b style={{ color: '#111827', fontSize: '13.5px' }}>#{tk.id} · {tk.title}</b>
+                      <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
+                        Khu vực: <b>{tk.area}</b> · Phụ trách: <b>{tk.assigneeName}</b> · Hạn: <b>{tk.deadline}</b>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <span className={tk.status === 'Hoàn thành' ? 'badge-ok' : 'badge-warning'}>{tk.status}</span>
+                      {tk.status !== 'Hoàn thành' && (
+                        <button
+                          type="button"
+                          className="btn-red"
+                          style={{ padding: '5px 10px', fontSize: '12px' }}
+                          onClick={() => {
+                            updateStoreTaskStatus({ taskId: tk.id, status: 'Hoàn thành', actorUser: user });
+                            setOpsTick((t) => t + 1);
+                            showNotice('success', `Đã báo hoàn thành nhiệm vụ #${tk.id}.`);
+                          }}
+                        >
+                          Báo hoàn thành
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>

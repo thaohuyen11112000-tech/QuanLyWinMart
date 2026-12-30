@@ -13,8 +13,11 @@ import {
   STAFF_OPS_EVENT,
   getTodayShiftAttendance,
   loadAllSupportTickets,
+  loadApprovalQueue,
   loadInternalNotices,
   loadStaffOnlineOrders,
+  loadStoreTarget,
+  loadStoreTasks,
   markInternalNoticeRead,
   recordEmployeeClock,
 } from '../utils/staffOperationsStore.js';
@@ -132,6 +135,15 @@ export default function DashboardOverviewPage({
   const todayAttendance = useMemo(
     () => getTodayShiftAttendance(user?.MaNV || user?.TenTK),
     [user, opsTick]
+  );
+  const storeTarget = useMemo(() => loadStoreTarget(), [opsTick]);
+  const pendingApprovalsCount = useMemo(
+    () => loadApprovalQueue().filter((a) => a.status === 'Chờ duyệt').length,
+    [opsTick]
+  );
+  const openStoreTasksCount = useMemo(
+    () => loadStoreTasks().filter((t) => t.status !== 'Hoàn thành').length,
+    [opsTick]
   );
   const roleDisplay =
     storeRole === 'manager'
@@ -641,6 +653,54 @@ export default function DashboardOverviewPage({
           })}
         </div>
       </section>
+
+      {isManager && (
+        <section
+          style={{
+            background: '#FFF5F5',
+            border: '1px solid #FECACA',
+            borderRadius: '14px',
+            padding: '12px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+          aria-label="Điều hành Cửa hàng trưởng"
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '240px', flex: 1 }}>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#B71C1C' }}>
+              Điều hành Cửa hàng trưởng · Hoàn thành chỉ tiêu tháng:{' '}
+              {storeTarget.monthlyTarget > 0
+                ? `${Math.round((totalRevenue / storeTarget.monthlyTarget) * 1000) / 10}%`
+                : '0%'}
+            </div>
+            <div style={{ height: '7px', background: '#FEE2E2', borderRadius: '999px', overflow: 'hidden', maxWidth: '420px' }}>
+              <div
+                style={{
+                  width: `${Math.min(100, storeTarget.monthlyTarget > 0 ? Math.round((totalRevenue / storeTarget.monthlyTarget) * 1000) / 10 : 0)}%`,
+                  height: '100%',
+                  background: '#D32F2F',
+                }}
+              />
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', fontSize: '12.5px' }}>
+            <span>Chờ duyệt nghiệp vụ: <b style={{ color: '#D32F2F' }}>{pendingApprovalsCount}</b></span>
+            <span>·</span>
+            <span>Nhiệm vụ cửa hàng mở: <b>{openStoreTasksCount}</b></span>
+            <button
+              type="button"
+              className="btn-red"
+              style={{ padding: '6px 12px', fontSize: '12px', minHeight: 'auto', borderRadius: '999px' }}
+              onClick={() => onNavigateTab && onNavigateTab('manager_ops')}
+            >
+              Mở Điều hành &amp; Phê duyệt ({pendingApprovalsCount})
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* 4 KPI Summary Cards */}
       <section className="wm-dash-kpi-grid" aria-label="Chỉ số kinh doanh tổng quan">

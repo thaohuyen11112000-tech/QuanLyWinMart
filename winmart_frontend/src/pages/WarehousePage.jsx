@@ -58,6 +58,7 @@ import {
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from '../utils/winmartHelpers.js';
+import { submitApprovalRequest } from '../utils/staffOperationsStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -2046,7 +2047,30 @@ export default function WarehousePage({ user, intent }) {
                               <td style={{ whiteSpace: 'nowrap' }}>
                                 <div className="wh-action-group">
                                   <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
-                                  {canManageWarehouse && <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập ngay</button>}
+                                  {canManageWarehouse && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        className="wh-action-btn"
+                                        onClick={() => {
+                                          submitApprovalRequest({
+                                            type: 'Đề xuất nhập hàng',
+                                            title: `Đề xuất nhập ${sp.MaSP} (+${sp.SuggestedOrderQty} ${sp.DonVi})`,
+                                            detail: `Sản phẩm "${sp.TenSP}" hiện tồn ${sp.SoLuongTonKho} ${sp.DonVi} (ngưỡng <= ${sp.LowStockThreshold}). Đề xuất nhập từ NCC ${grp.TenNCC}.`,
+                                            productCode: sp.MaSP,
+                                            supplierName: grp.TenNCC,
+                                            qty: sp.SuggestedOrderQty,
+                                            amount: Math.round((sp.GiaNhap || sp.GiaBan * 0.72) * sp.SuggestedOrderQty),
+                                            staffUser: user,
+                                          });
+                                          showNotice('success', `Đã gửi đề xuất nhập ${sp.MaSP} (+${sp.SuggestedOrderQty} ${sp.DonVi}) tới Cửa hàng trưởng phê duyệt.`);
+                                        }}
+                                      >
+                                        Gửi CHT duyệt
+                                      </button>
+                                      <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập ngay</button>
+                                    </>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -2592,7 +2616,30 @@ export default function WarehousePage({ user, intent }) {
                   </select>
                 </div>
               </div>
-              <button type="submit" className="btn-red" disabled={importing}>{importing ? 'Đang nhập...' : 'Xác nhận nhập lô vào kho'}</button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="submit" className="btn-red" style={{ flex: 1 }} disabled={importing}>{importing ? 'Đang nhập...' : 'Xác nhận nhập lô vào kho'}</button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() => {
+                    const addQty = Number(importQtyPreview || 1);
+                    const unitCost = Number(importGia || activeProduct.GiaNhap || 0);
+                    submitApprovalRequest({
+                      type: 'Đề xuất nhập hàng',
+                      title: `Đề xuất nhập ${activeProduct.MaSP} (+${addQty} ${activeProduct.DonVi})`,
+                      detail: `Kho đề xuất nhập "${activeProduct.TenSP}" từ NCC ${importMaNCC || activeProduct.MaNCC || 'NCC mặc định'} vào ${importLocation}.`,
+                      productCode: activeProduct.MaSP,
+                      supplierName: importMaNCC || activeProduct.TenNCC || '',
+                      qty: addQty,
+                      amount: Math.round(unitCost * addQty),
+                      staffUser: user,
+                    });
+                    showNotice('success', `Đã gửi đề xuất nhập ${activeProduct.MaSP} (+${addQty} ${activeProduct.DonVi}) tới Cửa hàng trưởng phê duyệt.`);
+                  }}
+                >
+                  Gửi CHT duyệt đề xuất nhập
+                </button>
+              </div>
             </form>
           )}
 

@@ -29,6 +29,7 @@ import CustomerWinClubPage from './pages/CustomerWinClubPage.jsx';
 import AiAssistantPage from './pages/AiAssistantPage.jsx';
 import AlertsCenterPage from './pages/AlertsCenterPage.jsx';
 import DemandForecastPage from './pages/DemandForecastPage.jsx';
+import ManagerOperationsPage from './pages/ManagerOperationsPage.jsx';
 import { getAllMovements } from './utils/inventoryLedger.js';
 import { loadLowStockConfig } from './utils/lowStockConfig.js';
 import {
@@ -41,6 +42,7 @@ import {
 import {
   STAFF_OPS_EVENT,
   loadAllSupportTickets,
+  loadApprovalQueue,
   loadInternalNotices,
   loadStaffOnlineOrders,
 } from './utils/staffOperationsStore.js';
@@ -520,6 +522,7 @@ export default function App() {
   const unreadNoticesCount = loadInternalNotices().filter(
     (n) => !Array.isArray(n.readBy) || (user?.MaNV && !n.readBy.includes(String(user.MaNV)))
   ).length;
+  const pendingApprovalsCount = loadApprovalQueue().filter((a) => a.status === 'Chờ duyệt').length;
 
   const sidebarNavItems = [
     {
@@ -628,6 +631,18 @@ export default function App() {
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      ),
+    },
+    {
+      id: 'manager_ops',
+      label: 'Điều hành & Duyệt',
+      badge: pendingApprovalsCount,
+      visible: isManager,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
         </svg>
       ),
     },
@@ -1158,6 +1173,13 @@ export default function App() {
                 setWarehouseIntent({ alertMode: '', search: maSP, ts: Date.now() });
                 navigateDashboardTab('warehouse');
               }}
+            />
+          )}
+          {staffTab === 'manager_ops' && isManager && (
+            <ManagerOperationsPage
+              user={user}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              onNavigateTab={navigateDashboardTab}
             />
           )}
           {staffTab === 'forecast' && (isManager || isWarehouse) && (
