@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
 import { BankLogoBadge } from '../utils/paymentBankLogos.jsx';
+import { buildInvoiceLookupUrl } from '../utils/winmartIntelligenceEngine.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -130,6 +131,19 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
   const qrUrl = pick(invoice, 'QRUrl', 'qrurl') || buildVietQrUrl(maHD, tongTien);
   const transferContent = invoice?.BankInfo?.Content || `WINMART ${maHD}`;
   const isOnlineOrder = /online/i.test(kenhBan) || Boolean(diaChiGiao);
+  const lookupInfo = buildInvoiceLookupUrl(maHD);
+  const allocatedLots = Array.isArray(invoice?.AllocatedLots) ? invoice.AllocatedLots : [];
+  const appliedPromos = Array.isArray(invoice?.AppliedPromotions) ? invoice.AppliedPromotions : [];
+  const [copiedLookup, setCopiedLookup] = useState(false);
+
+  const handleCopyLookupLink = () => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(lookupInfo.url).then(() => {
+        setCopiedLookup(true);
+        setTimeout(() => setCopiedLookup(false), 1800);
+      }).catch(() => {});
+    }
+  };
 
   const handleCopyTransferNote = () => {
     if (navigator?.clipboard?.writeText) {
@@ -329,6 +343,46 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
           </div>
         )}
 
+        {appliedPromos.length > 0 && (
+          <div className="einv-box" style={{ background: '#FFF5F5', borderColor: '#FECACA', fontSize: '12px' }}>
+            <div style={{ fontWeight: 700, color: '#B71C1C', marginBottom: '3px' }}>Khuyến mãi &amp; Voucher đã áp dụng:</div>
+            {appliedPromos.map((pr, idx) => (
+              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <span>• {pr.title || pr.promoCode}</span>
+                <b>{Number(pr.discountVnd || 0) > 0 ? `-${Number(pr.discountVnd).toLocaleString()}đ` : 'Quà tặng kèm'}</b>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {allocatedLots.length > 0 && (
+          <div className="einv-box" style={{ fontSize: '11.5px', color: '#4B5563' }}>
+            <b style={{ color: '#111827' }}>Lô hàng đã xuất theo FEFO:</b>{' '}
+            {allocatedLots.map((l) => `${l.lot_code} (${l.qty_taken} · HSD ${String(l.expires_at || '').slice(0, 10)})`).join(', ')}
+          </div>
+        )}
+
+        {/* Mục 8.3: Mã QR tra cứu hóa đơn ngẫu nhiên bảo mật (chỉ chứa token xác thực, không nhúng PII) */}
+        <div className="einv-box" style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', background: '#FFFFFF' }}>
+          <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '6px', background: '#FFFFFF' }}>
+            <FallbackQrMatrix seedText={lookupInfo.url} />
+          </div>
+          <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.6 }}>
+            <div style={{ fontWeight: 800, color: '#D32F2F', fontSize: '13px' }}>MÃ QR TRA CỨU HÓA ĐƠN ĐIỆN TỬ</div>
+            <div style={{ fontSize: '12px', color: '#374151' }}>
+              Mã xác thực tra cứu: <b style={{ color: '#111827' }}>{lookupInfo.token}</b>
+            </div>
+            <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
+              QR chỉ chứa đường dẫn mã tra cứu ngẫu nhiên có kiểm soát quyền truy cập (không nhúng trực tiếp thông tin cá nhân).
+            </div>
+            <div style={{ marginTop: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button type="button" className="btn-outline" style={{ padding: '3px 9px', fontSize: '11.5px' }} onClick={handleCopyLookupLink}>
+                {copiedLookup ? 'Đã sao chép link QR' : 'Sao chép link tra cứu QR'}
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
           {!isTransferOrQr ? (
             <button type="button" className="btn-outline" style={{ fontSize: '12.5px' }} onClick={() => setForceShowQr((v) => !v)}>
@@ -375,7 +429,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
                 {cancelling ? 'Đang hủy...' : 'Hủy đơn & Hoàn điểm/kho'}
               </button>
             )}
-            <button type="button" className="btn-outline" onClick={() => window.print()}>In hóa đơn điện tử</button>
+            <button type="button" className="btn-outline" onClick={() => window.print()}>Xuất PDF / In hóa đơn</button>
             <button type="button" className="btn-red" onClick={onClose}>Đóng</button>
           </div>
         </div>

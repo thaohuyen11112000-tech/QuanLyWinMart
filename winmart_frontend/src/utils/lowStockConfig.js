@@ -167,3 +167,84 @@ export function getLowStockThresholdForProduct(product = {}, config = null) {
   }
   return 15;
 }
+
+export const EXPIRY_RULES_STORAGE_KEY = 'winmart_expiry_rules_by_storage_v1';
+
+export const DEFAULT_EXPIRY_RULES_BY_STORAGE = {
+  DRY: { normalOver: 15, nearStart: 7, handleStart: 3, urgentStart: 0 },
+  COOL: { normalOver: 10, nearStart: 5, handleStart: 2, urgentStart: 0 },
+  FROZEN: { normalOver: 30, nearStart: 15, handleStart: 7, urgentStart: 0 },
+};
+
+export function loadExpiryRulesConfig() {
+  const defaults = {
+    DRY: { ...DEFAULT_EXPIRY_RULES_BY_STORAGE.DRY },
+    COOL: { ...DEFAULT_EXPIRY_RULES_BY_STORAGE.COOL },
+    FROZEN: { ...DEFAULT_EXPIRY_RULES_BY_STORAGE.FROZEN },
+  };
+  if (typeof window === 'undefined' || !window.localStorage) return defaults;
+  try {
+    const raw = window.localStorage.getItem(EXPIRY_RULES_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      DRY: { ...defaults.DRY, ...(parsed?.DRY || {}) },
+      COOL: { ...defaults.COOL, ...(parsed?.COOL || {}) },
+      FROZEN: { ...defaults.FROZEN, ...(parsed?.FROZEN || {}) },
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveExpiryRulesConfig(cfg) {
+  const defaults = loadExpiryRulesConfig();
+  const next = {
+    DRY: { ...defaults.DRY, ...(cfg?.DRY || {}) },
+    COOL: { ...defaults.COOL, ...(cfg?.COOL || {}) },
+    FROZEN: { ...defaults.FROZEN, ...(cfg?.FROZEN || {}) },
+  };
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(EXPIRY_RULES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore quota
+    }
+  }
+  return next;
+}
+
+export function classifyLotExpiryTier(expiresAt, product = {}, expiryConfig = null) {
+  const cfg = expiryConfig || loadExpiryRulesConfig();
+  const storageMeta = inferStorageMeta(
+    product?.NhomBaoQuan ?? product?.nhombaoquan ?? product?.brand_line ?? '',
+    product?.TenLoai ?? product?.tenloai ?? ''
+  );
+  const rules = cfg[storageMeta.id] || DEFAULT_EXPIRY_RULES_BY_STORAGE.DRY;
+
+  if (!expiresAt) {
+    return { key: 'NORMAL', label: 'Bình thường', badgeClass: 'badge-ok', daysLeft: 999, allowSale: true, storageLabel: storageMeta.label };
+  }
+  const parsed = new Date(String(expiresAt).slice(0, 10));
+  if (Number.isNaN(parsed.getTime())) {
+    return { key: 'NORMAL', label: 'Bình thường', badgeClass: 'badge-ok', daysLeft: 999, allowSale: true, storageLabel: storageMeta.label };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  parsed.setHours(0, 0, 0, 0);
+  const daysLeft = Math.round((parsed.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+
+  if (daysLeft < 0) {
+    return { key: 'EXPIRED', label: 'Ngừng bán', badgeClass: 'badge-danger', daysLeft, allowSale: false, storageLabel: storageMeta.label };
+  }
+  if (daysLeft < Number(rules.handleStart ?? 3)) {
+    return { key: 'URGENT', label: 'Khẩn cấp', badgeClass: 'badge-danger', daysLeft, allowSale: true, storageLabel: storageMeta.label };
+  }
+  if (daysLeft < Number(rules.nearStart ?? 7)) {
+    return { key: 'HANDLE', label: 'Cần xử lý', badgeClass: 'badge-warning', daysLeft, allowSale: true, storageLabel: storageMeta.label };
+  }
+  if (daysLeft <= Number(rules.normalOver ?? 15)) {
+    return { key: 'NEAR', label: 'Sắp hết hạn', badgeClass: 'badge-warning', daysLeft, allowSale: true, storageLabel: storageMeta.label };
+  }
+  return { key: 'NORMAL', label: 'Bình thường', badgeClass: 'badge-ok', daysLeft, allowSale: true, storageLabel: storageMeta.label };
+}

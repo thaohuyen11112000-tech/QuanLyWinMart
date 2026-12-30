@@ -653,3 +653,469 @@ export function answerWinMartAssistantQuery({
     action: { label: 'Mở Dự báo nhập hàng', targetTab: 'forecast' },
   };
 }
+
+// =====================================================================
+// MỤC 8: MÃ TRA CỨU NGẪU NHIÊN BẢO MẬT CHO QR HÓA ĐƠN (KHÔNG LỘ PII)
+// =====================================================================
+export const INVOICE_QR_TOKENS_KEY = 'winmart_invoice_qr_tokens_v1';
+
+const randomTokenPart = (len = 10) => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < len; i += 1) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+};
+
+export function loadInvoiceTokenMap() {
+  if (typeof window === 'undefined' || !window.localStorage) return {};
+  try {
+    const raw = window.localStorage.getItem(INVOICE_QR_TOKENS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function ensureInvoiceLookupToken(maHD) {
+  const code = String(maHD || '').trim().toUpperCase();
+  if (!code) return '';
+  const map = loadInvoiceTokenMap();
+  const existing = Object.values(map).find((e) => String(e?.maHD || '').toUpperCase() === code);
+  if (existing?.token) return existing.token;
+
+  const token = `WMQR-${randomTokenPart(10)}`;
+  map[token] = { token, maHD: code, createdAt: new Date().toISOString() };
+  try {
+    window.localStorage.setItem(INVOICE_QR_TOKENS_KEY, JSON.stringify(map));
+  } catch {}
+  return token;
+}
+
+export function buildInvoiceLookupUrl(maHD) {
+  const token = ensureInvoiceLookupToken(maHD);
+  const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://winmart-pos.local';
+  return {
+    token,
+    url: `${origin}/?invoiceLookup=${encodeURIComponent(String(maHD || '').trim())}&token=${encodeURIComponent(token)}`,
+  };
+}
+
+export function resolveInvoiceLookupQuery(rawInput = '', invoices = []) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return { error: 'Vui lòng nhập mã tra cứu QR, URL hoặc mã hóa đơn.' };
+
+  let invoiceCode = raw;
+  let providedToken = '';
+
+  if (raw.includes('invoiceLookup=')) {
+    try {
+      const urlObj = new URL(raw.startsWith('http') ? raw : `https://winmart.local/${raw.replace(/^\/+/, '')}`);
+      invoiceCode = urlObj.searchParams.get('invoiceLookup') || '';
+      providedToken = urlObj.searchParams.get('token') || '';
+    } catch {
+      const mCode = raw.match(/invoiceLookup=([^&]+)/i);
+      const mTok = raw.match(/token=([^&]+)/i);
+      if (mCode) invoiceCode = decodeURIComponent(mCode[1]);
+      if (mTok) providedToken = decodeURIComponent(mTok[1]);
+    }
+  } else if (/^WMQR-/i.test(raw)) {
+    const map = loadInvoiceTokenMap();
+    const hit = map[raw.toUpperCase()] || Object.values(map).find((x) => String(x?.token || '').toUpperCase() === raw.toUpperCase());
+    if (!hit) {
+      return { error: 'Mã xác thực QR không tồn tại hoặc chưa được phát hành trên hệ thống.' };
+    }
+    invoiceCode = hit.maHD;
+    providedToken = hit.token;
+  }
+
+  if (providedToken) {
+    const map = loadInvoiceTokenMap();
+    const hit = map[providedToken] || Object.values(map).find((x) => String(x?.token || '').toUpperCase() === providedToken.toUpperCase());
+    if (hit && String(hit.maHD || '').toUpperCase() !== String(invoiceCode || '').toUpperCase()) {
+      return { error: 'Mã xác thực QR không khớp với hóa đơn yêu cầu (từ chối truy cập).' };
+    }
+  }
+
+  const targetUpper = String(invoiceCode || '').trim().toUpperCase();
+  const matched = (invoices || []).find(
+    (hd) => String(pick(hd, 'MaHD', 'mahd') || '').trim().toUpperCase() === targetUpper
+  );
+  return { invoiceCode: targetUpper, token: providedToken || ensureInvoiceLookupToken(targetUpper), invoice: matched || null };
+}
+
+// =====================================================================
+// MỤC 9: QUẢN LÝ KHUYẾN MÃI THÔNG MINH & VOUCHER WINMART (7 LOẠI)
+// =====================================================================
+export const SMART_PROMOS_KEY = 'winmart_smart_promos_v1';
+export const PROMO_USAGE_LOG_KEY = 'winmart_promo_usage_logs_v1';
+
+export const SMART_PROMO_TYPES = [
+  { id: 'PERCENT', label: 'Giảm theo phần trăm', example: 'Giảm 10%', group: 'PRODUCT_DISCOUNT' },
+  { id: 'FIXED_AMOUNT', label: 'Giảm theo số tiền', example: 'Giảm 20.000đ', group: 'PRODUCT_DISCOUNT' },
+  { id: 'BUY_X_GET_Y', label: 'Mua X tặng Y', example: 'Mua 2 tặng 1', group: 'COMBO_GIFT' },
+  { id: 'BULK_QTY', label: 'Giảm theo số lượng', example: 'Mua từ 3 SP giảm 5%', group: 'COMBO_GIFT' },
+  { id: 'VOUCHER', label: 'Voucher', example: 'Nhập mã WINMART10', group: 'CART_VOUCHER' },
+  { id: 'TIME_SLOT', label: 'Khuyến mãi theo thời gian', example: 'Giảm giá cuối tuần', group: 'MEMBER_TIME' },
+  { id: 'MEMBER_ONLY', label: 'Khuyến mãi theo thành viên', example: 'Ưu đãi riêng cho WinClub', group: 'MEMBER_TIME' },
+];
+
+const DEFAULT_SMART_PROMOS = [
+  {
+    id: 'SM-VOUCHER-10',
+    MaKM: 'WINMART10',
+    TenCTKM: 'Voucher giảm 10% toàn hóa đơn từ 150.000đ',
+    promoType: 'VOUCHER',
+    HinhThucKM: 'Voucher',
+    discountValue: 10,
+    isPercent: true,
+    minOrderVnd: 150000,
+    minQty: 1,
+    buyX: 0,
+    getY: 0,
+    voucherCode: 'WINMART10',
+    maxUses: 200,
+    usedCount: 18,
+    memberOnly: false,
+    weekendOnly: false,
+    status: 'ACTIVE',
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    productCodes: [],
+    categoryNames: [],
+  },
+  {
+    id: 'SM-BULK-DRINK',
+    MaKM: 'SMBULK03',
+    TenCTKM: 'Mua từ 3 chai/lon nước giải khát giảm 5%',
+    promoType: 'BULK_QTY',
+    HinhThucKM: 'Giảm theo số lượng',
+    discountValue: 5,
+    isPercent: true,
+    minOrderVnd: 0,
+    minQty: 3,
+    buyX: 0,
+    getY: 0,
+    voucherCode: '',
+    maxUses: 500,
+    usedCount: 24,
+    memberOnly: false,
+    weekendOnly: false,
+    status: 'ACTIVE',
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    productCodes: [],
+    categoryNames: ['Đồ Uống - Giải Khát', 'Nước giải khát & Trà', 'Sữa & Chế Phẩm Sữa'],
+  },
+  {
+    id: 'SM-BXGY-NOODLE',
+    MaKM: 'SM2TANG1',
+    TenCTKM: 'Mua 2 tặng 1 Mì ăn liền / Snack',
+    promoType: 'BUY_X_GET_Y',
+    HinhThucKM: 'Mua X tặng Y',
+    discountValue: 0,
+    isPercent: false,
+    minOrderVnd: 0,
+    minQty: 2,
+    buyX: 2,
+    getY: 1,
+    voucherCode: '',
+    maxUses: 300,
+    usedCount: 11,
+    memberOnly: false,
+    weekendOnly: false,
+    status: 'ACTIVE',
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    productCodes: [],
+    categoryNames: ['Mì - Thực Phẩm Ăn Liền', 'Bánh Kẹo'],
+  },
+  {
+    id: 'SM-WEEKEND-8',
+    MaKM: 'SMCUOITUAN',
+    TenCTKM: 'Giảm giá cuối tuần (Thứ 6 - CN) thêm 5%',
+    promoType: 'TIME_SLOT',
+    HinhThucKM: 'Khuyến mãi theo thời gian',
+    discountValue: 5,
+    isPercent: true,
+    minOrderVnd: 100000,
+    minQty: 1,
+    buyX: 0,
+    getY: 0,
+    voucherCode: '',
+    maxUses: 1000,
+    usedCount: 31,
+    memberOnly: false,
+    weekendOnly: true,
+    status: 'ACTIVE',
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    productCodes: [],
+    categoryNames: [],
+  },
+  {
+    id: 'SM-WINCLUB-20K',
+    MaKM: 'SMWIN20K',
+    TenCTKM: 'Ưu đãi hội viên WinClub giảm 20.000đ đơn từ 300.000đ',
+    promoType: 'MEMBER_ONLY',
+    HinhThucKM: 'Khuyến mãi theo thành viên',
+    discountValue: 20000,
+    isPercent: false,
+    minOrderVnd: 300000,
+    minQty: 1,
+    buyX: 0,
+    getY: 0,
+    voucherCode: '',
+    maxUses: 400,
+    usedCount: 19,
+    memberOnly: true,
+    weekendOnly: false,
+    status: 'ACTIVE',
+    startDate: '2026-01-01',
+    endDate: '2027-12-31',
+    productCodes: [],
+    categoryNames: [],
+  },
+];
+
+export function loadSmartPromotions() {
+  if (typeof window === 'undefined' || !window.localStorage) return DEFAULT_SMART_PROMOS;
+  try {
+    const raw = window.localStorage.getItem(SMART_PROMOS_KEY);
+    if (!raw) {
+      window.localStorage.setItem(SMART_PROMOS_KEY, JSON.stringify(DEFAULT_SMART_PROMOS));
+      return DEFAULT_SMART_PROMOS;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_SMART_PROMOS;
+  } catch {
+    return DEFAULT_SMART_PROMOS;
+  }
+}
+
+export function saveSmartPromotions(list) {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(SMART_PROMOS_KEY, JSON.stringify(list || []));
+    } catch {}
+  }
+  return list || [];
+}
+
+export function loadPromoUsageLogs() {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(PROMO_USAGE_LOG_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordPromoUsage({ invoiceCode, appliedRules = [], freeGifts = [] }) {
+  if (!Array.isArray(appliedRules) || appliedRules.length === 0) return;
+  const promos = loadSmartPromotions();
+  const ids = new Set(appliedRules.map((r) => r.promoId));
+  const nextPromos = promos.map((p) => (ids.has(p.id) || ids.has(p.MaKM) ? { ...p, usedCount: Number(p.usedCount || 0) + 1 } : p));
+  saveSmartPromotions(nextPromos);
+
+  const logs = loadPromoUsageLogs();
+  const newLogs = appliedRules.map((r) => ({
+    id: `PLOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    invoiceCode,
+    promoId: r.promoId,
+    promoCode: r.promoCode,
+    promoType: r.promoTypeLabel,
+    discountVnd: r.discountVnd,
+    giftCount: freeGifts.filter((g) => g.promoId === r.promoId).reduce((s, g) => s + Number(g.freeQty || 0), 0),
+    createdAt: new Date().toISOString(),
+  }));
+  try {
+    window.localStorage.setItem(PROMO_USAGE_LOG_KEY, JSON.stringify([...newLogs, ...logs].slice(0, 300)));
+  } catch {}
+}
+
+export function buildAiPromoRecommendations({ products = [], alerts = [], forecast = null, existingPromos = [] }) {
+  const recs = [];
+  const existingCodes = new Set((existingPromos || []).map((p) => String(p.MaKM || '').toUpperCase()));
+
+  // 1) Đề xuất giảm giá cho hàng sắp hết hạn (cần quản lý duyệt)
+  const nearExpAlerts = (alerts || []).filter((a) => !a.isResolved && a.type === 'NEAR_DATE').slice(0, 2);
+  nearExpAlerts.forEach((a, idx) => {
+    const code = `AI-HSD-${String(a.productCode || idx).slice(-4)}`;
+    if (existingCodes.has(code)) return;
+    recs.push({
+      id: `REC-HSD-${a.productCode}`,
+      suggestedCode: code,
+      title: `Xả hàng cận date -25%: ${a.productName}`,
+      reason: `${a.detail}`,
+      promoType: 'PERCENT',
+      discountValue: 25,
+      isPercent: true,
+      productCodes: [a.productCode],
+      requiresManagerApproval: true,
+    });
+  });
+
+  // 2) Đề xuất combo/giảm giá cho hàng bán chậm
+  const fcItems = forecast?.items || [];
+  const slowItems = [...fcItems]
+    .filter((it) => it.currentStockI >= 15 && it.avgDailyD < 1.2)
+    .slice(0, 2);
+  slowItems.forEach((it) => {
+    const code = `AI-SLOW-${String(it.MaSP || '').slice(-4)}`;
+    if (existingCodes.has(code)) return;
+    recs.push({
+      id: `REC-SLOW-${it.MaSP}`,
+      suggestedCode: code,
+      title: `Kích cầu hàng bán chậm (-15%): ${it.TenSP}`,
+      reason: `Tồn ${it.currentStockI} ${it.DonVi}, tốc độ bán chậm (~${it.avgDailyD}/ngày). Khuyến nghị giảm 15% trong 7 ngày.`,
+      promoType: 'PERCENT',
+      discountValue: 15,
+      isPercent: true,
+      productCodes: [it.MaSP],
+      requiresManagerApproval: true,
+    });
+  });
+
+  return recs;
+}
+
+export function evaluateSmartPromotionsForCart({
+  cart = [],
+  smartPromos = loadSmartPromotions(),
+  customer = null,
+  voucherCode = '',
+  now = new Date(),
+} = {}) {
+  const todayIso = now.toISOString().slice(0, 10);
+  const dow = now.getDay(); // 0=CN, 5=T6, 6=T7
+  const isWeekend = dow === 0 || dow === 5 || dow === 6;
+  const cleanVoucher = String(voucherCode || '').trim().toUpperCase();
+
+  const subtotal = (cart || []).reduce(
+    (s, it) => s + Number(it.GiaBan ?? it.DonGia ?? 0) * Math.max(1, Number(it.qty ?? it.SoLuong ?? 1)),
+    0
+  );
+
+  let autoDiscountVnd = 0;
+  let voucherDiscountVnd = 0;
+  let voucherError = '';
+  let voucherMatched = false;
+  const appliedRules = [];
+  const freeGifts = [];
+
+  (smartPromos || []).forEach((p) => {
+    if (p.status !== 'ACTIVE') return;
+    if (p.startDate && todayIso < p.startDate) return;
+    if (p.endDate && todayIso > p.endDate) return;
+    if (p.maxUses > 0 && Number(p.usedCount || 0) >= Number(p.maxUses)) return;
+    if (p.memberOnly && !customer) return;
+    if (p.weekendOnly && !isWeekend) return;
+
+    const pCodes = Array.isArray(p.productCodes) ? p.productCodes.map((x) => String(x).toUpperCase()) : [];
+    const cNames = Array.isArray(p.categoryNames) ? p.categoryNames.map((x) => normalizeVietnamese(x)) : [];
+
+    const matchingItems = (cart || []).filter((it) => {
+      if (pCodes.length === 0 && cNames.length === 0) return true;
+      const c = String(it.MaSP || '').trim().toUpperCase();
+      const cat = normalizeVietnamese(it.TenLoai || '');
+      return pCodes.includes(c) || cNames.some((cn) => cn && cat.includes(cn));
+    });
+    if (matchingItems.length === 0) return;
+
+    const matchedSub = matchingItems.reduce(
+      (s, it) => s + Number(it.GiaBan ?? it.DonGia ?? 0) * Math.max(1, Number(it.qty ?? it.SoLuong ?? 1)),
+      0
+    );
+    const matchedQty = matchingItems.reduce((s, it) => s + Math.max(1, Number(it.qty ?? it.SoLuong ?? 1)), 0);
+
+    if (p.promoType === 'VOUCHER') {
+      const codeUpper = String(p.voucherCode || p.MaKM || '').trim().toUpperCase();
+      if (!cleanVoucher || cleanVoucher !== codeUpper) return;
+      voucherMatched = true;
+      if (Number(p.minOrderVnd || 0) > 0 && subtotal < Number(p.minOrderVnd)) {
+        voucherError = `Mã ${codeUpper} yêu cầu đơn từ ${Number(p.minOrderVnd).toLocaleString()}đ.`;
+        return;
+      }
+      const disc = p.isPercent
+        ? Math.round((matchedSub * Number(p.discountValue || 0)) / 100)
+        : Math.min(matchedSub, Number(p.discountValue || 0));
+      if (disc > 0) {
+        voucherDiscountVnd += disc;
+        appliedRules.push({
+          promoId: p.id,
+          promoCode: codeUpper,
+          title: p.TenCTKM,
+          promoTypeLabel: p.HinhThucKM || 'Voucher',
+          discountVnd: disc,
+        });
+      }
+      return;
+    }
+
+    if (p.promoType === 'BUY_X_GET_Y') {
+      const bx = Math.max(1, Number(p.buyX || 2));
+      const gy = Math.max(1, Number(p.getY || 1));
+      let ruleGifts = 0;
+      matchingItems.forEach((it) => {
+        const q = Math.max(1, Number(it.qty ?? it.SoLuong ?? 1));
+        const freeQ = Math.floor(q / bx) * gy;
+        if (freeQ > 0) {
+          ruleGifts += freeQ;
+          freeGifts.push({
+            promoId: p.id,
+            MaSP: it.MaSP,
+            TenSP: it.TenSP,
+            freeQty: freeQ,
+            DonVi: it.DonVi || 'SP',
+          });
+        }
+      });
+      if (ruleGifts > 0) {
+        appliedRules.push({
+          promoId: p.id,
+          promoCode: p.MaKM,
+          title: `${p.TenCTKM} (+${ruleGifts} quà tặng)`,
+          promoTypeLabel: 'Mua X tặng Y',
+          discountVnd: 0,
+        });
+      }
+      return;
+    }
+
+    if (Number(p.minQty || 1) > 1 && matchedQty < Number(p.minQty)) return;
+    if (Number(p.minOrderVnd || 0) > 0 && subtotal < Number(p.minOrderVnd)) return;
+
+    const disc = p.isPercent
+      ? Math.round((matchedSub * Number(p.discountValue || 0)) / 100)
+      : Math.min(matchedSub, Number(p.discountValue || 0));
+    if (disc > 0) {
+      autoDiscountVnd += disc;
+      appliedRules.push({
+        promoId: p.id,
+        promoCode: p.MaKM,
+        title: p.TenCTKM,
+        promoTypeLabel: p.HinhThucKM || p.promoType,
+        discountVnd: disc,
+      });
+    }
+  });
+
+  if (cleanVoucher && !voucherMatched && !voucherError) {
+    voucherError = `Mã voucher "${cleanVoucher}" không tồn tại hoặc đã hết hạn / lượt sử dụng.`;
+  }
+
+  return {
+    autoDiscountVnd,
+    voucherDiscountVnd,
+    totalPromoSavingsVnd: autoDiscountVnd + voucherDiscountVnd,
+    appliedRules,
+    freeGifts,
+    voucherError,
+    matchedVoucherOk: Boolean(cleanVoucher && voucherMatched && !voucherError),
+  };
+}

@@ -106,10 +106,20 @@ export function appendMovements(newEntries = []) {
   return next;
 }
 
+const shiftDaysIso = (baseIso, offsetDays) => {
+  const d = baseIso ? new Date(String(baseIso).slice(0, 10)) : new Date();
+  if (Number.isNaN(d.getTime())) return new Date().toISOString().slice(0, 10);
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+};
+
 function buildBaselineLot(product) {
   const maSP = String(pick(product, 'MaSP', 'masp') ?? '').trim().toUpperCase();
   const qty = Math.max(0, Number(pick(product, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0));
   const hsd = toIsoDate(pick(product, 'HSD', 'hsd', 'HanSuDung'), 180);
+  const receivedAt = toIsoDate(pick(product, 'NgayNhap', 'ngaynhap', 'received_at'), -7);
+  const mfgDate = toIsoDate(pick(product, 'NgaySanXuat', 'ngaysanxuat', 'mfg_date'), -30);
+  const computedMfg = mfgDate > hsd ? shiftDaysIso(hsd, -90) : mfgDate;
   return {
     lot_code: `LOT-${maSP}-01`,
     product_code: maSP,
@@ -117,9 +127,12 @@ function buildBaselineLot(product) {
     category_code: String(pick(product, 'MaLoai', 'maloai') ?? ''),
     brand_line: String(pick(product, 'TenLoai', 'tenloai') ?? 'WinMart Standard'),
     unit: String(pick(product, 'DonVi', 'donvi') ?? 'SP'),
+    initial_qty: Math.max(qty, Number(pick(product, 'InitialQty', 'initial_qty') ?? qty)),
     quantity_on_hand: qty,
     cost_price: Number(pick(product, 'GiaNhap', 'gianhap') ?? 0),
     sale_price: Number(pick(product, 'GiaBan', 'giaban') ?? 0),
+    mfg_date: computedMfg,
+    received_at: receivedAt > hsd ? shiftDaysIso(hsd, -14) : receivedAt,
     expires_at: hsd,
     location: qty > 0 ? 'Quầy trưng bày (Kệ bán)' : 'Kho lưu trữ (Kho sau)',
     status: computeLotStatus(hsd, qty),
@@ -139,15 +152,22 @@ export function getLotsForProduct(product, lotMap = null) {
 
   const sumLots = stored.reduce((s, l) => s + Math.max(0, Number(l.quantity_on_hand || 0)), 0);
   // Giữ tổng các lô khớp với tồn hiện tại của sản phẩm nếu tồn đã bị sửa ngoài lot map
-  let normalizedLots = stored.map((l) => ({
-    ...l,
-    product_code: maSP,
-    product_name: String(pick(product, 'TenSP', 'tensp') ?? l.product_name ?? maSP),
-    unit: String(pick(product, 'DonVi', 'donvi') ?? l.unit ?? 'SP'),
-    cost_price: Number(pick(product, 'GiaNhap', 'gianhap') ?? l.cost_price ?? 0),
-    sale_price: Number(pick(product, 'GiaBan', 'giaban') ?? l.sale_price ?? 0),
-    status: computeLotStatus(l.expires_at, l.quantity_on_hand),
-  }));
+  let normalizedLots = stored.map((l) => {
+    const qtyHand = Math.max(0, Number(l.quantity_on_hand || 0));
+    const initQty = Math.max(qtyHand, Number(l.initial_qty || qtyHand));
+    return {
+      ...l,
+      product_code: maSP,
+      product_name: String(pick(product, 'TenSP', 'tensp') ?? l.product_name ?? maSP),
+      unit: String(pick(product, 'DonVi', 'donvi') ?? l.unit ?? 'SP'),
+      cost_price: Number(pick(product, 'GiaNhap', 'gianhap') ?? l.cost_price ?? 0),
+      sale_price: Number(pick(product, 'GiaBan', 'giaban') ?? l.sale_price ?? 0),
+      initial_qty: initQty,
+      mfg_date: l.mfg_date || shiftDaysIso(l.expires_at, -90),
+      received_at: l.received_at || shiftDaysIso(l.expires_at, -14),
+      status: computeLotStatus(l.expires_at, qtyHand),
+    };
+  });
 
   if (sumLots !== currentQty) {
     const diff = currentQty - sumLots;
@@ -194,6 +214,8 @@ export function applyStockMovementToLedger({
   unitFactor = 1,
   inputUnit = '',
   lotCode = '',
+  mfgDate = '',
+  receivedAt = '',
   expiresAt = '',
   locationFrom = '',
   locationTo = '',
@@ -302,7 +324,10 @@ export function applyStockMovementToLedger({
   const leadLot = lots[0] || buildBaselineLot(product);
   const resolvedLotCode = (lotCode || '').trim() || (delta > 0 && expiresAt ? `LOT-${maSP}-${expiresAt.replace(/-/g, '').slice(2)}` : leadLot.lot_code);
   const resolvedHsd = toIsoDate(expiresAt || leadLot.expires_at, 180);
+  const resolvedReceivedAt = toIsoDate(receivedAt || new Date().toISOString().slice(0, 10), 0);
+  const resolvedMfgDate = mfgDate ? toIsoDate(mfgDate, -30) : shiftDaysIso(resolvedHsd, -90);
   const destLocation = locationTo || (mtype === 'IMPORT' ? 'Kho lưu trữ (Kho sau)' : leadLot.location);
+  const allocatedLots = [];
 
   if (delta > 0) {
     const existingLot = lots.find(
@@ -310,6 +335,9 @@ export function applyStockMovementToLedger({
     );
     if (existingLot) {
       existingLot.quantity_on_hand += delta;
+      existingLot.initial_qty = Math.max(Number(existingLot.initial_qty || 0) + delta, existingLot.quantity_on_hand);
+      existingLot.mfg_date = existingLot.mfg_date || resolvedMfgDate;
+      existingLot.received_at = existingLot.received_at || resolvedReceivedAt;
       existingLot.location = destLocation || existingLot.location;
       existingLot.status = computeLotStatus(existingLot.expires_at, existingLot.quantity_on_hand);
     } else {
@@ -320,24 +348,33 @@ export function applyStockMovementToLedger({
         category_code: String(pick(product, 'MaLoai', 'maloai') ?? ''),
         brand_line: String(pick(product, 'TenLoai', 'tenloai') ?? 'WinMart Standard'),
         unit: baseUnit,
+        initial_qty: delta,
         quantity_on_hand: delta,
         cost_price: Number(pick(product, 'GiaNhap', 'gianhap') ?? 0),
         sale_price: Number(pick(product, 'GiaBan', 'giaban') ?? 0),
+        mfg_date: resolvedMfgDate,
+        received_at: resolvedReceivedAt,
         expires_at: resolvedHsd,
         location: destLocation,
         status: computeLotStatus(resolvedHsd, delta),
       });
     }
   } else if (delta < 0) {
-    // FEFO: ưu tiên trừ lô có mã chỉ định (nếu có), sau đó lô HSD gần nhất trước
+    // FEFO (First Expired, First Out): khi bán (SALE) bắt buộc bỏ qua lô đã hết hạn, chỉ trừ lô còn điều kiện bán có HSD gần nhất trước
     let rem = Math.abs(delta);
-    const ordered = [...lots].sort((a, b) => {
-      if (lotCode) {
-        if (a.lot_code === lotCode && b.lot_code !== lotCode) return -1;
-        if (b.lot_code === lotCode && a.lot_code !== lotCode) return 1;
-      }
-      return String(a.expires_at || '').localeCompare(String(b.expires_at || ''));
-    });
+    const ordered = [...lots]
+      .filter((l) => (mtype === 'SALE' ? !isExpiredDate(l.expires_at) : true))
+      .sort((a, b) => {
+        if (lotCode) {
+          if (a.lot_code === lotCode && b.lot_code !== lotCode) return -1;
+          if (b.lot_code === lotCode && a.lot_code !== lotCode) return 1;
+        }
+        return String(a.expires_at || '').localeCompare(String(b.expires_at || ''));
+      });
+    const sellableQty = ordered.reduce((s, l) => s + Math.max(0, Number(l.quantity_on_hand || 0)), 0);
+    if (mtype === 'SALE' && sellableQty < rem) {
+      throw new Error(`Lô còn hạn sử dụng của ${maSP} chỉ còn ${sellableQty} ${baseUnit} (các lô quá hạn bị khóa xuất bán theo quy trình WinMart).`);
+    }
     for (const lot of ordered) {
       if (rem <= 0) break;
       const avail = Math.max(0, Number(lot.quantity_on_hand || 0));
@@ -345,6 +382,7 @@ export function applyStockMovementToLedger({
       const take = Math.min(rem, avail);
       lot.quantity_on_hand = avail - take;
       lot.status = computeLotStatus(lot.expires_at, lot.quantity_on_hand);
+      allocatedLots.push({ lot_code: lot.lot_code, expires_at: lot.expires_at, qty_taken: take });
       rem -= take;
     }
   }
@@ -358,8 +396,9 @@ export function applyStockMovementToLedger({
     movement_code: makeMovementCode('MV'),
     product_code: maSP,
     product_name: pname,
-    lot_code: resolvedLotCode,
-    expires_at: resolvedHsd,
+    lot_code: allocatedLots[0]?.lot_code || resolvedLotCode,
+    allocated_lots: allocatedLots,
+    expires_at: allocatedLots[0]?.expires_at || resolvedHsd,
     movement_type: mtype,
     qty_delta: delta,
     qty_before: qtyBefore,
@@ -382,6 +421,7 @@ export function applyStockMovementToLedger({
 
   return {
     movement,
+    allocatedLots,
     nextLots: lots,
     nextStockQty: qtyAfter,
     nextHsd: activeNearestLot?.expires_at || resolvedHsd,

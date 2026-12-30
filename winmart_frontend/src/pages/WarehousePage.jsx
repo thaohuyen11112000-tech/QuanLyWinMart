@@ -20,6 +20,7 @@ import {
   STORE_LOCATIONS,
   UNIT_CONVERSION_PRESETS,
   applyStockMovementToLedger,
+  getAllLotsFromProducts,
   getAllMovements,
   getLotsForProduct,
   getMovementTypeLabel,
@@ -32,10 +33,13 @@ import {
   DEFAULT_CATEGORY_THRESHOLDS,
   DEFAULT_STORAGE_THRESHOLDS,
   STORAGE_BUCKET_LABELS,
+  classifyLotExpiryTier,
   getDefaultLowStockConfig,
   getLowStockThresholdForProduct,
   inferStorageMeta,
+  loadExpiryRulesConfig,
   loadLowStockConfig,
+  saveExpiryRulesConfig,
   saveLowStockConfig,
   subscribeLowStockConfig,
 } from '../utils/lowStockConfig.js';
@@ -186,9 +190,18 @@ export default function WarehousePage({ user, intent }) {
   const [importLotCode, setImportLotCode] = useState('');
   const [importLocation, setImportLocation] = useState(STORE_LOCATIONS[0]);
   const [importGia, setImportGia] = useState('10000');
+  const [importMfgDate, setImportMfgDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return toLocalIsoDate(d);
+  });
   const [importHSD, setImportHSD] = useState('');
   const [importTrangThai, setImportTrangThai] = useState('Đã đạt');
   const [importing, setImporting] = useState(false);
+
+  const [lotExpiryFilter, setLotExpiryFilter] = useState('ALL');
+  const [expiryRulesConfig, setExpiryRulesConfig] = useState(() => loadExpiryRulesConfig());
+  const [showExpiryRulesBox, setShowExpiryRulesBox] = useState(false);
 
   const [disposeSL, setDisposeSL] = useState('1');
   const [disposeLotCode, setDisposeLotCode] = useState('');
@@ -1168,6 +1181,8 @@ export default function WarehousePage({ user, intent }) {
           unitFactor: factor,
           inputUnit: unitDesc,
           lotCode: effLotCode,
+          mfgDate: importMfgDate,
+          receivedAt: toLocalIsoDate(),
           expiresAt: effHsd,
           locationFrom: importMaNCC || activeProduct.MaNCC || 'Nhà cung cấp',
           locationTo: importLocation,
@@ -2403,22 +2418,36 @@ export default function WarehousePage({ user, intent }) {
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Mã lô</th><th>Vị trí lưu trữ</th><th>Tồn lô</th><th>HSD</th><th>Trạng thái FEFO</th></tr>
+                    <tr><th>Mã lô</th><th>Vị trí</th><th>Ngày SX / Nhập</th><th>SL đầu / Còn</th><th>HSD &amp; Còn lại</th><th>Trạng thái FEFO</th></tr>
                   </thead>
                   <tbody>
-                    {activeProductLots.map((lot) => (
-                      <tr key={lot.lot_code}>
-                        <td><b>{lot.lot_code}</b></td>
-                        <td>{lot.location || 'Quầy trưng bày (Kệ bán)'}</td>
-                        <td><b>{lot.quantity_on_hand}</b> {lot.unit}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(lot.expires_at)}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <span className={lot.status === 'expired' ? 'badge-danger' : lot.status === 'depleted' ? 'badge-warning' : 'badge-ok'}>
-                            {lot.status === 'expired' ? 'Hết hạn' : lot.status === 'depleted' ? 'Hết tồn lô' : 'Ưu tiên xuất FEFO'}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {activeProductLots.map((lot) => {
+                      const tier = classifyLotExpiryTier(lot.expires_at, activeProduct, expiryRulesConfig);
+                      return (
+                        <tr key={lot.lot_code}>
+                          <td><b>{lot.lot_code}</b></td>
+                          <td>{lot.location || 'Quầy trưng bày (Kệ bán)'}</td>
+                          <td style={{ fontSize: '11.5px', whiteSpace: 'nowrap' }}>
+                            NSX: {formatDateVN(lot.mfg_date)}<br />
+                            Nhập: {formatDateVN(lot.received_at)}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {lot.initial_qty ?? lot.quantity_on_hand} / <b style={{ color: '#D32F2F' }}>{lot.quantity_on_hand}</b> {lot.unit}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <div>{formatDateVN(lot.expires_at)}</div>
+                            <div style={{ fontSize: '11px', color: tier.daysLeft < 0 ? '#B91C1C' : '#4B5563' }}>
+                              {tier.daysLeft < 0 ? `Quá ${Math.abs(tier.daysLeft)} ngày` : `Còn ${tier.daysLeft} ngày`}
+                            </div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <span className={lot.quantity_on_hand <= 0 ? 'badge-warning' : tier.badgeClass}>
+                              {lot.quantity_on_hand <= 0 ? 'Hết tồn lô' : !tier.allowSale ? 'Ngừng bán (Quá hạn)' : `${tier.label} · Ưu tiên FEFO`}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -2547,8 +2576,9 @@ export default function WarehousePage({ user, intent }) {
               <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '6px', padding: '7px 10px', fontSize: '12.5px', color: '#166534' }}>
                 Quy đổi vào tồn kho bán lẻ: <b>+{importQtyPreview} {activeProduct.DonVi}</b>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                 <div><label htmlFor="p-imp-lot">Mã lô nhập</label><input id="p-imp-lot" value={importLotCode} onChange={(e) => setImportLotCode(e.target.value)} placeholder={`LOT-${activeProduct.MaSP}-NEW`} style={{ width: '100%' }} /></div>
+                <div><label htmlFor="p-imp-mfg">Ngày sản xuất</label><input id="p-imp-mfg" type="date" value={importMfgDate} onChange={(e) => setImportMfgDate(e.target.value)} style={{ width: '100%' }} /></div>
                 <div><label htmlFor="p-imp-hsd">Hạn sử dụng lô nhập</label><input id="p-imp-hsd" type="date" value={importHSD} onChange={(e) => setImportHSD(e.target.value)} style={{ width: '100%' }} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -2874,32 +2904,117 @@ export default function WarehousePage({ user, intent }) {
         </DetailModal>
       )}
 
-      {showLotsHistoryModal && (
-        <DetailModal title="Quản lý Lô hàng (FEFO) & Lịch sử đổi giá" width="800px" onClose={() => setShowLotsHistoryModal(false)}>
-          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-            <button type="button" className={lotsHistoryTab === 'lots' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('lots')}>Lô hàng theo HSD - FEFO ({retailLots.length})</button>
-            <button type="button" className={lotsHistoryTab === 'price_history' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('price_history')}>Lịch sử thay đổi giá ({priceHistory.length})</button>
+      {showLotsHistoryModal && (() => {
+        const mergedLots = getAllLotsFromProducts(products).map((lot) => ({
+          ...lot,
+          tier: classifyLotExpiryTier(lot.expires_at, { TenLoai: lot.brand_line }, expiryRulesConfig),
+        }));
+        const filteredModalLots = mergedLots.filter((lot) => {
+          if (lotExpiryFilter === 'ALL') return true;
+          return lot.tier.key === lotExpiryFilter;
+        });
+        return (
+        <DetailModal title="Quản lý Hạn sử dụng, Lô hàng (FEFO) & Lịch sử đổi giá" subtitle="Ưu tiên xuất hàng có HSD gần nhất trước (FEFO) · Khóa xuất bán lô quá hạn" width="940px" onClose={() => setShowLotsHistoryModal(false)}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <button type="button" className={lotsHistoryTab === 'lots' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('lots')}>Theo dõi Lô &amp; HSD - FEFO ({mergedLots.length})</button>
+              <button type="button" className={lotsHistoryTab === 'price_history' ? 'btn-red' : 'btn-outline'} onClick={() => setLotsHistoryTab('price_history')}>Lịch sử thay đổi giá ({priceHistory.length})</button>
+            </div>
+            {lotsHistoryTab === 'lots' && (
+              <button type="button" className="btn-outline" style={{ fontSize: '12px', padding: '5px 10px' }} onClick={() => setShowExpiryRulesBox((v) => !v)}>
+                {showExpiryRulesBox ? 'Ẩn cấu hình mốc HSD' : 'Cấu hình mốc cảnh báo HSD theo nhóm'}
+              </button>
+            )}
           </div>
+
+          {lotsHistoryTab === 'lots' && showExpiryRulesBox && (
+            <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px', fontSize: '12px' }}>
+              <div style={{ fontWeight: 700, color: '#B71C1C', marginBottom: '6px' }}>Cấu hình mốc ngày phân loại HSD theo nhóm hàng (không áp cứng chung):</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
+                {[
+                  { key: 'DRY', label: 'Hàng Nhiệt Độ Thường' },
+                  { key: 'COOL', label: 'Hàng Mát (Sữa / Tươi sống)' },
+                  { key: 'FROZEN', label: 'Hàng Đông Lạnh' },
+                ].map((grp) => (
+                  <div key={grp.key} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '6px', padding: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <b style={{ color: '#111827' }}>{grp.label}</b>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 0 }}>
+                      <span>Bình thường (trên X ngày):</span>
+                      <input type="number" min="2" style={{ width: '58px', padding: '2px 5px' }} value={expiryRulesConfig[grp.key]?.normalOver ?? 15} onChange={(e) => setExpiryRulesConfig((prev) => saveExpiryRulesConfig({ ...prev, [grp.key]: { ...prev[grp.key], normalOver: Number(e.target.value) || 15 } }))} />
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 0 }}>
+                      <span>Sắp hết hạn (từ X ngày):</span>
+                      <input type="number" min="1" style={{ width: '58px', padding: '2px 5px' }} value={expiryRulesConfig[grp.key]?.nearStart ?? 7} onChange={(e) => setExpiryRulesConfig((prev) => saveExpiryRulesConfig({ ...prev, [grp.key]: { ...prev[grp.key], nearStart: Number(e.target.value) || 7 } }))} />
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 0 }}>
+                      <span>Cần xử lý (từ X ngày):</span>
+                      <input type="number" min="1" style={{ width: '58px', padding: '2px 5px' }} value={expiryRulesConfig[grp.key]?.handleStart ?? 3} onChange={(e) => setExpiryRulesConfig((prev) => saveExpiryRulesConfig({ ...prev, [grp.key]: { ...prev[grp.key], handleStart: Number(e.target.value) || 3 } }))} />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {lotsHistoryTab === 'lots' && (
+            <div className="wm-query-chips" style={{ marginBottom: '10px' }}>
+              {[
+                { id: 'ALL', label: `Tất cả (${mergedLots.length})` },
+                { id: 'EXPIRED', label: `Đã quá hạn · Ngừng bán (${mergedLots.filter((l) => l.tier.key === 'EXPIRED').length})` },
+                { id: 'URGENT', label: `0–2 ngày · Khẩn cấp (${mergedLots.filter((l) => l.tier.key === 'URGENT').length})` },
+                { id: 'HANDLE', label: `3–6 ngày · Cần xử lý (${mergedLots.filter((l) => l.tier.key === 'HANDLE').length})` },
+                { id: 'NEAR', label: `7–15 ngày · Sắp hết hạn (${mergedLots.filter((l) => l.tier.key === 'NEAR').length})` },
+                { id: 'NORMAL', label: `Bình thường (${mergedLots.filter((l) => l.tier.key === 'NORMAL').length})` },
+              ].map((f) => (
+                <button key={f.id} type="button" className={`wm-query-chip ${lotExpiryFilter === f.id ? 'active' : ''}`} onClick={() => setLotExpiryFilter(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="wh-table-wrap">
             {lotsHistoryTab === 'lots' ? (
               <table>
-                <thead><tr><th>Mã lô</th><th>Sản phẩm</th><th>Danh mục</th><th>Tồn lô</th><th>Giá bán</th><th>Hạn sử dụng</th><th>Trạng thái FEFO</th></tr></thead>
+                <thead><tr><th>Lô hàng</th><th>Sản phẩm</th><th>Ngày nhập / NSX</th><th>Hạn sử dụng</th><th>SL đầu / Còn</th><th>Trạng thái HSD &amp; FEFO</th><th>Thao tác</th></tr></thead>
                 <tbody>
-                  {retailLots.length === 0 ? (
-                    <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu lô hàng.</td></tr>
+                  {filteredModalLots.length === 0 ? (
+                    <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6b7280' }}>Không có lô hàng nào phù hợp bộ lọc.</td></tr>
                   ) : (
-                    retailLots.map((lot, idx) => (
+                    filteredModalLots.slice(0, 120).map((lot, idx) => (
                       <tr key={`${lot.lot_code}-${idx}`}>
                         <td><b>{lot.lot_code}</b></td>
-                        <td><b>{lot.product_name}</b> <span style={{ fontSize: '11.5px', color: '#6B7280' }}>({lot.product_code})</span></td>
-                        <td>{lot.category_code} · {lot.brand_line}</td>
-                        <td><b>{lot.quantity_on_hand}</b> {lot.unit}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{Number(lot.sale_price || 0).toLocaleString()}đ</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(lot.expires_at)}</td>
+                        <td><b>{lot.product_name}</b> <div style={{ fontSize: '11px', color: '#6B7280' }}>{lot.product_code} · {lot.tier.storageLabel}</div></td>
+                        <td style={{ fontSize: '11.5px', whiteSpace: 'nowrap' }}>
+                          Nhập: {formatDateVN(lot.received_at)}<br />
+                          NSX: {formatDateVN(lot.mfg_date)}
+                        </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <span className={lot.status === 'expired' ? 'badge-danger' : lot.status === 'depleted' ? 'badge-warning' : 'badge-ok'}>
-                            {lot.status === 'expired' ? 'Hết hạn (Chặn xuất)' : lot.status === 'depleted' ? 'Hết tồn lô' : 'Ưu tiên xuất FEFO'}
+                          <b>{formatDateVN(lot.expires_at)}</b>
+                          <div style={{ fontSize: '11px', color: lot.tier.daysLeft < 0 ? '#B91C1C' : '#4B5563' }}>
+                            {lot.tier.daysLeft < 0 ? `Quá ${Math.abs(lot.tier.daysLeft)} ngày` : `Còn ${lot.tier.daysLeft} ngày`}
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{lot.initial_qty ?? lot.quantity_on_hand} / <b style={{ color: '#D32F2F' }}>{lot.quantity_on_hand}</b> {lot.unit}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={lot.quantity_on_hand <= 0 ? 'badge-warning' : lot.tier.badgeClass}>
+                            {lot.quantity_on_hand <= 0 ? 'Hết tồn lô' : !lot.tier.allowSale ? 'Ngừng bán (Chặn POS)' : `${lot.tier.label} · Ưu tiên FEFO`}
                           </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <button
+                            type="button"
+                            className="wh-action-btn"
+                            onClick={() => {
+                              const target = normalizedProducts.find((p) => p.MaSP === lot.product_code);
+                              if (target) {
+                                setShowLotsHistoryModal(false);
+                                openProductPanel(target, lot.tier.daysLeft < 0 ? 'DISPOSE' : 'LOTS');
+                              }
+                            }}
+                          >
+                            {lot.tier.daysLeft < 0 ? 'Xuất hủy' : 'Chi tiết lô'}
+                          </button>
                         </td>
                       </tr>
                     ))
@@ -2930,7 +3045,8 @@ export default function WarehousePage({ user, intent }) {
             )}
           </div>
         </DetailModal>
-      )}
+        );
+      })()}
 
       {showHistoryModal && (
         <DetailModal title="Sổ biến động kho & Nhật ký Nhập / Hủy" subtitle="Mọi thay đổi tồn kho đều được ghi vết (Nhập hàng, Xuất bán, Hủy hỏng, Kiểm đếm, Điều chỉnh, Chuyển vị trí)" width="900px" onClose={() => setShowHistoryModal(false)}>

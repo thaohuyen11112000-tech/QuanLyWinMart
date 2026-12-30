@@ -3,6 +3,8 @@ import {
   clearAuthToken,
   DEFAULT_USER_PREFERENCES,
   getAuthPreferencesApi,
+  getCachedEInvoiceMeta,
+  getInvoiceDetailApi,
   getPosProductsApi,
   getPromotionsApi,
   getRecentInvoicesApi,
@@ -10,6 +12,7 @@ import {
   getUserPreferencesLocal,
 } from './api';
 import AccountSettingsModal from './components/AccountSettingsModal.jsx';
+import EInvoiceModal from './components/EInvoiceModal.jsx';
 import { normalizeVietnamese } from './utils/winmartHelpers.js';
 import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from './data/fullCatalog.js';
 import { loadSharedCatalog, subscribeSharedCatalog } from './utils/catalogSync.js';
@@ -32,6 +35,7 @@ import {
   ALERT_TYPE_META,
   evaluateStoreAlerts,
   loadAlertsState,
+  resolveInvoiceLookupQuery,
   saveAlertsState,
 } from './utils/winmartIntelligenceEngine.js';
 
@@ -95,6 +99,7 @@ export default function App() {
   const [alertPopFilter, setAlertPopFilter] = useState('ALL');
   const [alertsState, setAlertsState] = useState(() => loadAlertsState());
   const [lockMessage, setLockMessage] = useState('');
+  const [qrLookupInvoice, setQrLookupInvoice] = useState(null);
 
   useEffect(() => {
     const syncAlerts = () => setAlertsState(loadAlertsState());
@@ -135,6 +140,25 @@ export default function App() {
   const [quickPromos, setQuickPromos] = useState([]);
   const [quickInvoices, setQuickInvoices] = useState([]);
   const [quickStaff, setQuickStaff] = useState([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search || '');
+    const code = params.get('invoiceLookup');
+    if (!code) return;
+    const check = resolveInvoiceLookupQuery(window.location.href, quickInvoices);
+    if (check.error) return;
+    const cached = getCachedEInvoiceMeta(check.invoiceCode);
+    if (check.invoice || cached) {
+      setQrLookupInvoice({ ...(cached || {}), ...(check.invoice || {}) });
+    } else {
+      getInvoiceDetailApi(check.invoiceCode)
+        .then((detail) => {
+          if (detail && (detail.MaHD || detail.mahd)) setQrLookupInvoice(detail);
+        })
+        .catch(() => {});
+    }
+  }, [quickInvoices]);
 
   const currentMaNV = String(user?.MaNV || 'guest');
   const cartStorageKey = `winmart_cart_${currentMaNV}`;
@@ -395,6 +419,18 @@ export default function App() {
     />
   );
 
+  const qrLookupModalNode = qrLookupInvoice && (
+    <EInvoiceModal
+      invoice={qrLookupInvoice}
+      onClose={() => {
+        setQrLookupInvoice(null);
+        if (typeof window !== 'undefined' && window.history?.replaceState) {
+          window.history.replaceState({}, '', '/');
+        }
+      }}
+    />
+  );
+
   // Mặc định luôn dùng kệ sản phẩm WinMart cho cả Khách hàng, Nhân viên và Cửa hàng trưởng
   if (!isInternalUser || viewMode === 'SHELF') {
     return (
@@ -424,6 +460,7 @@ export default function App() {
           }
         />
         {accountSettingsModalNode}
+        {qrLookupModalNode}
       </>
     );
   }
@@ -1129,6 +1166,7 @@ export default function App() {
         </div>
       )}
 
+      {qrLookupModalNode}
       {accountSettingsModalNode}
     </div>
   );

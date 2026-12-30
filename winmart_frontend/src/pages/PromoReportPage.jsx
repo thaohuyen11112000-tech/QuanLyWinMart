@@ -14,6 +14,15 @@ import {
   matchesAccentInsensitive,
   normalizeVietnamese,
 } from '../utils/winmartHelpers.js';
+import {
+  SMART_PROMO_TYPES,
+  buildAiPromoRecommendations,
+  computeDemandForecast,
+  evaluateStoreAlerts,
+  loadPromoUsageLogs,
+  loadSmartPromotions,
+  saveSmartPromotions,
+} from '../utils/winmartIntelligenceEngine.js';
 
 const PROMO_GROUPS = [
   { id: 'MEMBER', title: 'Ưu đãi hội viên' },
@@ -93,6 +102,24 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const [reportTab, setReportTab] = useState('REVENUE_BY_DAY');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+
+  // Quản lý khuyến mãi thông minh (7 loại, voucher, lịch sử áp dụng, AI đề xuất chờ quản lý duyệt)
+  const [smartPromos, setSmartPromos] = useState(() => loadSmartPromotions());
+  const [promoUsageLogs, setPromoUsageLogs] = useState(() => loadPromoUsageLogs());
+  const [showSmartPromoModal, setShowSmartPromoModal] = useState(false);
+  const [smCode, setSmCode] = useState('');
+  const [smName, setSmName] = useState('');
+  const [smType, setSmType] = useState('PERCENT');
+  const [smDiscountVal, setSmDiscountVal] = useState('10');
+  const [smMinQty, setSmMinQty] = useState('1');
+  const [smBuyX, setSmBuyX] = useState('2');
+  const [smGetY, setSmGetY] = useState('1');
+  const [smMinOrder, setSmMinOrder] = useState('0');
+  const [smMaxUses, setSmMaxUses] = useState('200');
+  const [smCategory, setSmCategory] = useState('');
+  const [smProductCode, setSmProductCode] = useState('');
+  const [smStartDate, setSmStartDate] = useState(toLocalIsoDate());
+  const [smEndDate, setSmEndDate] = useState('2027-12-31');
 
   const showNotice = (type, text) => setNotice({ type, text });
 
@@ -384,6 +411,120 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const totalInventoryQty = useMemo(() => normalizedProducts.reduce((s, p) => s + p.SoLuongTonKho, 0), [normalizedProducts]);
   const totalInventoryValue = useMemo(() => normalizedProducts.reduce((s, p) => s + p.GiaTriTonKho, 0), [normalizedProducts]);
 
+  const smartAlertsForPromo = useMemo(() => evaluateStoreAlerts({ products }), [products]);
+  const smartForecastForPromo = useMemo(() => computeDemandForecast({ products }), [products]);
+  const aiPromoRecs = useMemo(
+    () =>
+      buildAiPromoRecommendations({
+        products,
+        alerts: smartAlertsForPromo,
+        forecast: smartForecastForPromo,
+        existingPromos: smartPromos,
+      }),
+    [products, smartAlertsForPromo, smartForecastForPromo, smartPromos]
+  );
+
+  const promoUsageStats = useMemo(() => {
+    const byType = {};
+    SMART_PROMO_TYPES.forEach((t) => {
+      byType[t.label] = { type: t.label, applies: 0, totalDiscountVnd: 0, totalGifts: 0 };
+    });
+    smartPromos.forEach((p) => {
+      const label = SMART_PROMO_TYPES.find((t) => t.id === p.promoType)?.label || p.HinhThucKM || 'Khác';
+      if (!byType[label]) byType[label] = { type: label, applies: 0, totalDiscountVnd: 0, totalGifts: 0 };
+      byType[label].applies += Number(p.usedCount || 0);
+      byType[label].totalDiscountVnd += Number(p.usedCount || 0) * (p.isPercent ? Number(p.discountValue || 0) * 1200 : Number(p.discountValue || 0));
+      if (p.promoType === 'BUY_X_GET_Y') byType[label].totalGifts += Number(p.usedCount || 0) * Number(p.getY || 1);
+    });
+    promoUsageLogs.forEach((lg) => {
+      const key = lg.promoType || 'Voucher';
+      if (!byType[key]) byType[key] = { type: key, applies: 0, totalDiscountVnd: 0, totalGifts: 0 };
+      byType[key].applies += 1;
+      byType[key].totalDiscountVnd += Number(lg.discountVnd || 0);
+      byType[key].totalGifts += Number(lg.giftCount || 0);
+    });
+    const rows = Object.values(byType);
+    return {
+      rows,
+      totalApplies: rows.reduce((s, r) => s + r.applies, 0),
+      totalDiscount: rows.reduce((s, r) => s + r.totalDiscountVnd, 0),
+      totalGifts: rows.reduce((s, r) => s + r.totalGifts, 0),
+    };
+  }, [smartPromos, promoUsageLogs]);
+
+  const handleToggleSmartPromo = (id, nextStatus) => {
+    const next = smartPromos.map((p) => (p.id === id ? { ...p, status: nextStatus } : p));
+    setSmartPromos(saveSmartPromotions(next));
+    showNotice('success', `Đã chuyển trạng thái chương trình sang "${nextStatus === 'ACTIVE' ? 'Đang chạy' : nextStatus === 'PAUSED' ? 'Tạm dừng' : 'Đã kết thúc'}".`);
+  };
+
+  const handleApproveAiPromo = (rec) => {
+    const created = {
+      id: `AI-${Date.now()}`,
+      MaKM: rec.suggestedCode,
+      TenCTKM: rec.title,
+      promoType: rec.promoType,
+      HinhThucKM: 'AI đề xuất (Đã duyệt)',
+      discountValue: rec.discountValue,
+      isPercent: true,
+      minOrderVnd: 0,
+      minQty: 1,
+      buyX: 0,
+      getY: 0,
+      voucherCode: '',
+      maxUses: 100,
+      usedCount: 0,
+      memberOnly: false,
+      weekendOnly: false,
+      status: 'ACTIVE',
+      startDate: toLocalIsoDate(),
+      endDate: '2027-01-31',
+      productCodes: rec.productCodes || [],
+      categoryNames: [],
+    };
+    const next = [created, ...smartPromos];
+    setSmartPromos(saveSmartPromotions(next));
+    showNotice('success', `Cửa hàng trưởng đã duyệt & kích hoạt khuyến mãi "${created.TenCTKM}" (${created.MaKM}).`);
+  };
+
+  const handleCreateSmartPromo = (e) => {
+    e.preventDefault();
+    const codeUpper = smCode.trim().toUpperCase();
+    if (!codeUpper || !smName.trim()) {
+      showNotice('error', 'Vui lòng nhập mã và tên khuyến mãi thông minh.');
+      return;
+    }
+    const meta = SMART_PROMO_TYPES.find((t) => t.id === smType) || SMART_PROMO_TYPES[0];
+    const nextItem = {
+      id: `SM-${Date.now()}`,
+      MaKM: codeUpper,
+      TenCTKM: smName.trim(),
+      promoType: smType,
+      HinhThucKM: meta.label,
+      discountValue: Number(smDiscountVal) || 0,
+      isPercent: smType === 'PERCENT' || smType === 'BULK_QTY' || smType === 'TIME_SLOT' || (smType === 'VOUCHER' && Number(smDiscountVal) <= 100),
+      minOrderVnd: Number(smMinOrder) || 0,
+      minQty: Number(smMinQty) || 1,
+      buyX: smType === 'BUY_X_GET_Y' ? Math.max(1, Number(smBuyX) || 2) : 0,
+      getY: smType === 'BUY_X_GET_Y' ? Math.max(1, Number(smGetY) || 1) : 0,
+      voucherCode: smType === 'VOUCHER' ? codeUpper : '',
+      maxUses: Number(smMaxUses) || 200,
+      usedCount: 0,
+      memberOnly: smType === 'MEMBER_ONLY',
+      weekendOnly: smType === 'TIME_SLOT',
+      status: 'ACTIVE',
+      startDate: smStartDate,
+      endDate: smEndDate,
+      productCodes: smProductCode ? [smProductCode] : [],
+      categoryNames: smCategory ? [smCategory] : [],
+    };
+    setSmartPromos(saveSmartPromotions([nextItem, ...smartPromos]));
+    setShowSmartPromoModal(false);
+    setSmCode('');
+    setSmName('');
+    showNotice('success', `Đã tạo & kích hoạt khuyến mãi thông minh "${nextItem.TenCTKM}" (${nextItem.MaKM}).`);
+  };
+
   const handleExportReportCsv = () => {
     const lines = [
       ['BAO CAO TONG HOP WINMART'],
@@ -499,11 +640,120 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="card" style={{ order: intent?.focusSection === 'REPORT' ? 2 : 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-              <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi</h3>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi &amp; Ưu đãi thông minh</h3>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <input value={promoSearch} onChange={(e) => setPromoSearch(e.target.value)} placeholder="Tìm mã KM, tên CTKM hoặc SP..." style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }} />
-                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>+ Tạo CTKM</button>
+                <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowSmartPromoModal(true)}>+ Tạo KM / Voucher thông minh</button>
+                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>+ Tạo CTKM (CSDL)</button>
               </div>
+            </div>
+
+            {/* Mục 9.2: Phân loại 4 nhóm + Thống kê lịch sử áp dụng khuyến mãi */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px', marginBottom: '12px' }}>
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '9px 11px' }}>
+                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng số lần áp dụng</div>
+                <div style={{ fontSize: '19px', fontWeight: 800, color: '#D32F2F' }}>{promoUsageStats.totalApplies.toLocaleString()} lần</div>
+              </div>
+              <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '8px', padding: '9px 11px' }}>
+                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng giá trị giảm</div>
+                <div style={{ fontSize: '19px', fontWeight: 800, color: '#166534' }}>{promoUsageStats.totalDiscount.toLocaleString()}đ</div>
+              </div>
+              <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '8px', padding: '9px 11px' }}>
+                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng quà tặng (X→Y)</div>
+                <div style={{ fontSize: '19px', fontWeight: 800, color: '#1D4ED8' }}>{promoUsageStats.totalGifts.toLocaleString()} món</div>
+              </div>
+              <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', padding: '9px 11px' }}>
+                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>AI đề xuất chờ duyệt</div>
+                <div style={{ fontSize: '19px', fontWeight: 800, color: '#B45309' }}>{aiPromoRecs.length} chương trình</div>
+              </div>
+            </div>
+
+            {aiPromoRecs.length > 0 && (
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', marginBottom: '12px' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#B91C1C', marginBottom: '6px' }}>
+                  Đề xuất khuyến mãi thông minh (Quản lý phải duyệt trước khi kích hoạt):
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+                  {aiPromoRecs.map((rec) => (
+                    <div key={rec.id} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '6px' }}>
+                      <div>
+                        <b style={{ fontSize: '12.5px', color: '#111827' }}>{rec.title}</b>
+                        <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '2px' }}>{rec.reason}</div>
+                      </div>
+                      <button type="button" className="btn-red" style={{ alignSelf: 'flex-start', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => handleApproveAiPromo(rec)}>
+                        Duyệt &amp; Kích hoạt ({rec.suggestedCode})
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '10px 12px', marginBottom: '14px', background: '#FFFFFF' }}>
+              <div style={{ fontWeight: 700, fontSize: '13px', color: '#111827', marginBottom: '8px' }}>
+                Khuyến mãi thông minh &amp; Voucher POS (7 loại hình theo chuẩn WinMart)
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Mã / Voucher</th><th>Tên chương trình</th><th>Loại KM</th><th>Điều kiện áp dụng</th><th>Lượt dùng</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                  </thead>
+                  <tbody>
+                    {smartPromos.map((p) => (
+                      <tr key={p.id}>
+                        <td><b>{p.voucherCode || p.MaKM}</b></td>
+                        <td>{p.TenCTKM}</td>
+                        <td><span className="badge-warning">{p.HinhThucKM}</span></td>
+                        <td style={{ fontSize: '11.5px', color: '#4B5563' }}>
+                          {p.promoType === 'BUY_X_GET_Y' ? `Mua ${p.buyX} tặng ${p.getY}` : p.isPercent ? `Giảm ${p.discountValue}%` : `Giảm ${Number(p.discountValue).toLocaleString()}đ`}
+                          {p.minQty > 1 ? ` · Từ ${p.minQty} SP` : ''}
+                          {p.minOrderVnd > 0 ? ` · Đơn ≥ ${Number(p.minOrderVnd).toLocaleString()}đ` : ''}
+                          {p.memberOnly ? ' · Hội viên WinClub' : ''}
+                          {p.weekendOnly ? ' · Cuối tuần' : ''}
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}><b>{p.usedCount || 0}</b> / {p.maxUses || '∞'}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={p.status === 'ACTIVE' ? 'badge-ok' : p.status === 'PAUSED' ? 'badge-warning' : 'badge-danger'}>
+                            {p.status === 'ACTIVE' ? 'Đang diễn ra' : p.status === 'PAUSED' ? 'Tạm dừng' : 'Đã kết thúc'}
+                          </span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', gap: '4px' }}>
+                            {p.status === 'ACTIVE' ? (
+                              <button type="button" className="btn-outline" style={{ padding: '3px 7px', fontSize: '11px' }} onClick={() => handleToggleSmartPromo(p.id, 'PAUSED')}>Tạm dừng</button>
+                            ) : p.status === 'PAUSED' ? (
+                              <button type="button" className="btn-red" style={{ padding: '3px 7px', fontSize: '11px' }} onClick={() => handleToggleSmartPromo(p.id, 'ACTIVE')}>Tiếp tục</button>
+                            ) : null}
+                            {p.status !== 'ENDED' && (
+                              <button type="button" className="btn-outline" style={{ padding: '3px 7px', fontSize: '11px', color: '#B91C1C' }} onClick={() => handleToggleSmartPromo(p.id, 'ENDED')}>Kết thúc</button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <details style={{ marginTop: '8px', fontSize: '12px' }}>
+                <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#D32F2F' }}>
+                  Xem bảng thống kê lịch sử áp dụng theo 7 loại khuyến mãi
+                </summary>
+                <div className="table-wrap" style={{ marginTop: '6px' }}>
+                  <table>
+                    <thead><tr><th>Loại khuyến mãi</th><th>Số lần áp dụng</th><th>Tổng giá trị giảm</th><th>Tổng SL quà tặng</th></tr></thead>
+                    <tbody>
+                      {promoUsageStats.rows.map((r) => (
+                        <tr key={r.type}>
+                          <td><b>{r.type}</b></td>
+                          <td>{r.applies}</td>
+                          <td style={{ color: '#D32F2F', fontWeight: 700 }}>{r.totalDiscountVnd.toLocaleString()}đ</td>
+                          <td>{r.totalGifts}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
             </div>
 
             <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
@@ -801,6 +1051,62 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               </tbody>
             </table>
           </div>
+        </DetailModal>
+      )}
+
+      {showSmartPromoModal && (
+        <DetailModal title="Tạo Khuyến mãi thông minh / Voucher mới (7 loại)" width="620px" onClose={() => setShowSmartPromoModal(false)}>
+          <form onSubmit={handleCreateSmartPromo} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div><label htmlFor="sm-code">Mã KM / Mã Voucher</label><input id="sm-code" value={smCode} onChange={(e) => setSmCode(e.target.value)} placeholder="VD: WINMART15" required style={{ width: '100%' }} /></div>
+              <div><label htmlFor="sm-name">Tên chương trình</label><input id="sm-name" value={smName} onChange={(e) => setSmName(e.target.value)} placeholder="VD: Mua 2 tặng 1 sữa tươi" required style={{ width: '100%' }} /></div>
+              <div>
+                <label htmlFor="sm-type">Loại khuyến mãi (7 chuẩn WinMart)</label>
+                <select id="sm-type" value={smType} onChange={(e) => setSmType(e.target.value)} style={{ width: '100%' }}>
+                  {SMART_PROMO_TYPES.map((t) => (
+                    <option key={t.id} value={t.id}>{t.label} ({t.example})</option>
+                  ))}
+                </select>
+              </div>
+              {smType === 'BUY_X_GET_Y' ? (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <div><label htmlFor="sm-bx">Mua X</label><input id="sm-bx" type="number" min="1" value={smBuyX} onChange={(e) => setSmBuyX(e.target.value)} style={{ width: '100%' }} /></div>
+                  <div><label htmlFor="sm-gy">Tặng Y</label><input id="sm-gy" type="number" min="1" value={smGetY} onChange={(e) => setSmGetY(e.target.value)} style={{ width: '100%' }} /></div>
+                </div>
+              ) : (
+                <div><label htmlFor="sm-val">Mức giảm (% hoặc VNĐ)</label><input id="sm-val" type="number" min="1" value={smDiscountVal} onChange={(e) => setSmDiscountVal(e.target.value)} style={{ width: '100%' }} /></div>
+              )}
+              <div><label htmlFor="sm-minqty">SL tối thiểu (nếu giảm theo SL)</label><input id="sm-minqty" type="number" min="1" value={smMinQty} onChange={(e) => setSmMinQty(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="sm-minord">Giá trị đơn tối thiểu (đ)</label><input id="sm-minord" type="number" min="0" step="10000" value={smMinOrder} onChange={(e) => setSmMinOrder(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="sm-max">Giới hạn lượt sử dụng / Voucher</label><input id="sm-max" type="number" min="1" value={smMaxUses} onChange={(e) => setSmMaxUses(e.target.value)} style={{ width: '100%' }} /></div>
+              <div>
+                <label htmlFor="sm-cat">Nhóm hàng áp dụng (để trống = toàn bộ)</label>
+                <select id="sm-cat" value={smCategory} onChange={(e) => setSmCategory(e.target.value)} style={{ width: '100%' }}>
+                  <option value="">Toàn cửa hàng</option>
+                  {categories.map((c) => {
+                    const n = String(pick(c, 'TenLoai', 'tenloai') ?? '');
+                    return <option key={n} value={n}>{n}</option>;
+                  })}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sm-prod">Hoặc chọn sản phẩm cụ thể</label>
+                <select id="sm-prod" value={smProductCode} onChange={(e) => setSmProductCode(e.target.value)} style={{ width: '100%' }}>
+                  <option value="">-- Không giới hạn SP --</option>
+                  {products.slice(0, 80).map((p) => {
+                    const code = String(pick(p, 'MaSP', 'masp') ?? '');
+                    return <option key={code} value={code}>{code} - {pick(p, 'TenSP', 'tensp')}</option>;
+                  })}
+                </select>
+              </div>
+              <div><label htmlFor="sm-bd">Ngày bắt đầu</label><input id="sm-bd" type="date" value={smStartDate} onChange={(e) => setSmStartDate(e.target.value)} style={{ width: '100%' }} /></div>
+              <div><label htmlFor="sm-kt">Ngày kết thúc</label><input id="sm-kt" type="date" value={smEndDate} onChange={(e) => setSmEndDate(e.target.value)} style={{ width: '100%' }} /></div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowSmartPromoModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red">Lưu &amp; Kích hoạt ngay</button>
+            </div>
+          </form>
         </DetailModal>
       )}
 

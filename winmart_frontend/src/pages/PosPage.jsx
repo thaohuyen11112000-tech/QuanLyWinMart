@@ -63,6 +63,13 @@ import {
   recordDirectStockDelta,
   recordSaleOrReturnBatch,
 } from '../utils/inventoryLedger.js';
+import {
+  buildInvoiceLookupUrl,
+  evaluateSmartPromotionsForCart,
+  loadSmartPromotions,
+  recordPromoUsage,
+  resolveInvoiceLookupQuery,
+} from '../utils/winmartIntelligenceEngine.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -368,6 +375,11 @@ export default function PosPage({
   const [loyaltyLedger, setLoyaltyLedger] = useState([]);
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
   const [memberGroupFilter] = useState('ALL');
+  const [voucherCodeInput, setVoucherCodeInput] = useState('');
+  const [appliedVoucherCode, setAppliedVoucherCode] = useState('');
+  const [showQrLookupModal, setShowQrLookupModal] = useState(false);
+  const [qrLookupInput, setQrLookupInput] = useState('');
+  const [qrLookupError, setQrLookupError] = useState('');
 
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [regSdt, setRegSdt] = useState('');
@@ -1240,14 +1252,26 @@ export default function PosPage({
 
   const totalCartItems = cart.reduce((sum, item) => sum + getCartItemQty(item), 0);
   const tamTinh = cart.reduce((sum, item) => sum + getCartItemPrice(item) * getCartItemQty(item), 0);
+  const smartPromoEval = useMemo(
+    () =>
+      evaluateSmartPromotionsForCart({
+        cart,
+        smartPromos: loadSmartPromotions(),
+        customer,
+        voucherCode: appliedVoucherCode,
+      }),
+    [cart, customer, appliedVoucherCode]
+  );
+  const smartPromoDiscountVnd = smartPromoEval.totalPromoSavingsVnd || 0;
   const customerPoints = Number(pick(customer, 'DiemTichLuy', 'diemtichluy') ?? 0);
   const customerTier = customer ? resolveMemberTier(customerPoints, 0) : null;
   const effectiveDiscountPct = customer ? Math.max(0, Number(appliedDiscountPct) || 0) : 0;
   const giamGiaTheoHang = customer ? Math.round((tamTinh * effectiveDiscountPct) / 100) : 0;
+  const baseDiscountBeforePoints = Math.min(tamTinh, giamGiaTheoHang + smartPromoDiscountVnd);
   const maxRedeemPointsPos = customer
     ? Math.min(
         customerPoints,
-        Math.floor(Math.max(0, tamTinh - giamGiaTheoHang) / Math.max(1, Number(pointValueVnd) || 100))
+        Math.floor(Math.max(0, tamTinh - baseDiscountBeforePoints) / Math.max(1, Number(pointValueVnd) || 100))
       )
     : 0;
   const safeRedeemPointsUsed = customer
@@ -1255,11 +1279,11 @@ export default function PosPage({
     : 0;
   const giamGiaDoiDiem = customer
     ? Math.min(
-        Math.max(0, tamTinh - giamGiaTheoHang),
+        Math.max(0, tamTinh - baseDiscountBeforePoints),
         safeRedeemPointsUsed * Math.max(1, Number(pointValueVnd) || 100)
       )
     : 0;
-  const giamGiaHoiVien = Math.min(tamTinh, giamGiaTheoHang + giamGiaDoiDiem);
+  const giamGiaHoiVien = Math.min(tamTinh, baseDiscountBeforePoints + giamGiaDoiDiem);
   const subtotalAfterDiscount = Math.max(0, tamTinh - giamGiaHoiVien);
   const autoShippingFee =
     salesChannel === 'Online' && shippingCarrier !== 'Khách tự nhận'
@@ -1593,7 +1617,7 @@ export default function PosPage({
           UpdatedAt: Date.now(),
         };
       });
-      recordSaleOrReturnBatch({
+      const saleMovements = recordSaleOrReturnBatch({
         items: cartSnapshot,
         productsList: effectiveProducts,
         isReturn: false,
@@ -1601,6 +1625,23 @@ export default function PosPage({
         salesChannel,
         actor: user,
       });
+      const allocatedLotsFlat = [];
+      (saleMovements || []).forEach((mr) => {
+        if (Array.isArray(mr?.allocatedLots)) {
+          allocatedLotsFlat.push(...mr.allocatedLots);
+        }
+      });
+      eInvoiceObj.AllocatedLots = allocatedLotsFlat;
+      eInvoiceObj.AppliedPromotions = smartPromoEval.appliedRules || [];
+      eInvoiceObj.GiamVoucher = smartPromoEval.voucherDiscountVnd || 0;
+      eInvoiceObj.LookupToken = buildInvoiceLookupUrl(eInvoiceObj.MaHD).token;
+      if (smartPromoEval.appliedRules.length > 0) {
+        recordPromoUsage({
+          invoiceCode: eInvoiceObj.MaHD,
+          appliedRules: smartPromoEval.appliedRules,
+          freeGifts: smartPromoEval.freeGifts,
+        });
+      }
       syncProductsState(updatedCatalog, 'pos-sale');
       try {
         const savedPricing = readSavedPricingMap();
@@ -1658,6 +1699,8 @@ export default function PosPage({
       setAppliedDiscountPct(5);
       setRedeemPointsUsed(0);
       setRedeemInputPoints('0');
+      setVoucherCodeInput('');
+      setAppliedVoucherCode('');
       setCashReceivedInput('');
       setShippingFeeOverride('');
       setDraftInvoiceSeed(String(Date.now()).slice(-6));
@@ -2753,8 +2796,59 @@ export default function PosPage({
               <span>Tạm tính</span>
               <b>{tamTinh.toLocaleString()}đ</b>
             </div>
+            <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+              <input
+                value={voucherCodeInput}
+                onChange={(e) => setVoucherCodeInput(e.target.value.toUpperCase())}
+                placeholder="Mã Voucher (VD: WINMART10)"
+                style={{ flex: 1, minWidth: 0, fontSize: '12px', padding: '5px 8px' }}
+              />
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ padding: '5px 9px', fontSize: '11.5px', whiteSpace: 'nowrap' }}
+                onClick={() => setAppliedVoucherCode(voucherCodeInput.trim().toUpperCase())}
+              >
+                Áp mã
+              </button>
+              {appliedVoucherCode && (
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '5px 8px', fontSize: '11.5px', color: '#B91C1C' }}
+                  onClick={() => {
+                    setVoucherCodeInput('');
+                    setAppliedVoucherCode('');
+                  }}
+                >
+                  Hủy
+                </button>
+              )}
+            </div>
+            {smartPromoEval.voucherError && (
+              <div style={{ fontSize: '11.5px', color: '#B91C1C', fontWeight: 600 }}>{smartPromoEval.voucherError}</div>
+            )}
+            {smartPromoEval.appliedRules.length > 0 && (
+              <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '6px', padding: '6px 8px', fontSize: '11.5px', color: '#166534' }}>
+                <div style={{ fontWeight: 700, marginBottom: '2px' }}>
+                  CTKM tự động đang áp dụng ({smartPromoEval.appliedRules.length}):
+                </div>
+                {smartPromoEval.appliedRules.map((ar) => (
+                  <div key={ar.promoId} style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                    <span>• {ar.title}</span>
+                    <b>{ar.discountVnd > 0 ? `-${ar.discountVnd.toLocaleString()}đ` : 'Quà tặng'}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            {smartPromoDiscountVnd > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#166534', fontWeight: 700 }}>
+                <span>Khuyến mãi thông minh &amp; Voucher</span>
+                <b>-{smartPromoDiscountVnd.toLocaleString()}đ</b>
+              </div>
+            )}
             <div style={{ display: 'flex', justifyContent: 'space-between', color: '#4B5563' }}>
-              <span>Chiết khấu khuyến mãi / hạng {customer ? `(-${effectiveDiscountPct}%)` : ''}</span>
+              <span>Chiết khấu hạng {customer ? `(-${effectiveDiscountPct}%)` : ''}</span>
               <b>{giamGiaTheoHang > 0 ? `-${giamGiaTheoHang.toLocaleString()}đ` : '0đ'}</b>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', color: giamGiaDoiDiem > 0 ? '#B71C1C' : '#4B5563' }}>
@@ -2984,6 +3078,18 @@ export default function PosPage({
                   <input value={invoiceSearch} onChange={(e) => setInvoiceSearch(e.target.value)} placeholder="Mã HĐ hoặc SĐT..." style={{ width: '165px', fontSize: '13px', padding: '6px 8px' }} />
                   <button type="submit" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px' }}>Tra cứu</button>
                 </form>
+                <button
+                  type="button"
+                  className="btn-red"
+                  style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
+                  onClick={() => {
+                    setQrLookupError('');
+                    setQrLookupInput('');
+                    setShowQrLookupModal(true);
+                  }}
+                >
+                  Quét / Tra cứu QR HĐ
+                </button>
               </div>
             </div>
 
@@ -3461,6 +3567,59 @@ export default function PosPage({
             }
           />
         </div>
+      )}
+
+      {showQrLookupModal && (
+        <DetailModal
+          title="Quét / Tra cứu Hóa đơn điện tử bằng mã QR"
+          subtitle="Nhập mã xác thực QR ngẫu nhiên (WMQR-...), đường dẫn tra cứu trên hóa đơn hoặc mã hóa đơn"
+          width="520px"
+          onClose={() => setShowQrLookupModal(false)}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setQrLookupError('');
+              const res = resolveInvoiceLookupQuery(qrLookupInput, invoices);
+              if (res.error) {
+                setQrLookupError(res.error);
+                return;
+              }
+              if (res.invoice) {
+                setShowQrLookupModal(false);
+                await handleOpenInvoiceDetail(res.invoice);
+                return;
+              }
+              try {
+                const detail = await getInvoiceDetailApi(res.invoiceCode);
+                if (detail && (detail.MaHD || detail.mahd)) {
+                  setShowQrLookupModal(false);
+                  setActiveEInvoice(detail);
+                  return;
+                }
+              } catch {}
+              setQrLookupError(`Không tìm thấy hóa đơn ${res.invoiceCode} trong lịch sử giao dịch.`);
+            }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+          >
+            <div>
+              <label htmlFor="pos-qr-lookup-input">Mã xác thực QR / Link tra cứu / Mã hóa đơn</label>
+              <input
+                id="pos-qr-lookup-input"
+                value={qrLookupInput}
+                onChange={(e) => setQrLookupInput(e.target.value)}
+                placeholder="VD: WMQR-8K4M2P9X1Q hoặc https://.../?invoiceLookup=HD...&token=..."
+                required
+                style={{ width: '100%' }}
+              />
+            </div>
+            {qrLookupError && <div className="alert-error">{qrLookupError}</div>}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowQrLookupModal(false)}>Đóng</button>
+              <button type="submit" className="btn-red">Xác thực &amp; Mở hóa đơn</button>
+            </div>
+          </form>
+        </DetailModal>
       )}
 
       {activeEInvoice && (
