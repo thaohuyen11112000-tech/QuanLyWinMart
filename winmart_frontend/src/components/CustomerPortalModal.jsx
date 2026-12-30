@@ -25,12 +25,28 @@ import { matchesAccentInsensitive } from '../utils/winmartHelpers.js';
 
 const PORTAL_TABS = [
   { id: 'orders', label: 'Đơn hàng của tôi' },
-  { id: 'wishlist', label: 'Yêu thích & Mua sắm' },
+  { id: 'wishlist', label: 'Yêu thích & DS Gia đình' },
   { id: 'addresses', label: 'Sổ địa chỉ' },
   { id: 'notifications', label: 'Thông báo' },
   { id: 'support', label: 'Hỗ trợ & Khiếu nại' },
   { id: 'account', label: 'Hồ sơ WiN' },
 ];
+
+const VISUAL_ORDER_STEPS = [
+  'Đơn hàng đã được xác nhận',
+  'Cửa hàng đang chuẩn bị hàng',
+  'Nhân viên đang giao hàng',
+  'Đơn hàng đã giao thành công',
+];
+
+const resolveOrderStepIndex = (status) => {
+  const s = String(status || '').toLowerCase();
+  if (s.includes('hủy')) return -1;
+  if (s.includes('thành công') || s.includes('hoàn tất')) return 3;
+  if (s.includes('đang giao')) return 2;
+  if (s.includes('chuẩn bị') || s.includes('đóng gói')) return 1;
+  return 0;
+};
 
 export default function CustomerPortalModal({
   initialTab = 'orders',
@@ -67,6 +83,8 @@ export default function CustomerPortalModal({
   // Wishlist & Shopping Lists
   const [shoppingLists, setShoppingLists] = useState(() => loadShoppingLists());
   const [newListName, setNewListName] = useState('');
+  const [familyMemberTag, setFamilyMemberTag] = useState('Mẹ');
+  const [familyManualItem, setFamilyManualItem] = useState('');
   const [selectedListId, setSelectedListId] = useState(() => loadShoppingLists()[0]?.id || 'SL-BREAKFAST');
 
   // Address Book
@@ -292,11 +310,53 @@ export default function CustomerPortalModal({
                           <b>Cửa hàng xử lý:</b> {hd.DonViVanChuyen || 'Siêu thị WinMart'} · <b>Giao đến:</b> {hd.DiaChiGiaoHang || 'Tại quầy'}
                         </div>
                         <div>
+                          <b>Dự kiến giao:</b> {hd.ThoiGianGiaoHang || 'Giao nhanh 2–4 giờ'} ·{' '}
                           <b>Sản phẩm ({items.length} dòng):</b>{' '}
                           {items.slice(0, 3).map((it) => `${it.TenSP || it.MaSP} (x${it.SoLuong || 1})`).join(', ')}
                           {items.length > 3 ? ` và ${items.length - 3} món khác` : ''}
                         </div>
                       </div>
+
+                      {(() => {
+                        const stepIdx = resolveOrderStepIndex(hd.OrderStatus);
+                        if (stepIdx < 0) return null;
+                        return (
+                          <div style={{ marginTop: '10px', padding: '8px 10px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+                              {VISUAL_ORDER_STEPS.map((label, idx) => {
+                                const done = idx <= stepIdx;
+                                const isCurrent = idx === stepIdx;
+                                return (
+                                  <div key={label} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '4px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center' }}>
+                                      <span
+                                        style={{
+                                          width: '20px',
+                                          height: '20px',
+                                          borderRadius: '999px',
+                                          fontSize: '11px',
+                                          fontWeight: 800,
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          background: done ? '#16A34A' : '#E5E7EB',
+                                          color: done ? '#FFFFFF' : '#6B7280',
+                                          boxShadow: isCurrent ? '0 0 0 3px #DCFCE7' : 'none',
+                                        }}
+                                      >
+                                        {idx + 1}
+                                      </span>
+                                    </div>
+                                    <span style={{ fontSize: '10.5px', fontWeight: isCurrent ? 800 : 600, color: done ? '#166534' : '#6B7280', lineHeight: 1.25 }}>
+                                      {label}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '10px', paddingTop: '8px', borderTop: '1px dashed #E5E7EB' }}>
                         <div style={{ fontSize: '13.5px' }}>
@@ -432,12 +492,28 @@ export default function CustomerPortalModal({
             </div>
 
             <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', background: '#FFFFFF' }}>
-              <b style={{ color: '#D32F2F', fontSize: '13.5px', display: 'block', marginBottom: '8px' }}>Danh sách mua sắm định kỳ</b>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                <b style={{ color: '#D32F2F', fontSize: '13.5px' }}>Danh sách mua sắm gia đình</b>
+                {activeList && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ fontSize: '11px', padding: '3px 8px', minHeight: 'auto' }}
+                    onClick={() => {
+                      const shareText = `[WinMart Gia Đình - ${activeList.name}] Mã chia sẻ: ${activeList.id}`;
+                      navigator?.clipboard?.writeText?.(shareText).catch(() => {});
+                      showToast('success', `Đã sao chép mã chia sẻ danh sách gia đình (${activeList.id})!`);
+                    }}
+                  >
+                    Chia sẻ gia đình
+                  </button>
+                )}
+              </div>
               <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
                 <input
                   value={newListName}
                   onChange={(e) => setNewListName(e.target.value)}
-                  placeholder="Tên danh sách mới (VD: Tiệc cuối tuần)..."
+                  placeholder="Tên nhóm mới (VD: Tiệc cuối tuần)..."
                   style={{ flex: 1, fontSize: '12px', padding: '5px 8px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
                 />
                 <button
@@ -446,7 +522,7 @@ export default function CustomerPortalModal({
                   style={{ fontSize: '11.5px', padding: '5px 10px' }}
                   onClick={() => {
                     if (!newListName.trim()) return;
-                    const created = { id: `SL-${Date.now()}`, name: newListName.trim(), items: [] };
+                    const created = { id: `SL-${Date.now()}`, name: newListName.trim(), items: [], memberTags: {}, checkedItems: [] };
                     const next = [created, ...shoppingLists];
                     setShoppingLists(saveShoppingLists(next));
                     setSelectedListId(created.id);
@@ -479,17 +555,81 @@ export default function CustomerPortalModal({
               </div>
               {activeList && (
                 <div style={{ background: '#F9FAFB', borderRadius: '8px', padding: '9px', fontSize: '12px' }}>
+                  <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
+                    <select
+                      value={familyMemberTag}
+                      onChange={(e) => setFamilyMemberTag(e.target.value)}
+                      style={{ fontSize: '11.5px', padding: '4px 6px', border: '1px solid #D1D5DB', borderRadius: '6px', background: '#FFFFFF' }}
+                    >
+                      <option value="Mẹ">Mẹ</option>
+                      <option value="Bố">Bố</option>
+                      <option value="Con">Con</option>
+                      <option value="Gia đình">Chung</option>
+                    </select>
+                    <input
+                      value={familyManualItem}
+                      onChange={(e) => setFamilyManualItem(e.target.value)}
+                      placeholder="Ghi món cần mua (VD: Sữa tươi, Rau)..."
+                      style={{ flex: 1, fontSize: '11.5px', padding: '4px 8px', border: '1px solid #D1D5DB', borderRadius: '6px' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn-red"
+                      style={{ fontSize: '11px', padding: '4px 8px', minHeight: 'auto' }}
+                      onClick={() => {
+                        const kw = familyManualItem.trim();
+                        if (!kw) return;
+                        const matched = products.find((p) => matchesAccentInsensitive(`${p.TenSP} ${p.MaSP}`, kw));
+                        const codeToAdd = matched ? matched.MaSP : kw;
+                        const next = shoppingLists.map((l) =>
+                          l.id === activeList.id && !l.items.includes(codeToAdd)
+                            ? {
+                                ...l,
+                                items: [...l.items, codeToAdd],
+                                memberTags: { ...(l.memberTags || {}), [codeToAdd]: familyMemberTag },
+                              }
+                            : l
+                        );
+                        setShoppingLists(saveShoppingLists(next));
+                        setFamilyManualItem('');
+                        showToast('success', `${familyMemberTag} đã thêm "${matched ? matched.TenSP : kw}" vào danh sách.`);
+                      }}
+                    >
+                      + Thêm
+                    </button>
+                  </div>
                   {activeList.items.length === 0 ? (
                     <div style={{ color: '#6B7280' }}>
-                      Danh sách trống. Bạn có thể bấm "+ DS" ở cột Yêu thích hoặc thêm nhanh từ kệ hàng.
+                      Danh sách trống. Thành viên trong gia đình có thể bấm "+ DS" ở cột Yêu thích hoặc thêm món ở trên.
                     </div>
                   ) : (
                     <>
                       {activeList.items.map((code) => {
                         const sp = productByCode.get(code);
+                        const isChecked = (activeList.checkedItems || []).includes(code);
+                        const tag = activeList.memberTags?.[code] || 'Gia đình';
                         return (
-                          <div key={code} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}>
-                            <span>{sp?.TenSP || code}</span>
+                          <div key={code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', padding: '4px 0', borderBottom: '1px dashed #E5E7EB' }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer', flex: 1, textDecoration: isChecked ? 'line-through' : 'none', color: isChecked ? '#9CA3AF' : '#111827' }}>
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => {
+                                  const next = shoppingLists.map((l) => {
+                                    if (l.id !== activeList.id) return l;
+                                    const cur = Array.isArray(l.checkedItems) ? l.checkedItems : [];
+                                    return {
+                                      ...l,
+                                      checkedItems: cur.includes(code) ? cur.filter((x) => x !== code) : [...cur, code],
+                                    };
+                                  });
+                                  setShoppingLists(saveShoppingLists(next));
+                                }}
+                                style={{ accentColor: '#D32F2F' }}
+                              />
+                              <span>{sp?.TenSP || code}</span>
+                              <span style={{ fontSize: '10px', background: '#FFF5F5', border: '1px solid #FECACA', color: '#B71C1C', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>{tag}</span>
+                            </label>
                             <button
                               type="button"
                               style={{ background: 'transparent', border: 'none', color: '#B91C1C', cursor: 'pointer', fontSize: '11px' }}
@@ -511,14 +651,15 @@ export default function CustomerPortalModal({
                         style={{ marginTop: '8px', width: '100%', padding: '6px', fontSize: '12px' }}
                         onClick={() => {
                           const listItems = activeList.items
+                            .filter((c) => !(activeList.checkedItems || []).includes(c))
                             .map((c) => productByCode.get(c))
                             .filter((p) => p && p.InStock && p.GiaBan > 0)
                             .map((p) => ({ product: p, qty: 1 }));
                           onReorderItems?.(listItems);
-                          showToast('success', `Đã thêm ${listItems.length} món từ "${activeList.name}" vào giỏ hàng.`);
+                          showToast('success', `Đã thêm ${listItems.length} món cần mua từ "${activeList.name}" vào giỏ hàng.`);
                         }}
                       >
-                        Cho cả danh sách vào giỏ hàng
+                        Cho các món cần mua vào giỏ hàng
                       </button>
                     </>
                   )}

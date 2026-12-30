@@ -51,6 +51,14 @@ import { DetailModal } from '../components/HierarchyUi.jsx';
 import ProductDetailView from '../components/ProductDetailView.jsx';
 import CustomerPortalModal from '../components/CustomerPortalModal.jsx';
 import GrabTrackingModal from '../components/GrabTrackingModal.jsx';
+import CustomerEngagementSection from '../components/CustomerEngagementSection.jsx';
+import {
+  ENGAGEMENT_EVENT,
+  buildBudgetSmartCart,
+  loadClaimedRewardVouchers,
+  recordMissionProgress,
+  unlockOrderScratchCard,
+} from '../utils/customerEngagementStore.js';
 import {
   CUSTOMER_NOTIFS_KEY,
   clearSearchHistory,
@@ -249,10 +257,10 @@ const TODAY_BUY_CHIPS = [
 ];
 
 const AI_QUICK_CHIPS = [
+  'Tôi có 100.000đ, gợi ý thực đơn cho 2 người',
+  'Gợi ý món ăn sáng nhanh dưới 50.000đ',
+  'Sản phẩm nào đang được giảm giá?',
   'Tra cứu đơn hàng',
-  'Ưu đãi HOT',
-  'Chỉ có tại WinMart',
-  'Thịt gà, thịt bò, thịt lợn',
 ];
 
 const createWelcomeMessage = () => ({
@@ -520,6 +528,20 @@ export default function CustomerStoreView({
   const [winxRedeemInput, setWinxRedeemInput] = useState('0');
   const [winxNotice, setWinxNotice] = useState('');
   const [showCustomerAccountModal, setShowCustomerAccountModal] = useState(false);
+  const [claimedVouchers, setClaimedVouchers] = useState(() => loadClaimedRewardVouchers());
+  const [externalEngModalTab, setExternalEngModalTab] = useState('');
+
+  useEffect(() => {
+    const syncEng = () => setClaimedVouchers(loadClaimedRewardVouchers());
+    window.addEventListener(ENGAGEMENT_EVENT, syncEng);
+    return () => window.removeEventListener(ENGAGEMENT_EVENT, syncEng);
+  }, []);
+
+  useEffect(() => {
+    if (customerUser || winxMember) {
+      recordMissionProgress('login_today');
+    }
+  }, [customerUser, winxMember]);
 
   const handleLogoutWinxMember = () => {
     try {
@@ -947,11 +969,23 @@ export default function CustomerStoreView({
           MaxQty: effectiveMaxQty,
           NhomBaoQuan: String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? ''),
           HSD: String(pick(p, 'HSD', 'hsd') ?? ''),
+          SoNgayConLai: (() => {
+            const explicit = pick(p, 'SoNgayConLai', 'songayconlai');
+            if (explicit !== undefined && explicit !== null && explicit !== '') {
+              return toSafeNumber(explicit, 999);
+            }
+            const hsdRaw = pick(p, 'HSD', 'hsd');
+            if (!hsdRaw) return 999;
+            const d = new Date(hsdRaw);
+            if (Number.isNaN(d.getTime())) return 999;
+            return Math.ceil((d.getTime() - Date.now()) / 86400000);
+          })(),
         };
       });
   }, [effectiveProducts, promoPriceByProduct]);
 
   const openProductDetail = (sp) => {
+    recordMissionProgress('view_product', sp?.MaSP);
     setSelectedProduct(sp);
     const nextUrl = buildProductPath(sp);
     const current = window.location.pathname + window.location.search;
@@ -1395,6 +1429,8 @@ export default function CustomerStoreView({
       title: `Đơn hàng #${createdInv.MaHD} · ${createdInv.OrderStatus}`,
       message: `${snapArea.storeName} đã tiếp nhận đơn ${snap.finalTotal.toLocaleString('vi-VN')}đ (${methodLabel}).`,
     });
+    recordMissionProgress('place_order');
+    unlockOrderScratchCard(createdInv.MaHD, snap.finalTotal);
     cacheEInvoiceMeta(createdInv);
     setLastPlacedOrder(createdInv);
     setPendingVnpaySession(null);
@@ -1489,7 +1525,39 @@ export default function CustomerStoreView({
       };
     }
 
-    if (qLower.includes('ưu đãi') || qLower.includes('khuyến mãi') || qLower.includes('hot')) {
+    if (
+      qLower.includes('ngân sách') ||
+      qLower.includes('thực đơn') ||
+      qLower.includes('ăn sáng') ||
+      qLower.includes('3 ngày') ||
+      /\d+\s*k\b|\d[\d.,]{3,}\s*(?:đ|vnd|d)?/.test(qLower)
+    ) {
+      const smartCart = buildBudgetSmartCart(q, publicProducts);
+      if (smartCart.items.length > 0) {
+        return {
+          text: `Em đã chọn ${smartCart.items.length} sản phẩm cho "${smartCart.themeLabel}" trong ngân sách ${smartCart.budgetVnd.toLocaleString('vi-VN')}đ (Tổng: ${smartCart.totalCost.toLocaleString('vi-VN')}đ):`,
+          suggestions: [],
+          smartCart,
+          action: { label: 'Mở trình tạo giỏ ngân sách', type: 'BUDGET_MODAL' },
+        };
+      }
+    }
+
+    if (qLower.includes('thay thế') || qLower.includes('tương tự')) {
+      const refProduct = selectedProduct || cart[0] || publicProducts.find((p) => p.InStock && p.GiaBan > 0);
+      const alts = refProduct
+        ? publicProducts.filter((p) => p.InStock && p.GiaBan > 0 && p.TenLoai === refProduct.TenLoai && p.MaSP !== refProduct.MaSP).slice(0, 3)
+        : [];
+      if (alts.length > 0) {
+        return {
+          text: `Các sản phẩm thay thế cùng nhóm "${refProduct.TenLoai}" còn hàng:`,
+          suggestions: alts,
+          action: null,
+        };
+      }
+    }
+
+    if (qLower.includes('ưu đãi') || qLower.includes('khuyến mãi') || qLower.includes('giảm giá') || qLower.includes('hot')) {
       if (activePromos.length === 0) {
         return { text: 'Hiện chưa có chương trình khuyến mãi nào đang áp dụng.', suggestions: [], action: null };
       }
@@ -1590,6 +1658,7 @@ export default function CustomerStoreView({
     if (!action) return;
     setShowAiPanel(false);
     if (action.type === 'CART') return setShowCartModal(true);
+    if (action.type === 'BUDGET_MODAL') return setExternalEngModalTab('BUDGET');
     closeProductDetail();
     resetFilters();
     if (action.type === 'PROMO') setOnlyPromo(true);
@@ -2285,7 +2354,11 @@ export default function CustomerStoreView({
               setShowCartModal(true);
             }}
             isFavorite={wishlistCodes.includes(selectedProduct.MaSP)}
-            onToggleFavorite={(code) => setWishlistCodes(toggleWishlistCode(code))}
+            onToggleFavorite={(code) => {
+              const wasFav = wishlistCodes.includes(code);
+              setWishlistCodes(toggleWishlistCode(code));
+              if (!wasFav) recordMissionProgress('add_favorite');
+            }}
             resolveProductImageSrc={getProductImageSrc}
             handleProductImgError={handleProductImageError}
           />
@@ -2422,6 +2495,23 @@ export default function CustomerStoreView({
                 </button>
               ))}
             </div>
+
+            {!hasActiveFilter && (
+              <CustomerEngagementSection
+                products={publicProducts}
+                wishlistCodes={wishlistCodes}
+                winxMember={winxMember}
+                isSignedIn={Boolean(customerUser || staffUser)}
+                onAddToCart={addToCart}
+                onAddManyToCart={(list) => (list || []).forEach(({ product, qty }) => addToCart(product, qty))}
+                onSelectProduct={openProductDetail}
+                resolveProductImageSrc={getProductImageSrc}
+                handleProductImgError={handleProductImageError}
+                externalModalTab={externalEngModalTab}
+                onExternalModalClose={() => setExternalEngModalTab('')}
+                onToast={(msg) => setOrderNotice(msg)}
+              />
+            )}
 
             {(showPromoBanner || onlyPromo) && activePromos.length > 0 && (
               <section className="wm-mm-shelf" style={{ background: '#FFF5F5', borderColor: '#FECACA' }}>
@@ -2705,6 +2795,32 @@ export default function CustomerStoreView({
                                   )}
                                 </div>
                               ))}
+                            </div>
+                          )}
+                          {msg.smartCart && Array.isArray(msg.smartCart.items) && msg.smartCart.items.length > 0 && (
+                            <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px' }}>
+                              {msg.smartCart.items.map((sp) => (
+                                <div key={`${msg.id}-sc-${sp.MaSP}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>• {sp.TenSP}</span>
+                                  <b style={{ color: '#D32F2F', whiteSpace: 'nowrap' }}>{sp.GiaBan.toLocaleString('vi-VN')}đ</b>
+                                </div>
+                              ))}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px dashed #FECACA', paddingTop: '6px', marginTop: '3px', gap: '8px' }}>
+                                <span>Tổng dự kiến: <b style={{ color: '#B71C1C' }}>{msg.smartCart.totalCost.toLocaleString('vi-VN')}đ</b></span>
+                                {!isStaff && (
+                                  <button
+                                    type="button"
+                                    className="btn-red"
+                                    style={{ padding: '4px 9px', fontSize: '11px', minHeight: 'auto' }}
+                                    onClick={() => {
+                                      msg.smartCart.items.forEach((sp) => addToCart(sp, 1));
+                                      setOrderNotice(`Đã thêm ${msg.smartCart.items.length} món từ Giỏ hàng thông minh AI!`);
+                                    }}
+                                  >
+                                    + Thêm toàn bộ vào giỏ
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           )}
                           {msg.action && (
@@ -3958,7 +4074,8 @@ export default function CustomerStoreView({
                       <button
                         type="button"
                         onClick={() => {
-                          const found = WINMART_VOUCHERS.find((v) => v.code === voucherCodeInput.trim().toUpperCase());
+                          const allVouchers = [...(claimedVouchers || []), ...WINMART_VOUCHERS];
+                          const found = allVouchers.find((v) => v.code === voucherCodeInput.trim().toUpperCase());
                           if (!found) {
                             setVoucherError('Mã giảm giá không hợp lệ hoặc đã hết hạn.');
                             return;
@@ -3971,10 +4088,12 @@ export default function CustomerStoreView({
                       </button>
                     </div>
                     {voucherError && <div style={{ fontSize: '12px', color: '#B91C1C', fontWeight: 700 }}>{voucherError}</div>}
-                    {WINMART_VOUCHERS.map((v) => (
+                    {[...(claimedVouchers || []), ...WINMART_VOUCHERS.filter((w) => !(claimedVouchers || []).some((c) => c.code === w.code))].map((v) => (
                       <div key={v.code} style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: '13px', color: '#B71C1C' }}>{v.code}</div>
+                          <div style={{ fontWeight: 800, fontSize: '13px', color: '#B71C1C' }}>
+                            {v.code} {v.source ? <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#6B7280' }}>({v.source})</span> : null}
+                          </div>
                           <div style={{ fontSize: '12px', color: '#4B5563' }}>{v.title}</div>
                         </div>
                         <button type="button" onClick={() => handleApplyVoucher(v)} style={{ background: '#D42323', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>Dùng</button>
@@ -4108,13 +4227,22 @@ export default function CustomerStoreView({
         <div style={{ position: 'fixed', left: '18px', bottom: '18px', zIndex: 1050, background: '#166534', color: '#FFFFFF', borderRadius: '8px', padding: '10px 14px', fontSize: '13px', fontWeight: 700, boxShadow: '0 8px 20px rgba(0,0,0,0.2)', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span>{orderNotice}</span>
           {lastPlacedOrder && (
-            <button
-              type="button"
-              onClick={() => setActiveGrabOrder(lastPlacedOrder)}
-              style={{ background: '#00B14F', color: '#FFFFFF', border: '1px solid #86EFAC', borderRadius: '999px', padding: '4px 10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
-            >
-              Theo dõi GrabLive
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveGrabOrder(lastPlacedOrder)}
+                style={{ background: '#00B14F', color: '#FFFFFF', border: '1px solid #86EFAC', borderRadius: '999px', padding: '4px 10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+              >
+                Theo dõi GrabLive
+              </button>
+              <button
+                type="button"
+                onClick={() => setExternalEngModalTab('SCRATCH')}
+                style={{ background: '#FBBF24', color: '#78350F', border: '1px solid #FDE68A', borderRadius: '999px', padding: '4px 10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+              >
+                Cào thẻ may mắn
+              </button>
+            </>
           )}
           <button type="button" onClick={() => setOrderNotice('')} style={{ background: 'transparent', border: 'none', color: '#FFFFFF', fontWeight: 800, cursor: 'pointer' }}>×</button>
         </div>
