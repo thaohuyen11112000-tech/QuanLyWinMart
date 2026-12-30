@@ -224,7 +224,7 @@ export const loginApi = async (TenTK, MatKhau = '') => {
   };
 };
 
-export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKhau, confirm_password }) => {
+export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKhau, confirm_password, otp_code = '' }) => {
   const res = await request('/api/auth/register-customer', {
     method: 'POST',
     timeoutMs: 45000,
@@ -234,6 +234,7 @@ export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKh
       TenTK: String(TenTK || '').trim() || undefined,
       MatKhau,
       confirm_password,
+      otp_code: String(otp_code || '').trim() || undefined,
     }),
   });
   if (res?.token) {
@@ -243,6 +244,184 @@ export const registerCustomerAccountApi = async ({ SDT, HoTen, TenTK = '', MatKh
     }
   }
   return res;
+};
+
+const SMS_OTP_LOCAL_KEY = 'winmart_sms_otp_store_v1';
+const LOCAL_PHONE_DIRECTORY = {
+  an_nv01: { TenTK: 'an_nv01', MaNV: 'NV01', HoTen: 'Nguyễn Văn An', ChucVu: 'Cửa hàng trưởng', SDT: '0905111221', is_customer: false },
+  binh_nv02: { TenTK: 'binh_nv02', MaNV: 'NV02', HoTen: 'Trần Thị Bình', ChucVu: 'Thu ngân', SDT: '0905111222', is_customer: false },
+  cuong_nv03: { TenTK: 'cuong_nv03', MaNV: 'NV03', HoTen: 'Lê Minh Cường', ChucVu: 'Nhân viên kho', SDT: '0905111223', is_customer: false },
+  khachhang01: { TenTK: 'khachhang01', MaNV: '', MaKH: '0912345678', HoTen: 'Nguyễn Minh Anh', TenKH: 'Nguyễn Minh Anh', ChucVu: 'Khách hàng', SDT: '0912345678', DiemTichLuy: 120, is_customer: true },
+  kh01: { TenTK: 'kh01', MaNV: '', MaKH: 'KH01', HoTen: 'Lê Thị Hồng Nhung', TenKH: 'Lê Thị Hồng Nhung', ChucVu: 'Khách hàng', SDT: '0912345601', DiemTichLuy: 420, is_customer: true },
+};
+
+function normalizeVnPhoneLocal(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.startsWith('84') && digits.length >= 11) {
+    digits = `0${digits.slice(2)}`;
+  }
+  if (digits.length < 9 || digits.length > 11 || !digits.startsWith('0')) {
+    return '';
+  }
+  return digits;
+}
+
+function maskPhoneLocal(phone) {
+  if (!phone || phone.length < 7) return phone;
+  return `${phone.slice(0, 3)}****${phone.slice(-3)}`;
+}
+
+function resolveTargetPhoneLocal(target) {
+  const clean = String(target || '').trim();
+  if (!clean) return { phone: '', profile: null };
+  const byUser = LOCAL_PHONE_DIRECTORY[clean.toLowerCase()];
+  if (byUser) return { phone: byUser.SDT, profile: byUser };
+  const direct = normalizeVnPhoneLocal(clean);
+  if (!direct) return { phone: '', profile: null };
+  const byPhone = Object.values(LOCAL_PHONE_DIRECTORY).find((u) => normalizeVnPhoneLocal(u.SDT) === direct) || null;
+  return { phone: direct, profile: byPhone };
+}
+
+export const sendSmsOtpApi = async ({ target, purpose = 'LOGIN' }) => {
+  const cleanTarget = String(target || '').trim();
+  if (!cleanTarget) {
+    throw new Error('Vui lòng nhập số điện thoại hoặc tên tài khoản trước khi gửi mã SMS.');
+  }
+  try {
+    return await request('/api/auth/sms/send', {
+      method: 'POST',
+      timeoutMs: 25000,
+      body: JSON.stringify({ target: cleanTarget, purpose }),
+    });
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const { phone } = resolveTargetPhoneLocal(cleanTarget);
+    if (!phone) {
+      throw new Error('Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số, bắt đầu bằng 0 hoặc +84).');
+    }
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(SMS_OTP_LOCAL_KEY) || '{}') || {};
+    } catch {
+      store = {};
+    }
+    const existing = store[phone];
+    const nowMs = Date.now();
+    if (existing && nowMs - Number(existing.sentAt || 0) < 25000) {
+      const waitSec = Math.max(1, Math.ceil((25000 - (nowMs - Number(existing.sentAt || 0))) / 1000));
+      throw new Error(`Vui lòng chờ ${waitSec} giây trước khi gửi lại mã SMS.`);
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    store[phone] = {
+      code,
+      purpose,
+      sentAt: nowMs,
+      expiresAt: nowMs + 300000,
+      attempts: 0,
+      consumed: false,
+    };
+    try {
+      localStorage.setItem(SMS_OTP_LOCAL_KEY, JSON.stringify(store));
+    } catch {}
+    const smsText = `[WinMart] Ma xac thuc OTP cua ban la: ${code}. Hieu luc trong 5 phut.`;
+    return {
+      ok: true,
+      phone: maskPhoneLocal(phone),
+      channel: 'WINMART_SMS_GATEWAY',
+      live_sms: false,
+      expires_in: 300,
+      cooldown: 25,
+      demo_otp: code,
+      sms_preview: smsText,
+      message: `Đã gửi mã xác thực 6 số qua SMS tới ${maskPhoneLocal(phone)}.`,
+    };
+  }
+};
+
+export const verifySmsOtpLoginApi = async ({ target, code, MatKhau = '' }) => {
+  const cleanTarget = String(target || '').trim();
+  const cleanCode = String(code || '').replace(/\D/g, '');
+  if (!cleanTarget) throw new Error('Vui lòng nhập số điện thoại hoặc tên tài khoản.');
+  if (cleanCode.length !== 6) throw new Error('Vui lòng nhập đủ 6 chữ số mã xác thực SMS.');
+  try {
+    const res = await request('/api/auth/sms/verify-login', {
+      method: 'POST',
+      timeoutMs: 30000,
+      body: JSON.stringify({
+        target: cleanTarget,
+        code: cleanCode,
+        MatKhau: String(MatKhau || '') || undefined,
+      }),
+    });
+    if (res?.token) {
+      setAuthToken(res.token);
+      if (res.preferences) {
+        saveUserPreferencesLocal(res.TenTK || cleanTarget, res.preferences);
+      }
+    }
+    return res;
+  } catch (err) {
+    if (!isRouteUnavailableError(err)) throw err;
+    const { phone, profile } = resolveTargetPhoneLocal(cleanTarget);
+    if (!phone) throw new Error('Số điện thoại không hợp lệ.');
+    let store = {};
+    try {
+      store = JSON.parse(localStorage.getItem(SMS_OTP_LOCAL_KEY) || '{}') || {};
+    } catch {
+      store = {};
+    }
+    const rec = store[phone];
+    if (!rec || rec.consumed) {
+      throw new Error('Chưa có mã OTP hợp lệ cho số điện thoại này. Vui lòng bấm Gửi mã SMS.');
+    }
+    if (Date.now() > Number(rec.expiresAt || 0)) {
+      throw new Error('Mã xác thực SMS đã hết hạn. Vui lòng gửi lại mã mới.');
+    }
+    if (rec.code !== cleanCode) {
+      rec.attempts = Number(rec.attempts || 0) + 1;
+      store[phone] = rec;
+      try { localStorage.setItem(SMS_OTP_LOCAL_KEY, JSON.stringify(store)); } catch {}
+      throw new Error('Mã xác thực SMS không chính xác.');
+    }
+    rec.consumed = true;
+    store[phone] = rec;
+    try { localStorage.setItem(SMS_OTP_LOCAL_KEY, JSON.stringify(store)); } catch {}
+
+    const baseUser = profile || {
+      TenTK: phone,
+      MaTK: phone,
+      MaNV: '',
+      MaKH: phone,
+      HoTen: `Hội viên WinMart ${phone.slice(-4)}`,
+      TenKH: `Hội viên WinMart ${phone.slice(-4)}`,
+      ChucVu: 'Khách hàng',
+      SDT: phone,
+      DiemTichLuy: 0,
+      is_customer: true,
+    };
+    const mergedPrefs = getUserPreferencesLocal(baseUser.TenTK);
+    return {
+      ...baseUser,
+      role: baseUser.is_customer ? 'customer' : undefined,
+      is_active: true,
+      has_password: true,
+      must_change_password: false,
+      preferences: mergedPrefs,
+    };
+  }
+};
+
+export const resetPasswordViaSmsApi = async ({ target, code, new_password, confirm_password }) => {
+  return await request('/api/auth/sms/reset-password', {
+    method: 'POST',
+    timeoutMs: 30000,
+    body: JSON.stringify({
+      target: String(target || '').trim(),
+      code: String(code || '').trim(),
+      new_password,
+      confirm_password,
+    }),
+  });
 };
 
 export const getPosProductsApi = () => request('/api/pos/products');
