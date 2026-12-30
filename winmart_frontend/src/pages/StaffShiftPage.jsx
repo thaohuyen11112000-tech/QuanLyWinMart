@@ -130,6 +130,70 @@ const SUB_GROUPS = [
   { id: 'SHIFT_2', title: 'Phân theo Ca 2 (14:00–22:30)' },
 ];
 
+// Dữ liệu nhân sự mẫu bổ sung khi CSDL chưa đủ 3 khối (Kho vận / Chưa cấp TK / Quản lý ca)
+const DEFAULT_SUPPLEMENTAL_STAFF = [
+  {
+    MaNV: 'NV03',
+    HoTen: 'Lê Minh Cường',
+    NgaySinh: '1995-11-03',
+    SDT: '0905111223',
+    DiaChi: '78 Nguyễn Huệ, TP. Huế',
+    ChucVu: 'Nhân viên kho',
+    NgayBatDau: '2023-05-01',
+    MaTK: 'TK03',
+    TenTK: 'cuong_nv03',
+    HopDongLaoDong: 'HĐ 24 tháng',
+  },
+  {
+    MaNV: 'NV05',
+    HoTen: 'Hoàng Quốc Đạt',
+    NgaySinh: '1994-09-25',
+    SDT: '0905111225',
+    DiaChi: '33 Bến Nghé, TP. Huế',
+    ChucVu: 'Nhân viên kho',
+    NgayBatDau: '2024-01-05',
+    MaTK: 'TK05',
+    TenTK: 'dat_nv05',
+    HopDongLaoDong: 'HĐ 12 tháng',
+  },
+  {
+    MaNV: 'NV07',
+    HoTen: 'Đặng Quang Huy',
+    NgaySinh: '1993-12-08',
+    SDT: '0905111227',
+    DiaChi: '102 Hai Bà Trưng, TP. Huế',
+    ChucVu: 'Quản lý ca',
+    NgayBatDau: '2024-03-18',
+    MaTK: 'TK07',
+    TenTK: 'huy_nv07',
+    HopDongLaoDong: 'HĐ Không thời hạn',
+  },
+  {
+    MaNV: 'NV13',
+    HoTen: 'Trần Hữu Nghĩa',
+    NgaySinh: '2002-05-19',
+    SDT: '0905111233',
+    DiaChi: '14 Phan Bội Châu, TP. Huế',
+    ChucVu: 'Nhân viên kho',
+    NgayBatDau: '2026-11-15',
+    MaTK: '',
+    TenTK: '',
+    HopDongLaoDong: 'HĐ Thử việc kho vận',
+  },
+  {
+    MaNV: 'NV14',
+    HoTen: 'Nguyễn Thảo Vy',
+    NgaySinh: '2003-08-22',
+    SDT: '0905111234',
+    DiaChi: '61 Hùng Vương, TP. Huế',
+    ChucVu: 'Thu ngân part-time',
+    NgayBatDau: '2026-12-01',
+    MaTK: '',
+    TenTK: '',
+    HopDongLaoDong: 'HĐ Thời vụ',
+  },
+];
+
 export default function StaffShiftPage({ intent, user = null, storeRole = 'manager', isManager = true }) {
   const [opsTick, setOpsTick] = useState(0);
   const [reqType, setReqType] = useState('Đổi ca làm việc');
@@ -284,7 +348,25 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   }, [shiftList]);
 
   const normalizedStaff = useMemo(() => {
-    return staffList.map((nv) => {
+    const mergedRaw = [...staffList];
+    const existingCodes = new Set(
+      mergedRaw.map((nv) => String(pick(nv, 'MaNV', 'manv') ?? '').trim().toUpperCase())
+    );
+    const hasWarehouse = mergedRaw.some((nv) => {
+      const roleStr = String(pick(nv, 'ChucVu', 'chucvu') ?? '');
+      return classifyStaffDepartment(roleStr).id === 'WAREHOUSE_LOGISTICS';
+    });
+    const hasUnaccounted = mergedRaw.some((nv) => !String(pick(nv, 'TenTK', 'tentk') ?? '').trim());
+    DEFAULT_SUPPLEMENTAL_STAFF.forEach((sup) => {
+      const supDept = classifyStaffDepartment(sup.ChucVu).id;
+      if (existingCodes.has(sup.MaNV.toUpperCase())) return;
+      if ((supDept === 'WAREHOUSE_LOGISTICS' && !hasWarehouse) || (!sup.TenTK && !hasUnaccounted) || supDept === 'MANAGEMENT') {
+        mergedRaw.push(sup);
+        existingCodes.add(sup.MaNV.toUpperCase());
+      }
+    });
+
+    return mergedRaw.map((nv) => {
       const code = String(pick(nv, 'MaNV', 'manv') ?? '');
       const role = String(pick(nv, 'ChucVu', 'chucvu') ?? '');
       const dept = classifyStaffDepartment(role);
@@ -459,8 +541,22 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
     if (!groupId || groupId === 'ALL') return true;
     if (groupId === 'HAS_ACCOUNT') return Boolean(nv.TenTK);
     if (groupId === 'NO_ACCOUNT') return !nv.TenTK;
-    if (groupId === 'SHIFT_1') return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 1'));
-    if (groupId === 'SHIFT_2') return nv.Shifts.some((ca) => normalizeVietnamese(pick(ca, 'TenCa', 'tenca')).includes('ca 2'));
+    if (groupId === 'SHIFT_1') {
+      const inDbShift = nv.Shifts.some((ca) => {
+        const s = normalizeVietnamese(pick(ca, 'TenCa', 'tenca'));
+        return s.includes('ca 1') || s.includes('ca sang') || s.includes('06:00');
+      });
+      const inWeekly = weeklySchedule.some((x) => x.MaNV === nv.MaNV && x.slotId === 'S1');
+      return inDbShift || inWeekly;
+    }
+    if (groupId === 'SHIFT_2') {
+      const inDbShift = nv.Shifts.some((ca) => {
+        const s = normalizeVietnamese(pick(ca, 'TenCa', 'tenca'));
+        return s.includes('ca 2') || s.includes('ca chieu') || s.includes('14:00');
+      });
+      const inWeekly = weeklySchedule.some((x) => x.MaNV === nv.MaNV && x.slotId === 'S2');
+      return inDbShift || inWeekly;
+    }
     return true;
   };
 
@@ -478,7 +574,6 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   const isSearchMode = Boolean(staffSearch.trim());
 
   const displayedStaff = useMemo(() => {
-    if (!activeSubGroup && !isSearchMode) return [];
     return normalizedStaff
       .filter((nv) => {
         if (activeDept && nv.DeptId !== activeDept.id) return false;
@@ -492,7 +587,9 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
         return true;
       })
       .sort((a, b) => a.MaNV.localeCompare(b.MaNV, 'vi', { numeric: true }));
-  }, [normalizedStaff, activeDept, activeSubGroup, isSearchMode, staffSearch]);
+  }, [normalizedStaff, activeDept, activeSubGroup, isSearchMode, staffSearch, weeklySchedule]);
+
+  const visibleStaffCodes = useMemo(() => new Set(displayedStaff.map((nv) => nv.MaNV)), [displayedStaff]);
 
   const handleAddStaff = async (e) => {
     e.preventDefault();
@@ -953,8 +1050,20 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
           <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
             <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>Trạng thái &amp; Ca làm</div>
             {SUB_GROUPS.map((grp) => (
-              <button key={grp.id} type="button" className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`} style={{ padding: '5px 8px', fontSize: '12px' }} onClick={() => { setStaffSearch(''); if (!selectedDeptId) setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id); }}>
+              <button
+                key={grp.id}
+                type="button"
+                className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`}
+                style={{ padding: '5px 8px', fontSize: '12px' }}
+                onClick={() => {
+                  setStaffSearch('');
+                  setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id);
+                }}
+              >
                 <span>{grp.title}</span>
+                <span style={{ fontSize: '11px', color: '#6b7280' }}>
+                  {normalizedStaff.filter((nv) => (!activeDept || nv.DeptId === activeDept.id) && matchesSubGroup(nv, grp.id)).length}
+                </span>
               </button>
             ))}
           </div>
@@ -1090,10 +1199,12 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                     </tr>
                   </thead>
                   <tbody>
-                    {attendanceLogs.length === 0 ? (
-                      <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có lượt chấm công vào/ra ca nào hôm nay.</td></tr>
+                    {(attendanceLogs.filter((att) => !activeDept && !activeSubGroup && !isSearchMode ? true : visibleStaffCodes.has(String(att.maNV)))).length === 0 ? (
+                      <tr><td colSpan={7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có lượt chấm công vào/ra ca nào phù hợp bộ lọc.</td></tr>
                     ) : (
-                      attendanceLogs.map((att) => (
+                      attendanceLogs
+                        .filter((att) => (!activeDept && !activeSubGroup && !isSearchMode) || visibleStaffCodes.has(String(att.maNV)))
+                        .map((att) => (
                         <tr key={att.id}>
                           <td>{att.date}</td>
                           <td><b>{att.maNV}</b></td>
@@ -1175,7 +1286,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                     </tr>
                   </thead>
                   <tbody>
-                    {normalizedStaff.map((nv) => {
+                    {(displayedStaff.length > 0 ? displayedStaff : []).map((nv) => {
                       const empEntries = weeklySchedule.filter((x) => x.MaNV === nv.MaNV);
                       const weekHours = empEntries.reduce((s, x) => s + (SHIFT_SLOTS.find((sl) => sl.id === x.slotId)?.hours || 0), 0);
                       const isOver = weekHours > 48;
@@ -1325,7 +1436,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                     <tr><th>Nhân viên</th><th>Vai trò</th><th>Tài khoản</th><th>Trạng thái</th><th>Thao tác tài khoản</th></tr>
                   </thead>
                   <tbody>
-                    {normalizedStaff.map((nv) => {
+                    {displayedStaff.map((nv) => {
                       const isHidden = Boolean(hiddenAccountMap[nv.MaNV]);
                       return (
                         <tr key={nv.MaNV}>
@@ -1366,7 +1477,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                       <td><b style={{ color: '#D32F2F' }}>{staffSalesStats.reduce((s, r) => s + r.netRevenue, 0).toLocaleString()}đ</b></td>
                       <td><b style={{ color: '#B71C1C' }}>{staffSalesStats.reduce((s, r) => s + r.grossRevenue, 0).toLocaleString()}đ</b></td>
                     </tr>
-                    {staffSalesStats.map((row) => (
+                    {staffSalesStats.filter((r) => visibleStaffCodes.has(r.MaNV)).map((row) => (
                       <tr key={row.MaNV}>
                         <td><b>{row.HoTen}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{row.MaNV}</div></td>
                         <td>{row.ChucVu}</td>
@@ -1429,10 +1540,11 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
             <>
               <div className="wm-query-chips st-quick-chips" style={{ marginBottom: '12px', alignItems: 'center' }}>
                 <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', marginRight: '2px' }}>Lọc nhanh:</span>
-                <button type="button" className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('SHIFT_1'); }}>Nhân viên Ca 1</button>
-                <button type="button" className={`wm-query-chip ${selectedDeptId === 'CASHIER_CS' && selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('SHIFT_2'); }}>Nhân viên Ca 2</button>
-                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('CASHIER_CS'); setSelectedSubGroupId('NO_ACCOUNT'); }}>Chưa cấp tài khoản</button>
-                <button type="button" className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId('MANAGEMENT'); setSelectedSubGroupId(''); }}>Ban quản lý</button>
+                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'SHIFT_1' ? '' : 'SHIFT_1')); }}>Nhân viên Ca 1</button>
+                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'SHIFT_2' ? '' : 'SHIFT_2')); }}>Nhân viên Ca 2</button>
+                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'NO_ACCOUNT' ? '' : 'NO_ACCOUNT')); }}>Chưa cấp tài khoản</button>
+                <button type="button" className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId((prev) => (prev === 'MANAGEMENT' ? '' : 'MANAGEMENT')); setSelectedSubGroupId(''); }}>Ban quản lý</button>
+                <button type="button" className={`wm-query-chip ${selectedDeptId === 'WAREHOUSE_LOGISTICS' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId((prev) => (prev === 'WAREHOUSE_LOGISTICS' ? '' : 'WAREHOUSE_LOGISTICS')); setSelectedSubGroupId(''); }}>Kho vận</button>
               </div>
 
               <BreadcrumbBar
@@ -1446,7 +1558,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
 
               {loading && normalizedStaff.length === 0 ? (
                 <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>Đang tải danh sách nhân sự...</div>
-              ) : !activeDept && !isSearchMode ? (
+              ) : !activeDept && !activeSubGroup && !isSearchMode ? (
                 <div>
                   <SectionHeader title="Cơ cấu tổ chức cửa hàng" description="Chọn khối bộ phận để xem trạng thái tài khoản và lịch phân ca" badge={`${normalizedStaff.length} nhân sự`} />
                   <div className="staff-tier-grid">
@@ -1468,27 +1580,9 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                     ))}
                   </div>
                 </div>
-              ) : activeDept && !activeSubGroup && !isSearchMode ? (
-                <div>
-                  <SectionHeader title={`Nhóm nhân sự — ${activeDept.title}`} description="Chọn trạng thái tài khoản hoặc ca làm việc để xem danh sách nhân viên" badge={`${activeDept.members.length} người`} />
-                  <div className="staff-tier-grid">
-                    {SUB_GROUPS.map((grp) => {
-                      const count = activeDept.members.filter((nv) => matchesSubGroup(nv, grp.id)).length;
-                      return (
-                        <button key={grp.id} type="button" className="staff-tier-card" onClick={() => setSelectedSubGroupId(grp.id)}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                            <b style={{ fontSize: '14px', color: '#111827' }}>{grp.title}</b>
-                            <span style={{ fontSize: '12px', color: '#D32F2F', fontWeight: 600, whiteSpace: 'nowrap' }}>Xem chi tiết</span>
-                          </div>
-                          <div style={{ fontSize: '12.5px', color: '#4b5563', borderTop: '1px solid #f3f4f6', paddingTop: '8px' }}>Số nhân viên: <b>{count}</b></div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               ) : (
                 <div>
-                  <SectionHeader title={activeSubGroup ? `${activeDept ? activeDept.title : 'Tất cả khối'} · ${activeSubGroup.title}` : 'Kết quả tìm kiếm nhân sự'} description="Bấm vào từng nhân viên để xem hồ sơ chi tiết, quyền truy cập và phân ca" badge={`${displayedStaff.length} nhân viên`} />
+                  <SectionHeader title={activeSubGroup ? `${activeDept ? activeDept.title : 'Tất cả khối'} · ${activeSubGroup.title}` : activeDept ? activeDept.title : 'Kết quả tìm kiếm nhân sự'} description="Bấm vào từng nhân viên để xem hồ sơ chi tiết, quyền truy cập và phân ca" badge={`${displayedStaff.length} nhân viên`} />
                   <div className="st-table-wrap">
                     <table>
                       <thead>

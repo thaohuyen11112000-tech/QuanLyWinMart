@@ -1374,6 +1374,8 @@ export default function PosPage({
   const customerSummaries = useMemo(() => {
     const map = {};
     invoices.forEach((hd) => {
+      const paySt = String(pick(hd, 'TrangThaiThanhToan', 'trangthaithanhtoan', 'status') ?? '').toLowerCase();
+      if (paySt.includes('hủy') || paySt === 'cancelled') return;
       const maKH = String(pick(hd, 'MaKH', 'makh') ?? '').trim();
       const key = maKH || 'KHACH_LE';
       const ten = maKH
@@ -1583,9 +1585,9 @@ export default function PosPage({
         const errStatus = Number(apiErr?.status || 0);
         const isCatalogFallback =
           !errStatus ||
-          errStatus === 404 ||
           errStatus >= 500 ||
-          /không tồn tại|not found|404|hội viên|foreign key|kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|lỗi xử lý|lỗi hệ thống|500|502|503|504/i.test(errText);
+          (errStatus === 404 && /sản phẩm .* không tồn tại/i.test(errText)) ||
+          /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(errText);
         if (!isCatalogFallback) throw apiErr;
         isLocalOnly = true;
         res = {
@@ -1903,7 +1905,13 @@ export default function PosPage({
   );
 
   const totalInvoiceRevenue = useMemo(
-    () => invoices.reduce((sum, hd) => sum + Number(pick(hd, 'TongTien', 'tongtien') ?? 0), 0),
+    () =>
+      invoices
+        .filter((hd) => {
+          const st = String(pick(hd, 'TrangThaiThanhToan', 'trangthaithanhtoan', 'status') ?? '').toLowerCase();
+          return !st.includes('hủy') && st !== 'cancelled';
+        })
+        .reduce((sum, hd) => sum + Number(pick(hd, 'TongTien', 'tongtien') ?? 0), 0),
     [invoices]
   );
 
@@ -2488,17 +2496,15 @@ export default function PosPage({
                     key={sp.MaSP}
                     role="button"
                     tabIndex={0}
-                    title={sp.CanSell ? `Bấm để thêm ${sp.TenSP} vào hóa đơn` : 'Sản phẩm không khả dụng để bán'}
+                    title={sp.CanSell ? `Bấm để xem nhanh ${sp.TenSP} · Nhấn "+ Thêm HĐ" để bỏ vào hóa đơn` : 'Sản phẩm không khả dụng để bán'}
                     className={`sapo-pos-item ${isSelected ? 'selected' : ''}`}
                     onClick={() => {
                       setStageProductCode(sp.MaSP);
-                      handleAddToCart(sp, 1);
                     }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         setStageProductCode(sp.MaSP);
-                        handleAddToCart(sp, 1);
                       }
                     }}
                   >

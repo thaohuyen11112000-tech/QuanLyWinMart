@@ -538,7 +538,7 @@ export const buildGoogleMapsUrls = ({
   const origin =
     Number.isFinite(storeLat) && Number.isFinite(storeLng)
       ? `${storeLat},${storeLng}`
-      : encodeURIComponent(`${storeName} ${storeAddress}`.trim());
+      : `${storeName}, ${storeAddress}`.replace(/^,\s*|,\s*$/g, '').trim();
   const destination =
     destAddress && destAddress.trim()
       ? destAddress.trim()

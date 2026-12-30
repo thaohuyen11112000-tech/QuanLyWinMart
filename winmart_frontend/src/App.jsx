@@ -89,13 +89,23 @@ export default function App() {
     }
   });
 
-  // 'SHELF' (mặc định: kệ sản phẩm WinMart cho cả khách, nhân viên, quản lý) | 'MODULE' | 'LOGIN'
+  // 'SHELF' (Khách hàng) | 'MODULE' (Cửa hàng trưởng / Thu ngân / Kho vào thẳng Dashboard quản lý) | 'LOGIN'
   const [viewMode, setViewMode] = useState(() => {
     if (typeof window === 'undefined') return 'SHELF';
     const path = window.location.pathname.toLowerCase();
     const qs = new URLSearchParams(window.location.search);
-    if (!localStorage.getItem('winmart_user') && (path.endsWith('/login') || path.endsWith('/staff') || qs.get('staff') === '1' || qs.get('login') === '1')) {
+    let savedUser = null;
+    try {
+      const raw = localStorage.getItem('winmart_user');
+      if (raw) savedUser = normalizeUser(JSON.parse(raw));
+    } catch {
+      savedUser = null;
+    }
+    if (!savedUser && (path.endsWith('/login') || path.endsWith('/staff') || qs.get('staff') === '1' || qs.get('login') === '1')) {
       return 'LOGIN';
+    }
+    if (savedUser && resolveStoreRole(savedUser) !== 'customer') {
+      return 'MODULE';
     }
     return 'SHELF';
   });
@@ -162,7 +172,14 @@ export default function App() {
     const params = new URLSearchParams(window.location.search || '');
     const code = params.get('invoiceLookup');
     if (!code) return;
-    const check = resolveInvoiceLookupQuery(window.location.href, quickInvoices);
+    let localPool = [...(quickInvoices || [])];
+    try {
+      const sync1 = JSON.parse(localStorage.getItem('winmart_pos_invoices_sync_v1') || '[]');
+      const sync2 = JSON.parse(localStorage.getItem('winmart_local_synced_invoices_v1') || '[]');
+      if (Array.isArray(sync1)) localPool = [...localPool, ...sync1];
+      if (Array.isArray(sync2)) localPool = [...localPool, ...sync2];
+    } catch {}
+    const check = resolveInvoiceLookupQuery(window.location.href, localPool);
     if (check.error) return;
     const cached = getCachedEInvoiceMeta(check.invoiceCode);
     if (check.invoice || cached) {
@@ -302,7 +319,7 @@ export default function App() {
     if (typeof window !== 'undefined' && window.history?.replaceState) {
       window.history.replaceState({}, '', '/');
     }
-    setViewMode('SHELF');
+    setViewMode(nextRole === 'customer' ? 'SHELF' : 'MODULE');
   };
 
   const handleLogout = () => {
@@ -803,7 +820,7 @@ export default function App() {
             onClick={() => navigateDashboardTab('overview')}
           >
             <div style={{ fontSize: '27px', fontWeight: 900, letterSpacing: '-0.7px', lineHeight: 1 }}>
-              WinMart<sup style={{ fontSize: '10px', fontWeight: 800 }}>®</sup>
+              WinMart<sup style={{ fontSize: '15px', fontWeight: 900, color: '#FDE047', marginLeft: '1px' }}>+</sup>
             </div>
             <div style={{ fontSize: '11.5px', fontWeight: 700, fontStyle: 'italic', opacity: 0.92, marginTop: '3px' }}>
               Tươi ngon mỗi ngày

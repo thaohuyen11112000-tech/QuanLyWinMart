@@ -171,14 +171,14 @@ function LineOrBarSeriesChart({
               );
             })}
 
-            {/* Trục tung (Oy) và Trục hoành (Ox) */}
+            {/* Trục dọc và Trục ngang */}
             <line x1={padL} y1={padT + innerH} x2={padL} y2={padT - 12} stroke="#374151" strokeWidth="1.5" markerEnd="url(#axis-arrow)" />
             <line x1={padL} y1={padT + innerH} x2={svgW - padR + 10} y2={padT + innerH} stroke="#374151" strokeWidth="1.5" markerEnd="url(#axis-arrow)" />
             <text x={padL + 4} y={13} textAnchor="start" fontSize="10" fontWeight="700" fill="#374151">
-              Oy: {yAxisLabel}
+              {yAxisLabel}
             </text>
             <text x={padL + innerW / 2} y={svgH - 5} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#374151">
-              Ox: {xAxisLabel}
+              {xAxisLabel}
             </text>
 
             <line x1={padL} y1={avgY} x2={svgW - padR} y2={avgY} stroke="#FCA5A5" strokeDasharray="4 4" strokeWidth="1.4" />
@@ -472,7 +472,7 @@ function HorizontalBarSvgChart({
             </marker>
           </defs>
 
-          <text x={4} y={13} fontSize="10" fontWeight="700" fill="#374151">Oy: {yAxisLabel}</text>
+          <text x={4} y={13} fontSize="10" fontWeight="700" fill="#374151">{yAxisLabel}</text>
 
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
             const tx = labelW + ratio * barAreaW;
@@ -527,7 +527,7 @@ function HorizontalBarSvgChart({
           <line x1={labelW} y1={axisBottom} x2={labelW} y2={padT - 8} stroke="#374151" strokeWidth="1.4" markerEnd="url(#hbar-axis-arrow)" />
           <line x1={labelW} y1={axisBottom} x2={labelW + barAreaW + 10} y2={axisBottom} stroke="#374151" strokeWidth="1.4" markerEnd="url(#hbar-axis-arrow)" />
           <text x={labelW + barAreaW / 2} y={svgH - 6} textAnchor="middle" fontSize="10" fontWeight="700" fill="#374151">
-            Ox: {xAxisLabel}
+            {xAxisLabel}
           </text>
         </svg>
       )}
@@ -538,6 +538,7 @@ function HorizontalBarSvgChart({
 export default function RevenueCharts({
   dailyRows = [],
   topProducts = [],
+  slowProducts = [],
   paymentRows = [],
   categoryRows = [],
   shiftRows = [],
@@ -641,6 +642,21 @@ export default function RevenueCharts({
       };
     });
   }, [topProducts, reportTab]);
+
+  const slowBarItems = useMemo(() => {
+    return slowProducts.slice(0, 10).map((sp, idx) => {
+      const stock = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+      const sold = Number(pick(sp, 'SoLuongBan', 'soluongban', 'TongSoLuongBan', 'tongsoluongban') ?? 0);
+      const val = Number(pick(sp, 'GiaTriTonKho', 'giatritonkho') ?? 0) || stock * Number(pick(sp, 'GiaBan', 'giaban') ?? 0);
+      return {
+        label: String(pick(sp, 'TenSP', 'tensp') ?? pick(sp, 'MaSP', 'masp') ?? ''),
+        value: val,
+        subText: `Tồn ${stock} · Bán ${sold}`,
+        compactMeta: `bán ${sold}`,
+        color: idx === 0 ? '#B45309' : PALETTE[(idx + 2) % PALETTE.length],
+      };
+    });
+  }, [slowProducts]);
 
   const catItems = useMemo(() => {
     return categoryRows.slice(0, 7).map((c, idx) => {
@@ -774,6 +790,27 @@ export default function RevenueCharts({
             items={catItems}
             centerLabel="Tổng nhóm"
             centerValueText={formatCompactVnd(catItems.reduce((s, i) => s + i.value, 0))}
+          />
+        </div>
+      )}
+
+      {reportTab === 'SLOW_PRODUCTS' && (
+        <div className="rev-charts-grid-even">
+          <HorizontalBarSvgChart
+            title="Biểu đồ Sản phẩm bán chậm (Tồn cao · Ít giao dịch)"
+            subtitle="Giá trị tồn kho bị đọng vốn của nhóm bán chậm"
+            items={slowBarItems}
+            yAxisLabel="Sản phẩm bán chậm"
+            xAxisLabel="Giá trị tồn kho (VNĐ)"
+            emptyText="Chưa có dữ liệu sản phẩm bán chậm."
+          />
+          <InteractiveDonutChart
+            title="Phân bổ tình trạng lưu kho"
+            subtitle="So sánh nhóm hàng lưu chuyển tốt với hàng cận date / tồn cao"
+            items={inventoryHealthSlices}
+            centerLabel="Tổng mặt hàng"
+            centerValueText={`${normalizedProducts.length} SP`}
+            unitFormatter={(v) => `${Number(v || 0).toLocaleString()} SP`}
           />
         </div>
       )}

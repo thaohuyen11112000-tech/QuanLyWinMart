@@ -9,7 +9,6 @@ import {
   createSupportTicket,
   deleteCustomerNotif,
   loadAddressBook,
-  loadAllReviews,
   loadCustomerNotifications,
   loadCustomerOrders,
   loadShoppingLists,
@@ -19,7 +18,6 @@ import {
   pushCustomerNotification,
   saveAddressBook,
   saveShoppingLists,
-  submitVerifiedReview,
   toggleWishlistCode,
   upsertAddressEntry,
 } from '../utils/customerPortalStore.js';
@@ -89,12 +87,6 @@ export default function CustomerPortalModal({
   const [supCat, setSupCat] = useState('Giao thiếu sản phẩm');
   const [supOrderCode, setSupOrderCode] = useState('');
   const [supDetail, setSupDetail] = useState('');
-
-  // Verified Review Dialog inside portal
-  const [reviewTarget, setReviewTarget] = useState(null); // { maSP, tenSP, orderCode }
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewComment, setReviewComment] = useState('');
-  const [allReviews, setAllReviews] = useState(() => loadAllReviews());
 
   const showToast = (type, text) => {
     setPortalNotice({ type, text });
@@ -335,24 +327,6 @@ export default function CustomerPortalModal({
                           <button type="button" className="btn-red" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => handleReorder(hd)}>
                             Mua lại (Giá hiện tại)
                           </button>
-                          {items[0] && hd.OrderStatus !== 'Đã hủy' && (
-                            <button
-                              type="button"
-                              className="btn-outline"
-                              style={{ padding: '4px 10px', fontSize: '12px' }}
-                              onClick={() => {
-                                setReviewTarget({
-                                  maSP: items[0].MaSP,
-                                  tenSP: items[0].TenSP || items[0].MaSP,
-                                  orderCode: hd.MaHD,
-                                });
-                                setReviewRating(5);
-                                setReviewComment('');
-                              }}
-                            >
-                              Đánh giá SP
-                            </button>
-                          )}
                           {allowCancel && (
                             <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px', borderColor: '#DC2626', color: '#DC2626' }} onClick={() => handleSelfCancelOrder(hd)}>
                               Hủy đơn
@@ -374,51 +348,6 @@ export default function CustomerPortalModal({
                     </div>
                   );
                 })}
-              </div>
-            )}
-
-            {reviewTarget && (
-              <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '10px', padding: '12px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <b style={{ color: '#B71C1C', fontSize: '13px' }}>
-                    Đánh giá sản phẩm xác thực ({reviewTarget.tenSP} · Đơn #{reviewTarget.orderCode})
-                  </b>
-                  <button type="button" onClick={() => setReviewTarget(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}>×</button>
-                </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <select value={reviewRating} onChange={(e) => setReviewRating(Number(e.target.value))} style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #D1D5DB' }}>
-                    {[5, 4, 3, 2, 1].map((s) => (
-                      <option key={s} value={s}>{s} sao</option>
-                    ))}
-                  </select>
-                  <input
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Chia sẻ trải nghiệm chất lượng & đóng gói WinMart..."
-                    style={{ flex: 1, minWidth: '220px', padding: '6px 9px', borderRadius: '6px', border: '1px solid #D1D5DB' }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-red"
-                    style={{ padding: '6px 12px', fontSize: '12px' }}
-                    onClick={() => {
-                      if (!reviewComment.trim()) return;
-                      const next = submitVerifiedReview({
-                        maSP: reviewTarget.maSP,
-                        orderCode: reviewTarget.orderCode,
-                        customerName: winxMember?.fullName || 'Khách hàng WinMart',
-                        customerPhone: winxMember?.phone || '',
-                        rating: reviewRating,
-                        comment: reviewComment,
-                      });
-                      setAllReviews(next);
-                      setReviewTarget(null);
-                      showToast('success', 'Đã gửi đánh giá xác thực thành công!');
-                    }}
-                  >
-                    Gửi đánh giá
-                  </button>
-                </div>
               </div>
             )}
           </div>

@@ -498,3 +498,22 @@ BEGIN
     ('SP12', 'KM08', 57000);
 END
 GO
+
+-- Dữ liệu mẫu mở rộng (nhân sự chưa cấp TK, sản phẩm bán chậm tồn cao, hóa đơn bổ sung)
+IF NOT EXISTS (SELECT 1 FROM NHANVIEN WHERE MaNV = 'NV13')
+BEGIN
+    INSERT INTO NHANVIEN (MaNV, HoTen, NgaySinh, SoCCCD, SDT, DiaChi, ChucVu, SoTKNH, NgayBatDau) VALUES
+    ('NV13', N'Trần Hữu Nghĩa',  '2002-05-19', '046002001313', '0905111233', N'14 Phan Bội Châu, TP. Huế', N'Nhân viên kho',      '190012345613', '2026-11-15'),
+    ('NV14', N'Nguyễn Thảo Vy',  '2003-08-22', '046103001414', '0905111234', N'61 Hùng Vương, TP. Huế',    N'Thu ngân part-time', '190012345614', '2026-12-01');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM SANPHAM WHERE MaSP = 'SP13')
+BEGIN
+    INSERT INTO SANPHAM (MaSP, TenSP, MaVach, HSD, GiaNhap, GiaBan, DonVi, SoLuongTonKho, TrangThai, MaNCC, MaLoai) VALUES
+    ('SP13', N'Dầu ăn Simply đậu nành 1L',         '8934988010011', '2027-11-20',  48000,  62000, N'Chai',  92, N'Đang bán', 'NCC05', 'LSP07'),
+    ('SP14', N'Nước giặt OMO Comfort 3.6kg',       '8934868140996', '2028-02-15', 145000, 189000, N'Túi',   75, N'Đang bán', 'NCC08', 'LSP09'),
+    ('SP15', N'Hộp thủy tinh Lock&Lock 800ml',     '8803733110801', '2029-12-31',  82000, 119000, N'Hộp',   64, N'Đang bán', 'NCC08', 'LSP10'),
+    ('SP16', N'Cà phê hòa tan Nescafe 3in1 200g',  '8934804021129', '2027-09-30',  41000,  55000, N'Hộp',   84, N'Đang bán', 'NCC07', 'LSP05');
+END
+GO

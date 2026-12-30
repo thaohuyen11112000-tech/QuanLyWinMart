@@ -38,13 +38,22 @@ const formatCompactVnd = (val) => {
 };
 
 const readLocalInvoicesSafe = () => {
-  try {
-    const raw = localStorage.getItem('winmart_local_synced_invoices_v1');
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const seen = new Set();
+  const out = [];
+  ['winmart_local_synced_invoices_v1', 'winmart_pos_invoices_sync_v1'].forEach((k) => {
+    try {
+      const raw = localStorage.getItem(k);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach((row) => {
+        const id = String(row?.MaHD || row?.mahd || '').trim();
+        if (id && seen.has(id)) return;
+        if (id) seen.add(id);
+        out.push(row);
+      });
+    } catch {}
+  });
+  return out;
 };
 
 export default function DashboardOverviewPage({
@@ -233,16 +242,7 @@ export default function DashboardOverviewPage({
     return { idx: bestIdx, ...chartSeries[bestIdx] };
   }, [chartSeries]);
 
-  const topSellingItems = useMemo(() => {
-    const rawTop = Array.isArray(report?.TopSanPham)
-      ? report.TopSanPham
-      : Array.isArray(report?.SanPhamBanChay)
-      ? report.SanPhamBanChay
-      : [];
-    const prodByCode = new Map(
-      [...FULL_CATALOG_PRODUCTS, ...products].map((p) => [String(pick(p, 'MaSP', 'masp') || '').trim().toUpperCase(), p])
-    );
-
+  const findBestCatalogMatch = useMemo(() => {
     const foldWords = (raw) =>
       String(raw || '')
         .toLowerCase()
@@ -252,13 +252,38 @@ export default function DashboardOverviewPage({
         .split(/\s+/)
         .filter((w) => w.length >= 2);
 
-    const findBestCatalogMatch = (name, code) => {
-      if (code && prodByCode.has(code)) return prodByCode.get(code);
+    const hasRealImg = (obj) => {
+      const candidate = String(obj?.localImage || obj?.HinhAnh || obj?.sourceImageUrl || '').trim();
+      return Boolean(candidate) && !candidate.startsWith('data:image/svg+xml');
+    };
+
+    const semanticFallbacks = [
+      { test: /(rau|cai|wineco)/i, img: '/images/products/cai-bo-xoi-wineco-goi-300g.jpg' },
+      { test: /(sua|vinamilk|yoko|th true)/i, img: '/images/products/loc-4-hop-sua-tuoi-tiet-trung-co-duong-vinamilk-green-farm-180ml-wm0737.jpg' },
+      { test: /(pepsi|nuoc ngot|coca|soda|tra)/i, img: '/images/products/pepsi-ngk-c-gaz-v-chanh-k-calo-chai390ml-wm0347.png' },
+      { test: /(thit|meatdeli|ba roi|suon|nac|heo)/i, img: '/images/products/meatdeli-pre-thit-suon-than-suon-non-s-wm0790.jpg' },
+      { test: /(nuoc mam|nam ngu|chin su|chinsu|gia vi)/i, img: '/images/products/chin-su-n-mam-ca-com-bien-dong-mb-720ml-wm0427.jpg' },
+      { test: /(mi |hao hao|omachi)/i, img: '/images/products/chao-thit-bam-vifon-goi-70g-wm0589.jpg' },
+      { test: /(banh|chocopie|orion)/i, img: '/images/products/banh-choco-pie-orion-hop-396g.jpg' },
+      { test: /(omo|giat|tay|sunlight)/i, img: '/images/products/bot-giat-omo-he-bot-thong-minh-tui-3kg.jpg' },
+    ];
+
+    const prodByCode = new Map(
+      [...FULL_CATALOG_PRODUCTS, ...products].map((p) => [
+        String(pick(p, 'MaSP', 'masp') || '').trim().toUpperCase(),
+        p,
+      ])
+    );
+    const visualPool = FULL_CATALOG_PRODUCTS.filter(hasRealImg);
+
+    return (name, code) => {
+      if (code && prodByCode.has(code) && hasRealImg(prodByCode.get(code))) {
+        return prodByCode.get(code);
+      }
       const qWords = foldWords(name);
-      if (qWords.length === 0) return null;
       let best = null;
       let bestScore = 0;
-      for (const catItem of FULL_CATALOG_PRODUCTS) {
+      for (const catItem of visualPool) {
         const tWords = new Set(foldWords(catItem.TenSP));
         let score = 0;
         for (const qw of qWords) {
@@ -269,8 +294,19 @@ export default function DashboardOverviewPage({
           best = catItem;
         }
       }
-      return best;
+      if (best) return best;
+      const sem = semanticFallbacks.find((s) => s.test.test(String(name || '')));
+      if (sem) return { MaSP: code, TenSP: name, localImage: sem.img, HinhAnh: sem.img };
+      return prodByCode.get(code) || visualPool[0] || null;
     };
+  }, [products]);
+
+  const topSellingItems = useMemo(() => {
+    const rawTop = Array.isArray(report?.TopSanPham)
+      ? report.TopSanPham
+      : Array.isArray(report?.SanPhamBanChay)
+      ? report.SanPhamBanChay
+      : [];
 
     let list = rawTop.slice(0, 5).map((sp) => {
       const code = String(pick(sp, 'MaSP', 'masp') || '').trim().toUpperCase();
@@ -288,12 +324,12 @@ export default function DashboardOverviewPage({
     });
 
     if (list.length === 0) {
-      list = products.slice(0, 5).map((p, i) => ({
+      list = (products.length > 0 ? products : FULL_CATALOG_PRODUCTS).slice(0, 5).map((p, i) => ({
         MaSP: String(pick(p, 'MaSP', 'masp') || `SP${i + 1}`),
         TenSP: String(pick(p, 'TenSP', 'tensp') || 'Sản phẩm WinMart'),
         qty: Math.max(12, 85 - i * 14),
         rev: Number(pick(p, 'GiaBan', 'giaban') ?? 35000) * Math.max(12, 85 - i * 14),
-        productObj: p,
+        productObj: findBestCatalogMatch(pick(p, 'TenSP', 'tensp'), pick(p, 'MaSP', 'masp')) || p,
       }));
     }
     const maxQty = Math.max(1, ...list.map((it) => it.qty));
@@ -304,7 +340,50 @@ export default function DashboardOverviewPage({
       rankBg: ['#F59E0B', '#9CA3AF', '#D97706', '#E5E7EB', '#E5E7EB'][idx % 5],
       rankColor: idx < 3 ? '#FFFFFF' : '#4B5563',
     }));
-  }, [report, products]);
+  }, [report, products, findBestCatalogMatch]);
+
+  const slowMovingItems = useMemo(() => {
+    const backendSlow = Array.isArray(report?.SanPhamBanCham) ? report.SanPhamBanCham : [];
+    const soldMap = new Map();
+    invoices.forEach((hd) => {
+      const st = String(pick(hd, 'TrangThaiThanhToan', 'trangthaithanhtoan') || '').toLowerCase();
+      if (st.includes('hủy')) return;
+      (Array.isArray(hd.items) ? hd.items : []).forEach((it) => {
+        const c = String(pick(it, 'MaSP', 'masp') || '').trim().toUpperCase();
+        if (c) soldMap.set(c, (soldMap.get(c) || 0) + Number(pick(it, 'SoLuong', 'soluong') ?? 0));
+      });
+    });
+    const topCodes = new Set(topSellingItems.map((t) => String(t.MaSP || '').trim().toUpperCase()));
+
+    if (backendSlow.length > 0) {
+      return backendSlow.slice(0, 5).map((sp) => {
+        const code = String(pick(sp, 'MaSP', 'masp') || '').trim().toUpperCase();
+        const rawName = String(pick(sp, 'TenSP', 'tensp') || code);
+        const qtySold = Number(pick(sp, 'SoLuongBan', 'soluongban', 'TongSoLuongBan', 'tongsoluongban') ?? 0);
+        const stock = Number(pick(sp, 'SoLuongTonKho', 'soluongtonkho') ?? 0);
+        return {
+          MaSP: code,
+          TenSP: rawName,
+          qtySold,
+          stock,
+          productObj: findBestCatalogMatch(rawName, code) || sp,
+        };
+      });
+    }
+
+    const pool = (products.length > 0 ? products : FULL_CATALOG_PRODUCTS)
+      .map((p) => {
+        const code = String(pick(p, 'MaSP', 'masp') || '').trim().toUpperCase();
+        const name = String(pick(p, 'TenSP', 'tensp') || code);
+        const stock = Number(pick(p, 'SoLuongTonKho', 'soluongtonkho', 'SoLuongTon') ?? 0);
+        const qtySold = soldMap.get(code) || 0;
+        return { MaSP: code, TenSP: name, qtySold, stock, productObj: findBestCatalogMatch(name, code) || p };
+      })
+      .filter((x) => x.stock > 0 && !topCodes.has(x.MaSP))
+      .sort((a, b) => a.qtySold - b.qtySold || b.stock - a.stock);
+
+    return pool.slice(0, 5);
+  }, [report, invoices, products, topSellingItems, findBestCatalogMatch]);
 
   const recentOrders = useMemo(() => {
     return invoices.slice(0, 4).map((hd) => {
@@ -519,7 +598,7 @@ export default function DashboardOverviewPage({
         <div style={{ maxWidth: '470px', position: 'relative', zIndex: 2 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '34px', fontWeight: 900, color: '#E3181F', letterSpacing: '-0.8px', lineHeight: 1 }}>
-              WinMart<sup style={{ fontSize: '11px', fontWeight: 800 }}>®</sup>
+              WinMart<sup style={{ fontSize: '20px', fontWeight: 900, color: '#E3181F' }}>+</sup>
             </span>
           </div>
           <div style={{ fontSize: '21px', fontWeight: 800, fontStyle: 'italic', color: '#D5141D', marginTop: '2px' }}>
@@ -878,11 +957,11 @@ export default function DashboardOverviewPage({
                   );
                 })}
 
-                {/* Oy & Ox axes */}
+                {/* Trục dọc và Trục ngang */}
                 <line x1={chartGeom.padL} y1={chartGeom.padT + chartGeom.innerH} x2={chartGeom.padL} y2={chartGeom.padT - 12} stroke="#64748B" strokeWidth="1.4" markerEnd="url(#dash-axis-arrow)" />
                 <line x1={chartGeom.padL} y1={chartGeom.padT + chartGeom.innerH} x2={chartGeom.w - chartGeom.padR + 10} y2={chartGeom.padT + chartGeom.innerH} stroke="#64748B" strokeWidth="1.4" markerEnd="url(#dash-axis-arrow)" />
-                <text x={chartGeom.padL + 5} y={13} fontSize="9.5" fontWeight="700" fill="#475569">Oy: Doanh thu</text>
-                <text x={chartGeom.padL + chartGeom.innerW / 2} y={chartGeom.h - 4} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#475569">Ox: Ngày bán</text>
+                <text x={chartGeom.padL + 5} y={13} fontSize="9.5" fontWeight="700" fill="#475569">Doanh thu (VNĐ)</text>
+                <text x={chartGeom.padL + chartGeom.innerW / 2} y={chartGeom.h - 4} textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#475569">Ngày bán</text>
 
                 {chartGeom.areaPath && <path d={chartGeom.areaPath} fill="url(#dash-rev-fill)" />}
                 {chartGeom.linePath && <path d={chartGeom.linePath} fill="none" stroke="#E3181F" strokeWidth="2.5" strokeLinecap="round" />}
@@ -1178,13 +1257,56 @@ export default function DashboardOverviewPage({
           </div>
         </div>
 
-        {/* Thẻ nhân viên / thông điệp WinMart */}
-        <div className="wm-dash-motto-card">
-          <div style={{ maxWidth: '175px', textAlign: 'right' }}>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#1E3A8A', lineHeight: 1.35 }}>
-              Cùng <span style={{ color: '#E3181F', fontWeight: 900 }}>WinMart</span> kiến tạo giá trị và mang đến{' '}
-              <span style={{ color: '#D32F2F' }}>cuộc sống tốt đẹp hơn!</span>
+        {/* Thẻ nhân viên / thông điệp WinMart + Sản phẩm bán chậm */}
+        <div className="wm-dash-card">
+          <div className="wm-dash-card-head">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ color: '#B45309', display: 'inline-flex' }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <polyline points="12 7 12 12 15.5 14" />
+                </svg>
+              </span>
+              <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#111827' }}>Sản phẩm bán chậm</h3>
             </div>
+            {isManager && (
+              <button
+                type="button"
+                onClick={() => onNavigateTab && onNavigateTab('report')}
+                style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+              >
+                Chi tiết →
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {slowMovingItems.length === 0 ? (
+              <div style={{ padding: '16px', textAlign: 'center', color: '#6B7280', fontSize: '12.5px' }}>
+                Chưa có sản phẩm bán chậm tồn cao.
+              </div>
+            ) : (
+              slowMovingItems.map((it, idx) => (
+                <div key={`${it.MaSP}-${idx}`} style={{ display: 'grid', gridTemplateColumns: '34px 1fr auto', gap: '9px', alignItems: 'center', paddingBottom: '6px', borderBottom: '1px solid #F3F4F6' }}>
+                  <img
+                    src={getProductImageSrc(it.productObj)}
+                    alt={it.TenSP}
+                    onError={(e) => handleProductImageError(e, it.productObj)}
+                    style={{ width: '34px', height: '34px', objectFit: 'contain', borderRadius: '8px', border: '1px solid #F1F5F9', background: '#FFFFFF' }}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#111827', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {it.TenSP}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                      Tồn: <b>{it.stock.toLocaleString()}</b> · Đã bán: <b style={{ color: '#B91C1C' }}>{it.qtySold}</b>
+                    </div>
+                  </div>
+                  <span style={{ background: '#FEF3C7', color: '#92400E', borderRadius: '999px', padding: '2px 8px', fontSize: '10.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    Cần đẩy bán
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>

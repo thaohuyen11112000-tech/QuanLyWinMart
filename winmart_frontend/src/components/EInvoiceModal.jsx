@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
 import { BankLogoBadge } from '../utils/paymentBankLogos.jsx';
 import { buildInvoiceLookupUrl } from '../utils/winmartIntelligenceEngine.js';
-import { ScannableQrCode, buildVietQrEmvPayload } from '../utils/qrCodeHelper.jsx';
+import {
+  ScannableQrCode,
+  VIETQR_BANK_OPTIONS,
+  buildVietQrEmvPayload,
+  getVietQrReceiverConfig,
+  saveVietQrReceiverConfig,
+} from '../utils/qrCodeHelper.jsx';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -19,11 +25,16 @@ const DEFAULT_BANK = {
 };
 
 export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onConfirmPayment }) {
-  const [qrImgFailed, setQrImgFailed] = useState(false);
   const [forceShowQr, setForceShowQr] = useState(false);
   const [copiedNote, setCopiedNote] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [confirmingPay, setConfirmingPay] = useState(false);
+  const [receiverCfg, setReceiverCfg] = useState(() => getVietQrReceiverConfig());
+  const [showQrConfig, setShowQrConfig] = useState(false);
+  const [cfgBin, setCfgBin] = useState(() => getVietQrReceiverConfig().bankBin);
+  const [cfgAcc, setCfgAcc] = useState(() => getVietQrReceiverConfig().accountNo);
+  const [cfgName, setCfgName] = useState(() => getVietQrReceiverConfig().accountName);
+  const receiptRootRef = useRef(null);
 
   if (!invoice) return null;
 
@@ -73,11 +84,14 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
 
   const isTransferOrQr = /qr|chuyển khoản|ck|trực tuyến|online|vnpay/i.test(httt);
   const showQrSection = isTransferOrQr || forceShowQr;
-  const customQrUrl = pick(invoice, 'QRUrl', 'qrurl');
+  const activeBankBin = invoice?.BankInfo?.BankBin || receiverCfg.bankBin || DEFAULT_BANK.BankBin;
+  const activeBankName = invoice?.BankInfo?.BankName || receiverCfg.bankName || DEFAULT_BANK.BankName;
+  const activeAccountNo = invoice?.BankInfo?.AccountNo || receiverCfg.accountNo || DEFAULT_BANK.AccountNo;
+  const activeAccountName = invoice?.BankInfo?.AccountName || receiverCfg.accountName || DEFAULT_BANK.AccountName;
   const transferContent = invoice?.BankInfo?.Content || `WINMART ${maHD}`;
   const vietQrPayload = buildVietQrEmvPayload({
-    bankBin: invoice?.BankInfo?.BankBin || DEFAULT_BANK.BankBin,
-    accountNo: invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo,
+    bankBin: activeBankBin,
+    accountNo: activeAccountNo,
     amount: tongTien,
     addInfo: transferContent,
   });
@@ -86,6 +100,85 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
   const allocatedLots = Array.isArray(invoice?.AllocatedLots) ? invoice.AllocatedLots : [];
   const appliedPromos = Array.isArray(invoice?.AppliedPromotions) ? invoice.AppliedPromotions : [];
   const [copiedLookup, setCopiedLookup] = useState(false);
+
+  const handleSaveQrConfig = (e) => {
+    e.preventDefault();
+    const bankMeta = VIETQR_BANK_OPTIONS.find((b) => b.bin === cfgBin) || VIETQR_BANK_OPTIONS[0];
+    const saved = saveVietQrReceiverConfig({
+      bankBin: cfgBin,
+      bankName: bankMeta.name,
+      accountNo: cfgAcc,
+      accountName: cfgName,
+    });
+    setReceiverCfg(saved);
+    setShowQrConfig(false);
+  };
+
+  // In hóa đơn gọn đúng 1 trang (cách ly khỏi 1.000+ thẻ sản phẩm phía sau modal)
+  const handlePrintInvoice = () => {
+    const node = receiptRootRef.current;
+    if (!node) {
+      window.print();
+      return;
+    }
+    const clone = node.cloneNode(true);
+    clone.querySelectorAll('.no-print, button').forEach((el) => el.remove());
+
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      document.body.removeChild(iframe);
+      window.print();
+      return;
+    }
+
+    doc.open();
+    doc.write(`<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Hóa đơn WinMart #${maHD}</title>
+  <style>
+    @page { size: A4; margin: 10mm; }
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 0; padding: 0; color: #111827; font-size: 12.5px; background: #fff; }
+    .einv-wrap { display: flex; flex-direction: column; gap: 10px; max-width: 720px; margin: 0 auto; }
+    .einv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border: 1px solid #FECACA; background: #FFF5F5; border-radius: 8px; padding: 10px 12px; }
+    .einv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .einv-box { background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 6px; padding: 8px 10px; line-height: 1.5; }
+    .einv-table-wrap { border: 1px solid #E5E7EB; border-radius: 6px; overflow: hidden; }
+    .einv-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .einv-table th { background: #F3F4F6; color: #374151; font-weight: 700; padding: 6px 8px; text-align: left; }
+    .einv-table td { border-top: 1px solid #F3F4F6; padding: 6px 8px; }
+    .einv-qr-card { display: flex; gap: 12px; align-items: center; border: 1px dashed #DC2626; background: #FFFFFF; border-radius: 8px; padding: 10px; break-inside: avoid; }
+    img { max-width: 100%; }
+  </style>
+</head>
+<body>${clone.outerHTML}</body>
+</html>`);
+    doc.close();
+
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } finally {
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+        }, 1200);
+      }
+    };
+    setTimeout(triggerPrint, 250);
+  };
 
   const handleCopyLookupLink = () => {
     if (navigator?.clipboard?.writeText) {
@@ -123,10 +216,10 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
         .einv-table td { border-top: 1px solid #F3F4F6; padding: 8px 10px; }
         .einv-qr-card { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 1px dashed #DC2626; background: #FFFFFF; border-radius: 10px; padding: 12px; }
         @media (max-width: 640px) { .einv-grid { grid-template-columns: 1fr; } }
-        @media print { .btn-outline, .btn-red { display: none !important; } }
+        @media print { .btn-outline, .btn-red, .no-print { display: none !important; } }
       `}</style>
 
-      <div className="einv-wrap">
+      <div className="einv-wrap" ref={receiptRootRef}>
         <div className="einv-head">
           <div>
             <div style={{ fontSize: '15px', fontWeight: 900, color: '#B71C1C' }}>SIÊU THỊ WINMART · HÓA ĐƠN BÁN LẺ ĐIỆN TỬ</div>
@@ -273,35 +366,39 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
 
         {showQrSection && (
           <div className="einv-qr-card">
-            <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '6px', background: '#FFFFFF' }}>
-              {customQrUrl && !qrImgFailed ? (
-                <img
-                  src={customQrUrl}
-                  alt={`QR thanh toán ${maHD}`}
-                  width="136"
-                  height="136"
-                  style={{ display: 'block', objectFit: 'contain' }}
-                  onError={() => setQrImgFailed(true)}
-                />
-              ) : (
-                <ScannableQrCode value={vietQrPayload} size={136} alt={`QR VietQR thanh toán ${maHD}`} />
-              )}
+            <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px', background: '#FFFFFF', flexShrink: 0 }}>
+              <ScannableQrCode value={vietQrPayload} size={172} alt={`QR VietQR thanh toán ${maHD}`} />
             </div>
             <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.7 }}>
-              <div style={{ fontWeight: 800, color: '#D32F2F', marginBottom: '2px' }}>QUÉT MÃ QR CHUYỂN KHOẢN VIETQR</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ fontWeight: 800, color: '#D32F2F', marginBottom: '2px' }}>QUÉT MÃ QR CHUYỂN KHOẢN VIETQR</div>
+                <button type="button" className="btn-outline no-print" style={{ padding: '2px 8px', fontSize: '11px' }} onClick={() => setShowQrConfig((v) => !v)}>
+                  {showQrConfig ? 'Đóng cấu hình TK' : 'Đổi TK nhận VietQR'}
+                </button>
+              </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span>Ngân hàng:</span>
-                <BankLogoBadge name={invoice?.BankInfo?.BankName || DEFAULT_BANK.BankName} compact />
-                <span>· STK: <b>{invoice?.BankInfo?.AccountNo || DEFAULT_BANK.AccountNo}</b></span>
+                <BankLogoBadge name={activeBankName} compact />
+                <span>· STK: <b>{activeAccountNo}</b></span>
               </div>
-              <div>Chủ tài khoản: <b>{invoice?.BankInfo?.AccountName || DEFAULT_BANK.AccountName}</b></div>
+              <div>Chủ tài khoản: <b>{activeAccountName}</b></div>
               <div>Số tiền: <b style={{ color: '#D32F2F' }}>{tongTien.toLocaleString()}đ</b> · Trạng thái: <b style={{ color: isPendingPayment ? '#B45309' : '#166534' }}>{trangThaiTT}</b></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span>Nội dung CK: <b>{transferContent}</b></span>
-                <button type="button" className="btn-outline" style={{ padding: '2px 8px', fontSize: '11.5px' }} onClick={handleCopyTransferNote}>
+                <button type="button" className="btn-outline no-print" style={{ padding: '2px 8px', fontSize: '11.5px' }} onClick={handleCopyTransferNote}>
                   {copiedNote ? 'Đã sao chép' : 'Sao chép ND'}
                 </button>
               </div>
+              {showQrConfig && (
+                <form onSubmit={handleSaveQrConfig} className="no-print" style={{ marginTop: '8px', padding: '8px 10px', borderRadius: '8px', background: '#FFF5F5', border: '1px solid #FECACA', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                  <select value={cfgBin} onChange={(e) => setCfgBin(e.target.value)} style={{ fontSize: '12px', padding: '5px 7px' }}>
+                    {VIETQR_BANK_OPTIONS.map((b) => <option key={b.bin} value={b.bin}>{b.name} ({b.bin})</option>)}
+                  </select>
+                  <input value={cfgAcc} onChange={(e) => setCfgAcc(e.target.value)} placeholder="Số tài khoản thật" style={{ fontSize: '12px', padding: '5px 7px' }} required />
+                  <input value={cfgName} onChange={(e) => setCfgName(e.target.value)} placeholder="Tên chủ tài khoản" style={{ gridColumn: '1 / -1', fontSize: '12px', padding: '5px 7px' }} required />
+                  <button type="submit" className="btn-red" style={{ gridColumn: '1 / -1', padding: '5px 10px', fontSize: '12px' }}>Áp dụng &amp; tạo lại mã QR</button>
+                </form>
+              )}
             </div>
           </div>
         )}
@@ -327,8 +424,8 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
 
         {/* Mục 8.3: Mã QR tra cứu hóa đơn ngẫu nhiên bảo mật (chỉ chứa token xác thực, không nhúng PII) */}
         <div className="einv-box" style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', background: '#FFFFFF' }}>
-          <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '6px', background: '#FFFFFF' }}>
-            <ScannableQrCode value={lookupInfo.url} size={136} alt={`QR tra cứu hóa đơn ${maHD}`} />
+          <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px', background: '#FFFFFF', flexShrink: 0 }}>
+            <ScannableQrCode value={lookupInfo.url} size={172} alt={`QR tra cứu hóa đơn ${maHD}`} />
           </div>
           <div style={{ flex: 1, minWidth: '220px', lineHeight: 1.6 }}>
             <div style={{ fontWeight: 800, color: '#D32F2F', fontSize: '13px' }}>MÃ QR TRA CỨU HÓA ĐƠN ĐIỆN TỬ</div>
@@ -338,15 +435,24 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
             <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
               QR chỉ chứa đường dẫn mã tra cứu ngẫu nhiên có kiểm soát quyền truy cập (không nhúng trực tiếp thông tin cá nhân).
             </div>
-            <div style={{ marginTop: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            <div className="no-print" style={{ marginTop: '6px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               <button type="button" className="btn-outline" style={{ padding: '3px 9px', fontSize: '11.5px' }} onClick={handleCopyLookupLink}>
                 {copiedLookup ? 'Đã sao chép link QR' : 'Sao chép link tra cứu QR'}
               </button>
+              <a
+                href={lookupInfo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-outline"
+                style={{ padding: '3px 9px', fontSize: '11.5px', textDecoration: 'none' }}
+              >
+                Mở link tra cứu QR ↗
+              </a>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
+        <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
           {!isTransferOrQr ? (
             <button type="button" className="btn-outline" style={{ fontSize: '12.5px' }} onClick={() => setForceShowQr((v) => !v)}>
               {forceShowQr ? 'Ẩn mã QR chuyển khoản' : 'Hiện mã QR chuyển khoản'}
@@ -392,7 +498,7 @@ export default function EInvoiceModal({ invoice, onClose, onCancelInvoice, onCon
                 {cancelling ? 'Đang hủy...' : 'Hủy đơn & Hoàn điểm/kho'}
               </button>
             )}
-            <button type="button" className="btn-outline" onClick={() => window.print()}>Xuất PDF / In hóa đơn</button>
+            <button type="button" className="btn-outline" onClick={handlePrintInvoice}>Xuất PDF / In hóa đơn</button>
             <button type="button" className="btn-red" onClick={onClose}>Đóng</button>
           </div>
         </div>

@@ -1116,3 +1116,14 @@ JOIN PHAMVIKM pv ON km.MaKMPV = pv.MaKMPV
 WHERE km.TrangThai = N'Đang áp dụng'
 ORDER BY km.DoUuTien ASC;
 GO
+
+-- Q11: Thống kê sản phẩm bán chậm (số lượng bán <= 1) và giá trị tồn vốn
+SELECT sp.MaSP, sp.TenSP, sp.SoLuongTonKho,
+       ISNULL(SUM(g.SoLuong), 0) AS DaBan,
+       CAST(sp.SoLuongTonKho * sp.GiaNhap AS DECIMAL(18, 0)) AS GiaTriTonVon
+FROM SANPHAM sp
+LEFT JOIN GOM g ON sp.MaSP = g.MaSP
+GROUP BY sp.MaSP, sp.TenSP, sp.SoLuongTonKho, sp.GiaNhap
+HAVING ISNULL(SUM(g.SoLuong), 0) <= 1
+ORDER BY DaBan ASC, sp.SoLuongTonKho DESC;
+GO

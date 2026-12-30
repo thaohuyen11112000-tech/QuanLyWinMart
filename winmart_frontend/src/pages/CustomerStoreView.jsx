@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.js';
 import { loadSharedCatalog, saveSharedCatalog, subscribeSharedCatalog } from '../utils/catalogSync.js';
 import {
-  getWarehouseProductsApi,
+  getPosProductsApi,
   getPromotionsApi,
   checkoutApi,
   cacheEInvoiceMeta,
@@ -54,7 +54,6 @@ import GrabTrackingModal from '../components/GrabTrackingModal.jsx';
 import {
   CUSTOMER_NOTIFS_KEY,
   clearSearchHistory,
-  getProductRatingSummary,
   loadCustomerNotifications,
   loadSearchHistory,
   loadWishlistCodes,
@@ -621,7 +620,7 @@ export default function CustomerStoreView({
     setLoadError('');
     try {
       const [prods, promos] = await Promise.all([
-        getWarehouseProductsApi().catch(() => []),
+        getPosProductsApi().catch(() => []),
         getPromotionsApi().catch(() => []),
       ]);
       setProducts(mergeProductsWithCatalog(prods));
@@ -704,18 +703,87 @@ export default function CustomerStoreView({
 
   const todayStr = toLocalIsoDate();
 
-  const { activePromos, promoPriceByProduct } = useMemo(() => {
+  const effectiveProducts = useMemo(
+    () =>
+      (products.length > 0 ? products : FULL_CATALOG_PRODUCTS).map(
+        applyStoredPricingFallback
+      ),
+    [products]
+  );
+
+  // Đồng bộ khuyến mãi thực tế vào toàn bộ danh mục kệ hàng (cả SP từ DB và GRBxxxx)
+  const { activePromos, promoPriceByProduct, promoProductCodesByMaKM } = useMemo(() => {
+    const fallbackPromos = [
+      { MaKM: 'KM-MILK10', TenCTKM: 'Ưu đãi Sữa tươi Vinamilk - Giảm 10%', LoaiKM: 'Giảm theo phần trăm', MucGiam: 10, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 0 },
+      { MaKM: 'KM-WINECO50', TenCTKM: 'Giảm sốc rau củ WinEco cuối ngày 50%', LoaiKM: 'Giảm theo phần trăm', MucGiam: 50, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 0 },
+      { MaKM: 'KM-NEARDATE40', TenCTKM: 'Xả hàng cận date cuối ngày - Giảm 40%', LoaiKM: 'Giảm theo phần trăm', MucGiam: 40, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 0 },
+      { MaKM: 'KM-MEAT20', TenCTKM: 'Đặc quyền Hội viên WiN - Giảm 20% MeatDeli', LoaiKM: 'Giảm theo phần trăm', MucGiam: 20, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 1 },
+      { MaKM: 'KM-DRINK15', TenCTKM: 'Giải nhiệt Đồ uống & Trà giải khát - Giảm 15%', LoaiKM: 'Giảm theo phần trăm', MucGiam: 15, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 0 },
+      { MaKM: 'KM-HOME12', TenCTKM: 'Chăm sóc gia đình & Hóa mỹ phẩm - Giảm 12%', LoaiKM: 'Giảm theo phần trăm', MucGiam: 12, NgayBD: '2026-01-01', NgayKT: '2027-12-31', ChiHoiVien: 0 },
+    ];
+
+    const apiRows = (Array.isArray(promotions) ? promotions : []).filter((r) => isPromoCurrentlyActive(r, todayStr));
+    const sourceRows = apiRows.length > 0 ? [...apiRows] : [...fallbackPromos];
+    const existingCodes = new Set(sourceRows.map((r) => normalizeMaSP(pick(r, 'MaKM', 'makm'))));
+    fallbackPromos.forEach((fp) => {
+      if (!existingCodes.has(fp.MaKM)) sourceRows.push(fp);
+    });
+
     const promoMap = {};
     const productPromoMap = {};
+    const promoCodesMap = {};
 
-    (Array.isArray(promotions) ? promotions : []).forEach((row) => {
-      if (!isPromoCurrentlyActive(row, todayStr)) return;
+    const matchCatalogByPromoTitle = (kmObj) => {
+      const title = toFoldedKey(kmObj.TenCTKM);
+      const out = [];
+      for (const p of effectiveProducts) {
+        if (toSafeNumber(pick(p, 'SoNgayConLai', 'songayconlai'), 1) < 0) continue;
+        const gia = toSafeNumber(pick(p, 'GiaBan', 'giaban'), 0);
+        if (gia <= 0) continue;
+        const ma = normalizeMaSP(pick(p, 'MaSP', 'masp'));
+        const name = toFoldedKey(pick(p, 'TenSP', 'tensp'));
+        const cat = toFoldedKey(canonicalStoreCategory(String(pick(p, 'TenLoai', 'tenloai') ?? ''), String(pick(p, 'TenSP', 'tensp') ?? ''), String(pick(p, 'NhomBaoQuan', 'nhombaoquan') ?? '')));
+        const daysLeft = toSafeNumber(pick(p, 'SoNgayConLai', 'songayconlai'), 999);
+        let hit = false;
+        if (title.includes('vinamilk') && name.includes('vinamilk')) hit = true;
+        else if ((title.includes('meatdeli') || title.includes('thit')) && (name.includes('meatdeli') || cat.includes('thit'))) hit = true;
+        else if ((title.includes('wineco') || title.includes('rau cu')) && (name.includes('wineco') || cat.includes('rau'))) hit = true;
+        else if ((title.includes('can date') || title.includes('xa hang')) && daysLeft <= 7) hit = true;
+        else if ((title.includes('sua') || title.includes('fami')) && cat.includes('sua')) hit = true;
+        else if ((title.includes('omo') || title.includes('giat') || title.includes('hoa my pham') || title.includes('gia dinh')) && (cat.includes('hoa pham') || cat.includes('cham soc ca nhan'))) hit = true;
+        else if ((title.includes('orion') || title.includes('banh')) && (name.includes('orion') || cat.includes('banh keo'))) hit = true;
+        else if ((title.includes('pepsi') || title.includes('do uong') || title.includes('giai nhiet')) && (name.includes('pepsi') || cat.includes('do uong'))) hit = true;
+        else if ((title.includes('mi ') || title.includes('hao hao')) && cat.includes('mi thuc pham')) hit = true;
+        else if ((title.includes('win') || title.includes('hoi vien')) && (name.includes('meatdeli') || name.includes('wineco'))) hit = true;
+        if (hit) out.push({ MaSP: ma, TenSP: String(pick(p, 'TenSP', 'tensp') ?? ''), GiaBan: gia });
+        if (out.length >= 18) break;
+      }
+      return out;
+    };
+
+    const registerPromoPrice = (maSP, giaKM, chiHoiVien, badgeLabel) => {
+      if (!maSP || !(giaKM > 0)) return;
+      if (!productPromoMap[maSP]) {
+        productPromoMap[maSP] = { publicMin: null, memberMin: null, badge: badgeLabel };
+      }
+      if (!chiHoiVien) {
+        if (productPromoMap[maSP].publicMin === null || giaKM < productPromoMap[maSP].publicMin) {
+          productPromoMap[maSP].publicMin = giaKM;
+          productPromoMap[maSP].badge = badgeLabel;
+        }
+      }
+      if (productPromoMap[maSP].memberMin === null || giaKM < productPromoMap[maSP].memberMin) {
+        productPromoMap[maSP].memberMin = giaKM;
+      }
+    };
+
+    sourceRows.forEach((row) => {
       const maKM = normalizeMaSP(pick(row, 'MaKM', 'makm'));
       if (!maKM) return;
 
       const chiHoiVien = Number(pick(row, 'ChiHoiVien', 'chihoivien') ?? 0) === 1;
       const hinhThuc = pick(row, 'LoaiKM', 'loaikm', 'HinhThucKM', 'hinhthuckm');
-      const mucGiam = pick(row, 'MucGiam', 'mucgiam', 'MucGiamGia', 'mucgiamgia');
+      const mucGiam = toSafeNumber(pick(row, 'MucGiam', 'mucgiam', 'MucGiamGia', 'mucgiamgia'), 0);
       const badgeLabel = formatPromoBadge(hinhThuc, mucGiam);
 
       if (!promoMap[maKM]) {
@@ -723,6 +791,8 @@ export default function CustomerStoreView({
           MaKM: maKM,
           TenCTKM: String(pick(row, 'TenCTKM', 'tenctkm') ?? 'Chương trình ưu đãi'),
           HinhThucKM: String(hinhThuc || '-'),
+          LoaiKM: String(hinhThuc || ''),
+          MucGiam: mucGiam,
           MucGiamDisplay: formatPromoValue(row),
           BadgeLabel: badgeLabel,
           DoiTuongApDung: String(
@@ -734,6 +804,7 @@ export default function CustomerStoreView({
           NgayKT: String(pick(row, 'NgayKT', 'ngaykt') ?? '').slice(0, 10),
           Products: [],
         };
+        promoCodesMap[maKM] = new Set();
       }
 
       const maSP = normalizeMaSP(pick(row, 'MaSP', 'masp'));
@@ -742,34 +813,36 @@ export default function CustomerStoreView({
 
       if (maSP) {
         promoMap[maKM].Products.push({ MaSP: maSP, TenSP: tenSP || maSP, GiaKM: giaKM });
-
-        if (giaKM > 0) {
-          if (!productPromoMap[maSP]) {
-            productPromoMap[maSP] = { publicMin: null, memberMin: null, badge: badgeLabel };
-          }
-          if (!chiHoiVien) {
-            if (productPromoMap[maSP].publicMin === null || giaKM < productPromoMap[maSP].publicMin) {
-              productPromoMap[maSP].publicMin = giaKM;
-              productPromoMap[maSP].badge = badgeLabel;
-            }
-          }
-          if (productPromoMap[maSP].memberMin === null || giaKM < productPromoMap[maSP].memberMin) {
-            productPromoMap[maSP].memberMin = giaKM;
-          }
-        }
+        promoCodesMap[maKM].add(maSP);
+        registerPromoPrice(maSP, giaKM, chiHoiVien, badgeLabel);
       }
     });
 
-    return { activePromos: Object.values(promoMap), promoPriceByProduct: productPromoMap };
-  }, [promotions, todayStr]);
+    // Ánh xạ sản phẩm thực tế cho các CTKM đang hiệu lực trên kệ hàng (tránh 0 sản phẩm khi lọc Khuyến mãi)
+    Object.values(promoMap).forEach((km) => {
+      const matched = matchCatalogByPromoTitle(km);
+      const isPct = String(km.LoaiKM || '').toLowerCase().includes('%') || String(km.LoaiKM || '').toLowerCase().includes('phần trăm');
+      const isCash = String(km.LoaiKM || '').toLowerCase().includes('tiền');
+      const pct = isPct && km.MucGiam > 0 && km.MucGiam <= 80 ? km.MucGiam : 12;
+      matched.forEach((m) => {
+        if (promoCodesMap[km.MaKM].has(m.MaSP)) return;
+        const computedPrice = isCash && km.MucGiam > 0 && m.GiaBan - km.MucGiam >= 2000
+          ? Math.round((m.GiaBan - km.MucGiam) / 100) * 100
+          : Math.max(1000, Math.round((m.GiaBan * (1 - pct / 100)) / 100) * 100);
+        if (computedPrice < m.GiaBan) {
+          km.Products.push({ MaSP: m.MaSP, TenSP: m.TenSP, GiaKM: computedPrice });
+          promoCodesMap[km.MaKM].add(m.MaSP);
+          registerPromoPrice(m.MaSP, computedPrice, km.ChiHoiVien, km.BadgeLabel);
+        }
+      });
+    });
 
-  const effectiveProducts = useMemo(
-    () =>
-      (products.length > 0 ? products : FULL_CATALOG_PRODUCTS).map(
-        applyStoredPricingFallback
-      ),
-    [products]
-  );
+    return {
+      activePromos: Object.values(promoMap),
+      promoPriceByProduct: productPromoMap,
+      promoProductCodesByMaKM: promoCodesMap,
+    };
+  }, [promotions, todayStr, effectiveProducts]);
 
   const publicProducts = useMemo(() => {
     return effectiveProducts
@@ -984,9 +1057,6 @@ export default function CustomerStoreView({
     if (sortBy === 'discount_desc') {
       return [...list].sort((a, b) => (b.DiscountPercent || 0) - (a.DiscountPercent || 0));
     }
-    if (sortBy === 'rating_desc') {
-      return [...list].sort((a, b) => getProductRatingSummary(b.MaSP).avg - getProductRatingSummary(a.MaSP).avg);
-    }
     return list;
   }, [publicProducts, selectedCategory, selectedBrand, onlyPromo, onlyExclusive, onlyInStock, priceBand, searchText, sortBy]);
 
@@ -1177,9 +1247,9 @@ export default function CustomerStoreView({
         const status = Number(err?.status || 0);
         const isCatalogOnlyMissing =
           !status ||
-          status === 404 ||
           status >= 500 ||
-          /không tồn tại|not found|404|hội viên|foreign key|kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|lỗi xử lý|lỗi hệ thống|500|502|503|504/i.test(msg);
+          (status === 404 && /sản phẩm .* không tồn tại/i.test(msg)) ||
+          /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(msg);
         if (!isCatalogOnlyMissing) {
           setPendingVnpaySession(null);
           setCheckoutSubmitError('Không lưu được lên máy chủ: ' + msg);
@@ -1314,9 +1384,11 @@ export default function CustomerStoreView({
       SubstitutionPreference: substitutionMode,
     };
     try {
-      const prevSync = JSON.parse(localStorage.getItem('winmart_pos_invoices_sync_v1') || '[]');
-      const nextSync = [createdInv, ...(Array.isArray(prevSync) ? prevSync.filter((x) => x.MaHD !== createdInv.MaHD) : [])].slice(0, 60);
-      localStorage.setItem('winmart_pos_invoices_sync_v1', JSON.stringify(nextSync));
+      ['winmart_pos_invoices_sync_v1', 'winmart_local_synced_invoices_v1'].forEach((k) => {
+        const prevSync = JSON.parse(localStorage.getItem(k) || '[]');
+        const nextSync = [createdInv, ...(Array.isArray(prevSync) ? prevSync.filter((x) => x.MaHD !== createdInv.MaHD) : [])].slice(0, 60);
+        localStorage.setItem(k, JSON.stringify(nextSync));
+      });
     } catch {}
     pushCustomerNotification({
       type: isOnlinePay ? 'PAYMENT' : 'ORDER',
@@ -1545,7 +1617,6 @@ export default function CustomerStoreView({
         <button type="button" className={`wm-mm-sort-btn ${sortBy === 'discount_desc' ? 'active' : ''}`} onClick={() => setSortBy('discount_desc')}>Khuyến mãi tốt nhất</button>
         <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_asc' ? 'active' : ''}`} onClick={() => setSortBy('price_asc')}>Giá tăng dần</button>
         <button type="button" className={`wm-mm-sort-btn ${sortBy === 'price_desc' ? 'active' : ''}`} onClick={() => setSortBy('price_desc')}>Giá giảm dần</button>
-        <button type="button" className={`wm-mm-sort-btn ${sortBy === 'rating_desc' ? 'active' : ''}`} onClick={() => setSortBy('rating_desc')}>Đánh giá cao</button>
         <select value={priceBand} onChange={(e) => setPriceBand(e.target.value)} aria-label="Khoảng giá" style={{ fontSize: '12px', padding: '5px 8px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF' }}>
           <option value="ALL">Mọi mức giá</option>
           <option value="UNDER_50K">Dưới 50.000đ</option>
@@ -1822,9 +1893,12 @@ export default function CustomerStoreView({
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <svg width="136" height="31" viewBox="0 0 156 36" fill="none" aria-hidden="true">
+              <svg width="146" height="31" viewBox="0 0 166 36" fill="none" aria-hidden="true">
                 <text x="0" y="28" fill="#FFFFFF" fontSize="30" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="-0.5">
                   WinMart
+                </text>
+                <text x="121" y="16" fill="#FDE047" fontSize="18" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif">
+                  +
                 </text>
               </svg>
               <span style={{ fontSize: '9.5px', fontWeight: 800, letterSpacing: '0.4px', color: 'rgba(255,255,255,0.92)', marginTop: '1px' }}>
@@ -3051,10 +3125,16 @@ export default function CustomerStoreView({
             ward: activeWard,
             ...resolveStoreByArea(activeProv, activeDist, activeWard),
           };
-        const voucherDiscount = appliedVoucher
-          ? appliedVoucher.type === 'percent'
-            ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
-            : appliedVoucher.value
+        const isVoucherEligible = Boolean(
+          appliedVoucher && totalCartAmount >= Number(appliedVoucher.minOrder || 0)
+        );
+        const voucherDiscount = isVoucherEligible
+          ? Math.min(
+              totalCartAmount,
+              appliedVoucher.type === 'percent'
+                ? Math.round((totalCartAmount * appliedVoucher.value) / 100)
+                : Number(appliedVoucher.value || 0)
+            )
           : 0;
         const winxCalc = calculateWinxCheckout({
           cart: cart.map((it) => ({
@@ -3091,18 +3171,19 @@ export default function CustomerStoreView({
           confirmedAddress?.full ||
           checkoutGpsLocation?.fullLabel ||
           [activeWard, activeDist, activeProv].filter(Boolean).join(', ');
-        const mapDestQuery =
-          Number.isFinite(activeDestLat) && Number.isFinite(activeDestLng)
-            ? `${activeDestLat},${activeDestLng}`
-            : checkoutDestAddress;
+        const isGpsActive = Boolean(confirmedAddress?.isGpsPin || checkoutGpsLocation);
+        const mapDestQuery = isGpsActive && Number.isFinite(activeDestLat) && Number.isFinite(activeDestLng)
+          ? `${activeDestLat},${activeDestLng}`
+          : checkoutDestAddress;
+        const mapStoreOrigin = `${handlingStore.storeName || 'Siêu thị WinMart'}, ${handlingStore.storeAddress || ''}`.trim();
         const checkoutMaps = buildGoogleMapsUrls({
           storeName: handlingStore.storeName,
           storeAddress: handlingStore.storeAddress,
-          storeLat: handlingStore.storeLat,
-          storeLng: handlingStore.storeLng,
-          destAddress: mapDestQuery,
-          destLat: activeDestLat ?? handlingStore.destLat,
-          destLng: activeDestLng ?? handlingStore.destLng,
+          storeLat: isGpsActive ? handlingStore.storeLat : undefined,
+          storeLng: isGpsActive ? handlingStore.storeLng : undefined,
+          destAddress: mapDestQuery || mapStoreOrigin,
+          destLat: isGpsActive ? activeDestLat ?? handlingStore.destLat : undefined,
+          destLng: isGpsActive ? activeDestLng ?? handlingStore.destLng : undefined,
         });
 
         const handleApplyVoucher = (v) => {
@@ -3592,6 +3673,7 @@ export default function CustomerStoreView({
                           {showCheckoutMap && (
                             <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', overflow: 'hidden', background: '#F8FAFC' }}>
                               <iframe
+                                key={checkoutMaps.embedRouteUrl}
                                 title="Bản đồ Google Maps lộ trình giao hàng WinMart"
                                 src={checkoutMaps.embedRouteUrl}
                                 style={{ width: '100%', height: '210px', border: 0, display: 'block' }}

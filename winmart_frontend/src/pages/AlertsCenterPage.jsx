@@ -14,13 +14,22 @@ import {
 } from '../utils/winmartIntelligenceEngine.js';
 
 const readLocalInvoicesSafe = () => {
-  try {
-    const raw = localStorage.getItem('winmart_local_synced_invoices_v1');
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+  const seen = new Set();
+  const out = [];
+  ['winmart_local_synced_invoices_v1', 'winmart_pos_invoices_sync_v1'].forEach((k) => {
+    try {
+      const raw = localStorage.getItem(k);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach((row) => {
+        const id = String(row?.MaHD || row?.mahd || '').trim();
+        if (id && seen.has(id)) return;
+        if (id) seen.add(id);
+        out.push(row);
+      });
+    } catch {}
+  });
+  return out;
 };
 
 export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInspectProduct }) {

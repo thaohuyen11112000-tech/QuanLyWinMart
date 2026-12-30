@@ -144,6 +144,8 @@ try:
         ensure_auth_schema,
         login_with_password,
         require_optional_roles,
+        require_roles,
+        require_roles_with_claims,
     )
 except ImportError:
     from winmart_backend.retail_core import (
@@ -169,6 +171,8 @@ except ImportError:
         ensure_auth_schema,
         login_with_password,
         require_optional_roles,
+        require_roles,
+        require_roles_with_claims,
     )
 
 
@@ -620,13 +624,30 @@ def _invoice_select_sql(where_sql: str = "", limit_sql: str = "LIMIT 25") -> str
 
 
 @app.get("/api/pos/invoices")
-def get_recent_invoices(db: Session = Depends(get_db)):
+def get_recent_invoices(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "cashier"),
+        "Chỉ Thu ngân hoặc Cửa hàng trưởng mới có quyền xem danh sách hóa đơn.",
+    )
     rows = db.execute(text(_invoice_select_sql("", "LIMIT 40"))).fetchall()
     return [dict(r._mapping) for r in rows]
 
 
 @app.get("/api/pos/invoices/search")
-def search_invoices(q: str = "", db: Session = Depends(get_db)):
+def search_invoices(
+    q: str = "",
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "cashier"),
+        "Chỉ Thu ngân hoặc Cửa hàng trưởng mới có quyền tra cứu hóa đơn.",
+    )
     keyword = f"%{q.strip()}%"
     rows = db.execute(
         text(
@@ -641,7 +662,11 @@ def search_invoices(q: str = "", db: Session = Depends(get_db)):
 
 
 @app.get("/api/pos/invoices/{ma_hd}")
-def get_invoice_detail(ma_hd: str, db: Session = Depends(get_db)):
+def get_invoice_detail(
+    ma_hd: str,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
     target = ma_hd.strip()
     header = db.execute(
         text(_invoice_select_sql("WHERE hd.MaHD = :ma_hd", "LIMIT 1")),
@@ -649,6 +674,19 @@ def get_invoice_detail(ma_hd: str, db: Session = Depends(get_db)):
     ).mappings().first()
     if not header:
         raise HTTPException(status_code=404, detail="Không tìm thấy hóa đơn!")
+    h_dict = dict(header)
+    if authorization and str(authorization).startswith("Bearer "):
+        claims = require_roles_with_claims(
+            authorization,
+            ("manager", "cashier", "customer"),
+            "Không có quyền truy cập chi tiết hóa đơn.",
+        )
+        if claims.get("role") == "customer":
+            owner_kh = str(_get_val(h_dict, "MaKH", default="") or "").strip()
+            if owner_kh and str(claims.get("ma_nv") or "").strip() != owner_kh:
+                raise HTTPException(status_code=403, detail="Bạn chỉ có quyền xem hóa đơn của chính mình.")
+    else:
+        raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để xem chi tiết hóa đơn.")
 
     items_rows = db.execute(
         text("""
@@ -667,7 +705,6 @@ def get_invoice_detail(ma_hd: str, db: Session = Depends(get_db)):
         {"ma_hd": target},
     ).fetchall()
 
-    h_dict = dict(header)
     tong_tien = float(_get_val(h_dict, "TongTien", default=0) or 0)
     httt = str(_get_val(h_dict, "HinhThucThanhToan", default="") or "")
     qr_url = build_vietqr_url(target, tong_tien) if ("QR" in httt.upper() or "CHUYỂN KHOẢN" in httt.upper()) else None
@@ -685,7 +722,11 @@ def get_invoice_detail(ma_hd: str, db: Session = Depends(get_db)):
 
 
 @app.post("/api/pos/checkout")
-def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
+def checkout(
+    req: CheckoutRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
     if not req.items:
         raise HTTPException(status_code=400, detail="Giỏ hàng đang trống!")
     if req.TongTien < 0 or req.SoTienGiamGia < 0 or req.DiemSuDung < 0:
@@ -698,15 +739,25 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
     ma_hd = requested_hd if requested_hd else f"HD{random.randint(100000, 999999)}"
     ma_kh = req.MaKH.strip() if req.MaKH and req.MaKH.strip() != "" else None
     kenh_ban = (req.KenhBanHang or "Tại quầy").strip() or "Tại quầy"
+    if kenh_ban.lower() != "online":
+        require_roles(
+            authorization,
+            ("manager", "cashier"),
+            "Chỉ Thu ngân hoặc Cửa hàng trưởng mới được xuất hóa đơn bán hàng tại quầy.",
+        )
+    elif authorization and str(authorization).startswith("Bearer "):
+        require_roles(
+            authorization,
+            ("manager", "cashier", "customer"),
+            "Tài khoản không có quyền đặt đơn hàng Online.",
+        )
     diem_su_dung = max(0, int(req.DiemSuDung or 0))
-    tien_giam_tu_diem = (
-        max(0.0, float(req.TienGiamTuDiem))
-        if req.TienGiamTuDiem is not None
-        else float(diem_su_dung * 100)
-    )
+    tien_giam_tu_diem = float(diem_su_dung * 100)
 
     if kenh_ban.lower() == "online" and not (req.DiaChiGiaoHang and req.DiaChiGiaoHang.strip()):
         raise HTTPException(status_code=400, detail="Đơn hàng Online cần nhập địa điểm giao hàng!")
+
+    is_pg = db.get_bind().dialect.name == "postgresql"
 
     try:
         ensure_retail_core_schema(db.get_bind())
@@ -719,10 +770,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             raise HTTPException(status_code=400, detail="Cần chọn hội viên WinClub để sử dụng điểm tích lũy!")
 
         if ma_kh:
-            kh_row = db.execute(
-                text("SELECT MaKH, TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh"),
-                {"ma_kh": ma_kh},
-            ).mappings().first()
+            kh_sql = "SELECT MaKH, TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh" + (" FOR UPDATE" if is_pg else "")
+            kh_row = db.execute(text(kh_sql), {"ma_kh": ma_kh}).mappings().first()
             if not kh_row:
                 raise HTTPException(status_code=404, detail="Không tìm thấy hội viên WinClub!")
             kh_dict = dict(kh_row)
@@ -733,7 +782,6 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                     status_code=400,
                     detail=f"Điểm sử dụng ({diem_su_dung}) vượt quá số điểm tích lũy hiện có ({diem_truoc})!",
                 )
-            diem_cong = int(req.TongTien // 10000)
 
         ma_chong_trung = req.MaChongTrung.strip() if req.MaChongTrung and req.MaChongTrung.strip() else None
         if ma_chong_trung:
@@ -743,7 +791,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             ).mappings().first()
             if existed_hd:
                 hd_d = dict(existed_hd)
-                return get_invoice_detail(str(_get_val(hd_d, "MaHD", default=ma_hd)), db)
+                return get_invoice_detail(str(_get_val(hd_d, "MaHD", default=ma_hd)), authorization=authorization, db=db)
 
         resolved_ma_ca = req.MaCa.strip() if req.MaCa and req.MaCa.strip() else None
         if not resolved_ma_ca and req.MaNV:
@@ -768,6 +816,82 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         )
         is_paid_status = "chờ" not in trang_thai_tt.lower() and "hủy" not in trang_thai_tt.lower()
 
+        # Kiểm tra sản phẩm, khóa dòng tồn kho (FOR UPDATE) & tính đơn giá chuẩn từ máy chủ
+        server_items_subtotal = 0.0
+        verified_items = []
+        for item in req.items:
+            sp_sql = """
+                SELECT sp.TenSP, sp.DonVi, sp.GiaBan, sp.GiaNhap, sp.SoLuongTonKho,
+                       COALESCE(sp.TrangThai, 'Đang bán') AS TrangThai,
+                       (sp.HSD - CURRENT_DATE) AS SoNgayConLai,
+                       MIN(CASE
+                           WHEN km.MaKM IS NOT NULL AND ad.GiaKM > 0 AND ad.GiaKM < sp.GiaBan
+                                AND (km.ChiHoiVien = 0 OR :has_member = 1)
+                           THEN ad.GiaKM ELSE NULL
+                       END) AS MinPromoPrice
+                FROM SANPHAM sp
+                LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
+                LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM
+                    AND CURRENT_DATE BETWEEN km.NgayBD AND km.NgayKT
+                WHERE sp.MaSP = :ma_sp
+                GROUP BY sp.MaSP, sp.TenSP, sp.DonVi, sp.GiaBan, sp.GiaNhap, sp.SoLuongTonKho, sp.TrangThai, sp.HSD
+            """
+            if is_pg:
+                db.execute(text("SELECT MaSP FROM SANPHAM WHERE MaSP = :ma_sp FOR UPDATE"), {"ma_sp": item.MaSP})
+            sp_row = db.execute(
+                text(sp_sql),
+                {"ma_sp": item.MaSP, "has_member": 1 if ma_kh else 0},
+            ).mappings().first()
+            if not sp_row:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
+            sp_dict = dict(sp_row)
+            trang_thai_sp = str(_get_val(sp_dict, "TrangThai", default="Đang bán") or "Đang bán")
+            if trang_thai_sp == "Ngừng bán":
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} đã ngừng bán!")
+            so_ngay = _get_val(sp_dict, "SoNgayConLai", default=0)
+            ten_sp = _get_val(sp_dict, "TenSP", default=item.MaSP)
+            don_vi = _get_val(sp_dict, "DonVi", default="SP")
+            if so_ngay is not None and int(so_ngay) < 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Sản phẩm {ten_sp} ({item.MaSP}) đã hết hạn sử dụng — không thể bán!",
+                )
+            ton_kho = _get_val(sp_dict, "SoLuongTonKho", default=0)
+            if ton_kho < item.SoLuong:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
+                )
+            gia_ban = float(_get_val(sp_dict, "GiaBan", default=0) or 0)
+            gia_nhap = float(_get_val(sp_dict, "GiaNhap", default=0) or 0)
+            promo_min = _get_val(sp_dict, "MinPromoPrice", default=None)
+            authoritative_unit = float(promo_min) if promo_min is not None else gia_ban
+            # Cho phép sai lệch làm tròn / giảm hạng thành viên (tối đa 10% trên giá áp dụng), chặn thao túng giá về 0đ
+            min_allowed_unit = max(gia_nhap, round(authoritative_unit * 0.9, 0))
+            if gia_ban > 0 and (float(item.DonGia) <= 0 or float(item.DonGia) < min_allowed_unit):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Đơn giá sản phẩm {ten_sp} ({item.MaSP}) không hợp lệ hoặc thấp hơn giá sàn quy định.",
+                )
+            verified_unit = float(item.DonGia) if float(item.DonGia) >= min_allowed_unit else authoritative_unit
+            server_items_subtotal += round(verified_unit * item.SoLuong, 2)
+            verified_items.append({
+                "MaSP": item.MaSP,
+                "TenSP": ten_sp,
+                "DonVi": don_vi,
+                "SoLuong": item.SoLuong,
+                "DonGia": verified_unit,
+                "TonKho": ton_kho,
+            })
+
+        tien_giam_tu_diem = min(server_items_subtotal, tien_giam_tu_diem)
+        safe_discount_total = min(server_items_subtotal, max(float(req.SoTienGiamGia or 0), tien_giam_tu_diem))
+        min_payable = max(0.0, server_items_subtotal - safe_discount_total)
+        # Không cho phép client hạ TongTien thấp hơn mức tối thiểu sau giảm giá hợp lệ
+        computed_total = max(min_payable, float(req.TongTien))
+        if ma_kh:
+            diem_cong = int(computed_total // 10000)
+
         db.execute(
             text("""
                 INSERT INTO HOADON (
@@ -784,8 +908,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             {
                 "ma_hd": ma_hd,
                 "httt": req.HinhThucThanhToan,
-                "tong_tien": req.TongTien,
-                "giam_gia": req.SoTienGiamGia,
+                "tong_tien": computed_total,
+                "giam_gia": safe_discount_total,
                 "ma_kh": ma_kh,
                 "ma_nv": req.MaNV,
                 "ma_ca": resolved_ma_ca,
@@ -802,33 +926,10 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         )
 
         invoice_items = []
-        for item in req.items:
-            sp_row = db.execute(
-                text("""
-                    SELECT TenSP, DonVi, SoLuongTonKho, (HSD - CURRENT_DATE) AS SoNgayConLai
-                    FROM SANPHAM
-                    WHERE MaSP = :ma_sp
-                """),
-                {"ma_sp": item.MaSP},
-            ).mappings().first()
-
-            if not sp_row:
-                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
-            sp_dict = dict(sp_row)
-            so_ngay = _get_val(sp_dict, "SoNgayConLai", default=0)
-            ten_sp = _get_val(sp_dict, "TenSP", default=item.MaSP)
-            don_vi = _get_val(sp_dict, "DonVi", default="SP")
-            if so_ngay is not None and int(so_ngay) < 0:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Sản phẩm {ten_sp} ({item.MaSP}) đã hết hạn sử dụng — không thể bán!",
-                )
-            ton_kho = _get_val(sp_dict, "SoLuongTonKho", default=0)
-            if ton_kho < item.SoLuong:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"Sản phẩm {item.MaSP} không đủ số lượng tồn kho!",
-                )
+        for item in verified_items:
+            ten_sp = item["TenSP"]
+            don_vi = item["DonVi"]
+            ton_kho = item["TonKho"]
 
             db.execute(
                 text("""
@@ -837,9 +938,9 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 """),
                 {
                     "ma_hd": ma_hd,
-                    "ma_sp": item.MaSP,
-                    "so_luong": item.SoLuong,
-                    "don_gia": item.DonGia,
+                    "ma_sp": item["MaSP"],
+                    "so_luong": item["SoLuong"],
+                    "don_gia": item["DonGia"],
                 },
             )
 
@@ -849,16 +950,16 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                     SET SoLuongTonKho = SoLuongTonKho - :so_luong
                     WHERE MaSP = :ma_sp
                 """),
-                {"so_luong": item.SoLuong, "ma_sp": item.MaSP},
+                {"so_luong": item["SoLuong"], "ma_sp": item["MaSP"]},
             )
             _safe_log_movement(
                 db,
-                product_code=item.MaSP,
+                product_code=item["MaSP"],
                 product_name=ten_sp,
                 movement_type="SALE",
-                qty_delta=-int(item.SoLuong),
+                qty_delta=-int(item["SoLuong"]),
                 qty_before=int(ton_kho),
-                qty_after=int(ton_kho) - int(item.SoLuong),
+                qty_after=int(ton_kho) - int(item["SoLuong"]),
                 unit=don_vi,
                 location_from="Quầy trưng bày",
                 location_to=f"Khách hàng ({kenh_ban})",
@@ -869,12 +970,12 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 actor_role="cashier",
             )
             invoice_items.append({
-                "MaSP": item.MaSP,
+                "MaSP": item["MaSP"],
                 "TenSP": ten_sp,
                 "DonVi": don_vi,
-                "SoLuong": item.SoLuong,
-                "DonGia": item.DonGia,
-                "ThanhTien": round(item.SoLuong * item.DonGia, 2),
+                "SoLuong": item["SoLuong"],
+                "DonGia": item["DonGia"],
+                "ThanhTien": round(item["SoLuong"] * item["DonGia"], 2),
                 "lot_allocations": [],
             })
 
@@ -884,13 +985,13 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 valid_lots = db.execute(
                     sa_select(inventory_lots)
                     .where(
-                        inventory_lots.c.product_code == item.MaSP,
+                        inventory_lots.c.product_code == item["MaSP"],
                         inventory_lots.c.quantity_on_hand > 0,
                         inventory_lots.c.expires_at >= date.today(),
                     )
                     .order_by(inventory_lots.c.expires_at.asc(), inventory_lots.c.received_at.asc(), inventory_lots.c.id.asc())
                 ).mappings().all()
-                rem_lot = int(item.SoLuong)
+                rem_lot = int(item["SoLuong"])
                 for lot in valid_lots:
                     if rem_lot <= 0:
                         break
@@ -906,11 +1007,12 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                     )
                     invoice_items[-1]["lot_allocations"].append({"lot_id": lot["id"], "qty_deducted": take})
                     rem_lot -= take
-            except Exception:
-                pass
+            except Exception as fefo_exc:
+                logger.warning("FEFO lot sync warning for %s (%s): %s", item["MaSP"], ma_hd, fefo_exc)
 
+        diem_cong_thuc = diem_cong if is_paid_status else 0
         if ma_kh:
-            diem_con_lai = max(0, diem_truoc - diem_su_dung + diem_cong)
+            diem_con_lai = max(0, diem_truoc - diem_su_dung + diem_cong_thuc)
             db.execute(
                 text("""
                     UPDATE KHACHHANG
@@ -927,7 +1029,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                 diem_truoc=diem_truoc,
                 diem_su_dung=diem_su_dung,
                 tien_giam_tu_diem=tien_giam_tu_diem,
-                diem_cong=diem_cong,
+                diem_cong=diem_cong_thuc,
                 diem_con_lai=diem_con_lai,
             )
 
@@ -938,7 +1040,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         ten_nv = _get_val(dict(nv_row), "HoTen", default=req.MaNV) if nv_row else req.MaNV
 
         # Đồng bộ hóa đơn điện tử + chứng từ thanh toán + phân bổ lô vào cùng Transaction
-        qr_info = build_qr_data(ma_hd, req.TongTien) if is_transfer_like else {}
+        qr_info = build_qr_data(ma_hd, computed_total) if is_transfer_like else {}
         transfer_content = (req.TransferContent or qr_info.get("transfer_content") or f"WINMART {ma_hd}").strip()
         qr_url = qr_info.get("qr_url") if is_transfer_like else None
         try:
@@ -956,12 +1058,12 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                         delivery_address=req.DiaChiGiaoHang.strip() if req.DiaChiGiaoHang else None,
                         shipping_carrier=req.DonViVanChuyen.strip() if req.DonViVanChuyen else ("WinMart Express" if kenh_ban.lower() == "online" else "Nhận trực tiếp tại quầy"),
                         delivery_window=req.ThoiGianGiaoHang.strip() if req.ThoiGianGiaoHang else ("Giao nhanh 2-4 giờ" if kenh_ban.lower() == "online" else "Ngay tại quầy"),
-                        subtotal_amount=float(req.TongTien) + float(req.SoTienGiamGia or 0),
-                        promo_discount_amount=max(0.0, float(req.SoTienGiamGia or 0) - float(tien_giam_tu_diem or 0)),
+                        subtotal_amount=float(computed_total) + float(safe_discount_total or 0),
+                        promo_discount_amount=max(0.0, float(safe_discount_total or 0) - float(tien_giam_tu_diem or 0)),
                         points_used=diem_su_dung,
                         points_discount_amount=tien_giam_tu_diem,
                         points_earned=diem_cong,
-                        total_amount=float(req.TongTien),
+                        total_amount=float(computed_total),
                         idempotency_key=ma_chong_trung or f"POS:{ma_hd}",
                     )
                 )
@@ -996,7 +1098,7 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                         invoice_id=einv_id,
                         payment_method=req.HinhThucThanhToan,
                         payment_status="paid" if is_paid_status else "pending",
-                        amount=float(req.TongTien),
+                        amount=float(computed_total),
                         bank_bin=req.BankBin or qr_info.get("bank_bin") or BANK_BIN,
                         bank_account=BANK_ACCOUNT,
                         bank_account_name=req.BankName or BANK_ACCOUNT_NAME,
@@ -1006,8 +1108,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
                         paid_at=datetime.now() if is_paid_status else None,
                     )
                 )
-        except Exception:
-            pass
+        except Exception as einv_exc:
+            logger.exception("E-invoice snapshot sync warning for %s: %s", ma_hd, einv_exc)
 
         db.commit()
         clean_items = [{k: v for k, v in it.items() if k != "lot_allocations"} for it in invoice_items]
@@ -1026,8 +1128,8 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
             "DonViVanChuyen": req.DonViVanChuyen,
             "ThoiGianGiaoHang": req.ThoiGianGiaoHang,
             "TrangThaiThanhToan": trang_thai_tt,
-            "TongTien": req.TongTien,
-            "SoTienGiamGia": req.SoTienGiamGia,
+            "TongTien": computed_total,
+            "SoTienGiamGia": safe_discount_total,
             "DiemTruoc": diem_truoc,
             "DiemSuDung": diem_su_dung,
             "TienGiamTuDiem": tien_giam_tu_diem,
@@ -1052,7 +1154,16 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
 
 
 @app.post("/api/pos/invoices/{ma_hd}/confirm-payment")
-def confirm_pos_invoice_payment(ma_hd: str, db: Session = Depends(get_db)):
+def confirm_pos_invoice_payment(
+    ma_hd: str,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "cashier"),
+        "Chỉ Thu ngân hoặc Cửa hàng trưởng mới có quyền xác nhận đối soát thanh toán.",
+    )
     ensure_retail_core_schema(db.get_bind())
     return confirm_invoice_payment_tx(db, ma_hd)
 
@@ -1137,7 +1248,16 @@ def cancel_pos_invoice(
 
 
 @app.get("/api/pos/shift-expected")
-def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(get_db)):
+def get_shift_expected_cash(
+    ma_nv: Optional[str] = None,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "cashier"),
+        "Chỉ Thu ngân hoặc Cửa hàng trưởng mới có quyền xem doanh thu két ca.",
+    )
     params = {}
     nv_filter = ""
     if ma_nv and ma_nv.strip():
@@ -1180,7 +1300,16 @@ def get_shift_expected_cash(ma_nv: Optional[str] = None, db: Session = Depends(g
 
 
 @app.post("/api/pos/close-shift")
-def close_shift(req: CloseShiftRequest, db: Session = Depends(get_db)):
+def close_shift(
+    req: CloseShiftRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "cashier"),
+        "Chỉ Thu ngân hoặc Cửa hàng trưởng mới có quyền chốt ca làm việc.",
+    )
     if not req.TenCa or not req.TenCa.strip():
         raise HTTPException(status_code=400, detail="Vui lòng nhập tên ca làm việc!")
     ma_ca = f"CA{random.randint(100000, 999999)}"
@@ -1720,7 +1849,15 @@ def get_suppliers(db: Session = Depends(get_db)):
 
 
 @app.get("/api/warehouse/history")
-def get_warehouse_history(db: Session = Depends(get_db)):
+def get_warehouse_history(
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới có quyền xem lịch sử nhập/hủy kho.",
+    )
     imports = db.execute(
         text("""
             SELECT
@@ -2546,6 +2683,37 @@ def get_summary(
         """)
     ).fetchall()
 
+    slow_products_rows = db.execute(
+        text("""
+            SELECT
+                sp.MaSP,
+                sp.TenSP,
+                sp.SoLuongTonKho,
+                sp.GiaNhap,
+                sp.GiaBan,
+                COALESCE(SUM(CASE WHEN COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch') THEN g.SoLuong ELSE 0 END), 0) AS TongSoLuongBan,
+                COALESCE(SUM(CASE WHEN COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch') THEN g.SoLuong * g.DonGia ELSE 0 END), 0) AS DoanhThuSP
+            FROM SANPHAM sp
+            LEFT JOIN GOM g ON sp.MaSP = g.MaSP
+            LEFT JOIN HOADON hd ON g.MaHD = hd.MaHD
+            WHERE COALESCE(sp.SoLuongTonKho, 0) > 0
+            GROUP BY sp.MaSP, sp.TenSP, sp.SoLuongTonKho, sp.GiaNhap, sp.GiaBan
+            ORDER BY TongSoLuongBan ASC, sp.SoLuongTonKho DESC
+            LIMIT 10
+        """)
+    ).fetchall()
+
+    slow_products_list = []
+    for row in slow_products_rows:
+        d = dict(row._mapping)
+        qty_sold = int(_get_val(d, "TongSoLuongBan", default=0) or 0)
+        rev_sp = float(_get_val(d, "DoanhThuSP", default=0) or 0)
+        slow_products_list.append({
+            **d,
+            "SoLuongBan": qty_sold,
+            "DoanhThu": rev_sp,
+        })
+
     return {
         "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
         "TongGiamGia": float(_get_val(stats, "TongGiamGia", default=0) or 0),
@@ -2555,6 +2723,7 @@ def get_summary(
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
         "SanPhamBanChay": top_products_list,
         "TopSanPham": top_products_list,
+        "SanPhamBanCham": slow_products_list,
         "DoanhThuTheoNgay": revenue_by_date_list,
         "DoanhThuTheoHTTT": [dict(row._mapping) for row in revenue_by_payment],
         "DoanhThuTheoLoai": [dict(row._mapping) for row in revenue_by_category],
@@ -2617,13 +2786,13 @@ def assistant_safe_query(
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
 ):
-    require_optional_roles(
+    claims = require_roles_with_claims(
         authorization,
         ("manager", "cashier", "warehouse"),
         "Chỉ nhân sự cửa hàng WinMart mới được phép truy vấn dữ liệu vận hành.",
     )
     q = (req.question or "").strip().lower()
-    role = (req.role or "cashier").strip().lower()
+    role = str(claims.get("role") or "cashier").strip().lower()
 
     if role == "warehouse" and any(k in q for k in ("doanh thu", "hóa đơn", "hoa don", "chưa thanh toán")):
         return {

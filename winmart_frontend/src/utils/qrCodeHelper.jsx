@@ -1,6 +1,58 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 
+export const VIETQR_CONFIG_KEY = 'winmart_vietqr_receiver_v1';
+
+export const DEFAULT_VIETQR_RECEIVER = {
+  bankBin: '970415',
+  bankName: 'VietinBank',
+  accountNo: '108866889999',
+  accountName: 'WINMART STORE HUE',
+};
+
+export const VIETQR_BANK_OPTIONS = [
+  { bin: '970415', name: 'VietinBank' },
+  { bin: '970436', name: 'Vietcombank' },
+  { bin: '970418', name: 'BIDV' },
+  { bin: '970422', name: 'MB Bank' },
+  { bin: '970407', name: 'Techcombank' },
+  { bin: '970416', name: 'ACB' },
+  { bin: '970432', name: 'VPBank' },
+  { bin: '970423', name: 'TPBank' },
+  { bin: '970405', name: 'Agribank' },
+];
+
+export function getVietQrReceiverConfig() {
+  try {
+    const raw = localStorage.getItem(VIETQR_CONFIG_KEY);
+    if (!raw) return { ...DEFAULT_VIETQR_RECEIVER };
+    const parsed = JSON.parse(raw);
+    return {
+      bankBin: String(parsed?.bankBin || DEFAULT_VIETQR_RECEIVER.bankBin).replace(/\D/g, '').slice(0, 6) || '970415',
+      bankName: String(parsed?.bankName || DEFAULT_VIETQR_RECEIVER.bankName).trim() || 'VietinBank',
+      accountNo: String(parsed?.accountNo || DEFAULT_VIETQR_RECEIVER.accountNo).replace(/[^A-Za-z0-9]/g, '').slice(0, 19) || '108866889999',
+      accountName: String(parsed?.accountName || DEFAULT_VIETQR_RECEIVER.accountName).trim() || 'WINMART STORE HUE',
+    };
+  } catch {
+    return { ...DEFAULT_VIETQR_RECEIVER };
+  }
+}
+
+export function saveVietQrReceiverConfig(next) {
+  const clean = {
+    bankBin: String(next?.bankBin || DEFAULT_VIETQR_RECEIVER.bankBin).replace(/\D/g, '').slice(0, 6) || '970415',
+    bankName: String(next?.bankName || DEFAULT_VIETQR_RECEIVER.bankName).trim() || 'VietinBank',
+    accountNo: String(next?.accountNo || DEFAULT_VIETQR_RECEIVER.accountNo).replace(/[^A-Za-z0-9]/g, '').slice(0, 19) || '108866889999',
+    accountName: String(next?.accountName || DEFAULT_VIETQR_RECEIVER.accountName).trim() || 'WINMART STORE HUE',
+  };
+  try {
+    localStorage.setItem(VIETQR_CONFIG_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore storage errors
+  }
+  return clean;
+}
+
 const tlv = (tag, value) => {
   const val = String(value ?? '');
   const len = String(val.length).padStart(2, '0');
@@ -39,13 +91,14 @@ const toSafeAsciiNote = (raw) =>
  * Quét được trực tiếp bởi app Ngân hàng Việt Nam (VCB, BIDV, VietinBank, MB, Techcombank, VNPAY...)
  */
 export const buildVietQrEmvPayload = ({
-  bankBin = '970415',
-  accountNo = '108866889999',
+  bankBin,
+  accountNo,
   amount = 0,
   addInfo = '',
 } = {}) => {
-  const cleanBin = String(bankBin || '970415').replace(/\D/g, '').slice(0, 6);
-  const cleanAcc = String(accountNo || '108866889999').replace(/[^A-Za-z0-9]/g, '').slice(0, 19);
+  const cfg = getVietQrReceiverConfig();
+  const cleanBin = String(bankBin || cfg.bankBin || '970415').replace(/\D/g, '').slice(0, 6);
+  const cleanAcc = String(accountNo || cfg.accountNo || '108866889999').replace(/[^A-Za-z0-9]/g, '').slice(0, 19);
   const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
   const cleanNote = toSafeAsciiNote(addInfo);
 
@@ -72,7 +125,7 @@ export const buildVietQrEmvPayload = ({
 /**
  * Render mã QR chuẩn ISO/IEC 18004 (ECC-M, quiet zone 4 modules, tương phản đen-trắng 100%)
  */
-export function ScannableQrCode({ value, size = 164, alt = 'Mã QR', className = '', style = {} }) {
+export function ScannableQrCode({ value, size = 176, alt = 'Mã QR', className = '', style = {} }) {
   const [dataUrl, setDataUrl] = useState('');
 
   useEffect(() => {
@@ -81,7 +134,7 @@ export function ScannableQrCode({ value, size = 164, alt = 'Mã QR', className =
     QRCode.toDataURL(text, {
       errorCorrectionLevel: 'M',
       margin: 4,
-      width: Math.max(260, size * 2),
+      width: Math.max(360, size * 3),
       color: {
         dark: '#000000',
         light: '#FFFFFF',
@@ -132,6 +185,7 @@ export function ScannableQrCode({ value, size = 164, alt = 'Mã QR', className =
         height: `${size}px`,
         objectFit: 'contain',
         background: '#FFFFFF',
+        imageRendering: 'pixelated',
         ...style,
       }}
     />

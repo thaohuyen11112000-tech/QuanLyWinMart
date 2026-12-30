@@ -12,13 +12,19 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 try:
-    from auth_core import require_optional_roles
+    from auth_core import require_optional_roles, require_roles, require_roles_with_claims
 except ImportError:
     try:
-        from winmart_backend.auth_core import require_optional_roles
+        from winmart_backend.auth_core import require_optional_roles, require_roles, require_roles_with_claims
     except ImportError:
         def require_optional_roles(*_args, **_kwargs):
             return None
+
+        def require_roles(*_args, **_kwargs):
+            return "manager"
+
+        def require_roles_with_claims(*_args, **_kwargs):
+            return {"role": "manager", "ten_tk": "", "ma_nv": ""}
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -1225,19 +1231,26 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
             lead_lot = valid_lots[0]
             base_price = float(lead_lot["sale_price"])
             cost_price = float(lead_lot["cost_price"])
-            if item.unit_price is not None and float(item.unit_price) >= 0:
-                effective_price = float(item.unit_price)
+            resolved_price = resolve_effective_unit_price(
+                db,
+                pcode,
+                lead_lot["category_code"],
+                lead_lot["brand_line"],
+                base_price,
+                cost_price,
+                bool(loyalty_row),
+                today,
+            )
+            if item.unit_price is not None:
+                client_price = float(item.unit_price)
+                if client_price <= 0 or client_price < max(cost_price, round(resolved_price * 0.9, 0)):
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Đơn giá sản phẩm {pcode} không khớp giá niêm yết hoặc vi phạm giá sàn.",
+                    )
+                effective_price = resolved_price
             else:
-                effective_price = resolve_effective_unit_price(
-                    db,
-                    pcode,
-                    lead_lot["category_code"],
-                    lead_lot["brand_line"],
-                    base_price,
-                    cost_price,
-                    bool(loyalty_row),
-                    today,
-                )
+                effective_price = resolved_price
 
             line_original = round(base_price * item.qty, 2)
             line_total = round(effective_price * item.qty, 2)
@@ -1384,13 +1397,15 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
         )
 
         # 5. Cập nhật Sổ cái tích điểm với khóa phiên bản + khóa chống trừ trùng
+        # Điểm thưởng (EARN) chỉ được cộng khi hóa đơn đã hoàn tất thanh toán (pay_status == 'paid')
         balance_after_tx = 0
+        earned_credited_now = points_earned if pay_status == "paid" else 0
         if loyalty_row:
             old_bal = int(loyalty_row["points_balance"])
             old_life = int(loyalty_row["lifetime_points"])
             old_ver = int(loyalty_row["version"])
-            new_bal = old_bal - points_to_use + points_earned
-            new_life = old_life + points_earned
+            new_bal = old_bal - points_to_use + earned_credited_now
+            new_life = old_life + earned_credited_now
 
             upd_acc = db.execute(
                 loyalty_accounts_tbl.update()
@@ -1427,17 +1442,17 @@ def create_invoice_atomic_tx(db: Session, req: CreateInvoiceInput) -> Dict[str, 
                     )
                 )
 
-            if points_earned > 0:
+            if earned_credited_now > 0:
                 db.execute(
                     loyalty_transactions_tbl.insert().values(
                         customer_code=customer_code,
                         invoice_code=invoice_code,
                         tx_type="EARN",
-                        points_delta=points_earned,
+                        points_delta=earned_credited_now,
                         vnd_equivalent=0,
                         balance_after=new_bal,
                         idempotency_key=f"EARN:{invoice_code}",
-                        note=f"Tích lũy +{points_earned} điểm từ hóa đơn {invoice_code}",
+                        note=f"Tích lũy +{earned_credited_now} điểm từ hóa đơn {invoice_code}",
                     )
                 )
             balance_after_tx = new_bal
@@ -1661,6 +1676,7 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
         if inv:
             if inv["status"] == "cancelled":
                 raise HTTPException(status_code=400, detail=f"Hóa đơn {target} đã hủy, không thể xác nhận thanh toán.")
+            was_pending = inv["status"] != "completed"
             db.execute(
                 invoices_tbl.update()
                 .where(invoices_tbl.c.id == inv["id"])
@@ -1671,9 +1687,51 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
                 .where(invoice_payments_tbl.c.invoice_id == inv["id"])
                 .values(payment_status="paid", paid_at=now)
             )
+            pts_earn = int(inv["points_earned"] or 0)
+            cust_code = inv["customer_code"]
+            if was_pending and cust_code and pts_earn > 0:
+                already_earned = db.execute(
+                    select(loyalty_transactions_tbl.c.id).where(
+                        loyalty_transactions_tbl.c.idempotency_key.in_([f"EARN:{target}", f"POS-EARN:{target}"])
+                    )
+                ).first()
+                if not already_earned:
+                    acc = db.execute(
+                        select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == cust_code)
+                    ).mappings().first()
+                    if acc:
+                        new_bal = int(acc["points_balance"] or 0) + pts_earn
+                        new_life = int(acc["lifetime_points"] or 0) + pts_earn
+                        db.execute(
+                            loyalty_accounts_tbl.update()
+                            .where(loyalty_accounts_tbl.c.customer_code == cust_code)
+                            .values(
+                                points_balance=new_bal,
+                                lifetime_points=new_life,
+                                tier=_resolve_tier(new_life),
+                                version=int(acc["version"] or 0) + 1,
+                                updated_at=now,
+                            )
+                        )
+                        db.execute(
+                            loyalty_transactions_tbl.insert().values(
+                                customer_code=cust_code,
+                                invoice_code=target,
+                                tx_type="EARN",
+                                points_delta=pts_earn,
+                                vnd_equivalent=0,
+                                balance_after=new_bal,
+                                idempotency_key=f"EARN:{target}",
+                                note=f"Cộng +{pts_earn} điểm khi xác nhận thanh toán đơn {target}",
+                            )
+                        )
         legacy_updated = 0
         try:
             with db.begin_nested():
+                hd_prev = db.execute(
+                    text("SELECT MaKH, DiemCong, TrangThaiThanhToan FROM HOADON WHERE MaHD = :ma_hd"),
+                    {"ma_hd": target},
+                ).mappings().first()
                 res_hd = db.execute(
                     text("""
                         UPDATE HOADON
@@ -1683,6 +1741,15 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
                     {"ma_hd": target},
                 )
                 legacy_updated = int(res_hd.rowcount or 0)
+                if hd_prev:
+                    prev_st = str(hd_prev.get("TrangThaiThanhToan") or hd_prev.get("trangthaithanhtoan") or "").lower()
+                    legacy_kh = hd_prev.get("MaKH") or hd_prev.get("makh")
+                    legacy_earn = int(hd_prev.get("DiemCong") or hd_prev.get("diemcong") or 0)
+                    if "chờ" in prev_st and legacy_kh and legacy_earn > 0:
+                        db.execute(
+                            text("UPDATE KHACHHANG SET DiemTichLuy = DiemTichLuy + :pts WHERE MaKH = :kh"),
+                            {"pts": legacy_earn, "kh": legacy_kh},
+                        )
         except Exception:
             pass
         if not inv and legacy_updated == 0:
@@ -1953,9 +2020,21 @@ def create_retail_router(get_db_dep) -> APIRouter:
         return create_scoped_promotion_tx(db, req)
 
     @router.get("/loyalty/{customer_code}/ledger")
-    def api_loyalty_ledger(customer_code: str, db: Session = Depends(get_db_dep)):
+    def api_loyalty_ledger(
+        customer_code: str,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        claims = require_roles_with_claims(
+            authorization,
+            ("manager", "cashier", "customer"),
+            "Vui lòng đăng nhập bằng tài khoản hợp lệ để xem sổ cái điểm hội viên.",
+        )
+        target_code = customer_code.strip()
+        if claims.get("role") == "customer" and str(claims.get("ma_nv") or "").strip() != target_code:
+            raise HTTPException(status_code=403, detail="Không thể xem sổ cái điểm của khách hàng khác.")
         ensure_retail_core_schema(db.get_bind())
-        acc = db.execute(select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == customer_code.strip())).mappings().first()
+        acc = db.execute(select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == target_code)).mappings().first()
         if not acc:
             raise HTTPException(status_code=404, detail="Không tìm thấy sổ cái hội viên.")
         txs = db.execute(
@@ -1970,7 +2049,16 @@ def create_retail_router(get_db_dep) -> APIRouter:
         }
 
     @router.post("/invoices")
-    def api_create_invoice(req: CreateInvoiceInput, db: Session = Depends(get_db_dep)):
+    def api_create_invoice(
+        req: CreateInvoiceInput,
+        authorization: Optional[str] = Header(default=None),
+        db: Session = Depends(get_db_dep),
+    ):
+        require_roles(
+            authorization,
+            ("manager", "cashier", "customer"),
+            "Vui lòng đăng nhập để lập hóa đơn giao dịch.",
+        )
         ensure_retail_core_schema(db.get_bind())
         return create_invoice_atomic_tx(db, req)
 

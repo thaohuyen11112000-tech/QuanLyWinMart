@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DetailModal } from './HierarchyUi.jsx';
 import { BankLogoBadge, BrandVectorMark } from '../utils/paymentBankLogos.jsx';
-import { ScannableQrCode, buildVietQrEmvPayload } from '../utils/qrCodeHelper.jsx';
+import {
+  ScannableQrCode,
+  VIETQR_BANK_OPTIONS,
+  buildVietQrEmvPayload,
+  getVietQrReceiverConfig,
+  saveVietQrReceiverConfig,
+} from '../utils/qrCodeHelper.jsx';
 
 const DOMESTIC_BANKS = [
   'Vietcombank', 'VietinBank', 'BIDV', 'AGRIBANK',
@@ -38,12 +44,6 @@ const INTL_CARDS = [
   { id: 'AMEX', label: 'AMEX', color: '#0369A1', bg: '#F0F9FF' },
 ];
 
-const DEFAULT_QR_BANK = {
-  bin: '970415',
-  accountNo: '108866889999',
-  accountName: 'WINCOMMERCE WINMART',
-};
-
 const initialScreenForOption = (preselected) => {
   if (preselected === 'VNPAY_QR') return 'VNPAY_QR';
   if (preselected === 'APP_VNPAY') return 'APP_VNPAY';
@@ -77,6 +77,11 @@ export default function VnpayGatewayModal({
   const [showGuide, setShowGuide] = useState(false);
   const [remainSec, setRemainSec] = useState(900); // 15:00 theo VNPAY thật
   const [checkingMsg, setCheckingMsg] = useState('');
+  const [receiverCfg, setReceiverCfg] = useState(() => getVietQrReceiverConfig());
+  const [showQrCfg, setShowQrCfg] = useState(false);
+  const [cfgBin, setCfgBin] = useState(() => getVietQrReceiverConfig().bankBin);
+  const [cfgAcc, setCfgAcc] = useState(() => getVietQrReceiverConfig().accountNo);
+  const [cfgName, setCfgName] = useState(() => getVietQrReceiverConfig().accountName);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -96,11 +101,24 @@ export default function VnpayGatewayModal({
   const safeAmount = Math.max(0, Math.round(Number(amount) || 0));
   const safeOrderCode = orderCode || `1798${String(Date.now()).slice(-9)}`;
   const vietQrPayload = buildVietQrEmvPayload({
-    bankBin: DEFAULT_QR_BANK.bin,
-    accountNo: DEFAULT_QR_BANK.accountNo,
+    bankBin: receiverCfg.bankBin,
+    accountNo: receiverCfg.accountNo,
     amount: safeAmount,
     addInfo: `VNPAY ${safeOrderCode}`,
   });
+
+  const handleSaveReceiverCfg = (e) => {
+    e.preventDefault();
+    const meta = VIETQR_BANK_OPTIONS.find((b) => b.bin === cfgBin) || VIETQR_BANK_OPTIONS[0];
+    const saved = saveVietQrReceiverConfig({
+      bankBin: cfgBin,
+      bankName: meta.name,
+      accountNo: cfgAcc,
+      accountName: cfgName,
+    });
+    setReceiverCfg(saved);
+    setShowQrCfg(false);
+  };
 
   const handleBack = () => {
     setCardError('');
@@ -438,13 +456,34 @@ export default function VnpayGatewayModal({
                   <span style={{ color: '#0284C7' }}>PAY</span>
                   <sup style={{ color: '#D32F2F' }}>QR</sup>
                 </div>
-                <ScannableQrCode value={vietQrPayload} size={164} alt="Mã VNPAY-QR chuẩn VietQR" />
-                <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', fontWeight: 600 }}>
-                  NAPAS 247 · {DEFAULT_QR_BANK.accountNo}
+                <ScannableQrCode value={vietQrPayload} size={196} alt="Mã VNPAY-QR chuẩn VietQR" />
+                <div style={{ fontSize: '11px', color: '#475569', marginTop: '6px', fontWeight: 600 }}>
+                  NAPAS 247 · {receiverCfg.bankName} · {receiverCfg.accountNo}
                 </div>
-                <div style={{ fontSize: '12px', fontStyle: 'italic', color: '#0284C7', fontWeight: 700, marginTop: '6px' }}>
-                  Scan to Pay
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                  <span style={{ fontSize: '12px', fontStyle: 'italic', color: '#0284C7', fontWeight: 700 }}>
+                    Scan to Pay
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrCfg((v) => !v)}
+                    style={{ background: '#FFF5F5', border: '1px solid #FECACA', color: '#B71C1C', borderRadius: '999px', padding: '2px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    {showQrCfg ? 'Đóng' : 'Đổi STK nhận QR'}
+                  </button>
                 </div>
+                {showQrCfg && (
+                  <form onSubmit={handleSaveReceiverCfg} style={{ marginTop: '8px', width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', textAlign: 'left' }}>
+                    <select value={cfgBin} onChange={(e) => setCfgBin(e.target.value)} style={{ fontSize: '11.5px', padding: '4px 6px' }}>
+                      {VIETQR_BANK_OPTIONS.map((b) => <option key={b.bin} value={b.bin}>{b.name}</option>)}
+                    </select>
+                    <input value={cfgAcc} onChange={(e) => setCfgAcc(e.target.value)} placeholder="STK thật" style={{ fontSize: '11.5px', padding: '4px 6px' }} required />
+                    <input value={cfgName} onChange={(e) => setCfgName(e.target.value)} placeholder="Tên chủ TK" style={{ gridColumn: '1 / -1', fontSize: '11.5px', padding: '4px 6px' }} required />
+                    <button type="submit" style={{ gridColumn: '1 / -1', background: '#D32F2F', color: '#fff', border: 'none', borderRadius: '6px', padding: '5px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}>
+                      Cập nhật QR thanh toán
+                    </button>
+                  </form>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '4px' }}>

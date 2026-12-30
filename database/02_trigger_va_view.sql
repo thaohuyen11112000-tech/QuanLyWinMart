@@ -11,13 +11,26 @@ GO
 -- 1. CÀI ĐẶT 4 TRIGGER TỰ ĐỘNG KIỂM TRA & CẬP NHẬT KHO / GIÁ KHUYẾN MÃI
 -- ============================================================================
 
--- Trigger 1: Tự động trừ kho khi bán hàng (thêm vào bảng GOM)
+-- Trigger 1: Tự động trừ kho khi bán hàng (thêm vào bảng GOM) + chặn hàng hết hạn / ngừng bán
 CREATE OR ALTER TRIGGER CapNhatTonKho_BanHang
 ON GOM
 AFTER INSERT
 AS
 BEGIN
     SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM SANPHAM sp
+        JOIN inserted i ON sp.MaSP = i.MaSP
+        WHERE DATEDIFF(DAY, CAST(GETDATE() AS DATE), sp.HSD) < 0
+           OR ISNULL(sp.TrangThai, N'Đang bán') = N'Ngừng bán'
+    )
+    BEGIN
+        RAISERROR(N'Sản phẩm đã hết hạn sử dụng hoặc ngừng bán!', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+
     IF EXISTS (
         SELECT 1
         FROM SANPHAM sp
@@ -103,7 +116,7 @@ GO
 -- 2. CÀI ĐẶT 5 VIEW PHỤC VỤ HIỂN THỊ & ĐỐI SOÁT DỮ LIỆU
 -- ============================================================================
 
--- View 1: Danh sách sản phẩm bán hàng (kèm giá KM thấp nhất đang hiệu lực)
+-- View 1: Danh sách sản phẩm bán hàng (chỉ lấy giá KM công khai còn hiệu lực & nhỏ hơn giá bán)
 CREATE OR ALTER VIEW SanPhamBanHang AS
 SELECT
     sp.MaSP,
@@ -116,12 +129,19 @@ SELECT
     sp.TrangThai,
     lsp.TenLoai,
     lsp.NhomBaoQuan,
-    MIN(ad.GiaKM) AS GiaKM
+    MIN(
+        CASE
+            WHEN km.MaKM IS NOT NULL AND km.ChiHoiVien = 0 AND ad.GiaKM > 0 AND ad.GiaKM < sp.GiaBan
+            THEN ad.GiaKM
+            ELSE NULL
+        END
+    ) AS GiaKM
 FROM SANPHAM sp
 JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
 LEFT JOIN APDUNG ad ON sp.MaSP = ad.MaSP
 LEFT JOIN CTKHUYENMAI km ON ad.MaKM = km.MaKM
     AND CAST(GETDATE() AS DATE) BETWEEN km.NgayBD AND km.NgayKT
+WHERE ISNULL(sp.TrangThai, N'Đang bán') <> N'Ngừng bán'
 GROUP BY
     sp.MaSP, sp.TenSP, sp.MaVach, sp.GiaBan, sp.DonVi,
     sp.SoLuongTonKho, sp.HSD, sp.TrangThai, lsp.TenLoai, lsp.NhomBaoQuan;

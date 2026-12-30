@@ -243,7 +243,7 @@ def build_er_tong_the():
     c.link_pair(nv, 730, 145, bdk, "THAO TÁC", "(1,n)", "(0,1)")
 
     c.link_pair(kh, 515, 650, hddt, "ĐẶT MUA", "(1,n)", "(0,1)")
-    c.link_pair(nv, 735, 465, hddt, "XUẤT ĐƠN ĐT", "(1,n)", "(0,1)")
+    c.link_pair((nv[0] + 62, nv[1] + 8), 755, 455, hddt, "XUẤT ĐƠN ĐT", "(1,n)", "(0,1)", box1=(20, 20))
     c.link_pair(hddt, 730, 795, gdd, "GẮN ĐIỂM", "(0,1)", "(0,n)")
     c.link_pair(hddt, 1160, 795, cthd, "CHI TIẾT", "(1,n)", "(1,1)")
     c.link_pair(hddt, 940, 925, ttdt, "THANH TOÁN", "(1,n)", "(1,1)")
@@ -253,7 +253,7 @@ def build_er_tong_the():
 
     # Đưa ĐỔI GIÁ đi lệch sang trái CHI TIẾT HĐĐT (x=1220) để tránh đè PHÂN BỔ/CHI TIẾT HĐĐT
     c.link_pair((sp[0] - 50, sp[1] + 24), 1235, 665, lsg, "ĐỔI GIÁ", "(1,n)", "(1,1)")
-    c.link_pair(nv, 740, 940, lsg, "ĐIỀU CHỈNH", "(1,n)", "(0,1)")
+    c.link_pair((nv[0] + 25, nv[1] + 24), 740, 940, lsg, "ĐIỀU CHỈNH", "(1,n)", "(0,1)", box1=(24, 18))
 
     c.entity(*nv, 140, 48, "NHÂN VIÊN")
     c.entity(*tk, 140, 48, "TÀI KHOẢN")
@@ -385,8 +385,8 @@ def build_er_cum2():
     c.link_pair(sp, 540, 630, lh, "CHIA LÔ", "(1,n)", "(1,1)")
     c.link_pair(sp, 1110, 650, bdk, "BIẾN ĐỘNG", "(1,n)", "(1,1)")
 
-    c.attr(1110, 490, 1020, 585, "SoLuongNhap", rx=56)
-    c.attr(1110, 490, 1200, 585, "DonGiaNhap", rx=56)
+    c.attr(1110, 490, 1020, 412, "SoLuongNhap", rx=56)
+    c.attr(1110, 490, 1205, 412, "DonGiaNhap", rx=56)
     c.attr(820, 650, 965, 650, "SoLuongHuy", rx=54)
 
     c.attr_fan(*lsp, [
@@ -438,7 +438,7 @@ def build_er_cum2():
         (-45, 125, "GiaNhapLo", False, False),
         (65, 125, "GiaBanLo", False, False),
         (155, 75, "NgayNhap", False, False),
-        (130, -85, "HSD", False, False),
+        (-15, -95, "HSD", False, False),
     ])
     c.attr_fan(*bdk, [
         (145, -75, "MaBienDong", True, False),
@@ -447,7 +447,7 @@ def build_er_cum2():
         (35, 125, "TonTruoc", False, False),
         (-75, 125, "TonSau", False, False),
         (-155, 80, "LyDo", False, False),
-        (-155, -70, "NgayTao", False, False),
+        (25, -95, "NgayTao", False, False),
     ])
 
     c.entity(*lsp, 162, 50, "LOẠI SẢN PHẨM")

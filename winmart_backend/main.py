@@ -153,11 +153,17 @@ def checkout(req: CheckoutRequest, db: Session = Depends(get_db)):
         """)
         for item in req.items:
             sp_row = db.execute(
-                text("SELECT SoLuongTonKho, DATEDIFF(DAY, CAST(GETDATE() AS DATE), HSD) AS SoNgayConLai FROM SANPHAM WHERE MaSP = :ma_sp"),
+                text("""
+                    SELECT SoLuongTonKho, ISNULL(TrangThai, N'Đang bán') AS TrangThai,
+                           DATEDIFF(DAY, CAST(GETDATE() AS DATE), HSD) AS SoNgayConLai
+                    FROM SANPHAM WHERE MaSP = :ma_sp
+                """),
                 {"ma_sp": item.MaSP},
             ).mappings().first()
             if not sp_row:
                 raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
+            if str(sp_row["TrangThai"]) == "Ngừng bán":
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} đã ngừng bán!")
             if sp_row["SoNgayConLai"] is not None and int(sp_row["SoNgayConLai"]) < 0:
                 raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} đã hết hạn sử dụng!")
             if int(sp_row["SoLuongTonKho"] or 0) < item.SoLuong:

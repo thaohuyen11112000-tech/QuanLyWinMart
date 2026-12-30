@@ -13,7 +13,7 @@ const DEFAULT_MEMBERS = [
     memberCode: 'WINX-880123',
     fullName: 'Nguyễn Minh Anh',
     tier: 'WinX Gold',
-    points: 2500, // Tương đương 25.000đ
+    points: 2500,
     totalSpent: 4850000,
     history: [
       {
@@ -25,6 +25,78 @@ const DEFAULT_MEMBERS = [
         note: 'Tích điểm đơn mua thực phẩm tươi sống WinMart',
       },
     ],
+  },
+  {
+    phone: '0912345678',
+    memberCode: 'WINX-880245',
+    fullName: 'Trần Thị Bảo Ngọc',
+    tier: 'WinX Platinum',
+    points: 5400,
+    totalSpent: 9650000,
+    history: [
+      {
+        id: 'TX-INIT-02',
+        createdAt: '2026-12-24T14:15:00.000Z',
+        type: 'EARN',
+        pointsDelta: 620,
+        orderTotal: 520000,
+        note: 'Đơn hàng giao nhanh GrabExpress WinMart',
+      },
+    ],
+  },
+  {
+    phone: '0935112233',
+    memberCode: 'WINX-880312',
+    fullName: 'Lê Văn Hoàng',
+    tier: 'WinX Silver',
+    points: 1180,
+    totalSpent: 2150000,
+    history: [
+      {
+        id: 'TX-INIT-03',
+        createdAt: '2026-12-26T10:05:00.000Z',
+        type: 'EARN',
+        pointsDelta: 210,
+        orderTotal: 210000,
+        note: 'Mua tại quầy WinMart',
+      },
+    ],
+  },
+  {
+    phone: '0978456123',
+    memberCode: 'WINX-880419',
+    fullName: 'Phạm Thu Hà',
+    tier: 'WinX Gold',
+    points: 3120,
+    totalSpent: 6120000,
+    history: [
+      {
+        id: 'TX-INIT-04',
+        createdAt: '2026-12-27T17:40:00.000Z',
+        type: 'EARN',
+        pointsDelta: 340,
+        orderTotal: 340000,
+        note: 'Ưu đãi đặc quyền Hội viên WiN MeatDeli',
+      },
+    ],
+  },
+  {
+    phone: '0989654321',
+    memberCode: 'WINX-880506',
+    fullName: 'Đỗ Quang Minh',
+    tier: 'WinX Member',
+    points: 680,
+    totalSpent: 1240000,
+    history: [],
+  },
+  {
+    phone: '0905223344',
+    memberCode: 'WINX-880688',
+    fullName: 'Võ Thị Thanh Tâm',
+    tier: 'WinX Silver',
+    points: 1640,
+    totalSpent: 3180000,
+    history: [],
   },
 ];
 
@@ -100,7 +172,21 @@ export const loadWinxMembers = () => {
       return DEFAULT_MEMBERS;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_MEMBERS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_MEMBERS;
+    const seen = new Set(parsed.map((m) => normalizePhone(m?.phone)));
+    let changed = false;
+    const merged = [...parsed];
+    DEFAULT_MEMBERS.forEach((def) => {
+      if (!seen.has(normalizePhone(def.phone))) {
+        merged.push(def);
+        seen.add(normalizePhone(def.phone));
+        changed = true;
+      }
+    });
+    if (changed) {
+      localStorage.setItem(WINX_STORAGE_KEY, JSON.stringify(merged));
+    }
+    return merged;
   } catch {
     return DEFAULT_MEMBERS;
   }

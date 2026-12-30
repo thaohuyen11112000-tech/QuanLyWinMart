@@ -176,14 +176,22 @@ def test_online_einvoice_qr_points_deduction_and_idempotency_lock(db_session):
     assert first["points_used"] == 100
     assert first["points_discount_amount"] == 10000
     assert first["total_amount"] == 280000
-    assert first["points_earned"] == 28  # 280.000 // 10.000
-    assert first["points_balance_after"] == 250 - 100 + 28  # 178
+    assert first["points_earned"] == 28  # 280.000 // 10.000 (cộng sau khi xác nhận thanh toán)
+    assert first["points_balance_after"] == 250 - 100  # 150 (trừ điểm dùng trước, chưa cộng điểm pending)
     assert "VIETQR|" in first["payment"]["qr_payload"]
     assert "WINMART HD_ONL_001" in first["payment"]["transfer_content"]
 
     # Gửi lặp lại cùng idempotency_key: không được trừ kho hay trừ điểm thêm lần 2
     duplicate = create_invoice_atomic_tx(db_session, payload)
     assert duplicate["invoice_code"] == "HD_ONL_001"
+
+    acc_pending = db_session.execute(
+        select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == "0905111222")
+    ).mappings().first()
+    assert acc_pending["points_balance"] == 150
+
+    confirmed = confirm_invoice_payment_tx(db_session, "HD_ONL_001")
+    assert confirmed["TrangThaiThanhToan"] == "Đã thanh toán"
 
     acc = db_session.execute(
         select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == "0905111222")

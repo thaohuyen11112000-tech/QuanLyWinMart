@@ -183,18 +183,40 @@ def resolve_store_role(chuc_vu: Optional[str]) -> str:
     return "cashier"
 
 
+def require_roles(
+    authorization: Optional[str],
+    allowed_roles: tuple,
+    detail_msg: str = "Tài khoản không có quyền thực hiện thao tác này.",
+) -> str:
+    claims = decode_auth_token(authorization)
+    role = resolve_store_role(claims.get("chuc_vu"))
+    if role not in allowed_roles:
+        raise HTTPException(status_code=403, detail=detail_msg)
+    return role
+
+
+def require_roles_with_claims(
+    authorization: Optional[str],
+    allowed_roles: tuple,
+    detail_msg: str = "Tài khoản không có quyền thực hiện thao tác này.",
+) -> Dict[str, Any]:
+    claims = decode_auth_token(authorization)
+    role = resolve_store_role(claims.get("chuc_vu"))
+    if role not in allowed_roles:
+        raise HTTPException(status_code=403, detail=detail_msg)
+    return {**claims, "role": role}
+
+
 def require_optional_roles(
     authorization: Optional[str],
     allowed_roles: tuple,
     detail_msg: str = "Tài khoản không có quyền thực hiện thao tác này.",
 ) -> Optional[str]:
     if not authorization or not str(authorization).startswith("Bearer "):
-        return None
-    claims = decode_auth_token(authorization)
-    role = resolve_store_role(claims.get("chuc_vu"))
-    if role not in allowed_roles:
-        raise HTTPException(status_code=403, detail=detail_msg)
-    return role
+        if os.environ.get("WINMART_ALLOW_ANON_LEGACY", "0") == "1":
+            return None
+        raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để thực hiện thao tác này.")
+    return require_roles(authorization, allowed_roles, detail_msg)
 
 
 def hash_password(plain_password: str) -> str:
