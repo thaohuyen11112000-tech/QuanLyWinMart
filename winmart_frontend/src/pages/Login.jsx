@@ -255,6 +255,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
     }
   });
   const [matKhau, setMatKhau] = useState('');
+  const [useSmsLogin, setUseSmsLogin] = useState(false);
   const [smsOtp, setSmsOtp] = useState('');
   const [smsCooldown, setSmsCooldown] = useState(0);
   const [sendingSms, setSendingSms] = useState(false);
@@ -551,21 +552,20 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          background-image:
-            linear-gradient(90deg, rgba(255,255,255,0) 56%, rgba(235,244,252,0.28) 70%, rgba(238,244,248,0.18) 100%),
-            url('/images/ui/login-bg-scene.png');
+          background-image: url('/images/ui/login-bg-scene.png');
           background-size: cover;
           background-position: 14% bottom;
-          overflow: hidden;
+          overflow-x: hidden;
+          overflow-y: visible;
         }
         .wm-login-stage-grid {
           width: 100%;
           max-width: 1380px;
           margin: 0 auto;
-          padding: 16px 4.5% 24px 4%;
+          padding: 16px 4.5% 18px 4%;
           flex: 1;
           display: grid;
-          grid-template-columns: minmax(0, 1.32fr) minmax(360px, 430px);
+          grid-template-columns: minmax(0, 1.35fr) minmax(350px, 410px);
           gap: 28px;
           align-items: center;
           position: relative;
@@ -592,15 +592,14 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-card {
           background: #FFFFFF;
           border-radius: 22px;
-          padding: 24px 28px 20px;
-          box-shadow:
-            0 20px 50px rgba(15, 23, 42, 0.16),
-            0 0 0 1px rgba(255, 255, 255, 0.95);
+          padding: 26px 28px 20px;
+          box-shadow: 0 20px 46px rgba(15, 23, 42, 0.15);
+          border: 1px solid #F1F5F9;
           width: 100%;
         }
         .wm-login-input-wrap {
           position: relative;
-          margin-bottom: 10px;
+          margin-bottom: 11px;
         }
         .wm-login-input-icon {
           position: absolute;
@@ -613,21 +612,25 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-input {
           width: 100%;
-          height: 43px;
-          border: 1.5px solid #D1D5DB;
+          height: 44px;
+          border: 1px solid #E5E7EB;
           border-radius: 10px;
           padding: 8px 14px 8px 42px;
           font-size: 13.5px;
           color: #111827;
+          background-color: #FFFFFF !important;
           background: #FFFFFF !important;
           transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
         .wm-login-input:-webkit-autofill,
         .wm-login-input:-webkit-autofill:hover,
-        .wm-login-input:-webkit-autofill:focus {
+        .wm-login-input:-webkit-autofill:focus,
+        .wm-login-input:-webkit-autofill:active {
           -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+          box-shadow: 0 0 0 1000px #FFFFFF inset !important;
           -webkit-text-fill-color: #111827 !important;
-          transition: background-color 5000s ease-in-out 0s;
+          caret-color: #111827;
+          transition: background-color 99999s ease-in-out 0s;
         }
         .wm-login-input::placeholder {
           color: #6B7280;
@@ -721,8 +724,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-wave-footer {
           position: relative;
           z-index: 3;
-          padding: 26px 32px 26px;
-          margin-top: -12px;
+          padding: 32px 32px 26px;
+          margin-top: -8px;
+          flex-shrink: 0;
         }
         .wm-login-wave-bg {
           position: absolute;
@@ -770,8 +774,8 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           text-align: center;
           line-height: 1.1;
           transform: rotate(-3.5deg);
-          padding-right: 40px;
-          padding-bottom: 4px;
+          padding-right: 48px;
+          padding-bottom: 14px;
         }
         @media (max-width: 980px) {
           .wm-login-stage { background-position: 18% bottom; }
@@ -959,7 +963,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                     type={showPassword ? 'text' : 'password'}
                     value={matKhau}
                     onChange={(e) => setMatKhau(e.target.value)}
-                    placeholder="Mật khẩu (hoặc dùng mã OTP SMS bên dưới)"
+                    placeholder="Mật khẩu"
                     aria-label="Mật khẩu"
                     autoComplete="current-password"
                   />
@@ -995,34 +999,36 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   </button>
                 </div>
 
-                {/* Mã xác thực SMS */}
-                <div className="wm-login-sms-row">
-                  <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-                    <span className="wm-login-input-icon">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                      </svg>
-                    </span>
-                    <input
-                      id="login-sms-otp"
-                      className="wm-login-input"
-                      value={smsOtp}
-                      onChange={(e) => setSmsOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="Mã xác thực SMS (6 số)"
-                      aria-label="Mã xác thực SMS"
-                      inputMode="numeric"
-                      maxLength={6}
-                    />
+                {/* Mã xác thực SMS (mở gọn khi chọn xác thực SMS OTP) */}
+                {useSmsLogin && (
+                  <div className="wm-login-sms-row">
+                    <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+                      <span className="wm-login-input-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                      </span>
+                      <input
+                        id="login-sms-otp"
+                        className="wm-login-input"
+                        value={smsOtp}
+                        onChange={(e) => setSmsOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="Mã xác thực SMS (6 số)"
+                        aria-label="Mã xác thực SMS"
+                        inputMode="numeric"
+                        maxLength={6}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="wm-login-sms-send-btn"
+                      disabled={sendingSms || smsCooldown > 0}
+                      onClick={() => handleSendSmsOtp('LOGIN', tenTK)}
+                    >
+                      {sendingSms ? 'Đang gửi...' : smsCooldown > 0 ? `Gửi lại (${smsCooldown}s)` : 'Gửi mã SMS'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="wm-login-sms-send-btn"
-                    disabled={sendingSms || smsCooldown > 0}
-                    onClick={() => handleSendSmsOtp('LOGIN', tenTK)}
-                  >
-                    {sendingSms ? 'Đang gửi...' : smsCooldown > 0 ? `Gửi lại (${smsCooldown}s)` : 'Gửi mã SMS'}
-                  </button>
-                </div>
+                )}
 
                 {error && (
                   <div
@@ -1052,7 +1058,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   )}
                 </button>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '11px', fontSize: '12.5px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '11px', fontSize: '12.5px', gap: '8px', flexWrap: 'wrap' }}>
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#374151', cursor: 'pointer', fontWeight: 500 }}>
                     <input
                       type="checkbox"
@@ -1062,26 +1068,43 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                     />
                     <span>Ghi nhớ đăng nhập</span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotTenTK(tenTK);
-                      setForgotMsg({ type: '', text: '' });
-                      setShowForgot((v) => !v);
-                    }}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#DF1A22',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                      padding: 0,
-                    }}
-                  >
-                    Quên mật khẩu?
-                  </button>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setUseSmsLogin((v) => !v)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: useSmsLogin ? '#B91C1C' : '#4B5563',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      {useSmsLogin ? 'Ẩn SMS OTP' : 'Mã SMS OTP'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotTenTK(tenTK);
+                        setForgotMsg({ type: '', text: '' });
+                        setShowForgot((v) => !v);
+                      }}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#DF1A22',
+                        fontSize: '12.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        textDecoration: 'underline',
+                        padding: 0,
+                      }}
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  </div>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '12px 0' }}>
@@ -1106,8 +1129,16 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   <span>Đăng nhập bằng Google</span>
                 </button>
 
-                <div style={{ textAlign: 'center', marginTop: '10px', fontSize: '12px', color: '#6B7280' }}>
-                  Khách hàng mới?{' '}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', fontSize: '12px', color: '#6B7280', gap: '8px', flexWrap: 'wrap' }}>
+                  {typeof onBackToCustomer === 'function' ? (
+                    <button
+                      type="button"
+                      onClick={returnToStorefront}
+                      style={{ background: 'transparent', border: 'none', color: '#6B7280', fontSize: '12px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                    >
+                      ← Quay lại mua sắm
+                    </button>
+                  ) : <span />}
                   <button
                     type="button"
                     onClick={() => { setError(''); setGoogleNotice(''); setShowForgot(false); setAuthTab('REGISTER'); }}
@@ -1333,7 +1364,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               </form>
             )}
 
-            {typeof onBackToCustomer === 'function' && (
+            {authTab !== 'LOGIN' && typeof onBackToCustomer === 'function' && (
               <div style={{ marginTop: '8px', textAlign: 'center' }}>
                 <button
                   type="button"
@@ -1361,12 +1392,12 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             />
             {/* Golden yellow middle wave */}
             <path
-              d="M0,130 C320,110 680,144 1040,122 C1220,112 1350,100 1440,90 L1440,150 L0,150 Z"
+              d="M0,130 C320,110 680,144 1040,126 C1220,118 1350,108 1440,98 L1440,150 L0,150 Z"
               fill="#F6B933"
             />
             {/* WinMart crimson bottom wave */}
             <path
-              d="M0,139 C360,122 740,148 1090,130 C1250,121 1365,112 1440,104 L1440,150 L0,150 Z"
+              d="M0,139 C360,124 740,148 1090,134 C1250,126 1365,118 1440,110 L1440,150 L0,150 Z"
               fill="#D8161E"
             />
           </svg>
