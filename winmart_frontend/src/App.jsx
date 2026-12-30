@@ -21,6 +21,8 @@ import WarehousePage from './pages/WarehousePage.jsx';
 import StaffShiftPage from './pages/StaffShiftPage.jsx';
 import PromoReportPage from './pages/PromoReportPage.jsx';
 import CustomerStoreView from './pages/CustomerStoreView.jsx';
+import DashboardOverviewPage from './pages/DashboardOverviewPage.jsx';
+import { loadWinxMembers } from './data/winxMemberStore.js';
 
 export function normalizeUser(raw) {
   const u = raw?.user ?? raw?.data ?? raw ?? {};
@@ -74,9 +76,11 @@ export default function App() {
     }
     return 'SHELF';
   });
-  const [staffTab, setStaffTab] = useState('warehouse'); // 'warehouse' | 'pos' | 'staff' | 'promo_report'
+  const [staffTab, setStaffTab] = useState('overview'); // 'overview' | 'warehouse' | 'pos' | 'customers' | 'staff' | 'promo' | 'report' | 'promo_report'
   const [brands, setBrands] = useState(FALLBACK_BRANDS);
   const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [showAlertsPop, setShowAlertsPop] = useState(false);
   const [lockMessage, setLockMessage] = useState('');
   const [userPrefs, setUserPrefs] = useState(() =>
     user?.TenTK ? getUserPreferencesLocal(user.TenTK) : { ...DEFAULT_USER_PREFERENCES }
@@ -217,7 +221,7 @@ export default function App() {
     localStorage.setItem('winmart_user', JSON.stringify(cleanUser));
     setLockMessage('');
     setShowAccountSettings(false);
-    setStaffTab(nextRole === 'cashier' ? 'pos' : 'warehouse');
+    setStaffTab(nextRole === 'cashier' ? 'pos' : nextRole === 'warehouse' ? 'warehouse' : 'overview');
     setGlobalSearch('');
     setPosLevel1Id('');
     setPosLevel2Id('');
@@ -388,7 +392,13 @@ export default function App() {
           onOpenModule={
             isInternalUser
               ? (moduleTab) => {
-                  setStaffTab(moduleTab);
+                  const targetTab = moduleTab === 'promo_report' ? 'report' : moduleTab || 'overview';
+                  if (targetTab === 'promo') {
+                    setPromoIntent({ focusSection: 'PROMO', ts: Date.now() });
+                  } else if (targetTab === 'report') {
+                    setPromoIntent({ focusSection: 'REPORT', ts: Date.now() });
+                  }
+                  setStaffTab(targetTab);
                   setViewMode('MODULE');
                 }
               : undefined
@@ -399,129 +409,602 @@ export default function App() {
     );
   }
 
-  // Các mục tính năng riêng chỉ mở khi nhân viên/quản lý chủ động bấm chọn
+  const navigateDashboardTab = (tabId) => {
+    setShowAlertsPop(false);
+    if (tabId === 'promo') {
+      setPromoIntent({ focusSection: 'PROMO', ts: Date.now() });
+    } else if (tabId === 'report') {
+      setPromoIntent({ focusSection: 'REPORT', ts: Date.now() });
+    }
+    setStaffTab(tabId);
+  };
+
+  const nearOrExpiredQuickCount = quickProducts.filter((p) => {
+    const d = p?.SoNgayConLai ?? p?.songayconlai;
+    return d !== undefined && d !== null && Number(d) <= 3;
+  }).length;
+  const winxList = staffTab === 'customers' ? loadWinxMembers() : [];
+
+  const sidebarNavItems = [
+    {
+      id: 'overview',
+      label: 'Tổng quan',
+      visible: true,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'pos',
+      label: 'Đơn hàng',
+      visible: canUsePos,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="20" r="1.4" fill="currentColor" stroke="none" />
+          <circle cx="18" cy="20" r="1.4" fill="currentColor" stroke="none" />
+          <path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L20.5 7H6.2" />
+        </svg>
+      ),
+    },
+    {
+      id: 'warehouse',
+      label: 'Sản phẩm',
+      visible: true,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 8l-9-5-9 5v8l9 5 9-5V8Z" />
+          <path d="M3.3 7.3 12 12l8.7-4.7" />
+          <line x1="12" y1="22" x2="12" y2="12" />
+        </svg>
+      ),
+    },
+    {
+      id: 'customers',
+      label: 'Khách hàng',
+      visible: true,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2 19a7 7 0 0 1 14 0" />
+          <circle cx="18" cy="9" r="2.5" />
+          <path d="M16.5 19a5 5 0 0 1 5.5 0" />
+        </svg>
+      ),
+    },
+    {
+      id: 'staff',
+      label: 'Nhân viên',
+      visible: isManager,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <circle cx="9" cy="11" r="2.5" />
+          <path d="M14 10h4M14 14h4M6 16c1-1.5 5-1.5 6 0" />
+        </svg>
+      ),
+    },
+    {
+      id: 'promo',
+      label: 'Khuyến mãi',
+      visible: isManager,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="8" width="18" height="4" rx="1" />
+          <path d="M5 12v8h14v-8M12 8v12" />
+          <path d="M12 8H8.5a2 2 0 1 1 0-4C10.5 4 12 8 12 8ZM12 8h3.5a2 2 0 1 0 0-4C13.5 4 12 8 12 8Z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'report',
+      label: 'Báo cáo',
+      visible: isManager,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      ),
+    },
+  ].filter((item) => item.visible);
+
+  // Giao diện Quản lý chính kiểu WinMart Dashboard (Sidebar đỏ trái + Top bar trắng)
   return (
-    <div style={{ minHeight: '100vh', background: '#F4F6F8' }}>
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 950,
-          background: '#FFFFFF',
-          borderBottom: '2px solid #D32F2F',
-          padding: '10px 16px',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: '1380px',
-            margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+    <div className="wm-admin-shell">
+      <style>{`
+        .wm-admin-shell {
+          min-height: 100vh;
+          display: grid;
+          grid-template-columns: 222px minmax(0, 1fr);
+          background: #F4F6FA;
+        }
+        .wm-admin-sidebar {
+          background: linear-gradient(180deg, #DC1C24 0%, #C6151C 62%, #B71219 100%);
+          color: #FFFFFF;
+          padding: 18px 12px 14px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          position: sticky;
+          top: 0;
+          height: 100vh;
+          overflow-y: auto;
+          z-index: 950;
+          box-shadow: 4px 0 18px rgba(183, 28, 28, 0.16);
+        }
+        .wm-admin-brand {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 4px 8px 16px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+          margin-bottom: 12px;
+          cursor: pointer;
+          background: transparent;
+          border-top: none;
+          border-left: none;
+          border-right: none;
+          color: #FFFFFF;
+          width: 100%;
+        }
+        .wm-admin-nav-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .wm-admin-nav-btn {
+          width: 100%;
+          border: none;
+          background: transparent;
+          color: rgba(255, 255, 255, 0.92);
+          border-radius: 10px;
+          padding: 10px 13px;
+          font-size: 13.5px;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          cursor: pointer;
+          text-align: left;
+          transition: all 0.15s ease;
+        }
+        .wm-admin-nav-btn:hover {
+          background: rgba(255, 255, 255, 0.15);
+          color: #FFFFFF;
+        }
+        .wm-admin-nav-btn.active {
+          background: #FFFFFF;
+          color: #D32F2F;
+          font-weight: 800;
+          box-shadow: 0 4px 12px rgba(127, 29, 29, 0.25);
+        }
+        .wm-admin-side-card {
+          margin-top: 14px;
+          background: linear-gradient(155deg, rgba(255, 255, 255, 0.96) 0%, #FEF2F2 100%);
+          border-radius: 14px;
+          padding: 12px;
+          color: #991B1B;
+          text-align: center;
+          box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+        }
+        .wm-admin-main-col {
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+        }
+        .wm-admin-topbar {
+          position: sticky;
+          top: 0;
+          z-index: 900;
+          background: #FFFFFF;
+          border-bottom: 1px solid #E5E7EB;
+          padding: 10px 22px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          flex-wrap: wrap;
+        }
+        .wm-admin-search-form {
+          flex: 1 1 280px;
+          max-width: 440px;
+          height: 40px;
+          background: #F3F4F6;
+          border: 1px solid #E5E7EB;
+          border-radius: 999px;
+          padding: 0 14px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .wm-admin-search-form input {
+          border: none !important;
+          outline: none !important;
+          background: transparent !important;
+          flex: 1;
+          min-width: 0;
+          font-size: 13px;
+          color: #1F2937;
+        }
+        @media (max-width: 920px) {
+          .wm-admin-shell { grid-template-columns: 1fr; }
+          .wm-admin-sidebar {
+            position: static;
+            height: auto;
+            padding: 12px;
+          }
+          .wm-admin-nav-list {
+            flex-direction: row;
+            overflow-x: auto;
+            gap: 6px;
+            padding-bottom: 4px;
+          }
+          .wm-admin-nav-btn { width: auto; white-space: nowrap; padding: 7px 12px; font-size: 12.5px; }
+          .wm-admin-side-card { display: none; }
+        }
+      `}</style>
+
+      <aside className="wm-admin-sidebar" aria-label="Menu quản lý WinMart">
+        <div>
+          <button
+            type="button"
+            className="wm-admin-brand"
+            onClick={() => navigateDashboardTab('overview')}
+          >
+            <div style={{ fontSize: '27px', fontWeight: 900, letterSpacing: '-0.7px', lineHeight: 1 }}>
+              WinMart<sup style={{ fontSize: '10px', fontWeight: 800 }}>®</sup>
+            </div>
+            <div style={{ fontSize: '11.5px', fontWeight: 700, fontStyle: 'italic', opacity: 0.92, marginTop: '3px' }}>
+              Tươi ngon mỗi ngày
+            </div>
+          </button>
+
+          <nav className="wm-admin-nav-list">
+            {sidebarNavItems.map((item) => {
+              const isActive =
+                staffTab === item.id ||
+                (item.id === 'report' && staffTab === 'promo_report');
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`wm-admin-nav-btn ${isActive ? 'active' : ''}`}
+                  onClick={() => navigateDashboardTab(item.id)}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              className="wm-admin-nav-btn"
+              onClick={() => setShowAccountSettings(true)}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+              <span>Cài đặt</span>
+            </button>
+
+            <button
+              type="button"
+              className="wm-admin-nav-btn"
+              onClick={() => setShowHelpModal(true)}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+                <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+              </svg>
+              <span>Trợ giúp</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className="wm-admin-side-card">
+          <div style={{ fontWeight: 900, fontSize: '13.5px', color: '#DC2626', lineHeight: 1.25 }}>
+            WinMart Đồng hành cùng bạn! ♥
+          </div>
+          <img
+            src="/images/ui/promo-cart-art.jpg"
+            alt="WinMart Đồng hành cùng bạn"
+            style={{ width: '92px', height: '72px', objectFit: 'contain', margin: '6px auto 8px', display: 'block', mixBlendMode: 'multiply' }}
+          />
+          <button
+            type="button"
+            onClick={() => setViewMode('SHELF')}
+            style={{
+              width: '100%',
+              border: '1px solid #FCA5A5',
+              background: '#FFFFFF',
+              color: '#B91C1C',
+              borderRadius: '8px',
+              padding: '6px 8px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            ← Quay lại kệ hàng
+          </button>
+        </div>
+      </aside>
+
+      <div className="wm-admin-main-col">
+        <header className="wm-admin-topbar">
+          <form
+            className="wm-admin-search-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              executeSmartQuery(globalSearch);
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+            <input
+              value={globalSearch}
+              onChange={(e) => setGlobalSearch(e.target.value)}
+              placeholder="Tìm kiếm đơn hàng, sản phẩm, khách hàng..."
+            />
+          </form>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', position: 'relative' }}>
+            <button
+              type="button"
+              aria-label="Thông báo cửa hàng"
+              onClick={() => setShowAlertsPop((v) => !v)}
+              style={{
+                position: 'relative',
+                width: '38px',
+                height: '38px',
+                borderRadius: '999px',
+                border: '1px solid #E5E7EB',
+                background: '#FFFFFF',
+                color: '#374151',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {nearOrExpiredQuickCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    minWidth: '17px',
+                    height: '17px',
+                    borderRadius: '999px',
+                    background: '#D32F2F',
+                    color: '#FFFFFF',
+                    fontSize: '10px',
+                    fontWeight: 800,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0 4px',
+                  }}
+                >
+                  {nearOrExpiredQuickCount}
+                </span>
+              )}
+            </button>
+
+            {showAlertsPop && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '46px',
+                  right: '140px',
+                  width: '270px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '12px',
+                  boxShadow: '0 14px 30px rgba(15, 23, 42, 0.14)',
+                  padding: '12px',
+                  zIndex: 980,
+                }}
+              >
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#111827', marginBottom: '6px' }}>
+                  Cảnh báo vận hành kho
+                </div>
+                <div style={{ fontSize: '12px', color: '#4B5563', marginBottom: '8px' }}>
+                  Hiện có <b style={{ color: '#D32F2F' }}>{nearOrExpiredQuickCount}</b> mặt hàng cận hạn / quá hạn cần kiểm tra theo lô FEFO.
+                </div>
+                <button
+                  type="button"
+                  className="btn-red"
+                  style={{ width: '100%', padding: '6px 10px', fontSize: '12px', minHeight: 'auto' }}
+                  onClick={() => {
+                    setWarehouseIntent({ alertMode: 'NEAR_DATE', search: '', ts: Date.now() });
+                    navigateDashboardTab('warehouse');
+                  }}
+                >
+                  Kiểm tra Kho &amp; Hạn SD
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowAccountSettings(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                background: '#F9FAFB',
+                border: '1px solid #E5E7EB',
+                borderRadius: '999px',
+                padding: '4px 12px 4px 5px',
+                cursor: 'pointer',
+              }}
+            >
+              <span
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '999px',
+                  background: '#FEE2E2',
+                  color: '#D32F2F',
+                  fontWeight: 800,
+                  fontSize: '12.5px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                {accountLabel.charAt(0).toUpperCase()}
+              </span>
+              <span style={{ textAlign: 'left', lineHeight: 1.15 }}>
+                <b style={{ display: 'block', fontSize: '12.5px', color: '#111827' }}>{accountLabel}</b>
+                <span style={{ fontSize: '11px', color: '#6B7280' }}>{user.ChucVu || 'Nhân viên'}</span>
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="btn-outline"
+              style={{ padding: '6px 11px', fontSize: '12px', minHeight: 'auto', borderRadius: '999px' }}
+              onClick={() => setViewMode('SHELF')}
+            >
+              ← Kệ hàng
+            </button>
+
             <button
               type="button"
               className="btn-red"
-              style={{ padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-              onClick={() => setViewMode('SHELF')}
-            >
-              ← Quay lại bán hàng
-            </button>
-            <button
-              type="button"
-              className={staffTab === 'warehouse' ? 'btn-red' : 'btn-outline'}
-              style={{ padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-              onClick={() => setStaffTab('warehouse')}
-            >
-              Kho &amp; Hạn SD
-            </button>
-            {canUsePos && (
-              <button
-                type="button"
-                className={staffTab === 'pos' ? 'btn-red' : 'btn-outline'}
-                style={{ padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-                onClick={() => setStaffTab('pos')}
-              >
-                Hóa đơn &amp; Chốt ca
-              </button>
-            )}
-            {isManager && (
-              <>
-                <button
-                  type="button"
-                  className={staffTab === 'staff' ? 'btn-red' : 'btn-outline'}
-                  style={{ padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-                  onClick={() => setStaffTab('staff')}
-                >
-                  Nhân sự &amp; Phân ca
-                </button>
-                <button
-                  type="button"
-                  className={staffTab === 'promo_report' ? 'btn-red' : 'btn-outline'}
-                  style={{ padding: '6px 12px', fontSize: '12.5px', minHeight: 'auto' }}
-                  onClick={() => setStaffTab('promo_report')}
-                >
-                  Khuyến mãi &amp; Báo cáo
-                </button>
-              </>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12.5px', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#D32F2F" aria-hidden="true">
-                <circle cx="12" cy="8.5" r="4" />
-                <path d="M4.5 20c0-3.6 3.4-6 7.5-6s7.5 2.4 7.5 6" />
-              </svg>
-              <b>{accountLabel}</b> · {user.ChucVu || 'Nhân viên'}
-            </span>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ padding: '5px 11px', fontSize: '12px', minHeight: 'auto' }}
-              onClick={() => setShowAccountSettings(true)}
-            >
-              Cài đặt tài khoản
-            </button>
-            <button
-              type="button"
-              className="btn-outline"
-              style={{ padding: '5px 11px', fontSize: '12px', minHeight: 'auto' }}
+              style={{ padding: '6px 12px', fontSize: '12px', minHeight: 'auto', borderRadius: '999px' }}
               onClick={handleLogout}
             >
               Đăng xuất
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main style={{ maxWidth: '1380px', margin: '0 auto', padding: '16px' }} ref={searchRef}>
-        {staffTab === 'warehouse' && <WarehousePage user={user} intent={warehouseIntent} />}
-        {staffTab === 'pos' && canUsePos && (
-          <PosPage
-            user={user}
-            cart={cart}
-            setCart={setCart}
-            search={globalSearch}
-            setSearch={setGlobalSearch}
-            level1Id={posLevel1Id}
-            setLevel1Id={setPosLevel1Id}
-            level2Id={posLevel2Id}
-            setLevel2Id={setPosLevel2Id}
-            invoiceJump={posInvoiceJump}
-            onSmartQuery={executeSmartQuery}
-            brands={brands}
-            quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
-          />
-        )}
-        {staffTab === 'staff' && isManager && <StaffShiftPage intent={staffIntent} />}
-        {staffTab === 'promo_report' && isManager && <PromoReportPage intent={promoIntent} />}
-      </main>
+        <main style={{ maxWidth: '1380px', width: '100%', margin: '0 auto', padding: '18px 20px' }} ref={searchRef}>
+          {staffTab === 'overview' && (
+            <DashboardOverviewPage
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              canUsePos={canUsePos}
+              isManager={isManager}
+              onNavigateTab={navigateDashboardTab}
+              onOpenShelf={() => setViewMode('SHELF')}
+            />
+          )}
+          {staffTab === 'customers' && (
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                <div>
+                  <h3 style={{ color: '#D32F2F', margin: 0 }}>Khách hàng &amp; Hội viên WinX</h3>
+                  <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
+                    Theo dõi hạng thành viên, số dư điểm tích lũy và tổng chi tiêu
+                  </div>
+                </div>
+                {canUsePos && (
+                  <button
+                    type="button"
+                    className="btn-red"
+                    style={{ padding: '7px 14px', fontSize: '12.5px', minHeight: 'auto' }}
+                    onClick={() => navigateDashboardTab('pos')}
+                  >
+                    + Tra cứu / Tích điểm tại quầy POS
+                  </button>
+                )}
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Mã thẻ WinX</th>
+                      <th>Họ và tên</th>
+                      <th>Số điện thoại</th>
+                      <th>Hạng thành viên</th>
+                      <th>Điểm khả dụng</th>
+                      <th>Tổng chi tiêu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {winxList.length === 0 ? (
+                      <tr><td colSpan={6} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có dữ liệu hội viên.</td></tr>
+                    ) : (
+                      winxList.map((m) => (
+                        <tr key={m.memberCode || m.phone}>
+                          <td><b>{m.memberCode}</b></td>
+                          <td>{m.fullName}</td>
+                          <td>{m.phone}</td>
+                          <td><span className="badge-ok">{m.tier || 'WinX Member'}</span></td>
+                          <td><b style={{ color: '#D32F2F' }}>{Number(m.points || 0).toLocaleString()} điểm</b></td>
+                          <td><b>{Number(m.totalSpent || 0).toLocaleString()}đ</b></td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          {staffTab === 'warehouse' && <WarehousePage user={user} intent={warehouseIntent} />}
+          {staffTab === 'pos' && canUsePos && (
+            <PosPage
+              user={user}
+              cart={cart}
+              setCart={setCart}
+              search={globalSearch}
+              setSearch={setGlobalSearch}
+              level1Id={posLevel1Id}
+              setLevel1Id={setPosLevel1Id}
+              level2Id={posLevel2Id}
+              setLevel2Id={setPosLevel2Id}
+              invoiceJump={posInvoiceJump}
+              onSmartQuery={executeSmartQuery}
+              brands={brands}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+            />
+          )}
+          {staffTab === 'staff' && isManager && <StaffShiftPage intent={staffIntent} />}
+          {(staffTab === 'promo' || staffTab === 'report' || staffTab === 'promo_report') && isManager && (
+            <PromoReportPage intent={promoIntent} onNavigateInvoices={() => navigateDashboardTab('pos')} />
+          )}
+        </main>
+      </div>
+
+      {showHelpModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{ position: 'fixed', inset: 0, zIndex: 1200, background: 'rgba(15, 23, 42, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}
+          onClick={() => setShowHelpModal(false)}
+        >
+          <div className="card" style={{ maxWidth: '460px', width: '100%' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ color: '#D32F2F', margin: '0 0 8px' }}>Hướng dẫn nhanh WinMart POS</h3>
+            <div style={{ fontSize: '13px', color: '#374151', lineHeight: 1.6 }}>
+              <div>• <b>Tổng quan:</b> Theo dõi doanh thu, đơn hàng, top sản phẩm bán chạy và cảnh báo kho.</div>
+              <div>• <b>Đơn hàng:</b> Lập hóa đơn POS, thanh toán Tiền mặt / QR VNPAY và chốt ca thu ngân.</div>
+              <div>• <b>Sản phẩm:</b> Quản lý tồn kho theo lô FEFO, ngưỡng tồn thấp và hạn sử dụng.</div>
+              <div>• <b>Khuyến mãi &amp; Báo cáo:</b> Quản lý CTKM, xuất báo cáo CSV và biểu đồ thống kê.</div>
+            </div>
+            <div style={{ marginTop: '14px', textAlign: 'right' }}>
+              <button type="button" className="btn-red" style={{ padding: '6px 14px', fontSize: '12.5px', minHeight: 'auto' }} onClick={() => setShowHelpModal(false)}>
+                Đã hiểu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {accountSettingsModalNode}
     </div>
   );

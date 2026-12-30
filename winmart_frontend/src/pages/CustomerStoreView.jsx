@@ -1676,6 +1676,7 @@ export default function CustomerStoreView({
               type="button"
               className="wm-mm-brand"
               aria-label="Trang chủ WinMart"
+              style={{ flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1 }}
               onClick={() => {
                 closeProductDetail();
                 resetFilters();
@@ -1683,11 +1684,14 @@ export default function CustomerStoreView({
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <svg width="138" height="36" viewBox="0 0 156 40" fill="none" aria-hidden="true">
-                <text x="0" y="30" fill="#FFFFFF" fontSize="30" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="-0.5">
+              <svg width="136" height="31" viewBox="0 0 156 36" fill="none" aria-hidden="true">
+                <text x="0" y="28" fill="#FFFFFF" fontSize="30" fontWeight="900" fontFamily="Arial, Helvetica, sans-serif" letterSpacing="-0.5">
                   WinMart
                 </text>
               </svg>
+              <span style={{ fontSize: '9.5px', fontWeight: 800, letterSpacing: '0.4px', color: 'rgba(255,255,255,0.92)', marginTop: '1px' }}>
+                TƯƠI NGON THƯỢNG HẠNG!
+              </span>
             </button>
 
             <div className="wm-mm-search-wrap" ref={searchWrapRef}>
@@ -1782,8 +1786,8 @@ export default function CustomerStoreView({
                 <button
                   type="button"
                   className="wm-mm-inline-btn"
-                  onClick={() => typeof onOpenModule === 'function' && onOpenModule('pos')}
-                  title={accountLabel ? `${roleLabel} · ${accountLabel}` : roleLabel}
+                  onClick={() => typeof onOpenModule === 'function' && onOpenModule('overview')}
+                  title={accountLabel ? `${roleLabel} · ${accountLabel} (Vào Tổng quan)` : roleLabel}
                 >
                   <span className="wm-mm-user-avatar">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">

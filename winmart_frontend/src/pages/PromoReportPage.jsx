@@ -497,7 +497,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
         </aside>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div className="card">
+          <div className="card" style={{ order: intent?.focusSection === 'REPORT' ? 2 : 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
               <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi</h3>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -568,7 +568,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
             )}
           </div>
 
-          <div className="card">
+          <div className="card" style={{ order: intent?.focusSection === 'REPORT' ? 1 : 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
               <h3 style={{ color: '#D32F2F', margin: 0 }}>Báo cáo thống kê</h3>
               <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportReportCsv}>Xuất báo cáo (.CSV)</button>
