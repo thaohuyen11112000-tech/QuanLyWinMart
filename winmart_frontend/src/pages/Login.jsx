@@ -1,4 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
+import loginBgWinmart from '../assets/login-bg-winmart.png';
+import WinMartLogo from '../components/WinMartLogo.jsx';
 import {
   forgotPasswordApi,
   loginApi,
@@ -61,174 +63,128 @@ const BENEFIT_ITEMS = [
   },
 ];
 
-function WinMartLogo({ color = '#FFFFFF', regColor, width = 142, height = 36 }) {
-  const rFill = regColor || color;
-  return (
-    <svg width={width} height={height} viewBox="0 0 176 42" fill="none" aria-hidden="true">
-      <g transform="translate(4, 29) rotate(-7)">
-        <text
-          x="0"
-          y="0"
-          fill={color}
-          fontSize="31"
-          fontWeight="900"
-          fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-          letterSpacing="-1"
-        >
-          W
-        </text>
-      </g>
-      <text
-        x="34"
-        y="30"
-        fill={color}
-        fontSize="29.5"
-        fontWeight="900"
-        fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-        letterSpacing="-0.7"
-      >
-        inMart
-      </text>
-      <text
-        x="128"
-        y="15"
-        fill={rFill}
-        fontSize="11"
-        fontWeight="800"
-        fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-      >
-        ®
-      </text>
-    </svg>
-  );
-}
-
 function HeroSloganSvg() {
   return (
     <svg
       className="wm-login-hero-svg"
-      viewBox="0 0 600 185"
+      viewBox="0 0 610 192"
       fill="none"
       role="img"
-      aria-label="WinMart Tươi ngon mỗi ngày - Mua sắm dễ dàng, Sống tiện lợi hơn"
+      aria-label="WinMart Tươi ngon thượng hạng - Mua sắm dễ dàng, Sống tiện lợi hơn"
     >
-      {/* Yellow burst rays top-left */}
-      <line x1="92" y1="30" x2="64" y2="16" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
-      <line x1="109" y1="18" x2="97" y2="3" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
-      <line x1="85" y1="50" x2="56" y2="55" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
+      <g transform="rotate(-2.4 300 95)">
+        {/* Yellow burst rays top-left */}
+        <line x1="94" y1="30" x2="66" y2="16" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
+        <line x1="112" y1="18" x2="100" y2="3" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
+        <line x1="87" y1="50" x2="58" y2="55" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
 
-      {/* Line 1: WinMart® with crisp white sticker border */}
-      <g transform="translate(132, 60) rotate(-7)">
+        {/* Line 1: WinMart® matching shared WinMartLogo geometry + crisp white sticker outline */}
+        <g transform="translate(136, 4) scale(1.26)">
+          <path
+            d="M11 10.5C13.6 9.9 15.8 11.4 16.7 14.3L22.3 32.1L27.9 16.6C28.8 14.1 30.8 12.8 33.1 12.8C35.4 12.8 37.3 14.1 38.2 16.6L43.5 32.1L49.4 13.7C50.2 11.1 52.3 9.7 54.8 10.3C57.2 10.9 58.6 13.1 57.8 15.8L48.7 41.4C47.7 44.1 45.6 45.4 43.2 45.4C40.7 45.4 38.7 44 37.7 41.3L33 27.9L28 41.3C27 44 25 45.4 22.5 45.4C20.1 45.4 18 44.1 17 41.4L8.2 16.3C7.3 13.7 8.6 11.1 11 10.5Z"
+            fill="#DF1A22"
+            stroke="#FFFFFF"
+            strokeWidth="10"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            paintOrder="stroke fill"
+          />
+          <text
+            x="61"
+            y="40.5"
+            fill="#DF1A22"
+            stroke="#FFFFFF"
+            strokeWidth="10"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            paintOrder="stroke fill"
+            fontSize="35.5"
+            fontWeight="900"
+            fontFamily="'Nunito', 'Quicksand', 'Segoe UI Rounded', 'Arial Rounded MT Bold', 'Segoe UI', Arial, sans-serif"
+            letterSpacing="-0.8"
+          >
+            inMart
+          </text>
+          <text
+            x="176"
+            y="19"
+            fill="#DF1A22"
+            stroke="#FFFFFF"
+            strokeWidth="4.5"
+            strokeLinejoin="round"
+            paintOrder="stroke fill"
+            fontSize="13.5"
+            fontWeight="800"
+            fontFamily="'Segoe UI', Arial, sans-serif"
+          >
+            ®
+          </text>
+        </g>
+
+        {/* Line 2: Tươi ngon thượng hạng + hand-drawn red heart */}
         <text
-          x="0"
-          y="0"
-          fill="#DF1A22"
+          x="266"
+          y="116"
+          textAnchor="middle"
+          fill="#D8161E"
           stroke="#FFFFFF"
-          strokeWidth="12"
+          strokeWidth="11"
           strokeLinejoin="round"
           strokeLinecap="round"
           paintOrder="stroke fill"
-          fontSize="55"
+          fontSize="38"
           fontWeight="900"
-          fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
+          fontStyle="italic"
+          fontFamily="'Nunito', 'Segoe UI', Georgia, sans-serif"
         >
-          W
+          Tươi ngon thượng hạng
+        </text>
+
+        {/* Hand-drawn outline heart */}
+        <g transform="translate(498, 82) rotate(8)">
+          <path
+            d="M19 32 C8.5 23.5 2 17 2 10 C2 5 6 1.5 10.8 1.5 C14 1.5 16.8 3.2 19 6.2 C21.2 3.2 24 1.5 27.2 1.5 C32 1.5 36 5 36 10 C36 17 29.5 23.5 19 32 Z"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="8.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M19 32 C8.5 23.5 2 17 2 10 C2 5 6 1.5 10.8 1.5 C14 1.5 16.8 3.2 19 6.2 C21.2 3.2 24 1.5 27.2 1.5 C32 1.5 36 5 36 10 C36 17 29.5 23.5 19 32 Z"
+            fill="none"
+            stroke="#DF1A22"
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+        </g>
+
+        {/* Curved golden yellow brush underline */}
+        <path
+          d="M84 139 Q 282 122 492 137"
+          stroke="#FBBF24"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+
+        {/* Subtitle */}
+        <text
+          x="290"
+          y="169"
+          textAnchor="middle"
+          fill="#1E293B"
+          stroke="#FFFFFF"
+          strokeWidth="5"
+          strokeLinejoin="round"
+          paintOrder="stroke fill"
+          fontSize="17.5"
+          fontWeight="800"
+          fontStyle="italic"
+          fontFamily="'Segoe UI', Arial, sans-serif"
+        >
+          Mua sắm dễ dàng  •  Sống tiện lợi hơn
         </text>
       </g>
-      <text
-        x="186"
-        y="60"
-        fill="#DF1A22"
-        stroke="#FFFFFF"
-        strokeWidth="12"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        paintOrder="stroke fill"
-        fontSize="53"
-        fontWeight="900"
-        fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-        letterSpacing="-1"
-      >
-        inMart
-      </text>
-      <text
-        x="362"
-        y="32"
-        fill="#DF1A22"
-        stroke="#FFFFFF"
-        strokeWidth="5"
-        strokeLinejoin="round"
-        paintOrder="stroke fill"
-        fontSize="15"
-        fontWeight="800"
-        fontFamily="'Segoe UI', Arial, Helvetica, sans-serif"
-      >
-        ®
-      </text>
-
-      {/* Line 2: Tươi ngon mỗi ngày + hand-drawn red heart */}
-      <text
-        x="262"
-        y="116"
-        textAnchor="middle"
-        fill="#D8161E"
-        stroke="#FFFFFF"
-        strokeWidth="11"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        paintOrder="stroke fill"
-        fontSize="41"
-        fontWeight="900"
-        fontStyle="italic"
-        fontFamily="'Segoe UI', Georgia, sans-serif"
-      >
-        Tươi ngon mỗi ngày
-      </text>
-
-      {/* Hand-drawn outline heart */}
-      <g transform="translate(478, 80) rotate(8)">
-        <path
-          d="M19 32 C8.5 23.5 2 17 2 10 C2 5 6 1.5 10.8 1.5 C14 1.5 16.8 3.2 19 6.2 C21.2 3.2 24 1.5 27.2 1.5 C32 1.5 36 5 36 10 C36 17 29.5 23.5 19 32 Z"
-          fill="none"
-          stroke="#FFFFFF"
-          strokeWidth="8.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M19 32 C8.5 23.5 2 17 2 10 C2 5 6 1.5 10.8 1.5 C14 1.5 16.8 3.2 19 6.2 C21.2 3.2 24 1.5 27.2 1.5 C32 1.5 36 5 36 10 C36 17 29.5 23.5 19 32 Z"
-          fill="none"
-          stroke="#DF1A22"
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-        />
-      </g>
-
-      {/* Curved golden yellow brush underline */}
-      <path
-        d="M84 139 Q 278 122 478 137"
-        stroke="#FBBF24"
-        strokeWidth="6.5"
-        strokeLinecap="round"
-        fill="none"
-      />
-
-      {/* Subtitle */}
-      <text
-        x="284"
-        y="168"
-        textAnchor="middle"
-        fill="#1E293B"
-        stroke="#FFFFFF"
-        strokeWidth="5"
-        strokeLinejoin="round"
-        paintOrder="stroke fill"
-        fontSize="17.5"
-        fontWeight="800"
-        fontStyle="italic"
-        fontFamily="'Segoe UI', Arial, sans-serif"
-      >
-        Mua sắm dễ dàng  •  Sống tiện lợi hơn
-      </text>
     </svg>
   );
 }
@@ -442,6 +398,15 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           flex-direction: column;
           background: #E8F4FD;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+          position: relative;
+          isolation: isolate;
+        }
+        .wm-login-page::before,
+        .wm-login-page::after,
+        .wm-login-stage::before,
+        .wm-login-stage::after {
+          content: none !important;
+          display: none !important;
         }
         .wm-login-topbar {
           background: linear-gradient(90deg, #CC121B 0%, #DF1A22 50%, #C8121B 100%);
@@ -554,9 +519,14 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          background-image: url('/images/ui/login-bg-scene.png');
+          background-color: #DCEEFF;
           background-size: cover;
-          background-position: 14% bottom;
+          background-position: center;
+          background-repeat: no-repeat;
+          filter: none;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
+          transform: none;
           overflow-x: hidden;
           overflow-y: visible;
         }
@@ -577,23 +547,29 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           align-self: flex-start;
           padding-top: 2px;
           padding-left: 4.5%;
-          max-width: 580px;
+          max-width: 590px;
           text-align: center;
-          transform: rotate(-3deg);
-          transform-origin: center;
+          transform: none;
+          filter: none;
           user-select: none;
         }
         .wm-login-hero-svg {
           width: 100%;
-          max-width: 525px;
+          max-width: 545px;
           height: auto;
           display: block;
           margin: 0 auto;
-          filter: drop-shadow(0 5px 14px rgba(15, 23, 42, 0.14));
+          filter: none;
         }
         .wm-login-card {
           position: relative;
+          z-index: 5;
+          isolation: isolate;
           background: #FFFFFF;
+          opacity: 1;
+          filter: none;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
           border-radius: 22px;
           padding: 30px 34px 28px;
           box-shadow: 0 20px 48px rgba(15, 23, 42, 0.15);
@@ -729,11 +705,13 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-google-btn {
           width: 100%;
-          height: 41px;
+          height: 44px;
           border: 1.5px solid #D1D5DB;
           border-radius: 10px;
-          background: #FFFFFF;
-          color: #1F2937;
+          background: #FFFFFF !important;
+          color: #1F2937 !important;
+          opacity: 1 !important;
+          filter: none !important;
           font-size: 13.5px;
           font-weight: 600;
           cursor: pointer;
@@ -803,9 +781,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           padding-bottom: 14px;
         }
         @media (max-width: 980px) {
-          .wm-login-stage { background-position: 18% bottom; }
+          .wm-login-stage { background-position: center; }
           .wm-login-stage-grid { grid-template-columns: 1fr; padding: 14px 16px 26px; gap: 10px; }
-          .wm-login-hero-copy { padding-left: 0; margin: 0 auto; max-width: 460px; transform: rotate(-1.5deg); }
+          .wm-login-hero-copy { padding-left: 0; margin: 0 auto; max-width: 480px; }
           .wm-login-card { max-width: 430px; margin: 0 auto; }
           .wm-login-loc-btn { display: none; }
           .wm-login-signature { padding-right: 0; }
@@ -882,7 +860,10 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         </div>
       </header>
 
-      <div className="wm-login-stage">
+      <div
+        className="wm-login-stage"
+        style={{ backgroundImage: `url(${loginBgWinmart})` }}
+      >
         <div className="wm-login-stage-grid">
           <div className="wm-login-hero-copy">
             <HeroSloganSvg />
@@ -906,7 +887,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
 
             <div style={{ textAlign: 'center', marginBottom: '18px' }}>
               <div style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: '4px' }}>
-                <WinMartLogo color="#DF1A22" regColor="#DF1A22" width={136} height={34} />
+                <WinMartLogo color="#DF1A22" regColor="#DF1A22" width={144} height={36} />
               </div>
               <h1 style={{ fontSize: '23px', fontWeight: 800, color: '#1F2937', margin: '4px 0 4px' }}>
                 {authTab === 'LOGIN' ? 'Đăng nhập tài khoản' : 'Đăng ký hội viên WinMart'}
