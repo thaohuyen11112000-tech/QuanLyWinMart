@@ -23,7 +23,17 @@ import PromoReportPage from './pages/PromoReportPage.jsx';
 import CustomerStoreView from './pages/CustomerStoreView.jsx';
 import DashboardOverviewPage from './pages/DashboardOverviewPage.jsx';
 import CustomerWinClubPage from './pages/CustomerWinClubPage.jsx';
-import { loadWinxMembers } from './data/winxMemberStore.js';
+import AiAssistantPage from './pages/AiAssistantPage.jsx';
+import AlertsCenterPage from './pages/AlertsCenterPage.jsx';
+import DemandForecastPage from './pages/DemandForecastPage.jsx';
+import { getAllMovements } from './utils/inventoryLedger.js';
+import { loadLowStockConfig } from './utils/lowStockConfig.js';
+import {
+  ALERT_TYPE_META,
+  evaluateStoreAlerts,
+  loadAlertsState,
+  saveAlertsState,
+} from './utils/winmartIntelligenceEngine.js';
 
 export function normalizeUser(raw) {
   const u = raw?.user ?? raw?.data ?? raw ?? {};
@@ -82,7 +92,15 @@ export default function App() {
   const [showAccountSettings, setShowAccountSettings] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showAlertsPop, setShowAlertsPop] = useState(false);
+  const [alertPopFilter, setAlertPopFilter] = useState('ALL');
+  const [alertsState, setAlertsState] = useState(() => loadAlertsState());
   const [lockMessage, setLockMessage] = useState('');
+
+  useEffect(() => {
+    const syncAlerts = () => setAlertsState(loadAlertsState());
+    window.addEventListener('winmart:alerts-updated', syncAlerts);
+    return () => window.removeEventListener('winmart:alerts-updated', syncAlerts);
+  }, []);
   const [userPrefs, setUserPrefs] = useState(() =>
     user?.TenTK ? getUserPreferencesLocal(user.TenTK) : { ...DEFAULT_USER_PREFERENCES }
   );
@@ -420,11 +438,29 @@ export default function App() {
     setStaffTab(tabId);
   };
 
-  const nearOrExpiredQuickCount = quickProducts.filter((p) => {
-    const d = p?.SoNgayConLai ?? p?.songayconlai;
-    return d !== undefined && d !== null && Number(d) <= 3;
-  }).length;
-  const winxList = staffTab === 'customers' ? loadWinxMembers() : [];
+  const storeAlerts = evaluateStoreAlerts({
+    products: quickProducts,
+    invoices: quickInvoices,
+    movements: getAllMovements(),
+    lowStockConfig: loadLowStockConfig(),
+    alertsState,
+  });
+  const unresolvedStoreAlerts = storeAlerts.filter((a) => !a.isResolved);
+  const filteredHeaderAlerts = unresolvedStoreAlerts.filter((a) => {
+    if (alertPopFilter === 'STOCK') return a.type === 'LOW_STOCK' || a.type === 'OUT_OF_STOCK';
+    if (alertPopFilter === 'HSD') return a.type === 'NEAR_DATE' || a.type === 'EXPIRED';
+    if (alertPopFilter === 'TX') return a.type === 'UNPAID_TX' || a.type === 'ABNORMAL_INVOICE' || a.type === 'UNDERSTAFFED_SHIFT' || a.type === 'ABNORMAL_IMPORT';
+    return true;
+  });
+
+  const handleResolveHeaderAlert = (alertId) => {
+    const next = saveAlertsState({
+      ...alertsState,
+      readIds: [...new Set([...(alertsState.readIds || []), alertId])],
+      resolvedIds: [...new Set([...(alertsState.resolvedIds || []), alertId])],
+    });
+    setAlertsState(next);
+  };
 
   const sidebarNavItems = [
     {
@@ -507,6 +543,40 @@ export default function App() {
           <line x1="18" y1="20" x2="18" y2="10" />
           <line x1="12" y1="20" x2="12" y2="4" />
           <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      ),
+    },
+    {
+      id: 'assistant',
+      label: 'Trợ lý AI',
+      visible: true,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3l1.9 4.2L18 9l-4.1 1.8L12 15l-1.9-4.2L6 9l4.1-1.8L12 3Z" />
+          <path d="M5 17l.9 2 .1.1 2 .9-2 .9-.1.1-.9 2-.9-2-.1-.1-2-.9 2-.9.1-.1.9-2Z" />
+        </svg>
+      ),
+    },
+    {
+      id: 'alerts',
+      label: 'Cảnh báo',
+      badge: unresolvedStoreAlerts.length,
+      visible: true,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+      ),
+    },
+    {
+      id: 'forecast',
+      label: 'Dự báo nhập',
+      visible: isManager || isWarehouse,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+          <polyline points="16 7 22 7 22 13" />
         </svg>
       ),
     },
@@ -676,7 +746,21 @@ export default function App() {
                   onClick={() => navigateDashboardTab(item.id)}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span style={{ flex: 1 }}>{item.label}</span>
+                  {Number(item.badge || 0) > 0 && (
+                    <span
+                      style={{
+                        background: isActive ? '#D32F2F' : 'rgba(255,255,255,0.22)',
+                        color: '#FFFFFF',
+                        borderRadius: '999px',
+                        padding: '1px 7px',
+                        fontSize: '10.5px',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -780,7 +864,7 @@ export default function App() {
                 <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              {nearOrExpiredQuickCount > 0 && (
+              {unresolvedStoreAlerts.length > 0 && (
                 <span
                   style={{
                     position: 'absolute',
@@ -799,7 +883,7 @@ export default function App() {
                     padding: '0 4px',
                   }}
                 >
-                  {nearOrExpiredQuickCount}
+                  {unresolvedStoreAlerts.length}
                 </span>
               )}
             </button>
@@ -810,31 +894,87 @@ export default function App() {
                   position: 'absolute',
                   top: '46px',
                   right: '140px',
-                  width: '270px',
+                  width: '360px',
+                  maxWidth: 'calc(100vw - 32px)',
                   background: '#FFFFFF',
                   border: '1px solid #E5E7EB',
-                  borderRadius: '12px',
-                  boxShadow: '0 14px 30px rgba(15, 23, 42, 0.14)',
+                  borderRadius: '14px',
+                  boxShadow: '0 16px 36px rgba(15, 23, 42, 0.16)',
                   padding: '12px',
                   zIndex: 980,
                 }}
               >
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#111827', marginBottom: '6px' }}>
-                  Cảnh báo vận hành kho
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <b style={{ fontSize: '13px', color: '#111827' }}>Cảnh báo tự động ({unresolvedStoreAlerts.length})</b>
+                  <button
+                    type="button"
+                    onClick={() => navigateDashboardTab('alerts')}
+                    style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                  >
+                    Xem tất cả →
+                  </button>
                 </div>
-                <div style={{ fontSize: '12px', color: '#4B5563', marginBottom: '8px' }}>
-                  Hiện có <b style={{ color: '#D32F2F' }}>{nearOrExpiredQuickCount}</b> mặt hàng cận hạn / quá hạn cần kiểm tra theo lô FEFO.
+
+                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                  {[
+                    { id: 'ALL', label: 'Tất cả' },
+                    { id: 'STOCK', label: 'Tồn/Hết' },
+                    { id: 'HSD', label: 'Hạn SD' },
+                    { id: 'TX', label: 'HĐ/Ca' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => setAlertPopFilter(f.id)}
+                      style={{
+                        border: '1px solid #E5E7EB',
+                        borderRadius: '999px',
+                        padding: '3px 9px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        background: alertPopFilter === f.id ? '#FEF2F2' : '#FFFFFF',
+                        color: alertPopFilter === f.id ? '#D32F2F' : '#4B5563',
+                      }}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
                 </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '250px', overflowY: 'auto', marginBottom: '8px' }}>
+                  {filteredHeaderAlerts.length === 0 ? (
+                    <div style={{ textAlign: 'center', color: '#6B7280', fontSize: '12px', padding: '12px' }}>
+                      Không có cảnh báo chưa xử lý ở nhóm này.
+                    </div>
+                  ) : (
+                    filteredHeaderAlerts.slice(0, 8).map((a) => (
+                      <div key={a.id} style={{ border: '1px solid #F3F4F6', borderRadius: '8px', padding: '7px 9px', fontSize: '12px', background: '#FAFAFA' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px', alignItems: 'center' }}>
+                          <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#B91C1C' }}>
+                            {ALERT_TYPE_META[a.type]?.label || a.type}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleResolveHeaderAlert(a.id)}
+                            style={{ background: '#FFFFFF', border: '1px solid #D1D5DB', borderRadius: '5px', padding: '2px 6px', fontSize: '10.5px', fontWeight: 700, color: '#166534', cursor: 'pointer' }}
+                          >
+                            ✓ Đã xử lý
+                          </button>
+                        </div>
+                        <div style={{ fontWeight: 700, color: '#111827', marginTop: '2px' }}>{a.title}</div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
                 <button
                   type="button"
                   className="btn-red"
-                  style={{ width: '100%', padding: '6px 10px', fontSize: '12px', minHeight: 'auto' }}
-                  onClick={() => {
-                    setWarehouseIntent({ alertMode: 'NEAR_DATE', search: '', ts: Date.now() });
-                    navigateDashboardTab('warehouse');
-                  }}
+                  style={{ width: '100%', padding: '7px 10px', fontSize: '12px', minHeight: 'auto' }}
+                  onClick={() => navigateDashboardTab('alerts')}
                 >
-                  Kiểm tra Kho &amp; Hạn SD
+                  Mở Trung tâm Cảnh báo
                 </button>
               </div>
             )}
@@ -933,6 +1073,34 @@ export default function App() {
           {staffTab === 'staff' && isManager && <StaffShiftPage intent={staffIntent} />}
           {(staffTab === 'promo' || staffTab === 'report' || staffTab === 'promo_report') && isManager && (
             <PromoReportPage intent={promoIntent} onNavigateInvoices={() => navigateDashboardTab('pos')} />
+          )}
+          {staffTab === 'assistant' && (
+            <AiAssistantPage
+              user={user}
+              role={storeRole}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              onNavigateTab={navigateDashboardTab}
+            />
+          )}
+          {staffTab === 'alerts' && (
+            <AlertsCenterPage
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              onNavigateTab={navigateDashboardTab}
+              onInspectProduct={(maSP) => {
+                setWarehouseIntent({ alertMode: '', search: maSP, ts: Date.now() });
+                navigateDashboardTab('warehouse');
+              }}
+            />
+          )}
+          {staffTab === 'forecast' && (isManager || isWarehouse) && (
+            <DemandForecastPage
+              user={user}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+              onOpenWarehouseProduct={(maSP) => {
+                setWarehouseIntent({ alertMode: '', search: maSP, ts: Date.now() });
+                navigateDashboardTab('warehouse');
+              }}
+            />
           )}
         </main>
       </div>

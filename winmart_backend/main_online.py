@@ -2604,3 +2604,134 @@ def get_report_drilldown(
         params,
     ).fetchall()
     return [dict(r._mapping) for r in invoices]
+
+
+class AssistantQueryReq(BaseModel):
+    question: str
+    role: Optional[str] = "cashier"
+
+
+@app.post("/api/assistant/query")
+def assistant_safe_query(
+    req: AssistantQueryReq,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "cashier", "warehouse"),
+        "Chỉ nhân sự cửa hàng WinMart mới được phép truy vấn dữ liệu vận hành.",
+    )
+    q = (req.question or "").strip().lower()
+    role = (req.role or "cashier").strip().lower()
+
+    if role == "warehouse" and any(k in q for k in ("doanh thu", "hóa đơn", "hoa don", "chưa thanh toán")):
+        return {
+            "allowed": False,
+            "intent": "RESTRICTED",
+            "answer": "Tài khoản Nhân viên kho chỉ được truy vấn dữ liệu tồn kho, hạn sử dụng và nhà cung cấp.",
+            "rows": [],
+        }
+
+    if any(k in q for k in ("hôm nay", "hom nay")) and any(k in q for k in ("đơn", "don", "bán", "ban", "doanh thu")):
+        rows = db.execute(
+            text("""
+                SELECT MaHD, NgayTao, HinhThucThanhToan, TrangThaiThanhToan, TongTien
+                FROM HOADON
+                WHERE CAST(NgayTao AS DATE) = CURRENT_DATE
+                ORDER BY NgayTao DESC
+                LIMIT 15
+            """)
+        ).fetchall()
+        data = [dict(r._mapping) for r in rows]
+        total_amt = sum(float(r.get("TongTien") or 0) for r in data)
+        return {
+            "allowed": True,
+            "intent": "TODAY_ORDERS",
+            "answer": f"Hôm nay ghi nhận {len(data)} hóa đơn, tổng doanh thu {total_amt:,.0f}đ.",
+            "rows": data,
+        }
+
+    if any(k in q for k in ("chưa thanh toán", "chua thanh toan", "chờ thanh toán", "cho thanh toan")):
+        rows = db.execute(
+            text("""
+                SELECT MaHD, NgayTao, HinhThucThanhToan, TrangThaiThanhToan, TongTien
+                FROM HOADON
+                WHERE LOWER(COALESCE(TrangThaiThanhToan, '')) LIKE '%chờ%'
+                   OR LOWER(COALESCE(TrangThaiThanhToan, '')) LIKE '%lỗi%'
+                ORDER BY NgayTao DESC
+                LIMIT 15
+            """)
+        ).fetchall()
+        data = [dict(r._mapping) for r in rows]
+        return {
+            "allowed": True,
+            "intent": "UNPAID_INVOICES",
+            "answer": f"Hiện có {len(data)} hóa đơn chưa hoàn tất thanh toán.",
+            "rows": data,
+        }
+
+    if any(k in q for k in ("sắp hết", "sap het", "tồn thấp", "ton thap", "hết hàng", "het hang")):
+        rows = db.execute(
+            text("""
+                SELECT sp.MaSP, sp.TenSP, sp.SoLuongTonKho, sp.DonVi, sp.HSD
+                FROM SANPHAM sp
+                WHERE COALESCE(sp.SoLuongTonKho, 0) <= 15
+                ORDER BY sp.SoLuongTonKho ASC
+                LIMIT 15
+            """)
+        ).fetchall()
+        data = [dict(r._mapping) for r in rows]
+        return {
+            "allowed": True,
+            "intent": "LOW_STOCK_PRODUCTS",
+            "answer": f"Tìm thấy {len(data)} mặt hàng đang ở mức tồn kho thấp hoặc hết hàng.",
+            "rows": data,
+        }
+
+    if any(k in q for k in ("nhà cung cấp", "nha cung cap", "ncc")):
+        rows = db.execute(
+            text("""
+                SELECT ncc.MaNCC, ncc.TenNCC, COUNT(sp.MaSP) AS SoSanPham
+                FROM NHACUNGCAP ncc
+                LEFT JOIN SANPHAM sp ON sp.MaNCC = ncc.MaNCC
+                GROUP BY ncc.MaNCC, ncc.TenNCC
+                ORDER BY SoSanPham DESC
+                LIMIT 15
+            """)
+        ).fetchall()
+        data = [dict(r._mapping) for r in rows]
+        return {
+            "allowed": True,
+            "intent": "TOP_SUPPLIERS",
+            "answer": "Thống kê số lượng mặt hàng đang cung ứng theo Nhà cung cấp.",
+            "rows": data,
+        }
+
+    if any(k in q for k in ("bán chạy", "ban chay", "thấp nhất", "thap nhat", "top")):
+        order_dir = "ASC" if any(k in q for k in ("thấp nhất", "thap nhat", "ít nhất", "it nhat")) else "DESC"
+        rows = db.execute(
+            text(f"""
+                SELECT sp.MaSP, sp.TenSP, COALESCE(SUM(g.SoLuong), 0) AS TongSLBan,
+                       COALESCE(SUM(g.SoLuong * g.DonGia), 0) AS DoanhThu
+                FROM SANPHAM sp
+                LEFT JOIN GOM g ON g.MaSP = sp.MaSP
+                GROUP BY sp.MaSP, sp.TenSP
+                ORDER BY TongSLBan {order_dir}
+                LIMIT 10
+            """)
+        ).fetchall()
+        data = [dict(r._mapping) for r in rows]
+        return {
+            "allowed": True,
+            "intent": "PRODUCT_RANKING",
+            "answer": "Kết quả thống kê sản phẩm theo sản lượng bán thực tế trong hệ thống.",
+            "rows": data,
+        }
+
+    return {
+        "allowed": True,
+        "intent": "SUMMARY",
+        "answer": "",
+        "rows": [],
+    }

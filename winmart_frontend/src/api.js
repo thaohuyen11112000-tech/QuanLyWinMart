@@ -930,3 +930,11 @@ export const getAccountAuditLogsApi = async () => {
   }
   return readAuthLocalState().auditLogs || [];
 };
+
+export const queryAssistantApi = async (question, role = 'cashier') => {
+  return request('/api/assistant/query', {
+    method: 'POST',
+    timeoutMs: 8000,
+    body: JSON.stringify({ question, role }),
+  });
+};
