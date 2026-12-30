@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import loginBgWinmart from '../assets/login-bg-winmart.png';
-import WinMartLogo from '../components/WinMartLogo.jsx';
+import WinMartLogo, { WinMartLogoContent } from '../components/WinMartLogo.jsx';
 import {
   forgotPasswordApi,
   loginApi,
@@ -70,7 +70,7 @@ function HeroSloganSvg() {
       viewBox="0 0 610 192"
       fill="none"
       role="img"
-      aria-label="WinMart Tươi ngon thượng hạng - Mua sắm dễ dàng, Sống tiện lợi hơn"
+      aria-label="WinMart+ Tươi ngon thượng hạng - Mua sắm dễ dàng, Sống tiện lợi hơn"
     >
       <g transform="rotate(-2.4 300 95)">
         {/* Yellow burst rays top-left */}
@@ -78,47 +78,14 @@ function HeroSloganSvg() {
         <line x1="112" y1="18" x2="100" y2="3" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
         <line x1="87" y1="50" x2="58" y2="55" stroke="#FBBF24" strokeWidth="6.5" strokeLinecap="round" />
 
-        {/* Line 1: WinMart® matching shared WinMartLogo geometry + crisp white sticker outline */}
+        {/* Line 1: WinMart+ using shared WinMartLogoContent geometry */}
         <g transform="translate(136, 4) scale(1.26)">
-          <path
-            d="M11 10.5C13.6 9.9 15.8 11.4 16.7 14.3L22.3 32.1L27.9 16.6C28.8 14.1 30.8 12.8 33.1 12.8C35.4 12.8 37.3 14.1 38.2 16.6L43.5 32.1L49.4 13.7C50.2 11.1 52.3 9.7 54.8 10.3C57.2 10.9 58.6 13.1 57.8 15.8L48.7 41.4C47.7 44.1 45.6 45.4 43.2 45.4C40.7 45.4 38.7 44 37.7 41.3L33 27.9L28 41.3C27 44 25 45.4 22.5 45.4C20.1 45.4 18 44.1 17 41.4L8.2 16.3C7.3 13.7 8.6 11.1 11 10.5Z"
-            fill="#DF1A22"
-            stroke="#FFFFFF"
-            strokeWidth="10"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            paintOrder="stroke fill"
+          <WinMartLogoContent
+            color="#DF1A22"
+            plusColor="#DF1A22"
+            outlineColor="#FFFFFF"
+            outlineWidth={10}
           />
-          <text
-            x="61"
-            y="40.5"
-            fill="#DF1A22"
-            stroke="#FFFFFF"
-            strokeWidth="10"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            paintOrder="stroke fill"
-            fontSize="35.5"
-            fontWeight="900"
-            fontFamily="'Nunito', 'Quicksand', 'Segoe UI Rounded', 'Arial Rounded MT Bold', 'Segoe UI', Arial, sans-serif"
-            letterSpacing="-0.8"
-          >
-            inMart
-          </text>
-          <text
-            x="176"
-            y="19"
-            fill="#DF1A22"
-            stroke="#FFFFFF"
-            strokeWidth="4.5"
-            strokeLinejoin="round"
-            paintOrder="stroke fill"
-            fontSize="13.5"
-            fontWeight="800"
-            fontFamily="'Segoe UI', Arial, sans-serif"
-          >
-            ®
-          </text>
         </g>
 
         {/* Line 2: Tươi ngon thượng hạng + hand-drawn red heart */}
@@ -393,10 +360,12 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
     <div className="wm-login-page">
       <style>{`
         .wm-login-page {
-          min-height: 100vh;
+          height: 100vh;
+          height: 100dvh;
+          overflow: hidden;
           display: flex;
           flex-direction: column;
-          background: #E8F4FD;
+          background: #DCEEFF;
           font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
           position: relative;
           isolation: isolate;
@@ -411,7 +380,8 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-topbar {
           background: linear-gradient(90deg, #CC121B 0%, #DF1A22 50%, #C8121B 100%);
           color: #FFFFFF;
-          height: 60px;
+          height: 64px;
+          flex-shrink: 0;
           padding: 0 28px;
           display: flex;
           align-items: center;
@@ -515,30 +485,40 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-stage {
           flex: 1;
+          min-height: 0;
           position: relative;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
           background-color: #DCEEFF;
-          background-size: cover;
-          background-position: center;
-          background-repeat: no-repeat;
           filter: none;
           backdrop-filter: none;
           -webkit-backdrop-filter: none;
           transform: none;
-          overflow-x: hidden;
-          overflow-y: visible;
+          overflow: hidden;
+        }
+        .wm-login-bg-img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          pointer-events: none;
+          z-index: 0;
+          opacity: 1;
+          filter: none;
         }
         .wm-login-stage-grid {
           width: 100%;
           max-width: 1380px;
           margin: 0 auto;
-          padding: 18px 5% 18px 4%;
+          padding: 12px 5% 6px 4%;
           flex: 1;
+          min-height: 0;
           display: grid;
-          grid-template-columns: minmax(0, 1.3fr) minmax(410px, 448px);
-          gap: 28px;
+          grid-template-columns: minmax(0, 1.35fr) minmax(370px, 416px);
+          gap: 24px;
           align-items: center;
           position: relative;
           z-index: 2;
@@ -547,7 +527,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           align-self: flex-start;
           padding-top: 2px;
           padding-left: 4.5%;
-          max-width: 590px;
+          max-width: 575px;
           text-align: center;
           transform: none;
           filter: none;
@@ -555,7 +535,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-hero-svg {
           width: 100%;
-          max-width: 545px;
+          max-width: 520px;
           height: auto;
           display: block;
           margin: 0 auto;
@@ -570,36 +550,19 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           filter: none;
           backdrop-filter: none;
           -webkit-backdrop-filter: none;
-          border-radius: 22px;
-          padding: 30px 34px 28px;
-          box-shadow: 0 20px 48px rgba(15, 23, 42, 0.15);
+          border-radius: 20px;
+          padding: 24px 28px 22px;
+          box-shadow: 0 18px 42px rgba(15, 23, 42, 0.15);
           border: 1px solid #F1F5F9;
           width: 100%;
+          max-width: 416px;
+          max-height: 100%;
+          overflow-y: auto;
           box-sizing: border-box;
-        }
-        .wm-login-card-close {
-          position: absolute;
-          top: 14px;
-          right: 14px;
-          width: 28px;
-          height: 28px;
-          border-radius: 999px;
-          border: none;
-          background: transparent;
-          color: #9CA3AF;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: background 0.15s ease, color 0.15s ease;
-        }
-        .wm-login-card-close:hover {
-          background: #F3F4F6;
-          color: #DF1A22;
         }
         .wm-login-input-wrap {
           position: relative;
-          margin-bottom: 13px;
+          margin-bottom: 10px;
         }
         .wm-login-input-icon {
           position: absolute;
@@ -612,10 +575,10 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-input {
           width: 100%;
-          height: 46px;
+          height: 43px;
           border: 1px solid #E5E7EB;
           border-radius: 10px;
-          padding: 8px 14px 8px 42px;
+          padding: 7px 14px 7px 42px;
           font-size: 13.5px;
           color: #111827;
           background-color: #FFFFFF !important;
@@ -681,12 +644,12 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-submit {
           width: 100%;
-          height: 44px;
+          height: 42px;
           border: none;
           border-radius: 10px;
           background: linear-gradient(90deg, #D5141D 0%, #E3181F 100%);
           color: #FFFFFF;
-          font-size: 15px;
+          font-size: 14.5px;
           font-weight: 800;
           cursor: pointer;
           display: inline-flex;
@@ -705,8 +668,8 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         }
         .wm-login-google-btn {
           width: 100%;
-          height: 44px;
-          border: 1.5px solid #D1D5DB;
+          height: 42px;
+          border: 1px solid #DF1A22 !important;
           border-radius: 10px;
           background: #FFFFFF !important;
           color: #1F2937 !important;
@@ -719,16 +682,17 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
           align-items: center;
           justify-content: center;
           gap: 10px;
+          transition: background 0.15s ease;
         }
         .wm-login-google-btn:hover {
-          background: #F9FAFB;
-          border-color: #9CA3AF;
+          background: #FEF2F2 !important;
+          border-color: #B71C1C !important;
         }
         .wm-login-wave-footer {
           position: relative;
           z-index: 3;
-          padding: 32px 32px 26px;
-          margin-top: -8px;
+          padding: 22px 32px 16px;
+          margin-top: 0;
           flex-shrink: 0;
         }
         .wm-login-wave-bg {
@@ -776,15 +740,15 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         .wm-login-signature {
           text-align: center;
           line-height: 1.1;
-          transform: rotate(-3.5deg);
-          padding-right: 48px;
-          padding-bottom: 14px;
+          padding-right: 40px;
+          padding-bottom: 6px;
         }
-        @media (max-width: 980px) {
-          .wm-login-stage { background-position: center; }
-          .wm-login-stage-grid { grid-template-columns: 1fr; padding: 14px 16px 26px; gap: 10px; }
+        @media (max-width: 980px), (max-height: 620px) {
+          .wm-login-page { height: auto; min-height: 100vh; overflow-y: auto; }
+          .wm-login-stage { overflow: visible; }
+          .wm-login-stage-grid { grid-template-columns: 1fr; padding: 14px 16px 24px; gap: 10px; }
           .wm-login-hero-copy { padding-left: 0; margin: 0 auto; max-width: 480px; }
-          .wm-login-card { max-width: 430px; margin: 0 auto; }
+          .wm-login-card { max-width: 420px; margin: 0 auto; max-height: none; }
           .wm-login-loc-btn { display: none; }
           .wm-login-signature { padding-right: 0; }
         }
@@ -802,9 +766,9 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             type="button"
             className="wm-login-brand-btn"
             onClick={returnToStorefront}
-            aria-label="Về trang chủ WinMart"
+            aria-label="Về trang chủ WinMart+"
           >
-            <WinMartLogo color="#FFFFFF" width={144} height={36} />
+            <WinMartLogo color="#FFFFFF" width={148} height={36} />
           </button>
 
           <form
@@ -860,39 +824,27 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
         </div>
       </header>
 
-      <div
-        className="wm-login-stage"
-        style={{ backgroundImage: `url(${loginBgWinmart})` }}
-      >
+      <div className="wm-login-stage">
+        <img
+          src={loginBgWinmart}
+          alt=""
+          aria-hidden="true"
+          className="wm-login-bg-img"
+        />
         <div className="wm-login-stage-grid">
           <div className="wm-login-hero-copy">
             <HeroSloganSvg />
           </div>
 
           <div className="wm-login-card">
-            {typeof onBackToCustomer === 'function' && (
-              <button
-                type="button"
-                className="wm-login-card-close"
-                onClick={returnToStorefront}
-                aria-label="Quay lại cửa hàng WinMart"
-                title="Quay lại cửa hàng WinMart"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
-              </button>
-            )}
-
-            <div style={{ textAlign: 'center', marginBottom: '18px' }}>
-              <div style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: '4px' }}>
-                <WinMartLogo color="#DF1A22" regColor="#DF1A22" width={144} height={36} />
+            <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+              <div style={{ display: 'inline-flex', justifyContent: 'center', marginBottom: '2px' }}>
+                <WinMartLogo color="#DF1A22" plusColor="#DF1A22" width={144} height={36} />
               </div>
-              <h1 style={{ fontSize: '23px', fontWeight: 800, color: '#1F2937', margin: '4px 0 4px' }}>
-                {authTab === 'LOGIN' ? 'Đăng nhập tài khoản' : 'Đăng ký hội viên WinMart'}
+              <h1 style={{ fontSize: '21px', fontWeight: 800, color: '#1F2937', margin: '3px 0 3px' }}>
+                {authTab === 'LOGIN' ? 'Đăng nhập tài khoản' : 'Đăng ký hội viên WinMart+'}
               </h1>
-              <p style={{ fontSize: '13px', color: '#4B5563', margin: 0 }}>
+              <p style={{ fontSize: '12.5px', color: '#4B5563', margin: 0 }}>
                 {authTab === 'LOGIN'
                   ? 'Bắt đầu quản lý cửa hàng của bạn ngay hôm nay!'
                   : 'Tạo tài khoản khách hàng WinX & xác thực qua SMS'}
@@ -900,11 +852,11 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
               <div
                 aria-hidden="true"
                 style={{
-                  width: '46px',
+                  width: '44px',
                   height: '3px',
                   borderRadius: '999px',
                   background: '#DF1A22',
-                  margin: '10px auto 0',
+                  margin: '8px auto 0',
                 }}
               />
             </div>
@@ -1128,18 +1080,17 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                   </button>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '15px 0 14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '12px 0 11px' }}>
                   <div style={{ flex: 1, height: '1px', background: '#E5E7EB' }} />
-                  <span style={{ fontSize: '12.5px', color: '#6B7280', fontWeight: 500 }}>Hoặc</span>
+                  <span style={{ fontSize: '12px', color: '#6B7280', fontWeight: 500 }}>Hoặc</span>
                   <div style={{ flex: 1, height: '1px', background: '#E5E7EB' }} />
                 </div>
 
                 <button
                   type="button"
                   className="wm-login-google-btn"
-                  style={{ height: '44px' }}
                   onClick={() =>
-                    setGoogleNotice('Bạn có thể nhập SĐT & xác thực bằng mã SMS OTP, hoặc đăng ký tài khoản hội viên WinMart.')
+                    setGoogleNotice('Bạn có thể nhập SĐT & xác thực bằng mã SMS OTP, hoặc đăng ký tài khoản hội viên WinMart+.')
                   }
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -1167,7 +1118,7 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
                         onClick={() => { setError(''); setGoogleNotice(''); setShowForgot(false); setAuthTab('REGISTER'); }}
                         style={{ background: 'transparent', border: 'none', color: '#DF1A22', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
                       >
-                        Đăng ký hội viên WinMart
+                        Đăng ký hội viên WinMart+
                       </button>
                     </div>
                   </div>
@@ -1433,13 +1384,13 @@ export default function Login({ onLoginSuccess, onBackToCustomer, lockMessage = 
             </div>
 
             <div className="wm-login-signature">
-              <div style={{ fontSize: '21px', fontWeight: 900, fontStyle: 'italic', color: '#DF1A22', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <span>WinMart</span>
-                <svg width="20" height="19" viewBox="0 0 24 24" fill="none" stroke="#DF1A22" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <div style={{ fontSize: '20px', fontWeight: 900, fontStyle: 'italic', color: '#DF1A22', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <WinMartLogo color="#DF1A22" plusColor="#DF1A22" width={104} height={26} />
+                <svg width="19" height="18" viewBox="0 0 24 24" fill="none" stroke="#DF1A22" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 20.5s-7-4.5-9-9a5 5 0 0 1 9-4 5 5 0 0 1 9 4c-2 4.5-9 9-9 9Z" />
                 </svg>
               </div>
-              <div style={{ fontSize: '16px', fontWeight: 900, fontStyle: 'italic', color: '#111827', marginTop: '1px' }}>
+              <div style={{ fontSize: '15px', fontWeight: 900, fontStyle: 'italic', color: '#111827', marginTop: '1px' }}>
                 Luôn bên bạn!
               </div>
             </div>
