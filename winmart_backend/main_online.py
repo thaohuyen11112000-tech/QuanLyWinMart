@@ -75,6 +75,12 @@ def ensure_extended_schema():
             ADD COLUMN IF NOT EXISTS MaCa VARCHAR(10),
             ADD COLUMN IF NOT EXISTS MaChongTrung VARCHAR(120)
         """,
+        """
+        ALTER TABLE NHACUNGCAP
+            ADD COLUMN IF NOT EXISTS DiaChiNCC VARCHAR(255) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS SoDT VARCHAR(20) DEFAULT '',
+            ADD COLUMN IF NOT EXISTS Email VARCHAR(100) DEFAULT ''
+        """,
     ]
     try:
         with engine.begin() as conn:
@@ -219,9 +225,14 @@ def _safe_sync_loyalty_checkout(
     tien_giam_tu_diem: float,
     diem_cong: int,
     diem_con_lai: int,
+    idempotency_base: Optional[str] = None,
 ):
     ensure_retail_core_schema(db.get_bind())
     from sqlalchemy import select as sa_select
+
+    idem_root = (idempotency_base or ma_hd).strip()
+    redeem_key = f"POS-REDEEM:{idem_root}"
+    earn_key = f"POS-EARN:{idem_root}"
 
     acc = db.execute(
         sa_select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == ma_kh)
@@ -253,31 +264,43 @@ def _safe_sync_loyalty_checkout(
 
     bal_after_redeem = max(0, diem_truoc - diem_su_dung)
     if diem_su_dung > 0:
-        db.execute(
-            loyalty_transactions_tbl.insert().values(
-                customer_code=ma_kh,
-                invoice_code=ma_hd,
-                tx_type="REDEEM",
-                points_delta=-diem_su_dung,
-                vnd_equivalent=-float(tien_giam_tu_diem),
-                balance_after=bal_after_redeem,
-                idempotency_key=f"POS-REDEEM:{ma_hd}",
-                note=f"Trừ {diem_su_dung} điểm cho hóa đơn {ma_hd}",
+        exists_redeem = db.execute(
+            sa_select(loyalty_transactions_tbl.c.id).where(
+                loyalty_transactions_tbl.c.idempotency_key.in_([redeem_key, f"REDEEM:{idem_root}"])
             )
-        )
+        ).first()
+        if not exists_redeem:
+            db.execute(
+                loyalty_transactions_tbl.insert().values(
+                    customer_code=ma_kh,
+                    invoice_code=ma_hd,
+                    tx_type="REDEEM",
+                    points_delta=-diem_su_dung,
+                    vnd_equivalent=-float(tien_giam_tu_diem),
+                    balance_after=bal_after_redeem,
+                    idempotency_key=redeem_key,
+                    note=f"Trừ {diem_su_dung} điểm cho hóa đơn {ma_hd}",
+                )
+            )
     if diem_cong > 0:
-        db.execute(
-            loyalty_transactions_tbl.insert().values(
-                customer_code=ma_kh,
-                invoice_code=ma_hd,
-                tx_type="EARN",
-                points_delta=diem_cong,
-                vnd_equivalent=0,
-                balance_after=max(0, diem_con_lai),
-                idempotency_key=f"POS-EARN:{ma_hd}",
-                note=f"Cộng +{diem_cong} điểm từ hóa đơn {ma_hd}",
+        exists_earn = db.execute(
+            sa_select(loyalty_transactions_tbl.c.id).where(
+                loyalty_transactions_tbl.c.idempotency_key.in_([earn_key, f"EARN:{idem_root}"])
             )
-        )
+        ).first()
+        if not exists_earn:
+            db.execute(
+                loyalty_transactions_tbl.insert().values(
+                    customer_code=ma_kh,
+                    invoice_code=ma_hd,
+                    tx_type="EARN",
+                    points_delta=diem_cong,
+                    vnd_equivalent=0,
+                    balance_after=max(0, diem_con_lai),
+                    idempotency_key=earn_key,
+                    note=f"Cộng +{diem_cong} điểm từ hóa đơn {ma_hd}",
+                )
+            )
 
 app.include_router(create_retail_router(get_db))
 app.include_router(create_auth_router(get_db))
@@ -304,13 +327,15 @@ class CartItem(BaseModel):
 
 class CheckoutRequest(BaseModel):
     MaHD: Optional[str] = None
-    MaNV: str
+    MaNV: str = "NV02"
     MaKH: Optional[str] = None
+    TenKH: Optional[str] = None
     HinhThucThanhToan: str
     TongTien: float
     SoTienGiamGia: float = 0
     DiemSuDung: int = 0
     TienGiamTuDiem: Optional[float] = None
+    DiemCong: Optional[int] = None
     KenhBanHang: str = "Tại quầy"
     DiaChiGiaoHang: Optional[str] = None
     DonViVanChuyen: Optional[str] = None
@@ -366,6 +391,41 @@ class ImportRequest(BaseModel):
     DonGiaNhap: float
     TrangThaiKiemTra: str = "Đã đạt"
     HSD: Optional[str] = None
+
+
+class SupplierUpsertRequest(BaseModel):
+    MaNCC: Optional[str] = None
+    TenNCC: str
+    DiaChiNCC: Optional[str] = ""
+    SoDT: Optional[str] = ""
+    Email: Optional[str] = ""
+
+
+class ImportBatchItemRequest(BaseModel):
+    MaSP: str
+    SoLuongNhap: int
+    DonGiaNhap: float
+    HSD: Optional[str] = None
+    MaLo: Optional[str] = None
+    ViTri: Optional[str] = "Kho lưu trữ (Kho sau)"
+
+
+class ImportBatchRequest(BaseModel):
+    MaNCC: str
+    TrangThaiKiemTra: str = "Đã đạt"
+    GhiChu: Optional[str] = None
+    items: List[ImportBatchItemRequest]
+
+
+class DisposeBatchItemRequest(BaseModel):
+    MaSP: str
+    SoLuongHuy: int
+
+
+class DisposeBatchRequest(BaseModel):
+    LyDoHuy: str
+    HinhThucXuLy: str = "Tiêu hủy tại chỗ"
+    items: List[DisposeBatchItemRequest]
 
 
 class DisposeRequest(BaseModel):
@@ -551,15 +611,30 @@ def get_pos_products(db: Session = Depends(get_db)):
 
 @app.get("/api/pos/customers/{sdt}")
 def get_customer(sdt: str, db: Session = Depends(get_db)):
-    query = text("""
-        SELECT MaKH, TenKH, DiemTichLuy
-        FROM KHACHHANG
-        WHERE MaKH = :sdt
-    """)
-    row = db.execute(query, {"sdt": sdt.strip()}).first()
-    if not row:
+    clean_sdt = sdt.strip()
+    ensure_retail_core_schema(db.get_bind())
+    row = db.execute(
+        text("SELECT MaKH, TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :sdt"),
+        {"sdt": clean_sdt},
+    ).mappings().first()
+    acc_row = db.execute(
+        text("SELECT customer_code, customer_name, points_balance, lifetime_points, tier FROM loyalty_accounts WHERE customer_code = :sdt"),
+        {"sdt": clean_sdt},
+    ).mappings().first()
+    if not row and not acc_row:
         raise HTTPException(status_code=404, detail="Không tìm thấy hội viên WinClub!")
-    return dict(row._mapping)
+    kh_d = dict(row) if row else {}
+    acc_d = dict(acc_row) if acc_row else {}
+    kh_pts = int(_get_val(kh_d, "DiemTichLuy", default=0) or 0)
+    acc_pts = int(acc_d.get("points_balance") or 0) if acc_d else kh_pts
+    resolved_pts = acc_pts if acc_d else kh_pts
+    return {
+        "MaKH": _get_val(kh_d, "MaKH", default=clean_sdt),
+        "TenKH": _get_val(kh_d, "TenKH", default=acc_d.get("customer_name") or clean_sdt),
+        "DiemTichLuy": resolved_pts,
+        "SoDuDiem": resolved_pts,
+        "HangThanhVien": acc_d.get("tier") or ("WinX Diamond" if resolved_pts >= 5000 else "WinX Gold" if resolved_pts >= 1000 else "WinX Member"),
+    }
 
 
 @app.post("/api/pos/customers")
@@ -580,6 +655,7 @@ def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db
     diem = max(0, int(req.DiemTichLuy or 0))
 
     try:
+        ensure_retail_core_schema(db.get_bind())
         db.execute(
             text("""
                 INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy, MaNV)
@@ -587,8 +663,24 @@ def register_customer(req: RegisterCustomerRequest, db: Session = Depends(get_db
             """),
             {"ma_kh": ma_kh, "ten_kh": ten_kh, "diem": diem, "ma_nv": ma_nv},
         )
+        from sqlalchemy import select as sa_select
+        existed_acc = db.execute(
+            sa_select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == ma_kh)
+        ).first()
+        if not existed_acc:
+            db.execute(
+                loyalty_accounts_tbl.insert().values(
+                    customer_code=ma_kh,
+                    customer_name=ten_kh,
+                    phone=ma_kh,
+                    points_balance=diem,
+                    lifetime_points=diem,
+                    tier=_resolve_tier(diem),
+                    version=1,
+                )
+            )
         db.commit()
-        return {"MaKH": ma_kh, "TenKH": ten_kh, "DiemTichLuy": diem, "MaNV": ma_nv}
+        return {"MaKH": ma_kh, "TenKH": ten_kh, "DiemTichLuy": diem, "SoDuDiem": diem, "MaNV": ma_nv}
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể đăng ký hội viên WinClub!"))
@@ -752,7 +844,12 @@ def checkout(
             "Tài khoản không có quyền đặt đơn hàng Online.",
         )
     diem_su_dung = max(0, int(req.DiemSuDung or 0))
-    tien_giam_tu_diem = float(diem_su_dung * 100)
+    if diem_su_dung > 0 and req.TienGiamTuDiem is not None and float(req.TienGiamTuDiem) >= 0:
+        min_vnd = float(diem_su_dung * 10)
+        max_vnd = float(diem_su_dung * 100)
+        tien_giam_tu_diem = min(max_vnd, max(min_vnd, float(req.TienGiamTuDiem)))
+    else:
+        tien_giam_tu_diem = float(diem_su_dung * 100)
 
     if kenh_ban.lower() == "online" and not (req.DiaChiGiaoHang and req.DiaChiGiaoHang.strip()):
         raise HTTPException(status_code=400, detail="Đơn hàng Online cần nhập địa điểm giao hàng!")
@@ -761,6 +858,21 @@ def checkout(
 
     try:
         ensure_retail_core_schema(db.get_bind())
+        # Chuẩn hóa MaNV hợp lệ cho hóa đơn (nếu đơn Online gửi 'ONLINE' hoặc mã không tồn tại trong NHANVIEN)
+        resolved_ma_nv = (req.MaNV or "").strip()
+        nv_exists = db.execute(
+            text("SELECT MaNV FROM NHANVIEN WHERE MaNV = :ma_nv"),
+            {"ma_nv": resolved_ma_nv},
+        ).first() if resolved_ma_nv else None
+        if not nv_exists:
+            if kenh_ban.lower() == "online":
+                fallback_nv = db.execute(text("SELECT MaNV FROM NHANVIEN ORDER BY MaNV LIMIT 1")).scalar()
+                if not fallback_nv:
+                    raise HTTPException(status_code=400, detail="Hệ thống chưa có nhân viên xử lý đơn Online!")
+                resolved_ma_nv = str(fallback_nv)
+            else:
+                raise HTTPException(status_code=400, detail=f"Nhân viên {resolved_ma_nv or '(trống)'} không tồn tại!")
+
         ten_kh = None
         diem_truoc = 0
         diem_con_lai = 0
@@ -772,11 +884,25 @@ def checkout(
         if ma_kh:
             kh_sql = "SELECT MaKH, TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :ma_kh" + (" FOR UPDATE" if is_pg else "")
             kh_row = db.execute(text(kh_sql), {"ma_kh": ma_kh}).mappings().first()
+            acc_row = db.execute(
+                text("SELECT points_balance, customer_name FROM loyalty_accounts WHERE customer_code = :ma_kh"),
+                {"ma_kh": ma_kh},
+            ).mappings().first()
             if not kh_row:
-                raise HTTPException(status_code=404, detail="Không tìm thấy hội viên WinClub!")
+                if kenh_ban.lower() == "online":
+                    init_pts = int(acc_row["points_balance"] or 0) if acc_row else 0
+                    init_name = (req.TenKH or (acc_row["customer_name"] if acc_row else "") or ma_kh).strip()[:100]
+                    db.execute(
+                        text("INSERT INTO KHACHHANG (MaKH, TenKH, DiemTichLuy) VALUES (:ma_kh, :ten_kh, :diem)"),
+                        {"ma_kh": ma_kh, "ten_kh": init_name, "diem": init_pts},
+                    )
+                    kh_row = db.execute(text(kh_sql), {"ma_kh": ma_kh}).mappings().first()
+                else:
+                    raise HTTPException(status_code=404, detail="Không tìm thấy hội viên WinClub!")
             kh_dict = dict(kh_row)
             ten_kh = _get_val(kh_dict, "TenKH", default=ma_kh)
-            diem_truoc = int(_get_val(kh_dict, "DiemTichLuy", default=0) or 0)
+            kh_pts = int(_get_val(kh_dict, "DiemTichLuy", default=0) or 0)
+            diem_truoc = int(acc_row["points_balance"] or 0) if acc_row else kh_pts
             if diem_su_dung > diem_truoc:
                 raise HTTPException(
                     status_code=400,
@@ -794,10 +920,10 @@ def checkout(
                 return get_invoice_detail(str(_get_val(hd_d, "MaHD", default=ma_hd)), authorization=authorization, db=db)
 
         resolved_ma_ca = req.MaCa.strip() if req.MaCa and req.MaCa.strip() else None
-        if not resolved_ma_ca and req.MaNV:
+        if not resolved_ma_ca and resolved_ma_nv:
             ca_row = db.execute(
                 text("SELECT MaCa FROM CALAMVIEC WHERE MaNV = :ma_nv ORDER BY NgayLamViec DESC, MaCa DESC"),
-                {"ma_nv": req.MaNV.strip()},
+                {"ma_nv": resolved_ma_nv},
             ).mappings().first()
             if ca_row:
                 resolved_ma_ca = _get_val(dict(ca_row), "MaCa", default=None)
@@ -890,7 +1016,10 @@ def checkout(
         # Không cho phép client hạ TongTien thấp hơn mức tối thiểu sau giảm giá hợp lệ
         computed_total = max(min_payable, float(req.TongTien))
         if ma_kh:
-            diem_cong = int(computed_total // 10000)
+            if req.DiemCong is not None and int(req.DiemCong) >= 0:
+                diem_cong = min(int(req.DiemCong), max(0, int(computed_total // 500)))
+            else:
+                diem_cong = int(computed_total // 10000)
 
         db.execute(
             text("""
@@ -911,7 +1040,7 @@ def checkout(
                 "tong_tien": computed_total,
                 "giam_gia": safe_discount_total,
                 "ma_kh": ma_kh,
-                "ma_nv": req.MaNV,
+                "ma_nv": resolved_ma_nv,
                 "ma_ca": resolved_ma_ca,
                 "ma_chong_trung": ma_chong_trung,
                 "kenh_ban": kenh_ban,
@@ -965,8 +1094,8 @@ def checkout(
                 location_to=f"Khách hàng ({kenh_ban})",
                 reason=f"Bán hàng POS / hóa đơn {ma_hd}",
                 ref_code=ma_hd,
-                actor_code=req.MaNV,
-                actor_name=req.MaNV,
+                actor_code=resolved_ma_nv,
+                actor_name=resolved_ma_nv,
                 actor_role="cashier",
             )
             invoice_items.append({
@@ -1031,13 +1160,14 @@ def checkout(
                 tien_giam_tu_diem=tien_giam_tu_diem,
                 diem_cong=diem_cong_thuc,
                 diem_con_lai=diem_con_lai,
+                idempotency_base=ma_chong_trung or ma_hd,
             )
 
         nv_row = db.execute(
             text("SELECT HoTen FROM NHANVIEN WHERE MaNV = :ma_nv"),
-            {"ma_nv": req.MaNV},
+            {"ma_nv": resolved_ma_nv},
         ).mappings().first()
-        ten_nv = _get_val(dict(nv_row), "HoTen", default=req.MaNV) if nv_row else req.MaNV
+        ten_nv = _get_val(dict(nv_row), "HoTen", default=resolved_ma_nv) if nv_row else resolved_ma_nv
 
         # Đồng bộ hóa đơn điện tử + chứng từ thanh toán + phân bổ lô vào cùng Transaction
         qr_info = build_qr_data(ma_hd, computed_total) if is_transfer_like else {}
@@ -1053,7 +1183,7 @@ def checkout(
                         customer_code=ma_kh,
                         customer_name_snapshot=ten_kh,
                         customer_phone_snapshot=ma_kh,
-                        cashier_code=req.MaNV,
+                        cashier_code=resolved_ma_nv,
                         cashier_name_snapshot=ten_nv,
                         delivery_address=req.DiaChiGiaoHang.strip() if req.DiaChiGiaoHang else None,
                         shipping_carrier=req.DonViVanChuyen.strip() if req.DonViVanChuyen else ("WinMart Express" if kenh_ban.lower() == "online" else "Nhận trực tiếp tại quầy"),
@@ -1117,7 +1247,7 @@ def checkout(
             "message": "Thanh toán thành công!" if is_paid_status else "Đã lập hóa đơn chờ thanh toán!",
             "MaHD": ma_hd,
             "NgayTao": datetime.now().isoformat(),
-            "MaNV": req.MaNV,
+            "MaNV": resolved_ma_nv,
             "MaCa": resolved_ma_ca,
             "TenNhanVien": ten_nv,
             "MaKH": ma_kh,
@@ -1133,8 +1263,10 @@ def checkout(
             "DiemTruoc": diem_truoc,
             "DiemSuDung": diem_su_dung,
             "TienGiamTuDiem": tien_giam_tu_diem,
-            "DiemCong": diem_cong,
+            "DiemCong": diem_cong_thuc,
+            "DiemCongDuKien": diem_cong,
             "DiemConLai": diem_con_lai,
+            "SoDuDiem": diem_con_lai,
             "items": clean_items,
             "QRUrl": qr_url,
             "BankInfo": {
@@ -1844,8 +1976,120 @@ def delete_product(
 
 @app.get("/api/warehouse/suppliers")
 def get_suppliers(db: Session = Depends(get_db)):
-    rows = db.execute(text("SELECT MaNCC, TenNCC FROM NHACUNGCAP ORDER BY MaNCC")).fetchall()
+    rows = db.execute(
+        text("""
+            SELECT
+                ncc.MaNCC,
+                ncc.TenNCC,
+                COALESCE(ncc.DiaChiNCC, '') AS DiaChiNCC,
+                COALESCE(ncc.SoDT, '') AS SoDT,
+                COALESCE(ncc.Email, '') AS Email,
+                COUNT(sp.MaSP) AS SoSanPham,
+                COALESCE(SUM(sp.SoLuongTonKho), 0) AS TongTonKho
+            FROM NHACUNGCAP ncc
+            LEFT JOIN SANPHAM sp ON ncc.MaNCC = sp.MaNCC
+            GROUP BY ncc.MaNCC, ncc.TenNCC, ncc.DiaChiNCC, ncc.SoDT, ncc.Email
+            ORDER BY ncc.MaNCC
+        """)
+    ).fetchall()
     return [dict(r._mapping) for r in rows]
+
+
+@app.post("/api/warehouse/suppliers")
+def create_supplier(
+    req: SupplierUpsertRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được thêm nhà cung cấp.",
+    )
+    ten_ncc = (req.TenNCC or "").strip()
+    if not ten_ncc:
+        raise HTTPException(status_code=400, detail="Tên nhà cung cấp không được để trống!")
+    ma_ncc = (req.MaNCC or "").strip()[:10]
+    if not ma_ncc:
+        ma_ncc = f"NCC{random.randint(100, 999)}"
+    existed = db.execute(
+        text("SELECT 1 FROM NHACUNGCAP WHERE MaNCC = :ma_ncc"),
+        {"ma_ncc": ma_ncc},
+    ).first()
+    if existed:
+        raise HTTPException(status_code=400, detail=f"Mã nhà cung cấp '{ma_ncc}' đã tồn tại!")
+    try:
+        db.execute(
+            text("""
+                INSERT INTO NHACUNGCAP (MaNCC, TenNCC, DiaChiNCC, SoDT, Email)
+                VALUES (:ma_ncc, :ten_ncc, :dia_chi, :sdt, :email)
+            """),
+            {
+                "ma_ncc": ma_ncc,
+                "ten_ncc": ten_ncc,
+                "dia_chi": (req.DiaChiNCC or "").strip(),
+                "sdt": (req.SoDT or "").strip(),
+                "email": (req.Email or "").strip(),
+            },
+        )
+        db.commit()
+        return {
+            "message": f"Đã thêm nhà cung cấp {ten_ncc} ({ma_ncc})!",
+            "MaNCC": ma_ncc,
+            "TenNCC": ten_ncc,
+            "DiaChiNCC": (req.DiaChiNCC or "").strip(),
+            "SoDT": (req.SoDT or "").strip(),
+            "Email": (req.Email or "").strip(),
+        }
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể thêm nhà cung cấp!"))
+
+
+@app.put("/api/warehouse/suppliers/{ma_ncc}")
+def update_supplier(
+    ma_ncc: str,
+    req: SupplierUpsertRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được sửa thông tin nhà cung cấp.",
+    )
+    target = ma_ncc.strip()
+    ten_ncc = (req.TenNCC or "").strip()
+    if not ten_ncc:
+        raise HTTPException(status_code=400, detail="Tên nhà cung cấp không được để trống!")
+    try:
+        res = db.execute(
+            text("""
+                UPDATE NHACUNGCAP
+                SET TenNCC = :ten_ncc,
+                    DiaChiNCC = :dia_chi,
+                    SoDT = :sdt,
+                    Email = :email
+                WHERE MaNCC = :ma_ncc
+            """),
+            {
+                "ma_ncc": target,
+                "ten_ncc": ten_ncc,
+                "dia_chi": (req.DiaChiNCC or "").strip(),
+                "sdt": (req.SoDT or "").strip(),
+                "email": (req.Email or "").strip(),
+            },
+        )
+        if res.rowcount == 0:
+            raise HTTPException(status_code=404, detail=f"Không tìm thấy nhà cung cấp {target}!")
+        db.commit()
+        return {"message": f"Đã cập nhật nhà cung cấp {ten_ncc}!", "MaNCC": target}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể cập nhật nhà cung cấp!"))
 
 
 @app.get("/api/warehouse/history")
@@ -1866,8 +2110,11 @@ def get_warehouse_history(
                 pn.TrangThaiKiemTra,
                 pn.MaNCC,
                 ncc.TenNCC,
+                COALESCE(ncc.DiaChiNCC, '') AS DiaChiNCC,
+                COALESCE(ncc.SoDT, '') AS SDTNCC,
                 n.MaSP,
                 sp.TenSP,
+                COALESCE(sp.DonVi, 'SP') AS DonVi,
                 n.SoLuongNhap,
                 n.DonGiaNhap
             FROM PHIEUNHAPHANG pn
@@ -1875,7 +2122,7 @@ def get_warehouse_history(
             LEFT JOIN SANPHAM sp ON n.MaSP = sp.MaSP
             LEFT JOIN NHACUNGCAP ncc ON pn.MaNCC = ncc.MaNCC
             ORDER BY pn.NgayGiao DESC, pn.MaPhieu DESC
-            LIMIT 25
+            LIMIT 60
         """)
     ).fetchall()
     disposals = db.execute(
@@ -1887,19 +2134,305 @@ def get_warehouse_history(
                 ph.HinhThucXuLy,
                 h.MaSP,
                 sp.TenSP,
+                COALESCE(sp.DonVi, 'SP') AS DonVi,
                 h.SoLuongHuy,
-                sp.GiaNhap
+                COALESCE(sp.GiaNhap, 0) AS GiaNhap
             FROM PHIEUHUYHANG ph
             JOIN HUY h ON ph.MaPhieuHuy = h.MaPhieuHuy
             LEFT JOIN SANPHAM sp ON h.MaSP = sp.MaSP
             ORDER BY ph.NgayHuy DESC, ph.MaPhieuHuy DESC
-            LIMIT 25
+            LIMIT 60
+        """)
+    ).fetchall()
+    sales_exports = db.execute(
+        text("""
+            SELECT
+                hd.MaHD,
+                hd.NgayTao,
+                COALESCE(hd.KenhBanHang, 'Tại quầy') AS KenhBanHang,
+                COALESCE(hd.TrangThaiThanhToan, 'Đã thanh toán') AS TrangThaiThanhToan,
+                hd.MaNV,
+                COALESCE(nv.HoTen, hd.MaNV) AS TenNhanVien,
+                hd.MaKH,
+                COALESCE(kh.TenKH, 'Khách lẻ') AS TenKH,
+                g.MaSP,
+                COALESCE(sp.TenSP, g.MaSP) AS TenSP,
+                COALESCE(sp.DonVi, 'SP') AS DonVi,
+                g.SoLuong,
+                g.DonGia
+            FROM HOADON hd
+            JOIN GOM g ON hd.MaHD = g.MaHD
+            LEFT JOIN SANPHAM sp ON g.MaSP = sp.MaSP
+            LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
+            LEFT JOIN KHACHHANG kh ON hd.MaKH = kh.MaKH
+            WHERE COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
+            ORDER BY hd.NgayTao DESC, hd.MaHD DESC
+            LIMIT 60
         """)
     ).fetchall()
     return {
         "imports": [dict(r._mapping) for r in imports],
         "disposals": [dict(r._mapping) for r in disposals],
+        "salesExports": [dict(r._mapping) for r in sales_exports],
     }
+
+
+@app.post("/api/warehouse/imports/batch")
+def create_import_batch(
+    req: ImportBatchRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    claims = require_roles_with_claims(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được lập phiếu nhập hàng.",
+    )
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Phiếu nhập phải có ít nhất 1 sản phẩm!")
+    ma_ncc = req.MaNCC.strip()
+    ncc_row = db.execute(
+        text("SELECT MaNCC, TenNCC FROM NHACUNGCAP WHERE MaNCC = :ma_ncc"),
+        {"ma_ncc": ma_ncc},
+    ).mappings().first()
+    if not ncc_row:
+        raise HTTPException(status_code=404, detail=f"Không tìm thấy nhà cung cấp {ma_ncc}!")
+
+    trang_thai = (req.TrangThaiKiemTra or "Đã đạt").strip()
+    is_defective_return = trang_thai == "Lỗi đổi trả"
+    ma_phieu = f"PN{random.randint(100000, 999999)}"
+    while db.execute(text("SELECT 1 FROM PHIEUNHAPHANG WHERE MaPhieu = :mp"), {"mp": ma_phieu}).first():
+        ma_phieu = f"PN{random.randint(100000, 999999)}"
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO PHIEUNHAPHANG (MaPhieu, TrangThaiKiemTra, MaNCC)
+                VALUES (:ma_phieu, :trang_thai, :ma_ncc)
+            """),
+            {"ma_phieu": ma_phieu, "trang_thai": trang_thai, "ma_ncc": ma_ncc},
+        )
+        total_amount = 0.0
+        total_qty = 0
+        line_details = []
+        seen_sp = set()
+        for idx, it in enumerate(req.items):
+            ma_sp = it.MaSP.strip()
+            if ma_sp in seen_sp:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {ma_sp} bị trùng trong cùng phiếu nhập!")
+            seen_sp.add(ma_sp)
+            if it.SoLuongNhap <= 0 or it.DonGiaNhap < 0:
+                raise HTTPException(status_code=400, detail=f"Số lượng hoặc đơn giá nhập {ma_sp} không hợp lệ!")
+            sp_row = db.execute(
+                text("SELECT MaSP, TenSP, DonVi, SoLuongTonKho, HSD, GiaBan, MaLoai FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": ma_sp},
+            ).mappings().first()
+            if not sp_row:
+                raise HTTPException(status_code=404, detail=f"Sản phẩm {ma_sp} không tồn tại!")
+            sp_d = dict(sp_row)
+            ten_sp = str(_get_val(sp_d, "TenSP", default=ma_sp))
+            don_vi = str(_get_val(sp_d, "DonVi", default="SP"))
+            old_qty = int(_get_val(sp_d, "SoLuongTonKho", default=0) or 0)
+            gia_ban = float(_get_val(sp_d, "GiaBan", default=0) or 0)
+            cur_hsd = str(_get_val(sp_d, "HSD", default="") or "")[:10]
+            if not is_defective_return and it.DonGiaNhap > gia_ban:
+                raise HTTPException(status_code=400, detail=f"Đơn giá nhập {ma_sp} không được vượt giá bán hiện tại ({gia_ban:,.0f}đ)!")
+
+            hsd_to_set = None
+            if it.HSD and it.HSD.strip():
+                try:
+                    hsd_dt = date.fromisoformat(it.HSD.strip()[:10])
+                    if not is_defective_return and hsd_dt < date.today():
+                        raise HTTPException(status_code=400, detail=f"Hạn sử dụng lô nhập {ma_sp} không được ở quá khứ!")
+                    hsd_to_set = hsd_dt.isoformat()
+                except ValueError:
+                    raise HTTPException(status_code=400, detail=f"HSD của {ma_sp} không đúng định dạng YYYY-MM-DD!")
+
+            db.execute(
+                text("INSERT INTO NHAP (MaPhieu, MaSP, SoLuongNhap, DonGiaNhap) VALUES (:mp, :sp, :sl, :gia)"),
+                {"mp": ma_phieu, "sp": ma_sp, "sl": int(it.SoLuongNhap), "gia": float(it.DonGiaNhap)},
+            )
+            if not is_defective_return:
+                if hsd_to_set:
+                    db.execute(
+                        text("""
+                            UPDATE SANPHAM
+                            SET SoLuongTonKho = SoLuongTonKho + :sl,
+                                GiaNhap = CASE WHEN :gia > 0 THEN :gia ELSE GiaNhap END,
+                                HSD = :hsd
+                            WHERE MaSP = :ma_sp
+                        """),
+                        {"sl": int(it.SoLuongNhap), "gia": float(it.DonGiaNhap), "hsd": hsd_to_set, "ma_sp": ma_sp},
+                    )
+                else:
+                    db.execute(
+                        text("""
+                            UPDATE SANPHAM
+                            SET SoLuongTonKho = SoLuongTonKho + :sl,
+                                GiaNhap = CASE WHEN :gia > 0 THEN :gia ELSE GiaNhap END
+                            WHERE MaSP = :ma_sp
+                        """),
+                        {"sl": int(it.SoLuongNhap), "gia": float(it.DonGiaNhap), "ma_sp": ma_sp},
+                    )
+                _safe_log_movement(
+                    db,
+                    product_code=ma_sp,
+                    product_name=ten_sp,
+                    movement_type="IMPORT",
+                    qty_delta=int(it.SoLuongNhap),
+                    qty_before=old_qty,
+                    qty_after=old_qty + int(it.SoLuongNhap),
+                    unit=don_vi,
+                    lot_code=(it.MaLo or f"{ma_phieu}-{idx+1}").strip(),
+                    expires_at=hsd_to_set or cur_hsd,
+                    location_from=ma_ncc,
+                    location_to=it.ViTri or "Kho lưu trữ (Kho sau)",
+                    reason=f"Nhập kho phiếu {ma_phieu} ({trang_thai})",
+                    ref_code=ma_phieu,
+                    actor_code=claims.get("ma_nv") or "WAREHOUSE",
+                    actor_name=claims.get("ten_tk") or "Nhân viên kho",
+                    actor_role=claims.get("role") or "warehouse",
+                )
+            line_total = round(int(it.SoLuongNhap) * float(it.DonGiaNhap), 2)
+            total_amount += line_total
+            total_qty += int(it.SoLuongNhap)
+            line_details.append({
+                "MaSP": ma_sp,
+                "TenSP": ten_sp,
+                "DonVi": don_vi,
+                "SoLuongNhap": int(it.SoLuongNhap),
+                "DonGiaNhap": float(it.DonGiaNhap),
+                "ThanhTien": line_total,
+                "HSD": hsd_to_set or cur_hsd,
+            })
+
+        db.commit()
+        return {
+            "message": f"Đã lập phiếu nhập #{ma_phieu} ({len(line_details)} mặt hàng) thành công!",
+            "MaPhieu": ma_phieu,
+            "NgayGiao": date.today().isoformat(),
+            "MaNCC": ma_ncc,
+            "TenNCC": _get_val(dict(ncc_row), "TenNCC", default=ma_ncc),
+            "TrangThaiKiemTra": trang_thai,
+            "TongSoLuong": total_qty,
+            "TongTien": total_amount,
+            "items": line_details,
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể lập phiếu nhập kho nhiều dòng!"))
+
+
+@app.post("/api/warehouse/disposals/batch")
+def create_dispose_batch(
+    req: DisposeBatchRequest,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    claims = require_roles_with_claims(
+        authorization,
+        ("manager", "warehouse"),
+        "Chỉ Cửa hàng trưởng hoặc Nhân viên kho mới được lập phiếu xuất kho / hủy hàng.",
+    )
+    if not req.items:
+        raise HTTPException(status_code=400, detail="Phiếu xuất phải có ít nhất 1 sản phẩm!")
+    if not req.LyDoHuy or not req.LyDoHuy.strip():
+        raise HTTPException(status_code=400, detail="Vui lòng nhập lý do xuất kho / hủy hàng!")
+
+    ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
+    while db.execute(text("SELECT 1 FROM PHIEUHUYHANG WHERE MaPhieuHuy = :mp"), {"mp": ma_phieu_huy}).first():
+        ma_phieu_huy = f"PH{random.randint(100000, 999999)}"
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO PHIEUHUYHANG (MaPhieuHuy, LyDoHuy, HinhThucXuLy)
+                VALUES (:mp, :ly_do, :hinh_thuc)
+            """),
+            {
+                "mp": ma_phieu_huy,
+                "ly_do": req.LyDoHuy.strip(),
+                "hinh_thuc": (req.HinhThucXuLy or "Tiêu hủy tại chỗ").strip(),
+            },
+        )
+        total_qty = 0
+        line_details = []
+        seen_sp = set()
+        for it in req.items:
+            ma_sp = it.MaSP.strip()
+            if ma_sp in seen_sp:
+                raise HTTPException(status_code=400, detail=f"Sản phẩm {ma_sp} bị trùng trong cùng phiếu xuất!")
+            seen_sp.add(ma_sp)
+            if it.SoLuongHuy <= 0:
+                raise HTTPException(status_code=400, detail=f"Số lượng xuất của {ma_sp} phải lớn hơn 0!")
+            sp_row = db.execute(
+                text("SELECT TenSP, DonVi, SoLuongTonKho, HSD, GiaNhap FROM SANPHAM WHERE MaSP = :ma_sp"),
+                {"ma_sp": ma_sp},
+            ).mappings().first()
+            if not sp_row:
+                raise HTTPException(status_code=404, detail=f"Không tìm thấy sản phẩm {ma_sp}!")
+            sp_d = dict(sp_row)
+            ton_kho = int(_get_val(sp_d, "SoLuongTonKho", default=0) or 0)
+            if ton_kho < int(it.SoLuongHuy):
+                raise HTTPException(status_code=400, detail=f"Tồn kho {ma_sp} ({ton_kho}) không đủ để xuất {it.SoLuongHuy}!")
+            ten_sp = str(_get_val(sp_d, "TenSP", default=ma_sp))
+            don_vi = str(_get_val(sp_d, "DonVi", default="SP"))
+            gia_nhap = float(_get_val(sp_d, "GiaNhap", default=0) or 0)
+
+            db.execute(
+                text("INSERT INTO HUY (MaPhieuHuy, MaSP, SoLuongHuy) VALUES (:mp, :sp, :sl)"),
+                {"mp": ma_phieu_huy, "sp": ma_sp, "sl": int(it.SoLuongHuy)},
+            )
+            db.execute(
+                text("UPDATE SANPHAM SET SoLuongTonKho = SoLuongTonKho - :sl WHERE MaSP = :sp"),
+                {"sl": int(it.SoLuongHuy), "sp": ma_sp},
+            )
+            _safe_log_movement(
+                db,
+                product_code=ma_sp,
+                product_name=ten_sp,
+                movement_type="DISPOSE",
+                qty_delta=-int(it.SoLuongHuy),
+                qty_before=ton_kho,
+                qty_after=ton_kho - int(it.SoLuongHuy),
+                unit=don_vi,
+                expires_at=str(_get_val(sp_d, "HSD", default="") or "")[:10],
+                location_from="Kho lưu trữ",
+                location_to=(req.HinhThucXuLy or "Tiêu hủy tại chỗ").strip(),
+                reason=f"Xuất kho phiếu {ma_phieu_huy}: {req.LyDoHuy.strip()}",
+                ref_code=ma_phieu_huy,
+                actor_code=claims.get("ma_nv") or "WAREHOUSE",
+                actor_name=claims.get("ten_tk") or "Nhân viên kho",
+                actor_role=claims.get("role") or "warehouse",
+            )
+            total_qty += int(it.SoLuongHuy)
+            line_details.append({
+                "MaSP": ma_sp,
+                "TenSP": ten_sp,
+                "DonVi": don_vi,
+                "SoLuongHuy": int(it.SoLuongHuy),
+                "GiaNhap": gia_nhap,
+            })
+
+        db.commit()
+        return {
+            "message": f"Đã lập phiếu xuất #{ma_phieu_huy} ({len(line_details)} mặt hàng) thành công!",
+            "MaPhieuHuy": ma_phieu_huy,
+            "NgayHuy": date.today().isoformat(),
+            "LyDoHuy": req.LyDoHuy.strip(),
+            "HinhThucXuLy": (req.HinhThucXuLy or "Tiêu hủy tại chỗ").strip(),
+            "TongSoLuong": total_qty,
+            "items": line_details,
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể lập phiếu xuất kho nhiều dòng!"))
 
 
 @app.post("/api/warehouse/import")
@@ -2544,8 +3077,43 @@ def create_promotion(
         raise HTTPException(status_code=400, detail=_friendly_db_error(e, "Không thể tạo chương trình khuyến mãi!"))
 
 
+def _sql_date_expr(db: Session, col: str) -> str:
+    if db.get_bind().dialect.name == "sqlite":
+        return f"SUBSTR(CAST({col} AS TEXT), 1, 10)"
+    return f"CAST({col} AS DATE)"
+
+
+def _sql_days_left_expr(db: Session, col: str) -> str:
+    if db.get_bind().dialect.name == "sqlite":
+        return f"CAST((JULIANDAY({col}) - JULIANDAY('now', 'localtime')) AS INTEGER)"
+    return f"({col} - CURRENT_DATE)"
+
+
+def _resolve_date_bounds(from_date: Optional[str], to_date: Optional[str], month: Optional[str]):
+    eff_from = (from_date or "").strip()[:10] or None
+    eff_to = (to_date or "").strip()[:10] or None
+    clean_month = (month or "").strip()
+    if clean_month and len(clean_month) == 7 and "-" in clean_month and clean_month.upper() != "ALL":
+        try:
+            y_str, m_str = clean_month.split("-", 1)
+            y_num, m_num = int(y_str), int(m_str)
+            first_day = date(y_num, m_num, 1)
+            if m_num == 12:
+                last_day = date(y_num + 1, 1, 1) - timedelta(days=1)
+            else:
+                last_day = date(y_num, m_num + 1, 1) - timedelta(days=1)
+            eff_from = eff_from or first_day.isoformat()
+            eff_to = eff_to or last_day.isoformat()
+        except ValueError:
+            pass
+    return eff_from, eff_to
+
+
 @app.get("/api/reports/summary")
 def get_summary(
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    month: Optional[str] = None,
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
 ):
@@ -2554,33 +3122,84 @@ def get_summary(
         ("manager",),
         "Báo cáo doanh thu tổng chỉ dành cho Cửa hàng trưởng.",
     )
+    eff_from, eff_to = _resolve_date_bounds(from_date, to_date, month)
+    hd_date_expr = _sql_date_expr(db, "hd.NgayTao")
+    pn_date_expr = _sql_date_expr(db, "pn.NgayGiao")
+    ph_date_expr = _sql_date_expr(db, "ph.NgayHuy")
+    days_left_expr = _sql_days_left_expr(db, "HSD")
+    hd_conds = ["COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')"]
+    pn_conds = ["COALESCE(pn.TrangThaiKiemTra, '') != 'Lỗi đổi trả'"]
+    ph_conds = []
+    params: dict = {}
+    if eff_from:
+        hd_conds.append(f"{hd_date_expr} >= :from_date")
+        pn_conds.append(f"{pn_date_expr} >= :from_date")
+        ph_conds.append(f"{ph_date_expr} >= :from_date")
+        params["from_date"] = eff_from
+    if eff_to:
+        hd_conds.append(f"{hd_date_expr} <= :to_date")
+        pn_conds.append(f"{pn_date_expr} <= :to_date")
+        ph_conds.append(f"{ph_date_expr} <= :to_date")
+        params["to_date"] = eff_to
+
+    hd_where = " AND ".join(hd_conds)
+    pn_where = ("WHERE " + " AND ".join(pn_conds)) if pn_conds else ""
+    ph_where = ("WHERE " + " AND ".join(ph_conds)) if ph_conds else ""
+
     stats_row = db.execute(
-        text("""
+        text(f"""
             SELECT
-                COALESCE(SUM(TongTien), 0) AS TongDoanhThu,
-                COALESCE(SUM(SoTienGiamGia), 0) AS TongGiamGia,
-                COUNT(MaHD) AS TongSoHoaDon
-            FROM HOADON
-            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
-        """)
+                COALESCE(SUM(hd.TongTien), 0) AS TongDoanhThu,
+                COALESCE(SUM(hd.SoTienGiamGia), 0) AS TongGiamGia,
+                COUNT(hd.MaHD) AS TongSoHoaDon
+            FROM HOADON hd
+            WHERE {hd_where}
+        """),
+        params,
     ).mappings().first()
     stats = dict(stats_row) if stats_row else {}
+    tong_dt = float(_get_val(stats, "TongDoanhThu", default=0) or 0)
+    tong_hd = int(_get_val(stats, "TongSoHoaDon", default=0) or 0)
 
-    expiry_row = db.execute(
-        text("""
+    inv_row = db.execute(
+        text(f"""
             SELECT
-                COUNT(*) FILTER (WHERE (HSD - CURRENT_DATE) BETWEEN 0 AND 3) AS SoHangCanDate,
-                COUNT(*) FILTER (WHERE (HSD - CURRENT_DATE) < 0) AS SoHangHetHan
+                COUNT(*) AS TongMaSKU,
+                COALESCE(SUM(SoLuongTonKho), 0) AS TongSoLuongTonKho,
+                COALESCE(SUM(SoLuongTonKho * GiaNhap), 0) AS TongGiaTriTonKho,
+                COUNT(*) FILTER (WHERE {days_left_expr} BETWEEN 0 AND 3) AS SoHangCanDate,
+                COUNT(*) FILTER (WHERE {days_left_expr} < 0) AS SoHangHetHan
             FROM SANPHAM
         """)
     ).mappings().first()
-    expiry_stats = dict(expiry_row) if expiry_row else {}
+    inv_stats = dict(inv_row) if inv_row else {}
+
+    import_val_row = db.execute(
+        text(f"""
+            SELECT COALESCE(SUM(n.SoLuongNhap * n.DonGiaNhap), 0) AS TongTienNhap
+            FROM PHIEUNHAPHANG pn
+            JOIN NHAP n ON pn.MaPhieu = n.MaPhieu
+            {pn_where}
+        """),
+        params,
+    ).scalar()
+    dispose_val_row = db.execute(
+        text(f"""
+            SELECT COALESCE(SUM(h.SoLuongHuy * COALESCE(sp.GiaNhap, 0)), 0) AS TongTienHuy
+            FROM PHIEUHUYHANG ph
+            JOIN HUY h ON ph.MaPhieuHuy = h.MaPhieuHuy
+            LEFT JOIN SANPHAM sp ON h.MaSP = sp.MaSP
+            {ph_where}
+        """),
+        params,
+    ).scalar()
 
     ca_lam_viec = db.execute(
         text("""
             SELECT
                 ca.MaCa,
                 ca.TenCa,
+                ca.NgayLamViec,
                 ca.MaNV,
                 nv.HoTen AS TenNhanVien,
                 ca.TienKetDauCa,
@@ -2594,18 +3213,23 @@ def get_summary(
     ).fetchall()
 
     top_products_rows = db.execute(
-        text("""
+        text(f"""
             SELECT
                 g.MaSP,
                 sp.TenSP,
+                lsp.TenLoai,
                 COALESCE(SUM(g.SoLuong), 0) AS TongSoLuongBan,
                 COALESCE(SUM(g.SoLuong * g.DonGia), 0) AS DoanhThuSP
             FROM GOM g
+            JOIN HOADON hd ON g.MaHD = hd.MaHD
             JOIN SANPHAM sp ON g.MaSP = sp.MaSP
-            GROUP BY g.MaSP, sp.TenSP
+            LEFT JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
+            WHERE {hd_where}
+            GROUP BY g.MaSP, sp.TenSP, lsp.TenLoai
             ORDER BY TongSoLuongBan DESC, DoanhThuSP DESC
-            LIMIT 8
-        """)
+            LIMIT 10
+        """),
+        params,
     ).fetchall()
 
     top_products_list = []
@@ -2619,18 +3243,20 @@ def get_summary(
             "DoanhThu": rev_sp,
         })
 
+    date_limit = 31 if (eff_from or eff_to) else 14
     revenue_by_date_rows = db.execute(
-        text("""
+        text(f"""
             SELECT
-                CAST(NgayTao AS DATE) AS Ngay,
-                COUNT(MaHD) AS SoHoaDon,
-                COALESCE(SUM(TongTien), 0) AS DoanhThuNgay
-            FROM HOADON
-            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
-            GROUP BY CAST(NgayTao AS DATE)
+                {hd_date_expr} AS Ngay,
+                COUNT(hd.MaHD) AS SoHoaDon,
+                COALESCE(SUM(hd.TongTien), 0) AS DoanhThuNgay
+            FROM HOADON hd
+            WHERE {hd_where}
+            GROUP BY {hd_date_expr}
             ORDER BY Ngay DESC
-            LIMIT 14
-        """)
+            LIMIT :date_limit
+        """),
+        {**params, "date_limit": date_limit},
     ).fetchall()
 
     revenue_by_date_list = []
@@ -2643,64 +3269,90 @@ def get_summary(
         })
 
     revenue_by_payment = db.execute(
-        text("""
+        text(f"""
             SELECT
-                COALESCE(HinhThucThanhToan, 'Khác') AS HinhThucThanhToan,
-                COUNT(MaHD) AS SoHoaDon,
-                COALESCE(SUM(TongTien), 0) AS DoanhThu
-            FROM HOADON
-            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
-            GROUP BY COALESCE(HinhThucThanhToan, 'Khác')
+                COALESCE(hd.HinhThucThanhToan, 'Khác') AS HinhThucThanhToan,
+                COUNT(hd.MaHD) AS SoHoaDon,
+                COALESCE(SUM(hd.TongTien), 0) AS DoanhThu
+            FROM HOADON hd
+            WHERE {hd_where}
+            GROUP BY COALESCE(hd.HinhThucThanhToan, 'Khác')
             ORDER BY DoanhThu DESC
-        """)
+        """),
+        params,
     ).fetchall()
 
     revenue_by_category = db.execute(
-        text("""
+        text(f"""
             SELECT
                 lsp.MaLoai,
                 lsp.TenLoai,
                 COALESCE(SUM(g.SoLuong), 0) AS SoLuongBan,
                 COALESCE(SUM(g.SoLuong * g.DonGia), 0) AS DoanhThu
             FROM GOM g
+            JOIN HOADON hd ON g.MaHD = hd.MaHD
             JOIN SANPHAM sp ON g.MaSP = sp.MaSP
             JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
+            WHERE {hd_where}
             GROUP BY lsp.MaLoai, lsp.TenLoai
             ORDER BY DoanhThu DESC
-        """)
+        """),
+        params,
     ).fetchall()
 
     revenue_by_channel = db.execute(
-        text("""
+        text(f"""
             SELECT
-                COALESCE(KenhBanHang, 'Tại quầy') AS KenhBanHang,
-                COUNT(MaHD) AS SoHoaDon,
-                COALESCE(SUM(TongTien), 0) AS DoanhThu
-            FROM HOADON
-            WHERE COALESCE(TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')
-            GROUP BY COALESCE(KenhBanHang, 'Tại quầy')
+                COALESCE(hd.KenhBanHang, 'Tại quầy') AS KenhBanHang,
+                COUNT(hd.MaHD) AS SoHoaDon,
+                COALESCE(SUM(hd.TongTien), 0) AS DoanhThu
+            FROM HOADON hd
+            WHERE {hd_where}
+            GROUP BY COALESCE(hd.KenhBanHang, 'Tại quầy')
             ORDER BY DoanhThu DESC
-        """)
+        """),
+        params,
     ).fetchall()
 
+    slow_join_date = ""
+    if eff_from:
+        slow_join_date += f" AND {hd_date_expr} >= :from_date"
+    if eff_to:
+        slow_join_date += f" AND {hd_date_expr} <= :to_date"
+
     slow_products_rows = db.execute(
-        text("""
+        text(f"""
             SELECT
                 sp.MaSP,
                 sp.TenSP,
+                sp.MaLoai,
+                lsp.TenLoai,
+                sp.MaNCC,
+                ncc.TenNCC,
+                sp.DonVi,
                 sp.SoLuongTonKho,
                 sp.GiaNhap,
                 sp.GiaBan,
-                COALESCE(SUM(CASE WHEN COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch') THEN g.SoLuong ELSE 0 END), 0) AS TongSoLuongBan,
-                COALESCE(SUM(CASE WHEN COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch') THEN g.SoLuong * g.DonGia ELSE 0 END), 0) AS DoanhThuSP
+                COALESCE(SUM(CASE
+                    WHEN hd.MaHD IS NOT NULL AND COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch'){slow_join_date}
+                    THEN g.SoLuong ELSE 0
+                END), 0) AS TongSoLuongBan,
+                COALESCE(SUM(CASE
+                    WHEN hd.MaHD IS NOT NULL AND COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch'){slow_join_date}
+                    THEN g.SoLuong * g.DonGia ELSE 0
+                END), 0) AS DoanhThuSP
             FROM SANPHAM sp
+            LEFT JOIN LOAISANPHAM lsp ON sp.MaLoai = lsp.MaLoai
+            LEFT JOIN NHACUNGCAP ncc ON sp.MaNCC = ncc.MaNCC
             LEFT JOIN GOM g ON sp.MaSP = g.MaSP
             LEFT JOIN HOADON hd ON g.MaHD = hd.MaHD
             WHERE COALESCE(sp.SoLuongTonKho, 0) > 0
-            GROUP BY sp.MaSP, sp.TenSP, sp.SoLuongTonKho, sp.GiaNhap, sp.GiaBan
+              AND COALESCE(sp.TrangThai, 'Đang bán') != 'Ngừng bán'
+            GROUP BY sp.MaSP, sp.TenSP, sp.MaLoai, lsp.TenLoai, sp.MaNCC, ncc.TenNCC, sp.DonVi, sp.SoLuongTonKho, sp.GiaNhap, sp.GiaBan
             ORDER BY TongSoLuongBan ASC, sp.SoLuongTonKho DESC
-            LIMIT 10
-        """)
+            LIMIT 20
+        """),
+        params,
     ).fetchall()
 
     slow_products_list = []
@@ -2708,18 +3360,29 @@ def get_summary(
         d = dict(row._mapping)
         qty_sold = int(_get_val(d, "TongSoLuongBan", default=0) or 0)
         rev_sp = float(_get_val(d, "DoanhThuSP", default=0) or 0)
+        ton_sp = int(_get_val(d, "SoLuongTonKho", default=0) or 0)
+        gia_nhap_sp = float(_get_val(d, "GiaNhap", default=0) or 0)
         slow_products_list.append({
             **d,
             "SoLuongBan": qty_sold,
             "DoanhThu": rev_sp,
+            "GiaTriTonKho": ton_sp * gia_nhap_sp,
         })
 
     return {
-        "TongDoanhThu": float(_get_val(stats, "TongDoanhThu", default=0) or 0),
+        "FromDate": eff_from,
+        "ToDate": eff_to,
+        "TongDoanhThu": tong_dt,
         "TongGiamGia": float(_get_val(stats, "TongGiamGia", default=0) or 0),
-        "TongSoHoaDon": int(_get_val(stats, "TongSoHoaDon", default=0) or 0),
-        "SoHangCanDate": int(_get_val(expiry_stats, "SoHangCanDate", default=0) or 0),
-        "SoHangHetHan": int(_get_val(expiry_stats, "SoHangHetHan", default=0) or 0),
+        "TongSoHoaDon": tong_hd,
+        "GiaTriDonTrungBinh": round(tong_dt / tong_hd, 0) if tong_hd > 0 else 0,
+        "TongTienNhap": float(import_val_row or 0),
+        "TongTienHuy": float(dispose_val_row or 0),
+        "TongMaSKU": int(_get_val(inv_stats, "TongMaSKU", default=0) or 0),
+        "TongSoLuongTonKho": int(_get_val(inv_stats, "TongSoLuongTonKho", default=0) or 0),
+        "TongGiaTriTonKho": float(_get_val(inv_stats, "TongGiaTriTonKho", default=0) or 0),
+        "SoHangCanDate": int(_get_val(inv_stats, "SoHangCanDate", default=0) or 0),
+        "SoHangHetHan": int(_get_val(inv_stats, "SoHangHetHan", default=0) or 0),
         "DanhSachCa": [dict(row._mapping) for row in ca_lam_viec],
         "SanPhamBanChay": top_products_list,
         "TopSanPham": top_products_list,
@@ -2731,10 +3394,139 @@ def get_summary(
     }
 
 
+@app.get("/api/reports/staff-monthly")
+def get_staff_monthly_revenue(
+    month: Optional[str] = None,
+    authorization: Optional[str] = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    require_optional_roles(
+        authorization,
+        ("manager",),
+        "Báo cáo doanh thu & xét thưởng nhân viên theo tháng chỉ dành cho Cửa hàng trưởng.",
+    )
+    eff_from, eff_to = _resolve_date_bounds(None, None, month)
+    hd_date_expr = _sql_date_expr(db, "hd.NgayTao")
+    ca_date_expr = _sql_date_expr(db, "ca.NgayLamViec")
+    hd_conds = ["COALESCE(hd.TrangThaiThanhToan, '') NOT IN ('Đã hủy', 'Hủy giao dịch')"]
+    ca_conds = []
+    params: dict = {}
+    if eff_from:
+        hd_conds.append(f"{hd_date_expr} >= :from_date")
+        ca_conds.append(f"{ca_date_expr} >= :from_date")
+        params["from_date"] = eff_from
+    if eff_to:
+        hd_conds.append(f"{hd_date_expr} <= :to_date")
+        ca_conds.append(f"{ca_date_expr} <= :to_date")
+        params["to_date"] = eff_to
+
+    hd_join_cond = " AND ".join(hd_conds)
+    ca_join_cond = (" AND " + " AND ".join(ca_conds)) if ca_conds else ""
+
+    staff_rows = db.execute(
+        text("""
+            SELECT nv.MaNV, nv.HoTen, nv.ChucVu, COALESCE(tk.TenTK, '') AS TenTK
+            FROM NHANVIEN nv
+            LEFT JOIN TAIKHOAN tk ON nv.MaNV = tk.MaNV
+            ORDER BY nv.MaNV
+        """)
+    ).mappings().all()
+
+    inv_agg_rows = db.execute(
+        text(f"""
+            SELECT
+                hd.MaNV,
+                COUNT(hd.MaHD) AS SoHoaDon,
+                COALESCE(SUM(hd.TongTien), 0) AS TongDoanhThu,
+                COALESCE(SUM(hd.SoTienGiamGia), 0) AS TongChietKhau,
+                COALESCE(SUM(CASE WHEN hd.HinhThucThanhToan = 'Tiền mặt' THEN hd.TongTien ELSE 0 END), 0) AS DoanhThuTienMatHeThong
+            FROM HOADON hd
+            WHERE {hd_join_cond}
+            GROUP BY hd.MaNV
+        """),
+        params,
+    ).mappings().all()
+
+    shift_agg_rows = db.execute(
+        text(f"""
+            SELECT
+                ca.MaNV,
+                COUNT(ca.MaCa) AS SoCaLam,
+                COALESCE(SUM(ca.TienKetDauCa), 0) AS TongTienKetDauCa,
+                COALESCE(SUM(ca.DoanhThuTienMatThucTe), 0) AS TongTienMatThucTe
+            FROM CALAMVIEC ca
+            WHERE 1=1 {ca_join_cond}
+            GROUP BY ca.MaNV
+        """),
+        params,
+    ).mappings().all()
+
+    inv_by_nv = {str(_get_val(dict(r), "MaNV", default="")): dict(r) for r in inv_agg_rows}
+    shift_by_nv = {str(_get_val(dict(r), "MaNV", default="")): dict(r) for r in shift_agg_rows}
+
+    kpi_target = 10000000.0
+    result = []
+    for nv in staff_rows:
+        nvd = dict(nv)
+        ma_nv = str(_get_val(nvd, "MaNV", default=""))
+        inv_d = inv_by_nv.get(ma_nv, {})
+        sh_d = shift_by_nv.get(ma_nv, {})
+        so_hd = int(_get_val(inv_d, "SoHoaDon", default=0) or 0)
+        tong_dt = float(_get_val(inv_d, "TongDoanhThu", default=0) or 0)
+        tong_ck = float(_get_val(inv_d, "TongChietKhau", default=0) or 0)
+        dt_tm_sys = float(_get_val(inv_d, "DoanhThuTienMatHeThong", default=0) or 0)
+        so_ca = int(_get_val(sh_d, "SoCaLam", default=0) or 0)
+        ket_dau = float(_get_val(sh_d, "TongTienKetDauCa", default=0) or 0)
+        tm_thuc = float(_get_val(sh_d, "TongTienMatThucTe", default=0) or 0)
+        chenh_lech = (tm_thuc - (ket_dau + dt_tm_sys)) if so_ca > 0 else 0.0
+        kpi_pct = round((tong_dt / kpi_target) * 100.0, 1) if tong_dt > 0 else 0.0
+        if kpi_pct >= 150:
+            bonus = round(1000000 + max(0.0, tong_dt - kpi_target) * 0.02, -3)
+            rank_label = "Xuất sắc (Thưởng mốc A)"
+        elif kpi_pct >= 100:
+            bonus = round(500000 + max(0.0, tong_dt - kpi_target) * 0.015, -3)
+            rank_label = "Đạt KPI (Thưởng mốc B)"
+        elif kpi_pct >= 60 or so_hd >= 3:
+            bonus = round(tong_dt * 0.01, -3)
+            rank_label = "Khuyến khích"
+        else:
+            bonus = 0.0
+            rank_label = "Chưa đạt định mức"
+        result.append({
+            "MaNV": ma_nv,
+            "HoTen": _get_val(nvd, "HoTen", default=ma_nv),
+            "ChucVu": _get_val(nvd, "ChucVu", default=""),
+            "TenTK": _get_val(nvd, "TenTK", default=""),
+            "SoCaLam": so_ca,
+            "SoHoaDon": so_hd,
+            "TongDoanhThu": tong_dt,
+            "TongChietKhau": tong_ck,
+            "DoanhThuTienMatHeThong": dt_tm_sys,
+            "TongTienKetDauCa": ket_dau,
+            "TongTienMatThucTe": tm_thuc,
+            "ChenhLechKet": chenh_lech,
+            "KpiPercent": kpi_pct,
+            "MucThuongDeXuat": bonus,
+            "XepHangKhenThuong": rank_label,
+        })
+
+    result.sort(key=lambda x: (x["TongDoanhThu"], x["SoHoaDon"], x["SoCaLam"]), reverse=True)
+    for idx, item in enumerate(result):
+        item["ThuHang"] = idx + 1
+    return {
+        "month": (month or "ALL").strip(),
+        "from_date": eff_from,
+        "to_date": eff_to,
+        "kpi_target": kpi_target,
+        "items": result,
+    }
+
+
 @app.get("/api/reports/drilldown")
 def get_report_drilldown(
     ngay: Optional[str] = None,
     ma_nv: Optional[str] = None,
+    month: Optional[str] = None,
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
 ):
@@ -2745,9 +3537,16 @@ def get_report_drilldown(
     )
     conditions = []
     params = {}
+    hd_date_expr = _sql_date_expr(db, "hd.NgayTao")
     if ngay and ngay.strip():
-        conditions.append("CAST(hd.NgayTao AS DATE) = :ngay")
+        conditions.append(f"{hd_date_expr} = :ngay")
         params["ngay"] = ngay.strip()[:10]
+    if month and month.strip() and month.strip().upper() != "ALL":
+        eff_from, eff_to = _resolve_date_bounds(None, None, month)
+        if eff_from and eff_to:
+            conditions.append(f"{hd_date_expr} >= :m_from AND {hd_date_expr} <= :m_to")
+            params["m_from"] = eff_from
+            params["m_to"] = eff_to
     if ma_nv and ma_nv.strip():
         conditions.append("hd.MaNV = :ma_nv")
         params["ma_nv"] = ma_nv.strip()
@@ -2759,16 +3558,21 @@ def get_report_drilldown(
                 hd.MaHD,
                 hd.NgayTao,
                 hd.HinhThucThanhToan,
+                COALESCE(hd.KenhBanHang, 'Tại quầy') AS KenhBanHang,
+                COALESCE(hd.TrangThaiThanhToan, 'Đã thanh toán') AS TrangThaiThanhToan,
                 hd.TongTien,
                 hd.SoTienGiamGia,
+                COALESCE(hd.DiemSuDung, 0) AS DiemSuDung,
+                COALESCE(hd.DiemCong, 0) AS DiemCong,
                 hd.MaKH,
                 hd.MaNV,
+                hd.MaCa,
                 nv.HoTen AS TenNhanVien
             FROM HOADON hd
             LEFT JOIN NHANVIEN nv ON hd.MaNV = nv.MaNV
             {where_clause}
             ORDER BY hd.NgayTao DESC, hd.MaHD DESC
-            LIMIT 50
+            LIMIT 100
         """),
         params,
     ).fetchall()

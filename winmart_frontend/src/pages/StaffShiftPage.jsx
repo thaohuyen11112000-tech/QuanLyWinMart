@@ -4,6 +4,8 @@ import {
   createStaffApi,
   assignShiftApi,
   getReportSummaryApi,
+  getStaffMonthlyRevenueApi,
+  getReportDrilldownApi,
   getRecentInvoicesApi,
   getWarehouseHistoryApi,
 } from '../api';
@@ -298,6 +300,10 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   const [schedSlotId, setSchedSlotId] = useState('S1');
   const [selectedShiftCell, setSelectedShiftCell] = useState(null);
   const [swapTargetMaNV, setSwapTargetMaNV] = useState('');
+  const [selectedMonth, setSelectedMonth] = useState(() => toLocalIsoDate().slice(0, 7));
+  const [monthlyStaffReport, setMonthlyStaffReport] = useState(null);
+  const [loadingMonthly, setLoadingMonthly] = useState(false);
+  const [drilldownStaff, setDrilldownStaff] = useState(null);
 
   const showNotice = (type, text) => setNotice({ type, text });
 
@@ -305,11 +311,12 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
     setLoading(true);
     setLoadError('');
     try {
-      const [st, rp, invs, whHist] = await Promise.all([
+      const [st, rp, invs, whHist, monthlyRp] = await Promise.all([
         getStaffApi(),
         getReportSummaryApi().catch(() => null),
         getRecentInvoicesApi().catch(() => []),
         getWarehouseHistoryApi().catch(() => ({ imports: [], disposals: [] })),
+        getStaffMonthlyRevenueApi(selectedMonth).catch(() => null),
       ]);
       setStaffList(Array.isArray(st) ? st : []);
       setShiftList(Array.isArray(rp?.DanhSachCa) ? rp.DanhSachCa : []);
@@ -318,6 +325,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
         imports: Array.isArray(whHist?.imports) ? whHist.imports : [],
         disposals: Array.isArray(whHist?.disposals) ? whHist.disposals : [],
       });
+      setMonthlyStaffReport(monthlyRp);
     } catch (err) {
       setLoadError(err.message || 'Không thể tải danh sách nhân sự và phân ca.');
     } finally {
@@ -438,6 +446,110 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
     });
   }, [normalizedStaff, invoices]);
 
+  const handleSelectMonth = async (monthVal) => {
+    setSelectedMonth(monthVal);
+    setLoadingMonthly(true);
+    try {
+      const rp = await getStaffMonthlyRevenueApi(monthVal).catch(() => null);
+      if (rp) setMonthlyStaffReport(rp);
+    } finally {
+      setLoadingMonthly(false);
+    }
+  };
+
+  const monthlyStaffRows = useMemo(() => {
+    const apiItems = Array.isArray(monthlyStaffReport?.items) ? monthlyStaffReport.items : [];
+    const byApiCode = new Map(apiItems.map((it) => [String(it.MaNV || '').trim().toUpperCase(), it]));
+    if (apiItems.length > 0 && (!selectedMonth || String(monthlyStaffReport?.month || '') === selectedMonth)) {
+      return apiItems;
+    }
+
+    const kpiTarget = Number(monthlyStaffReport?.kpi_target || 5000000);
+    const calcBonusTier = (rev) => {
+      if (rev >= 8000000) return { label: 'Xuất sắc (Thưởng 600.000đ)', bonus: 600000 };
+      if (rev >= 5000000) return { label: 'Hoàn thành tốt (Thưởng 400.000đ)', bonus: 400000 };
+      if (rev >= 2000000) return { label: 'Đạt chỉ tiêu (Thưởng 200.000đ)', bonus: 200000 };
+      if (rev > 0) return { label: 'Cần cố gắng (Hỗ trợ 100.000đ)', bonus: 100000 };
+      return { label: 'Chưa phát sinh doanh số', bonus: 0 };
+    };
+
+    const invMap = {};
+    invoices.forEach((hd) => {
+      const created = String(pick(hd, 'NgayTao', 'ngaytao') ?? '');
+      if (selectedMonth && created && !created.startsWith(selectedMonth)) return;
+      const ma = String(pick(hd, 'MaNV', 'manv') ?? '').trim();
+      if (!ma) return;
+      if (!invMap[ma]) invMap[ma] = { count: 0, rev: 0, disc: 0, cashSys: 0 };
+      const total = Number(pick(hd, 'TongTien', 'tongtien') ?? 0);
+      const disc = Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0);
+      const httt = String(pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') ?? '').toLowerCase();
+      invMap[ma].count += 1;
+      invMap[ma].rev += total;
+      invMap[ma].disc += disc;
+      if (httt.includes('tien mat') || httt.includes('tiền mặt')) invMap[ma].cashSys += total;
+    });
+
+    const rows = normalizedStaff.map((nv) => {
+      const apiHit = byApiCode.get(String(nv.MaNV || '').toUpperCase());
+      if (apiHit) return apiHit;
+      const mShifts = nv.Shifts.filter((ca) => {
+        const d = String(pick(ca, 'NgayLamViec', 'ngaylamviec') ?? '');
+        return !selectedMonth || !d || d.startsWith(selectedMonth);
+      });
+      const stat = invMap[nv.MaNV] || { count: 0, rev: 0, disc: 0, cashSys: 0 };
+      const ket = mShifts.reduce((s, c) => s + Number(pick(c, 'TienKetDauCa', 'tienketdauca') ?? 0), 0);
+      const actualCash = mShifts.reduce((s, c) => s + Number(pick(c, 'DoanhThuTienMatThucTe', 'doanhthutienmatthucte') ?? 0), 0);
+      const chenhLech = actualCash > 0 ? actualCash - (ket + stat.cashSys) : 0;
+      const tier = calcBonusTier(stat.rev);
+      return {
+        MaNV: nv.MaNV,
+        HoTen: nv.HoTen,
+        ChucVu: nv.ChucVu,
+        TenTK: nv.TenTK,
+        SoCaLam: mShifts.length,
+        SoHoaDon: stat.count,
+        TongDoanhThu: stat.rev,
+        TongChietKhau: stat.disc,
+        ChenhLechKet: chenhLech,
+        KpiPercent: Number(((stat.rev / Math.max(1, kpiTarget)) * 100).toFixed(1)),
+        MucThuongDeXuat: tier.bonus,
+        XepHangKhenThuong: tier.label,
+      };
+    });
+
+    return rows
+      .sort((a, b) => Number(b.TongDoanhThu || 0) - Number(a.TongDoanhThu || 0))
+      .map((r, i) => ({ ...r, ThuHang: i + 1 }));
+  }, [monthlyStaffReport, selectedMonth, normalizedStaff, invoices]);
+
+  const openEmployeeInvoicesDrilldown = async (row) => {
+    setDrilldownStaff({ row, invoices: [], loading: true });
+    try {
+      const res = await getReportDrilldownApi({ maNV: row.MaNV, month: selectedMonth }).catch(() => null);
+      let list = Array.isArray(res?.invoices) ? res.invoices : [];
+      if (list.length === 0) {
+        list = invoices
+          .filter((hd) => {
+            const ma = String(pick(hd, 'MaNV', 'manv') ?? '').trim();
+            const created = String(pick(hd, 'NgayTao', 'ngaytao') ?? '');
+            return ma === row.MaNV && (!selectedMonth || !created || created.startsWith(selectedMonth));
+          })
+          .map((hd) => ({
+            MaHD: pick(hd, 'MaHD', 'mahd'),
+            NgayTao: pick(hd, 'NgayTao', 'ngaytao'),
+            TongTien: Number(pick(hd, 'TongTien', 'tongtien') ?? 0),
+            SoTienGiamGia: Number(pick(hd, 'SoTienGiamGia', 'sotiengiamgia') ?? 0),
+            HinhThucThanhToan: pick(hd, 'HinhThucThanhToan', 'hinhthucthanhtoan') || 'Tiền mặt',
+            KenhBan: pick(hd, 'KenhBan', 'kenhban') || 'Tại quầy',
+            TrangThai: pick(hd, 'TrangThai', 'trangthai') || 'Hoàn tất',
+          }));
+      }
+      setDrilldownStaff({ row, invoices: list, loading: false });
+    } catch {
+      setDrilldownStaff({ row, invoices: [], loading: false });
+    }
+  };
+
   const activityLogs = useMemo(() => {
     const items = [];
     invoices.forEach((hd, idx) => {
@@ -513,16 +625,21 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
 
   const handleExportStaffReportCsv = () => {
     const rows = [
-      ['BAO CAO DOANH SO NHAN VIEN WINMART'],
-      ['Ma NV', 'Nhan vien', 'Chuc vu', 'SL don', 'Doanh thu thuan (VND)', 'Tong doanh thu (VND)', 'Doanh thu ca (VND)'],
-      ...staffSalesStats.map((r) => [
+      ['BAO CAO DOANH SO NHAN VIEN & XET THUONG CUOI THANG WINMART', selectedMonth],
+      ['Thu hang', 'Ma NV', 'Nhan vien', 'Chuc vu', 'So ca lam', 'SL hoa don', 'Tong doanh thu (VND)', 'Tong chiet khau (VND)', 'Chenh lech ket (VND)', 'KPI (%)', 'Muc thuong de xuat (VND)', 'Xep loai'],
+      ...monthlyStaffRows.map((r) => [
+        r.ThuHang,
         r.MaNV,
         r.HoTen,
         r.ChucVu,
-        r.orderCount,
-        r.netRevenue,
-        r.grossRevenue,
-        r.shiftRevenue,
+        r.SoCaLam,
+        r.SoHoaDon,
+        r.TongDoanhThu,
+        r.TongChietKhau,
+        r.ChenhLechKet,
+        r.KpiPercent,
+        r.MucThuongDeXuat,
+        r.XepHangKhenThuong,
       ]),
     ];
     const csv = '\uFEFF' + rows.map((line) => line.map(escapeCsvCell).join(',')).join('\n');
@@ -1461,29 +1578,75 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
           ) : hrSection === 'SALES_TOP' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <SectionHeader title="Doanh số bán hàng & Top nhân viên" description="Tổng hợp số đơn hàng, doanh thu thuần và xếp hạng nhân viên từ dữ liệu hóa đơn và phân ca" badge={`${staffSalesStats.length} nhân sự`} />
-                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={handleExportStaffReportCsv}>Xuất báo cáo (.CSV)</button>
+                <SectionHeader
+                  title="Doanh thu nhân viên theo tháng & Xét thưởng"
+                  description={`Tổng hợp số ca, số hóa đơn, doanh thu, chênh lệch két và đề xuất thưởng KPI tháng ${selectedMonth}`}
+                  badge={`${monthlyStaffRows.length} nhân sự`}
+                />
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    type="month"
+                    aria-label="Chọn tháng xét thưởng"
+                    value={selectedMonth}
+                    onChange={(e) => handleSelectMonth(e.target.value)}
+                    style={{ fontSize: '13px', padding: '5px 8px' }}
+                  />
+                  <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px' }} onClick={handleExportStaffReportCsv}>Xuất báo cáo (.CSV)</button>
+                </div>
               </div>
+
+              {loadingMonthly && <div style={{ fontSize: '12.5px', color: '#6B7280' }}>Đang tổng hợp doanh thu tháng {selectedMonth}...</div>}
 
               <div className="st-table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Nhân viên</th><th>Chức vụ</th><th>SL đơn</th><th>Doanh thu thuần</th><th>Tổng doanh thu</th></tr>
+                    <tr>
+                      <th>Hạng</th>
+                      <th>Nhân viên</th>
+                      <th>Chức vụ</th>
+                      <th>Số ca</th>
+                      <th>Số HĐ</th>
+                      <th>Tổng doanh thu</th>
+                      <th>Chiết khấu</th>
+                      <th>Chênh lệch két</th>
+                      <th>KPI (%)</th>
+                      <th>Đề xuất mức thưởng</th>
+                      <th>Chi tiết</th>
+                    </tr>
                   </thead>
                   <tbody>
                     <tr style={{ background: '#FFF5F5' }}>
-                      <td colSpan={2}><b>Tổng cộng</b></td>
-                      <td><b>{staffSalesStats.reduce((s, r) => s + r.orderCount, 0)}</b></td>
-                      <td><b style={{ color: '#D32F2F' }}>{staffSalesStats.reduce((s, r) => s + r.netRevenue, 0).toLocaleString()}đ</b></td>
-                      <td><b style={{ color: '#B71C1C' }}>{staffSalesStats.reduce((s, r) => s + r.grossRevenue, 0).toLocaleString()}đ</b></td>
+                      <td colSpan={3}><b>Tổng cộng tháng {selectedMonth}</b></td>
+                      <td><b>{monthlyStaffRows.reduce((s, r) => s + Number(r.SoCaLam || 0), 0)}</b></td>
+                      <td><b>{monthlyStaffRows.reduce((s, r) => s + Number(r.SoHoaDon || 0), 0)}</b></td>
+                      <td><b style={{ color: '#D32F2F' }}>{monthlyStaffRows.reduce((s, r) => s + Number(r.TongDoanhThu || 0), 0).toLocaleString()}đ</b></td>
+                      <td><b>{monthlyStaffRows.reduce((s, r) => s + Number(r.TongChietKhau || 0), 0).toLocaleString()}đ</b></td>
+                      <td><b>{monthlyStaffRows.reduce((s, r) => s + Number(r.ChenhLechKet || 0), 0).toLocaleString()}đ</b></td>
+                      <td><b>KPI 5tr</b></td>
+                      <td colSpan={2}><b style={{ color: '#B71C1C' }}>Tổng thưởng: {monthlyStaffRows.reduce((s, r) => s + Number(r.MucThuongDeXuat || 0), 0).toLocaleString()}đ</b></td>
                     </tr>
-                    {staffSalesStats.filter((r) => visibleStaffCodes.has(r.MaNV)).map((row) => (
+                    {monthlyStaffRows.filter((r) => visibleStaffCodes.has(r.MaNV) || !visibleStaffCodes.size).map((row) => (
                       <tr key={row.MaNV}>
+                        <td><span className="badge-ok">#{row.ThuHang}</span></td>
                         <td><b>{row.HoTen}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{row.MaNV}</div></td>
                         <td>{row.ChucVu}</td>
-                        <td><b>{row.orderCount}</b></td>
-                        <td><b style={{ color: '#D32F2F' }}>{row.netRevenue.toLocaleString()}đ</b></td>
-                        <td><b>{row.grossRevenue.toLocaleString()}đ</b></td>
+                        <td>{Number(row.SoCaLam || 0)}</td>
+                        <td><b>{Number(row.SoHoaDon || 0)}</b></td>
+                        <td><b style={{ color: '#D32F2F' }}>{Number(row.TongDoanhThu || 0).toLocaleString()}đ</b></td>
+                        <td>{Number(row.TongChietKhau || 0).toLocaleString()}đ</td>
+                        <td style={{ color: Number(row.ChenhLechKet || 0) < 0 ? '#DC2626' : '#166534', fontWeight: 600 }}>
+                          {Number(row.ChenhLechKet || 0) >= 0 ? '+' : ''}{Number(row.ChenhLechKet || 0).toLocaleString()}đ
+                        </td>
+                        <td><b>{Number(row.KpiPercent || 0)}%</b></td>
+                        <td>
+                          <b style={{ color: '#B91C1C' }}>{Number(row.MucThuongDeXuat || 0).toLocaleString()}đ</b>
+                          <div style={{ fontSize: '11px', color: '#4B5563' }}>{row.XepHangKhenThuong}</div>
+                        </td>
+                        <td>
+                          <button type="button" className="btn-outline" style={{ padding: '4px 8px', fontSize: '12px', whiteSpace: 'nowrap' }} onClick={() => openEmployeeInvoicesDrilldown(row)}>
+                            Xem HĐ
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1491,20 +1654,21 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
               </div>
 
               <div>
-                <b style={{ fontSize: '14px', color: '#111827', display: 'block', marginBottom: '8px' }}>Top nhân viên bán hàng</b>
+                <b style={{ fontSize: '14px', color: '#111827', display: 'block', marginBottom: '8px' }}>Top nhân viên xuất sắc tháng {selectedMonth}</b>
                 <div className="staff-tier-grid">
-                  {staffSalesStats.slice(0, 3).map((top, index) => (
-                    <div key={top.MaNV} className="staff-tier-card" style={{ cursor: 'default' }}>
+                  {monthlyStaffRows.slice(0, 3).map((top, index) => (
+                    <div key={top.MaNV} className="staff-tier-card" style={{ cursor: 'pointer' }} onClick={() => openEmployeeInvoicesDrilldown(top)}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span className="badge-ok">Hạng #{index + 1}</span>
-                        <span style={{ fontSize: '12px', color: '#6B7280' }}>{top.orderCount} đơn hàng</span>
+                        <span style={{ fontSize: '12px', color: '#6B7280' }}>{Number(top.SoHoaDon || 0)} đơn · {Number(top.SoCaLam || 0)} ca</span>
                       </div>
                       <div>
                         <div style={{ fontWeight: 800, fontSize: '14.5px', color: '#111827' }}>{top.HoTen}</div>
-                        <div style={{ fontSize: '12px', color: '#6B7280' }}>{top.ChucVu}</div>
+                        <div style={{ fontSize: '12px', color: '#6B7280' }}>{top.ChucVu} · KPI {Number(top.KpiPercent || 0)}%</div>
                       </div>
-                      <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '8px', fontSize: '13px' }}>
-                        Doanh thu: <b style={{ color: '#D32F2F' }}>{top.netRevenue.toLocaleString()}đ</b>
+                      <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '8px', fontSize: '13px', display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                        <span>Doanh thu: <b style={{ color: '#D32F2F' }}>{Number(top.TongDoanhThu || 0).toLocaleString()}đ</b></span>
+                        <span style={{ color: '#166534', fontWeight: 700 }}>+{Number(top.MucThuongDeXuat || 0).toLocaleString()}đ</span>
                       </div>
                     </div>
                   ))}
@@ -1740,6 +1904,50 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
               <button type="submit" className="btn-red" disabled={savingStaff}>{savingStaff ? 'Đang lưu...' : 'Lưu nhân viên'}</button>
             </div>
           </form>
+        </DetailModal>
+      )}
+
+      {drilldownStaff && (
+        <DetailModal
+          title={`Danh sách hóa đơn tháng ${selectedMonth} — ${drilldownStaff.row?.HoTen || drilldownStaff.row?.MaNV}`}
+          subtitle={`Mã NV: ${drilldownStaff.row?.MaNV} · ${drilldownStaff.row?.ChucVu || ''} · Doanh thu: ${Number(drilldownStaff.row?.TongDoanhThu || 0).toLocaleString()}đ`}
+          width="760px"
+          onClose={() => setDrilldownStaff(null)}
+        >
+          {drilldownStaff.loading ? (
+            <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280' }}>Đang tải danh sách hóa đơn của nhân viên...</div>
+          ) : drilldownStaff.invoices.length === 0 ? (
+            <div style={{ padding: '20px', textAlign: 'center', color: '#6B7280' }}>Nhân viên chưa lập hóa đơn nào trong tháng {selectedMonth}.</div>
+          ) : (
+            <div className="st-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã HĐ</th>
+                    <th>Ngày giờ lập</th>
+                    <th>Kênh bán</th>
+                    <th>Hình thức TT</th>
+                    <th>Giảm giá</th>
+                    <th>Thành tiền</th>
+                    <th>Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {drilldownStaff.invoices.map((inv, idx) => (
+                    <tr key={`${inv.MaHD}-${idx}`}>
+                      <td><b>{inv.MaHD}</b></td>
+                      <td>{inv.NgayTao ? new Date(inv.NgayTao).toLocaleString('vi-VN') : '-'}</td>
+                      <td>{inv.KenhBan || 'Tại quầy'}</td>
+                      <td>{inv.HinhThucThanhToan || 'Tiền mặt'}</td>
+                      <td>{Number(inv.SoTienGiamGia || 0).toLocaleString()}đ</td>
+                      <td><b style={{ color: '#D32F2F' }}>{Number(inv.TongTien || 0).toLocaleString()}đ</b></td>
+                      <td><span className="badge-ok">{inv.TrangThai || 'Hoàn tất'}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </DetailModal>
       )}
     </div>

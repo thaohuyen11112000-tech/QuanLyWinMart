@@ -6,9 +6,13 @@ import {
   updateProductApi,
   deleteProductApi,
   getSuppliersApi,
+  createSupplierApi,
+  updateSupplierApi,
   getWarehouseHistoryApi,
   importWarehouseApi,
+  createImportBatchApi,
   disposeWarehouseApi,
+  createDisposeBatchApi,
   bulkUpdateWarehouseApi,
   getRetailLotsApi,
   getPriceHistoryApi,
@@ -118,7 +122,33 @@ export default function WarehousePage({ user, intent }) {
   const [products, setProducts] = useState(() => loadSharedCatalog(FULL_CATALOG_PRODUCTS));
   const [categories, setCategories] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [history, setHistory] = useState({ imports: [], disposals: [] });
+  const [history, setHistory] = useState({ imports: [], disposals: [], salesExports: [] });
+  const [slipSubTab, setSlipSubTab] = useState('IMPORTS'); // 'IMPORTS' | 'DISPOSALS' | 'SALES'
+  const [activeSlipDetail, setActiveSlipDetail] = useState(null);
+
+  const [showSupplierModal, setShowSupplierModal] = useState(false);
+  const [editingSupplierCode, setEditingSupplierCode] = useState('');
+  const [supCode, setSupCode] = useState('');
+  const [supName, setSupName] = useState('');
+  const [supAddress, setSupAddress] = useState('');
+  const [supPhone, setSupPhone] = useState('');
+  const [supEmail, setSupEmail] = useState('');
+  const [savingSupplier, setSavingSupplier] = useState(false);
+
+  const [showBatchImportModal, setShowBatchImportModal] = useState(false);
+  const [batchImpMaNCC, setBatchImpMaNCC] = useState('');
+  const [batchImpStatus, setBatchImpStatus] = useState('Đã đạt');
+  const [batchImpNote, setBatchImpNote] = useState('');
+  const [batchImpRows, setBatchImpRows] = useState([
+    { MaSP: '', SoLuongNhap: '10', DonGiaNhap: '0', HSD: '2027-06-30', ViTri: STORE_LOCATIONS[0] },
+  ]);
+  const [savingBatchImport, setSavingBatchImport] = useState(false);
+
+  const [showBatchDisposeModal, setShowBatchDisposeModal] = useState(false);
+  const [batchDispReason, setBatchDispReason] = useState('Hết hạn sử dụng / Hư hỏng');
+  const [batchDispMethod, setBatchDispMethod] = useState('Tiêu hủy tại chỗ');
+  const [batchDispRows, setBatchDispRows] = useState([{ MaSP: '', SoLuongHuy: '1' }]);
+  const [savingBatchDispose, setSavingBatchDispose] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState({ type: '', text: '' });
@@ -246,6 +276,7 @@ export default function WarehousePage({ user, intent }) {
       setHistory({
         imports: Array.isArray(hist?.imports) ? hist.imports : [],
         disposals: Array.isArray(hist?.disposals) ? hist.disposals : [],
+        salesExports: Array.isArray(hist?.salesExports) ? hist.salesExports : [],
       });
       setMovements(Array.isArray(movs) ? movs : getAllMovements());
 
@@ -396,10 +427,12 @@ export default function WarehousePage({ user, intent }) {
       map[code] = {
         MaNCC: code,
         TenNCC: String(pick(s, 'TenNCC', 'tenncc') ?? code),
-        DiaChi: String(pick(s, 'DiaChi', 'diachi') ?? ''),
-        SDT: String(pick(s, 'SDT', 'sdt') ?? ''),
+        DiaChi: String(pick(s, 'DiaChiNCC', 'diachincc', 'DiaChi', 'diachi') ?? ''),
+        SDT: String(pick(s, 'SoDT', 'sodt', 'SDT', 'sdt') ?? ''),
+        Email: String(pick(s, 'Email', 'email') ?? ''),
         count: 0,
         totalStock: 0,
+        totalValue: 0,
       };
     });
     normalized.forEach((sp) => {
@@ -410,15 +443,131 @@ export default function WarehousePage({ user, intent }) {
           TenNCC: sp.TenNCC || code,
           DiaChi: '',
           SDT: '',
+          Email: '',
           count: 0,
           totalStock: 0,
+          totalValue: 0,
         };
       }
       map[code].count += 1;
       map[code].totalStock += sp.SoLuongTonKho;
+      map[code].totalValue += sp.SoLuongTonKho * sp.GiaNhap;
     });
     return Object.values(map).sort((a, b) => a.TenNCC.localeCompare(b.TenNCC, 'vi'));
   }, [suppliers, normalized]);
+
+  const totalUnitsInStock = useMemo(
+    () => normalized.reduce((sum, p) => sum + Number(p.SoLuongTonKho || 0), 0),
+    [normalized]
+  );
+  const totalWarehouseValue = useMemo(
+    () => normalized.reduce((sum, p) => sum + Number(p.SoLuongTonKho || 0) * Number(p.GiaNhap || 0), 0),
+    [normalized]
+  );
+
+  const groupedImportSlips = useMemo(() => {
+    const map = {};
+    (history.imports || []).forEach((row) => {
+      const code = String(pick(row, 'MaPhieu', 'maphieu') ?? '');
+      if (!code) return;
+      if (!map[code]) {
+        map[code] = {
+          slipType: 'IMPORT',
+          MaPhieu: code,
+          Ngay: pick(row, 'NgayGiao', 'ngaygiao'),
+          MaNCC: pick(row, 'MaNCC', 'mancc') || '',
+          TenNCC: pick(row, 'TenNCC', 'tenncc') || pick(row, 'MaNCC', 'mancc') || '',
+          DiaChiNCC: pick(row, 'DiaChiNCC', 'diachincc') || '',
+          SDTNCC: pick(row, 'SDTNCC', 'sdtncc') || '',
+          TrangThaiKiemTra: pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra') || 'Đã đạt',
+          TongSoLuong: 0,
+          TongTien: 0,
+          items: [],
+        };
+      }
+      const sl = Number(pick(row, 'SoLuongNhap', 'soluongnhap') ?? 0);
+      const gia = Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0);
+      map[code].TongSoLuong += sl;
+      map[code].TongTien += sl * gia;
+      map[code].items.push({
+        MaSP: pick(row, 'MaSP', 'masp'),
+        TenSP: pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp'),
+        DonVi: pick(row, 'DonVi', 'donvi') || 'SP',
+        SoLuong: sl,
+        DonGia: gia,
+        ThanhTien: sl * gia,
+      });
+    });
+    return Object.values(map);
+  }, [history.imports]);
+
+  const groupedDisposalSlips = useMemo(() => {
+    const map = {};
+    (history.disposals || []).forEach((row) => {
+      const code = String(pick(row, 'MaPhieuHuy', 'maphieuhuy') ?? '');
+      if (!code) return;
+      if (!map[code]) {
+        map[code] = {
+          slipType: 'DISPOSAL',
+          MaPhieu: code,
+          Ngay: pick(row, 'NgayHuy', 'ngayhuy'),
+          LyDoHuy: pick(row, 'LyDoHuy', 'lydohuy') || '',
+          HinhThucXuLy: pick(row, 'HinhThucXuLy', 'hinhthucxuly') || '',
+          TongSoLuong: 0,
+          TongTien: 0,
+          items: [],
+        };
+      }
+      const sl = Number(pick(row, 'SoLuongHuy', 'soluonghuy') ?? 0);
+      const gia = Number(pick(row, 'GiaNhap', 'gianhap') ?? 0);
+      map[code].TongSoLuong += sl;
+      map[code].TongTien += sl * gia;
+      map[code].items.push({
+        MaSP: pick(row, 'MaSP', 'masp'),
+        TenSP: pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp'),
+        DonVi: pick(row, 'DonVi', 'donvi') || 'SP',
+        SoLuong: sl,
+        DonGia: gia,
+        ThanhTien: sl * gia,
+      });
+    });
+    return Object.values(map);
+  }, [history.disposals]);
+
+  const groupedSalesExportSlips = useMemo(() => {
+    const map = {};
+    (history.salesExports || []).forEach((row) => {
+      const code = String(pick(row, 'MaHD', 'mahd') ?? '');
+      if (!code) return;
+      if (!map[code]) {
+        map[code] = {
+          slipType: 'SALE',
+          MaPhieu: code,
+          Ngay: pick(row, 'NgayTao', 'ngaytao'),
+          KenhBanHang: pick(row, 'KenhBanHang', 'kenhbanhang') || 'Tại quầy',
+          TrangThaiThanhToan: pick(row, 'TrangThaiThanhToan', 'trangthaithanhtoan') || 'Đã thanh toán',
+          TenNhanVien: pick(row, 'TenNhanVien', 'tennhanvien') || pick(row, 'MaNV', 'manv') || '',
+          TenKH: pick(row, 'TenKH', 'tenkh') || 'Khách lẻ',
+          TongSoLuong: 0,
+          TongTien: 0,
+          items: [],
+        };
+      }
+      const sl = Number(pick(row, 'SoLuong', 'soluong') ?? 0);
+      const gia = Number(pick(row, 'DonGia', 'dongia') ?? 0);
+      map[code].TongSoLuong += sl;
+      map[code].TongTien += sl * gia;
+      map[code].items.push({
+        MaSP: pick(row, 'MaSP', 'masp'),
+        TenSP: pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp'),
+        DonVi: pick(row, 'DonVi', 'donvi') || 'SP',
+        SoLuong: sl,
+        DonGia: gia,
+        ThanhTien: sl * gia,
+      });
+    });
+    return Object.values(map);
+  }, [history.salesExports]);
 
   const isSearchMode = Boolean(searchText.trim());
 
@@ -1308,6 +1457,255 @@ export default function WarehousePage({ user, intent }) {
     }
   };
 
+  const openCreateSupplierModal = () => {
+    setEditingSupplierCode('');
+    setSupCode(`NCC${String(suppliers.length + 1).padStart(2, '0')}`);
+    setSupName('');
+    setSupAddress('');
+    setSupPhone('');
+    setSupEmail('');
+    setShowSupplierModal(true);
+  };
+
+  const openEditSupplierModal = (s) => {
+    setEditingSupplierCode(s.MaNCC);
+    setSupCode(s.MaNCC);
+    setSupName(s.TenNCC || '');
+    setSupAddress(s.DiaChi || '');
+    setSupPhone(s.SDT || '');
+    setSupEmail(s.Email || '');
+    setShowSupplierModal(true);
+  };
+
+  const handleSaveSupplier = async (e) => {
+    e.preventDefault();
+    if (!supName.trim()) {
+      showNotice('error', 'Vui lòng nhập tên nhà cung cấp.');
+      return;
+    }
+    setSavingSupplier(true);
+    try {
+      if (editingSupplierCode) {
+        await updateSupplierApi(editingSupplierCode, {
+          TenNCC: supName.trim(),
+          DiaChiNCC: supAddress.trim(),
+          SoDT: supPhone.trim(),
+          Email: supEmail.trim(),
+        });
+        showNotice('success', `Đã cập nhật thông tin nhà cung cấp ${supName.trim()}.`);
+      } else {
+        await createSupplierApi({
+          MaNCC: supCode.trim(),
+          TenNCC: supName.trim(),
+          DiaChiNCC: supAddress.trim(),
+          SoDT: supPhone.trim(),
+          Email: supEmail.trim(),
+        });
+        showNotice('success', `Đã thêm nhà cung cấp ${supName.trim()}.`);
+      }
+      setShowSupplierModal(false);
+      await loadAll();
+    } catch (err) {
+      showNotice('error', 'Lỗi lưu nhà cung cấp: ' + err.message);
+    } finally {
+      setSavingSupplier(false);
+    }
+  };
+
+  const openBatchImportSlipModal = () => {
+    const firstSup = String(pick(suppliers[0], 'MaNCC', 'mancc') ?? 'NCC01');
+    const firstProd = normalized[0];
+    setBatchImpMaNCC(selectedSupplierId || firstSup);
+    setBatchImpStatus('Đã đạt');
+    setBatchImpNote('');
+    setBatchImpRows([
+      {
+        MaSP: firstProd?.MaSP || '',
+        SoLuongNhap: '10',
+        DonGiaNhap: String(firstProd?.GiaNhap || 0),
+        HSD: '2027-06-30',
+        ViTri: STORE_LOCATIONS[0],
+      },
+    ]);
+    setShowBatchImportModal(true);
+  };
+
+  const handleSubmitBatchImport = async (e) => {
+    e.preventDefault();
+    const validRows = batchImpRows.filter((r) => r.MaSP && Number(r.SoLuongNhap) > 0);
+    if (!batchImpMaNCC || validRows.length === 0) {
+      showNotice('error', 'Vui lòng chọn nhà cung cấp và ít nhất 1 sản phẩm nhập hợp lệ.');
+      return;
+    }
+    setSavingBatchImport(true);
+    try {
+      const apiRows = validRows.filter((r) => /^SP\d+$/i.test(r.MaSP));
+      let createdSlip = null;
+      if (apiRows.length === validRows.length) {
+        createdSlip = await createImportBatchApi({
+          MaNCC: batchImpMaNCC,
+          TrangThaiKiemTra: batchImpStatus,
+          GhiChu: batchImpNote,
+          items: validRows.map((r) => ({
+            MaSP: r.MaSP,
+            SoLuongNhap: Math.trunc(Number(r.SoLuongNhap)),
+            DonGiaNhap: Number(r.DonGiaNhap || 0),
+            HSD: r.HSD || null,
+            ViTri: r.ViTri || STORE_LOCATIONS[0],
+          })),
+        });
+      }
+
+      const slipCode = createdSlip?.MaPhieu || `PN${String(Date.now()).slice(-6)}`;
+      const overrides = {};
+      const localImportRows = [];
+      if (batchImpStatus !== 'Lỗi đổi trả') {
+        validRows.forEach((r, idx) => {
+          const prod = normalized.find((p) => p.MaSP === r.MaSP);
+          if (!prod) return;
+          const addQty = Math.trunc(Number(r.SoLuongNhap));
+          const unitCost = Number(r.DonGiaNhap || prod.GiaNhap || 0);
+          const movRes = applyStockMovementToLedger({
+            product: prod,
+            movementType: 'IMPORT',
+            rawQty: addQty,
+            unitFactor: 1,
+            inputUnit: prod.DonVi,
+            lotCode: `${slipCode}-${idx + 1}`,
+            receivedAt: toLocalIsoDate(),
+            expiresAt: r.HSD || prod.HSD || toLocalIsoDate(),
+            locationFrom: batchImpMaNCC,
+            locationTo: r.ViTri || STORE_LOCATIONS[0],
+            reason: `Phiếu nhập ${slipCode} (${batchImpStatus})`,
+            refCode: slipCode,
+            actor: user,
+          });
+          overrides[prod.MaSP] = {
+            SoLuongTonKho: movRes.nextStockQty,
+            GiaNhap: unitCost > 0 ? unitCost : prod.GiaNhap,
+            HSD: movRes.nextHsd || r.HSD || prod.HSD,
+            HanSuDung: movRes.nextHsd || r.HSD || prod.HSD,
+          };
+          localImportRows.push({
+            MaPhieu: slipCode,
+            NgayGiao: toLocalIsoDate(),
+            TrangThaiKiemTra: batchImpStatus,
+            MaNCC: batchImpMaNCC,
+            TenNCC: supplierSummaryList.find((s) => s.MaNCC === batchImpMaNCC)?.TenNCC || batchImpMaNCC,
+            MaSP: prod.MaSP,
+            TenSP: prod.TenSP,
+            DonVi: prod.DonVi,
+            SoLuongNhap: addQty,
+            DonGiaNhap: unitCost,
+          });
+        });
+        applyCatalogOverrides(overrides);
+      }
+      if (!createdSlip) {
+        setHistory((prev) => ({ ...prev, imports: [...localImportRows, ...(prev.imports || [])] }));
+      } else {
+        await loadAll();
+      }
+      setMovements(getAllMovements());
+      setShowBatchImportModal(false);
+      setQuickSection('IMPORT');
+      setSlipSubTab('IMPORTS');
+      showNotice('success', createdSlip?.message || `Đã lập phiếu nhập #${slipCode} (${validRows.length} mặt hàng) và cập nhật tồn kho!`);
+    } catch (err) {
+      showNotice('error', 'Lỗi lập phiếu nhập: ' + err.message);
+    } finally {
+      setSavingBatchImport(false);
+    }
+  };
+
+  const openBatchDisposeSlipModal = () => {
+    const stocked = normalized.find((p) => p.SoLuongTonKho > 0) || normalized[0];
+    setBatchDispReason('Hàng hết hạn / Hư hỏng');
+    setBatchDispMethod('Tiêu hủy tại chỗ');
+    setBatchDispRows([{ MaSP: stocked?.MaSP || '', SoLuongHuy: '1' }]);
+    setShowBatchDisposeModal(true);
+  };
+
+  const handleSubmitBatchDispose = async (e) => {
+    e.preventDefault();
+    const validRows = batchDispRows.filter((r) => r.MaSP && Number(r.SoLuongHuy) > 0);
+    if (!batchDispReason.trim() || validRows.length === 0) {
+      showNotice('error', 'Vui lòng nhập lý do xuất kho và chọn ít nhất 1 sản phẩm.');
+      return;
+    }
+    for (const r of validRows) {
+      const prod = normalized.find((p) => p.MaSP === r.MaSP);
+      if (!prod || Number(r.SoLuongHuy) > prod.SoLuongTonKho) {
+        showNotice('error', `Số lượng xuất ${r.MaSP} (${r.SoLuongHuy}) vượt tồn kho (${prod?.SoLuongTonKho ?? 0}).`);
+        return;
+      }
+    }
+    setSavingBatchDispose(true);
+    try {
+      const apiRows = validRows.filter((r) => /^SP\d+$/i.test(r.MaSP));
+      let createdSlip = null;
+      if (apiRows.length === validRows.length) {
+        createdSlip = await createDisposeBatchApi({
+          LyDoHuy: batchDispReason.trim(),
+          HinhThucXuLy: batchDispMethod,
+          items: validRows.map((r) => ({
+            MaSP: r.MaSP,
+            SoLuongHuy: Math.trunc(Number(r.SoLuongHuy)),
+          })),
+        });
+      }
+      const slipCode = createdSlip?.MaPhieuHuy || `PH${String(Date.now()).slice(-6)}`;
+      const overrides = {};
+      const localDispRows = [];
+      validRows.forEach((r) => {
+        const prod = normalized.find((p) => p.MaSP === r.MaSP);
+        if (!prod) return;
+        const qtyOut = Math.trunc(Number(r.SoLuongHuy));
+        const movRes = applyStockMovementToLedger({
+          product: prod,
+          movementType: 'DISPOSE',
+          rawQty: qtyOut,
+          locationFrom: 'Kho lưu trữ (Kho sau)',
+          locationTo: batchDispMethod,
+          reason: `Phiếu xuất ${slipCode}: ${batchDispReason.trim()}`,
+          refCode: slipCode,
+          actor: user,
+        });
+        overrides[prod.MaSP] = {
+          SoLuongTonKho: movRes.nextStockQty,
+          HSD: movRes.nextHsd || prod.HSD,
+          HanSuDung: movRes.nextHsd || prod.HSD,
+        };
+        localDispRows.push({
+          MaPhieuHuy: slipCode,
+          NgayHuy: toLocalIsoDate(),
+          LyDoHuy: batchDispReason.trim(),
+          HinhThucXuLy: batchDispMethod,
+          MaSP: prod.MaSP,
+          TenSP: prod.TenSP,
+          DonVi: prod.DonVi,
+          SoLuongHuy: qtyOut,
+          GiaNhap: prod.GiaNhap || 0,
+        });
+      });
+      applyCatalogOverrides(overrides);
+      if (!createdSlip) {
+        setHistory((prev) => ({ ...prev, disposals: [...localDispRows, ...(prev.disposals || [])] }));
+      } else {
+        await loadAll();
+      }
+      setMovements(getAllMovements());
+      setShowBatchDisposeModal(false);
+      setQuickSection('IMPORT');
+      setSlipSubTab('DISPOSALS');
+      showNotice('success', createdSlip?.message || `Đã lập phiếu xuất #${slipCode} (${validRows.length} mặt hàng) và trừ tồn kho!`);
+    } catch (err) {
+      showNotice('error', 'Lỗi lập phiếu xuất: ' + err.message);
+    } finally {
+      setSavingBatchDispose(false);
+    }
+  };
+
   const handleStocktakeSubmit = async (e) => {
     e.preventDefault();
     if (!activeProduct || adjustingStock) return;
@@ -1845,16 +2243,25 @@ export default function WarehousePage({ user, intent }) {
             </div>
           )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '10px', marginBottom: '12px' }} aria-label="Thống kê kho nhanh">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px', marginBottom: '12px' }} aria-label="Thống kê kho nhanh">
                 <button
                   type="button"
                   onClick={() => { clearAllFilters(); setQuickSection('INVENTORY'); }}
                   style={{ textAlign: 'left', background: '#FFFFFF', border: !alertFilterMode ? '1.5px solid #D32F2F' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
                 >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng sản phẩm kho</div>
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng số mã sản phẩm (SKU)</div>
                   <div style={{ fontSize: '20px', fontWeight: 800, color: '#111827', marginTop: '3px' }}>{normalized.length.toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#16A34A', fontWeight: 700, marginTop: '2px' }}>{categoryCards.length} danh mục</div>
+                  <div style={{ fontSize: '11px', color: '#16A34A', fontWeight: 700, marginTop: '2px' }}>{categoryCards.length} loại · {supplierSummaryList.length} NCC</div>
                 </button>
+                <div
+                  style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px' }}
+                >
+                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng SL đơn vị tồn kho</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#D32F2F', marginTop: '3px' }}>{totalUnitsInStock.toLocaleString()}</div>
+                  <div style={{ fontSize: '11px', color: '#4B5563', fontWeight: 600, marginTop: '2px' }}>
+                    {canViewCost ? `Giá trị: ${totalWarehouseValue.toLocaleString()}đ` : 'Tổng tồn khả dụng & dự trữ'}
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
@@ -1887,7 +2294,7 @@ export default function WarehousePage({ user, intent }) {
           <div className="wh-entry-strip" role="tablist" aria-label="Lối vào nhanh quản lý kho">
             <button type="button" role="tab" aria-selected={quickSection === 'PRODUCTS'} className={`wh-entry-btn ${quickSection === 'PRODUCTS' ? 'active' : ''}`} onClick={() => setQuickSection('PRODUCTS')}>
               <div className="wh-entry-title">Danh sách sản phẩm</div>
-              <div className="wh-entry-sub">{normalized.length} mặt hàng</div>
+              <div className="wh-entry-sub">{normalized.length} mã SKU</div>
             </button>
             <button type="button" role="tab" aria-selected={quickSection === 'INVENTORY'} className={`wh-entry-btn ${quickSection === 'INVENTORY' ? 'active' : ''}`} onClick={() => setQuickSection('INVENTORY')}>
               <div className="wh-entry-title">Tồn kho</div>
@@ -1898,10 +2305,10 @@ export default function WarehousePage({ user, intent }) {
               <div className="wh-entry-sub" style={{ color: lowStockList.length > 0 ? '#B91C1C' : '#6B7280', fontWeight: lowStockList.length > 0 ? 700 : 400 }}>{lowStockList.length} SP · {lowStockBySupplier.length} NCC</div>
             </button>
             <button type="button" role="tab" aria-selected={quickSection === 'IMPORT'} className={`wh-entry-btn ${quickSection === 'IMPORT' ? 'active' : ''}`} onClick={() => setQuickSection('IMPORT')}>
-              <div className="wh-entry-title">Nhập hàng</div>
-              <div className="wh-entry-sub">{history.imports.length} phiếu nhập · Tồn thấp: {lowStockList.length}</div>
+              <div className="wh-entry-title">Phiếu Nhập &amp; Xuất kho</div>
+              <div className="wh-entry-sub">{groupedImportSlips.length} nhập · {groupedDisposalSlips.length + groupedSalesExportSlips.length} xuất</div>
             </button>
-            <button type="button" role="tab" aria-selected={quickSection === 'SUPPLIERS'} className={`wh-entry-btn ${quickSection === 'SUPPLIERS' ? 'active' : ''}`} onClick={() => setQuickSection('SUPPLIERS')}>
+            <button type="button" role="tab" aria-selected={quickSection === 'SUPPLIERS'} className={`wh-entry-btn ${quickSection === 'SUPPLIERS' ? 'active' : ''}`} onClick={() => { setSelectedSupplierId(''); setQuickSection('SUPPLIERS'); }}>
               <div className="wh-entry-title">Nhà cung cấp</div>
               <div className="wh-entry-sub">{supplierSummaryList.length} đối tác cung ứng</div>
             </button>
@@ -2084,61 +2491,172 @@ export default function WarehousePage({ user, intent }) {
             </div>
           ) : quickSection === 'SUPPLIERS' && !selectedSupplierId ? (
             <div>
-              <SectionHeader title="Danh sách nhà cung cấp" description="Chọn nhà cung cấp để lọc nhanh danh sách sản phẩm và lập phiếu nhập" badge={`${supplierSummaryList.length} nhà cung cấp`} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                <SectionHeader title="Quản lý & Phân loại Nhà cung cấp" description="Chọn nhà cung cấp để xem sản phẩm cung ứng hoặc thêm/cập nhật đối tác NHACUNGCAP" badge={`${supplierSummaryList.length} nhà cung cấp`} />
+                {canManageWarehouse && (
+                  <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px' }} onClick={openCreateSupplierModal}>
+                    + Thêm nhà cung cấp
+                  </button>
+                )}
+              </div>
               <div className="wh-tier-grid">
                 {supplierSummaryList.map((s) => (
-                  <button key={s.MaNCC} type="button" className="wh-tier-card" onClick={() => { setSelectedSupplierId(s.MaNCC); setQuickSection('INVENTORY'); }}>
+                  <div key={s.MaNCC} className="wh-tier-card" style={{ cursor: 'pointer' }} onClick={() => { setSelectedSupplierId(s.MaNCC); setQuickSection('INVENTORY'); }}>
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
                         <div style={{ fontWeight: 700, fontSize: '14px', color: '#111827' }}>{s.TenNCC}</div>
                         <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#D32F2F', whiteSpace: 'nowrap' }}>{s.MaNCC}</span>
                       </div>
-                      {s.SDT && <div style={{ fontSize: '12px', color: '#6B7280' }}>SĐT: {s.SDT}</div>}
+                      {s.DiaChi && <div style={{ fontSize: '11.5px', color: '#4B5563', marginBottom: '2px' }}>{s.DiaChi}</div>}
+                      {(s.SDT || s.Email) && (
+                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
+                          {s.SDT ? `SĐT: ${s.SDT}` : ''}{s.SDT && s.Email ? ' · ' : ''}{s.Email || ''}
+                        </div>
+                      )}
                     </div>
-                    <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #F3F4F6', paddingTop: '8px', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Mặt hàng: <b>{s.count}</b></span>
-                      <span>Tổng tồn: <b>{s.totalStock.toLocaleString()}</b></span>
+                    <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #F3F4F6', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span>Mã hàng: <b>{s.count}</b> · Tồn: <b>{s.totalStock.toLocaleString()}</b></span>
+                      {canManageWarehouse && (
+                        <button
+                          type="button"
+                          className="wh-action-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditSupplierModal(s);
+                          }}
+                        >
+                          Sửa NCC
+                        </button>
+                      )}
                     </div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
           ) : quickSection === 'IMPORT' && !isSearchMode && !alertFilterMode && !selectedCategoryKey && !selectedStorageId && !selectedSupplierId ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <SectionHeader title="Nhập hàng & Lịch sử nhập kho" description="Chọn mặt hàng cần nhập thêm hoặc theo dõi các phiếu nhập gần đây" badge={`${history.imports.length} phiếu nhập`} />
-              <div className="wh-table-wrap">
-                <table>
-                  <thead>
-                    <tr><th>Mã phiếu</th><th>Ngày giao</th><th>Sản phẩm</th><th>Nhà cung cấp</th><th>SL nhập</th>{canViewCost && <th>Đơn giá nhập</th>}<th>Kiểm tra</th></tr>
-                  </thead>
-                  <tbody>
-                    {history.imports.length === 0 ? (
-                      <tr><td colSpan={canViewCost ? 7 : 6} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu nhập kho nào.</td></tr>
-                    ) : (
-                      history.imports.map((row, idx) => (
-                        <tr key={`${pick(row, 'MaPhieu', 'maphieu')}-${idx}`}>
-                          <td><b>{pick(row, 'MaPhieu', 'maphieu')}</b></td>
-                          <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(pick(row, 'NgayGiao', 'ngaygiao'))}</td>
-                          <td>{pick(row, 'TenSP', 'tensp') || pick(row, 'MaSP', 'masp')}</td>
-                          <td>{pick(row, 'TenNCC', 'tenncc') || pick(row, 'MaNCC', 'mancc')}</td>
-                          <td><b>{Number(pick(row, 'SoLuongNhap', 'soluongnhap') ?? 0)}</b></td>
-                          {canViewCost && <td style={{ whiteSpace: 'nowrap' }}>{Number(pick(row, 'DonGiaNhap', 'dongianhap') ?? 0).toLocaleString()}đ</td>}
-                          <td style={{ whiteSpace: 'nowrap' }}><span className="badge-ok">{pick(row, 'TrangThaiKiemTra', 'trangthaikiemtra')}</span></td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <SectionHeader
+                  title="Phiếu Nhập hàng & Phiếu Xuất kho"
+                  description="Lập phiếu nhập NCC nhiều mặt hàng, phiếu xuất hủy hoặc kiểm tra phiếu xuất bán POS/Online kèm in chứng từ"
+                  badge={`${groupedImportSlips.length} nhập · ${groupedDisposalSlips.length} xuất hủy · ${groupedSalesExportSlips.length} xuất bán`}
+                />
+                {canManageWarehouse && (
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px' }} onClick={openBatchImportSlipModal}>
+                      + Lập phiếu nhập hàng
+                    </button>
+                    <button type="button" className="btn-outline" style={{ padding: '7px 13px', fontSize: '12.5px', borderColor: '#B71C1C', color: '#B71C1C' }} onClick={openBatchDisposeSlipModal}>
+                      + Lập phiếu xuất kho / Hủy
+                    </button>
+                  </div>
+                )}
               </div>
 
+              <div className="wm-query-chips">
+                <button type="button" className={`wm-query-chip ${slipSubTab === 'IMPORTS' ? 'active' : ''}`} onClick={() => setSlipSubTab('IMPORTS')}>
+                  Phiếu nhập hàng ({groupedImportSlips.length})
+                </button>
+                <button type="button" className={`wm-query-chip ${slipSubTab === 'DISPOSALS' ? 'active' : ''}`} onClick={() => setSlipSubTab('DISPOSALS')}>
+                  Phiếu xuất hủy ({groupedDisposalSlips.length})
+                </button>
+                <button type="button" className={`wm-query-chip ${slipSubTab === 'SALES' ? 'active' : ''}`} onClick={() => setSlipSubTab('SALES')}>
+                  Phiếu xuất bán POS/Online ({groupedSalesExportSlips.length})
+                </button>
+              </div>
+
+              {slipSubTab === 'IMPORTS' && (
+                <div className="wh-table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Mã phiếu nhập</th><th>Ngày giao</th><th>Nhà cung cấp</th><th>Số mặt hàng</th><th>Tổng SL nhập</th>{canViewCost && <th>Tổng tiền nhập</th>}<th>Kiểm tra</th><th>Chứng từ</th></tr>
+                    </thead>
+                    <tbody>
+                      {groupedImportSlips.length === 0 ? (
+                        <tr><td colSpan={canViewCost ? 8 : 7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu nhập kho nào.</td></tr>
+                      ) : (
+                        groupedImportSlips.map((slip) => (
+                          <tr key={slip.MaPhieu} style={{ cursor: 'pointer' }} onClick={() => setActiveSlipDetail(slip)}>
+                            <td><b>{slip.MaPhieu}</b></td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(slip.Ngay)}</td>
+                            <td><b>{slip.TenNCC}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{slip.MaNCC}</div></td>
+                            <td>{slip.items.length} SP</td>
+                            <td><b>{slip.TongSoLuong.toLocaleString()}</b></td>
+                            {canViewCost && <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: '#D32F2F' }}>{slip.TongTien.toLocaleString()}đ</b></td>}
+                            <td style={{ whiteSpace: 'nowrap' }}><span className={slip.TrangThaiKiemTra === 'Lỗi đổi trả' ? 'badge-danger' : 'badge-ok'}>{slip.TrangThaiKiemTra}</span></td>
+                            <td onClick={(e) => e.stopPropagation()}><button type="button" className="wh-action-btn" onClick={() => setActiveSlipDetail(slip)}>Xem &amp; In phiếu</button></td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {slipSubTab === 'DISPOSALS' && (
+                <div className="wh-table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Mã phiếu xuất</th><th>Ngày xuất</th><th>Số mặt hàng</th><th>Tổng SL xuất</th>{canViewCost && <th>Giá trị vốn</th>}<th>Lý do xuất/hủy</th><th>Hình thức xử lý</th><th>Chứng từ</th></tr>
+                    </thead>
+                    <tbody>
+                      {groupedDisposalSlips.length === 0 ? (
+                        <tr><td colSpan={canViewCost ? 8 : 7} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu xuất hủy nào.</td></tr>
+                      ) : (
+                        groupedDisposalSlips.map((slip) => (
+                          <tr key={slip.MaPhieu} style={{ cursor: 'pointer' }} onClick={() => setActiveSlipDetail(slip)}>
+                            <td><b>{slip.MaPhieu}</b></td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(slip.Ngay)}</td>
+                            <td>{slip.items.length} SP</td>
+                            <td><b style={{ color: '#B91C1C' }}>-{slip.TongSoLuong.toLocaleString()}</b></td>
+                            {canViewCost && <td style={{ whiteSpace: 'nowrap' }}>{slip.TongTien.toLocaleString()}đ</td>}
+                            <td>{slip.LyDoHuy}</td>
+                            <td><span className="badge-warning">{slip.HinhThucXuLy}</span></td>
+                            <td onClick={(e) => e.stopPropagation()}><button type="button" className="wh-action-btn" onClick={() => setActiveSlipDetail(slip)}>Xem &amp; In phiếu</button></td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {slipSubTab === 'SALES' && (
+                <div className="wh-table-wrap">
+                  <table>
+                    <thead>
+                      <tr><th>Mã phiếu xuất (HĐ)</th><th>Ngày xuất</th><th>Kênh bán</th><th>Nhân viên</th><th>Khách hàng</th><th>Tổng SL xuất</th><th>Tổng giá trị</th><th>Chứng từ</th></tr>
+                    </thead>
+                    <tbody>
+                      {groupedSalesExportSlips.length === 0 ? (
+                        <tr><td colSpan={8} style={{ textAlign: 'center', color: '#6B7280' }}>Chưa có phiếu xuất bán nào.</td></tr>
+                      ) : (
+                        groupedSalesExportSlips.map((slip) => (
+                          <tr key={slip.MaPhieu} style={{ cursor: 'pointer' }} onClick={() => setActiveSlipDetail(slip)}>
+                            <td><b>{slip.MaPhieu}</b></td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(slip.Ngay)}</td>
+                            <td><span className="badge-ok">{slip.KenhBanHang}</span></td>
+                            <td>{slip.TenNhanVien}</td>
+                            <td>{slip.TenKH}</td>
+                            <td><b style={{ color: '#B91C1C' }}>-{slip.TongSoLuong.toLocaleString()}</b></td>
+                            <td style={{ whiteSpace: 'nowrap' }}><b>{slip.TongTien.toLocaleString()}đ</b></td>
+                            <td onClick={(e) => e.stopPropagation()}><button type="button" className="wh-action-btn" onClick={() => setActiveSlipDetail(slip)}>Xem &amp; In phiếu</button></td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                <b style={{ fontSize: '14px', color: '#111827' }}>Sản phẩm cần chú ý nhập hàng ({lowStockList.length})</b>
+                <b style={{ fontSize: '14px', color: '#111827' }}>Sản phẩm sắp hết cần nhập bổ sung ({lowStockList.length})</b>
                 <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => setQuickSection('INVENTORY')}>Xem toàn bộ tồn kho</button>
               </div>
               <div className="wh-table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th></tr>
+                    <tr><th>Sản phẩm</th><th>Nhà cung cấp</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th></tr>
                   </thead>
                   <tbody>
                     {(lowStockList.length > 0 ? lowStockList : normalized.slice(0, 8)).map((sp) => {
@@ -2148,8 +2666,9 @@ export default function WarehousePage({ user, intent }) {
                         <tr key={sp.MaSP}>
                           <td>
                             <div style={{ fontWeight: 700, color: '#111827' }}>{sp.TenSP}</div>
-                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.MaSP} · {sp.TenNCC}</div>
+                            <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sp.MaSP} · {sp.TenLoai}</div>
                           </td>
+                          <td><span style={{ fontSize: '12px', fontWeight: 600 }}>{sp.TenNCC}</span></td>
                           <td style={{ whiteSpace: 'nowrap' }}><b>{sellable}</b></td>
                           <td style={{ whiteSpace: 'nowrap' }}><b>{sp.SoLuongTonKho}</b> {sp.DonVi}</td>
                           <td style={{ whiteSpace: 'nowrap' }}>{formatDateVN(sp.HSD)}</td>
@@ -2172,18 +2691,42 @@ export default function WarehousePage({ user, intent }) {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 <SectionHeader
-                  title={quickSection === 'PRODUCTS' ? 'Danh sách sản phẩm' : activeCategoryObj ? activeCategoryObj.tenLoai : 'Bảng tồn kho'}
-                  description={`Tổng trong kho: ${normalized.length.toLocaleString()} SP · Khớp bộ lọc: ${filteredProducts.length.toLocaleString()} SP`}
+                  title={quickSection === 'PRODUCTS' ? 'Danh sách sản phẩm' : activeSupplierObj ? `Nhà cung cấp: ${activeSupplierObj.TenNCC}` : activeCategoryObj ? activeCategoryObj.tenLoai : 'Bảng tồn kho'}
+                  description={`Tổng trong kho: ${normalized.length.toLocaleString()} mã SP · ${totalUnitsInStock.toLocaleString()} đơn vị · Khớp bộ lọc: ${filteredProducts.length.toLocaleString()} SP`}
                   badge={`Hiển thị ${Math.min(displayLimit, filteredProducts.length).toLocaleString()} / ${filteredProducts.length.toLocaleString()} (Kho ${normalized.length.toLocaleString()})`}
                 />
-                <select aria-label="Sắp xếp" value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ fontSize: '13px' }}>
-                  <option value="CODE_ASC">Sắp xếp: Mã SP</option>
-                  <option value="HSD_ASC">HSD gần nhất</option>
-                  <option value="STOCK_ASC">Tồn kho tăng dần</option>
-                  <option value="STOCK_DESC">Tồn kho giảm dần</option>
-                  <option value="PRICE_ASC">Giá bán tăng dần</option>
-                  <option value="PRICE_DESC">Giá bán giảm dần</option>
-                </select>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    aria-label="Lọc theo loại sản phẩm"
+                    value={selectedCategoryKey}
+                    onChange={(e) => setSelectedCategoryKey(e.target.value)}
+                    style={{ fontSize: '12.5px', maxWidth: '185px' }}
+                  >
+                    <option value="">Tất cả loại SP ({categoryCards.length})</option>
+                    {categoryCards.map((c) => (
+                      <option key={c.key} value={c.key}>{c.tenLoai} ({c.items.length})</option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Lọc theo nhà cung cấp"
+                    value={selectedSupplierId}
+                    onChange={(e) => setSelectedSupplierId(e.target.value)}
+                    style={{ fontSize: '12.5px', maxWidth: '205px' }}
+                  >
+                    <option value="">Tất cả nhà cung cấp ({supplierSummaryList.length})</option>
+                    {supplierSummaryList.map((s) => (
+                      <option key={s.MaNCC} value={s.MaNCC}>{s.TenNCC} ({s.count} SP)</option>
+                    ))}
+                  </select>
+                  <select aria-label="Sắp xếp" value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ fontSize: '12.5px' }}>
+                    <option value="CODE_ASC">Sắp xếp: Mã SP</option>
+                    <option value="HSD_ASC">HSD gần nhất</option>
+                    <option value="STOCK_ASC">Tồn kho tăng dần</option>
+                    <option value="STOCK_DESC">Tồn kho giảm dần</option>
+                    <option value="PRICE_ASC">Giá bán tăng dần</option>
+                    <option value="PRICE_DESC">Giá bán giảm dần</option>
+                  </select>
+                </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', marginBottom: '12px', padding: '10px 14px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', fontSize: '13px' }}>
@@ -2231,12 +2774,12 @@ export default function WarehousePage({ user, intent }) {
                           />
                         </th>
                       )}
-                      <th>Sản phẩm</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th>
+                      <th>Sản phẩm</th><th>Nhà cung cấp</th><th>Có thể bán</th><th>Tồn kho</th><th>Hạn dùng</th><th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filteredProducts.length === 0 ? (
-                      <tr><td colSpan={canManageWarehouse ? 6 : 5} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
+                      <tr><td colSpan={canManageWarehouse ? 7 : 6} style={{ textAlign: 'center', color: '#6B7280' }}>Không có sản phẩm nào phù hợp.</td></tr>
                     ) : (
                       filteredProducts.slice(0, displayLimit).map((sp) => {
                         const isExpired = Boolean(sp.HSD) && sp.SoNgayConLai < 0;
@@ -2261,6 +2804,10 @@ export default function WarehousePage({ user, intent }) {
                               <div style={{ fontSize: '11.5px', color: '#6B7280' }}>
                                 {sp.TenLoai || sp.StorageTitle} · {canViewCost ? `Nhập ${sp.GiaNhap.toLocaleString()}đ / ` : ''}Bán <b style={{ color: '#D32F2F' }}>{sp.GiaBan.toLocaleString()}đ</b> · Ngưỡng tồn &le;{sp.LowStockThreshold}
                               </div>
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>
+                              <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#1F2937' }}>{sp.TenNCC || 'Chưa gán NCC'}</div>
+                              <div style={{ fontSize: '11px', color: '#6B7280' }}>{sp.MaNCC || '-'}</div>
                             </td>
                             <td style={{ whiteSpace: 'nowrap' }}>
                               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
@@ -2405,8 +2952,8 @@ export default function WarehousePage({ user, intent }) {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="edit-mancc">Nhà cung cấp</label>
-                    <select id="edit-mancc" value={maNCC} onChange={(e) => setMaNCC(e.target.value)} style={{ width: '100%' }}>
+                    <label htmlFor="edit-mancc">Nhà cung cấp (*)</label>
+                    <select id="edit-mancc" required value={maNCC} onChange={(e) => setMaNCC(e.target.value)} style={{ width: '100%' }}>
                       {suppliers.map((s) => {
                         const code = String(pick(s, 'MaNCC', 'mancc') ?? '');
                         return <option key={code} value={code}>{code} - {pick(s, 'TenNCC', 'tenncc')}</option>;
@@ -3312,6 +3859,317 @@ export default function WarehousePage({ user, intent }) {
               </button>
             </div>
           </form>
+        </DetailModal>
+      )}
+
+      {showSupplierModal && canManageWarehouse && (
+        <DetailModal
+          title={editingSupplierCode ? `Cập nhật nhà cung cấp (${editingSupplierCode})` : 'Thêm nhà cung cấp mới'}
+          width="540px"
+          onClose={() => setShowSupplierModal(false)}
+        >
+          <form onSubmit={handleSaveSupplier} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div>
+              <label htmlFor="sup-code">Mã NCC (*)</label>
+              <input id="sup-code" value={supCode} disabled={Boolean(editingSupplierCode)} onChange={(e) => setSupCode(e.target.value)} required style={{ width: '100%' }} />
+            </div>
+            <div>
+              <label htmlFor="sup-name">Tên nhà cung cấp (*)</label>
+              <input id="sup-name" value={supName} onChange={(e) => setSupName(e.target.value)} required placeholder="VD: Công ty CP Sữa Việt Nam" style={{ width: '100%' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="sup-addr">Địa chỉ</label>
+              <input id="sup-addr" value={supAddress} onChange={(e) => setSupAddress(e.target.value)} placeholder="Địa chỉ trụ sở / kho NCC" style={{ width: '100%' }} />
+            </div>
+            <div>
+              <label htmlFor="sup-phone">Số điện thoại</label>
+              <input id="sup-phone" value={supPhone} onChange={(e) => setSupPhone(e.target.value)} placeholder="028..." style={{ width: '100%' }} />
+            </div>
+            <div>
+              <label htmlFor="sup-email">Email liên hệ</label>
+              <input id="sup-email" type="email" value={supEmail} onChange={(e) => setSupEmail(e.target.value)} placeholder="contact@ncc.vn" style={{ width: '100%' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowSupplierModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={savingSupplier}>{savingSupplier ? 'Đang lưu...' : 'Lưu nhà cung cấp'}</button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {showBatchImportModal && canManageWarehouse && (
+        <DetailModal
+          title="Lập phiếu nhập hàng nhiều sản phẩm (PHIEUNHAPHANG)"
+          subtitle="Tự động cộng tồn kho, cập nhật giá nhập, tạo lô FEFO và ghi sổ biến động kho"
+          width="820px"
+          onClose={() => setShowBatchImportModal(false)}
+        >
+          <form onSubmit={handleSubmitBatchImport} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label htmlFor="b-imp-ncc">Nhà cung cấp (*)</label>
+                <select id="b-imp-ncc" required value={batchImpMaNCC} onChange={(e) => setBatchImpMaNCC(e.target.value)} style={{ width: '100%' }}>
+                  {supplierSummaryList.map((s) => (
+                    <option key={s.MaNCC} value={s.MaNCC}>{s.MaNCC} - {s.TenNCC}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="b-imp-st">Trạng thái kiểm tra</label>
+                <select id="b-imp-st" value={batchImpStatus} onChange={(e) => setBatchImpStatus(e.target.value)} style={{ width: '100%' }}>
+                  <option value="Đã đạt">Đã đạt (Cộng tồn kho)</option>
+                  <option value="Ghi nợ">Ghi nợ (Cộng tồn kho)</option>
+                  <option value="Lỗi đổi trả">Lỗi đổi trả (Không cộng tồn)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="wh-table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Sản phẩm</th><th>SL nhập</th><th>Đơn giá nhập</th><th>HSD lô</th><th>Vị trí</th><th>Xóa</th></tr>
+                </thead>
+                <tbody>
+                  {batchImpRows.map((row, idx) => (
+                    <tr key={`imp-line-${idx}`}>
+                      <td>
+                        <select
+                          value={row.MaSP}
+                          onChange={(e) => {
+                            const code = e.target.value;
+                            const p = normalized.find((x) => x.MaSP === code);
+                            setBatchImpRows((prev) => prev.map((r, i) => (i === idx ? { ...r, MaSP: code, DonGiaNhap: String(p?.GiaNhap || r.DonGiaNhap || 0) } : r)));
+                          }}
+                          style={{ minWidth: '210px', width: '100%' }}
+                        >
+                          {normalized.slice(0, 120).map((p) => (
+                            <option key={p.MaSP} value={p.MaSP}>{p.MaSP} - {p.TenSP} (Tồn {p.SoLuongTonKho})</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="1"
+                          value={row.SoLuongNhap}
+                          onChange={(e) => setBatchImpRows((prev) => prev.map((r, i) => (i === idx ? { ...r, SoLuongNhap: e.target.value } : r)))}
+                          style={{ width: '76px' }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          value={row.DonGiaNhap}
+                          onChange={(e) => setBatchImpRows((prev) => prev.map((r, i) => (i === idx ? { ...r, DonGiaNhap: e.target.value } : r)))}
+                          style={{ width: '105px' }}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="date"
+                          value={row.HSD}
+                          onChange={(e) => setBatchImpRows((prev) => prev.map((r, i) => (i === idx ? { ...r, HSD: e.target.value } : r)))}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={row.ViTri}
+                          onChange={(e) => setBatchImpRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ViTri: e.target.value } : r)))}
+                        >
+                          {STORE_LOCATIONS.map((loc) => <option key={loc} value={loc}>{loc}</option>)}
+                        </select>
+                      </td>
+                      <td>
+                        {batchImpRows.length > 1 && (
+                          <button type="button" className="wh-action-btn" onClick={() => setBatchImpRows((prev) => prev.filter((_, i) => i !== idx))}>Bỏ</button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  const nextProd = normalized[batchImpRows.length] || normalized[0];
+                  setBatchImpRows((prev) => [...prev, { MaSP: nextProd?.MaSP || '', SoLuongNhap: '10', DonGiaNhap: String(nextProd?.GiaNhap || 0), HSD: '2027-06-30', ViTri: STORE_LOCATIONS[0] }]);
+                }}
+              >
+                + Thêm dòng sản phẩm
+              </button>
+              <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#D32F2F' }}>
+                Tổng tiền phiếu nhập: {batchImpRows.reduce((s, r) => s + Number(r.SoLuongNhap || 0) * Number(r.DonGiaNhap || 0), 0).toLocaleString()}đ
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="btn-outline" onClick={() => setShowBatchImportModal(false)}>Hủy</button>
+              <button type="submit" className="btn-red" disabled={savingBatchImport}>{savingBatchImport ? 'Đang lưu phiếu...' : 'Xác nhận lập phiếu nhập'}</button>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {showBatchDisposeModal && canManageWarehouse && (
+        <DetailModal
+          title="Lập phiếu xuất kho / xuất hủy nhiều sản phẩm (PHIEUHUYHANG)"
+          subtitle="Tự động kiểm tra tồn kho (không cho xuất vượt tồn), trừ kho và ghi nhận Sổ biến động"
+          width="740px"
+          onClose={() => setShowBatchDisposeModal(false)}
+        >
+          <form onSubmit={handleSubmitBatchDispose} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label htmlFor="b-disp-reason">Lý do xuất kho / hủy hàng (*)</label>
+                <input id="b-disp-reason" required value={batchDispReason} onChange={(e) => setBatchDispReason(e.target.value)} style={{ width: '100%' }} />
+              </div>
+              <div>
+                <label htmlFor="b-disp-method">Hình thức xử lý</label>
+                <select id="b-disp-method" value={batchDispMethod} onChange={(e) => setBatchDispMethod(e.target.value)} style={{ width: '100%' }}>
+                  <option value="Tiêu hủy tại chỗ">Tiêu hủy tại chỗ</option>
+                  <option value="Trả về nhà cung cấp">Trả về nhà cung cấp</option>
+                  <option value="Xuất điều chuyển nội bộ">Xuất điều chuyển nội bộ</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="wh-table-wrap">
+              <table>
+                <thead><tr><th>Sản phẩm</th><th>Tồn hiện tại</th><th>SL xuất</th><th>Xóa</th></tr></thead>
+                <tbody>
+                  {batchDispRows.map((row, idx) => {
+                    const pObj = normalized.find((p) => p.MaSP === row.MaSP);
+                    return (
+                      <tr key={`disp-line-${idx}`}>
+                        <td>
+                          <select
+                            value={row.MaSP}
+                            onChange={(e) => setBatchDispRows((prev) => prev.map((r, i) => (i === idx ? { ...r, MaSP: e.target.value } : r)))}
+                            style={{ minWidth: '240px', width: '100%' }}
+                          >
+                            {normalized.slice(0, 120).map((p) => (
+                              <option key={p.MaSP} value={p.MaSP}>{p.MaSP} - {p.TenSP} (Tồn {p.SoLuongTonKho})</option>
+                            ))}
+                          </select>
+                        </td>
+                        <td><b>{pObj?.SoLuongTonKho ?? 0}</b> {pObj?.DonVi || ''}</td>
+                        <td>
+                          <input
+                            type="number"
+                            min="1"
+                            max={Math.max(1, Number(pObj?.SoLuongTonKho || 1))}
+                            value={row.SoLuongHuy}
+                            onChange={(e) => setBatchDispRows((prev) => prev.map((r, i) => (i === idx ? { ...r, SoLuongHuy: e.target.value } : r)))}
+                            style={{ width: '82px' }}
+                          />
+                        </td>
+                        <td>
+                          {batchDispRows.length > 1 && (
+                            <button type="button" className="wh-action-btn" onClick={() => setBatchDispRows((prev) => prev.filter((_, i) => i !== idx))}>Bỏ</button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                onClick={() => {
+                  const nextProd = normalized.find((p) => p.SoLuongTonKho > 0 && !batchDispRows.some((r) => r.MaSP === p.MaSP)) || normalized[0];
+                  setBatchDispRows((prev) => [...prev, { MaSP: nextProd?.MaSP || '', SoLuongHuy: '1' }]);
+                }}
+              >
+                + Thêm dòng sản phẩm
+              </button>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-outline" onClick={() => setShowBatchDisposeModal(false)}>Hủy</button>
+                <button type="submit" className="btn-red" disabled={savingBatchDispose}>{savingBatchDispose ? 'Đang xử lý...' : 'Xác nhận xuất kho'}</button>
+              </div>
+            </div>
+          </form>
+        </DetailModal>
+      )}
+
+      {activeSlipDetail && (
+        <DetailModal
+          title={
+            activeSlipDetail.slipType === 'IMPORT'
+              ? `PHIẾU NHẬP KHO #${activeSlipDetail.MaPhieu}`
+              : activeSlipDetail.slipType === 'DISPOSAL'
+              ? `PHIẾU XUẤT HỦY #${activeSlipDetail.MaPhieu}`
+              : `PHIẾU XUẤT BÁN #${activeSlipDetail.MaPhieu}`
+          }
+          subtitle={`Ngày chứng từ: ${formatDateVN(activeSlipDetail.Ngay)}`}
+          width="740px"
+          onClose={() => setActiveSlipDetail(null)}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '12px 14px', fontSize: '13px', lineHeight: 1.7 }}>
+              <div><b>Siêu thị WinMart+</b> · Chứng từ quản trị kho vận</div>
+              {activeSlipDetail.slipType === 'IMPORT' && (
+                <>
+                  <div>Nhà cung cấp: <b>{activeSlipDetail.TenNCC}</b> ({activeSlipDetail.MaNCC})</div>
+                  {activeSlipDetail.DiaChiNCC && <div>Địa chỉ NCC: {activeSlipDetail.DiaChiNCC} {activeSlipDetail.SDTNCC ? `· SĐT: ${activeSlipDetail.SDTNCC}` : ''}</div>}
+                  <div>Trạng thái kiểm tra: <span className="badge-ok">{activeSlipDetail.TrangThaiKiemTra}</span></div>
+                </>
+              )}
+              {activeSlipDetail.slipType === 'DISPOSAL' && (
+                <>
+                  <div>Lý do xuất/hủy: <b>{activeSlipDetail.LyDoHuy}</b></div>
+                  <div>Hình thức xử lý: <b>{activeSlipDetail.HinhThucXuLy}</b></div>
+                </>
+              )}
+              {activeSlipDetail.slipType === 'SALE' && (
+                <>
+                  <div>Kênh bán: <b>{activeSlipDetail.KenhBanHang}</b> · Nhân viên: <b>{activeSlipDetail.TenNhanVien}</b></div>
+                  <div>Khách hàng: <b>{activeSlipDetail.TenKH}</b> · Trạng thái: <b>{activeSlipDetail.TrangThaiThanhToan}</b></div>
+                </>
+              )}
+            </div>
+
+            <div className="wh-table-wrap">
+              <table>
+                <thead><tr><th>STT</th><th>Mã SP</th><th>Tên sản phẩm</th><th>ĐVT</th><th>Số lượng</th>{canViewCost && <th>Đơn giá</th>}<th>Thành tiền</th></tr></thead>
+                <tbody>
+                  {(activeSlipDetail.items || []).map((it, idx) => (
+                    <tr key={`${it.MaSP}-${idx}`}>
+                      <td>{idx + 1}</td>
+                      <td><b>{it.MaSP}</b></td>
+                      <td>{it.TenSP}</td>
+                      <td>{it.DonVi}</td>
+                      <td><b>{Number(it.SoLuong || 0).toLocaleString()}</b></td>
+                      {canViewCost && <td>{Number(it.DonGia || 0).toLocaleString()}đ</td>}
+                      <td><b style={{ color: '#D32F2F' }}>{Number(it.ThanhTien || 0).toLocaleString()}đ</b></td>
+                    </tr>
+                  ))}
+                  <tr style={{ background: '#FFF5F5' }}>
+                    <td colSpan={4}><b>Tổng cộng ({activeSlipDetail.items?.length || 0} mặt hàng)</b></td>
+                    <td><b>{Number(activeSlipDetail.TongSoLuong || 0).toLocaleString()}</b></td>
+                    {canViewCost && <td />}
+                    <td><b style={{ color: '#B71C1C' }}>{Number(activeSlipDetail.TongTien || 0).toLocaleString()}đ</b></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ fontSize: '12px', color: '#6B7280' }}>Người lập phiếu · Thủ kho · Cửa hàng trưởng (Ký, ghi rõ họ tên)</div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button type="button" className="btn-outline" onClick={() => setActiveSlipDetail(null)}>Đóng</button>
+                <button type="button" className="btn-red" onClick={() => window.print()}>In phiếu chứng từ</button>
+              </div>
+            </div>
+          </div>
         </DetailModal>
       )}
     </div>

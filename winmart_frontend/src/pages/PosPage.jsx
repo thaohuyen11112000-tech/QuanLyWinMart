@@ -42,6 +42,13 @@ import {
   readSavedPricingMap,
   writeSavedPricingMap,
 } from '../data/catalogPricingStore.js';
+import {
+  WINX_UPDATED_EVENT,
+  findOrCreateWinxMember,
+  loadWinxMembers,
+  normalizePhone,
+  saveWinxMembers,
+} from '../data/winxMemberStore.js';
 import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   loadSharedCatalog,
@@ -1562,11 +1569,14 @@ export default function PosPage({
           MaCa: user?.current_shift?.MaCa || null,
           MaChongTrung: `POS-${finalOrderCode}`,
           MaKH: customer ? customer.MaKH : null,
+          TenKH: customer ? pick(customer, 'TenKH', 'tenkh') : undefined,
+          SDT: customer ? pick(customer, 'SDT', 'sdt') : undefined,
           HinhThucThanhToan: resolvedMethodLabel,
           TongTien: tongThanhToan,
           SoTienGiamGia: giamGiaHoiVien,
           DiemSuDung: usedPoints,
           TienGiamTuDiem: pointsDiscountVnd,
+          DiemCong: customer ? estimatedEarnedPoints : 0,
           KenhBanHang: salesChannel,
           DiaChiGiaoHang: salesChannel === 'Online' ? deliveryAddress.trim() : null,
           DonViVanChuyen: salesChannel === 'Online' ? shippingCarrier : 'Nhận trực tiếp tại quầy',
@@ -1726,6 +1736,39 @@ export default function PosPage({
             note: `Cộng +${eInvoiceObj.DiemCong} điểm từ hóa đơn ${eInvoiceObj.MaHD}`,
           });
         }
+        // Đồng bộ số dư điểm mới ngay lập tức sang WinX Store & tài khoản khách nếu đang đăng nhập
+        const phoneToSync = normalizePhone(pick(customer, 'SDT', 'sdt') || eInvoiceObj.MaKH);
+        if (phoneToSync.length >= 9) {
+          const baseWinx = findOrCreateWinxMember(phoneToSync, eInvoiceObj.TenKH || '');
+          if (baseWinx) {
+            const list = loadWinxMembers();
+            const nextPts = Math.max(0, Math.round(Number(eInvoiceObj.DiemConLai || 0)));
+            const updatedList = list.map((m) =>
+              normalizePhone(m.phone) === phoneToSync ? { ...m, points: nextPts } : m
+            );
+            saveWinxMembers(updatedList);
+            window.dispatchEvent(new Event(WINX_UPDATED_EVENT));
+          }
+        }
+        try {
+          const rawSaved = localStorage.getItem('winmart_user');
+          if (rawSaved) {
+            const parsedSaved = JSON.parse(rawSaved);
+            const savedPhone = normalizePhone(parsedSaved?.SDT || parsedSaved?.MaKH || parsedSaved?.TenTK);
+            if (savedPhone && (savedPhone === phoneToSync || String(parsedSaved?.MaKH || '') === String(eInvoiceObj.MaKH))) {
+              localStorage.setItem(
+                'winmart_user',
+                JSON.stringify({
+                  ...parsedSaved,
+                  DiemTichLuy: eInvoiceObj.DiemConLai,
+                  SoDuDiem: eInvoiceObj.DiemConLai,
+                })
+              );
+            }
+          }
+        } catch {
+          // ignore
+        }
       }
       setPendingVnpaySession(null);
       setActiveEInvoice(eInvoiceObj);
@@ -1740,7 +1783,12 @@ export default function PosPage({
       setCashReceivedInput('');
       setShippingFeeOverride('');
       setDraftInvoiceSeed(String(Date.now()).slice(-6));
-      showPosToast('success', `Thanh toán thành công hóa đơn #${eInvoiceObj.MaHD}.`);
+      showPosToast(
+        'success',
+        eInvoiceObj.MaKH
+          ? `Thanh toán thành công #${eInvoiceObj.MaHD} · Số dư điểm còn lại: ${Number(eInvoiceObj.DiemConLai || 0).toLocaleString()} điểm.`
+          : `Thanh toán thành công hóa đơn #${eInvoiceObj.MaHD}.`
+      );
       await Promise.all([loadInvoices(invoiceSearch), refreshExpectedCash(false)]);
       if (!isLocalOnly) {
         await loadProducts();

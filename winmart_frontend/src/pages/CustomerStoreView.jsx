@@ -6,6 +6,8 @@ import {
   getPromotionsApi,
   checkoutApi,
   cacheEInvoiceMeta,
+  getCustomerByPhoneApi,
+  recordLocalLoyaltyTx,
 } from '../api';
 import EInvoiceModal from '../components/EInvoiceModal.jsx';
 import VnpayGatewayModal from '../components/VnpayGatewayModal.jsx';
@@ -43,6 +45,7 @@ import {
   WINX_UPDATED_EVENT,
   normalizePhone,
   loadWinxMembers,
+  saveWinxMembers,
   findOrCreateWinxMember,
   calculateWinxCheckout,
   commitWinxOrderTransaction,
@@ -348,6 +351,7 @@ export default function CustomerStoreView({
   role = 'customer',
   staffUser = null,
   customerUser = null,
+  onCustomerUserUpdated,
   onOpenAuthLogin,
   onOpenStaffLogin,
   onExitCustomerAccount,
@@ -604,13 +608,17 @@ export default function CustomerStoreView({
 
   useEffect(() => {
     if (!customerUser) return;
+    let cancelled = false;
     const phone = String(customerUser.SDT || customerUser.MaKH || customerUser.TenTK || '').trim();
     const name = String(customerUser.HoTen || customerUser.TenKH || '').trim();
     if (phone.length >= 9) {
       const synced = findOrCreateWinxMember(phone, name);
       if (synced) {
-        if (Number(customerUser.DiemTichLuy) > synced.points) {
-          synced.points = Number(customerUser.DiemTichLuy);
+        const dbPts = Number(customerUser.DiemTichLuy ?? customerUser.SoDuDiem);
+        if (Number.isFinite(dbPts) && dbPts >= 0 && dbPts !== synced.points && !synced.lastOrderCode) {
+          synced.points = dbPts;
+          const all = loadWinxMembers();
+          saveWinxMembers(all.map((m) => (normalizePhone(m.phone) === normalizePhone(synced.phone) ? { ...m, points: dbPts } : m)));
         }
         setWinxMember(synced);
         setWinxPhoneInput(synced.phone);
@@ -619,22 +627,67 @@ export default function CustomerStoreView({
           setReceiverName(name || synced.fullName);
         }
       }
+      getCustomerByPhoneApi(phone)
+        .then((kh) => {
+          if (cancelled || !kh) return;
+          const livePts = Number(kh.SoDuDiem ?? kh.DiemTichLuy);
+          if (!Number.isFinite(livePts)) return;
+          const list = loadWinxMembers();
+          const norm = normalizePhone(phone);
+          let updatedMem = null;
+          const nextList = list.map((m) => {
+            if (normalizePhone(m.phone) !== norm) return m;
+            updatedMem = { ...m, points: Math.max(0, Math.round(livePts)) };
+            return updatedMem;
+          });
+          if (updatedMem) {
+            saveWinxMembers(nextList);
+            setWinxMember(updatedMem);
+          }
+          if (onCustomerUserUpdated && Number(customerUser.DiemTichLuy) !== livePts) {
+            onCustomerUserUpdated({ DiemTichLuy: livePts, SoDuDiem: livePts });
+          }
+        })
+        .catch(() => null);
     }
-  }, [customerUser]);
+    return () => {
+      cancelled = true;
+    };
+  }, [customerUser?.MaKH, customerUser?.SDT, customerUser?.TenTK]);
 
-  const handleApplyWinxMember = () => {
+  const handleApplyWinxMember = async () => {
     const found = findOrCreateWinxMember(winxPhoneInput, winxNameInput);
     if (!found) {
       setWinxNotice('Vui lòng nhập SĐT hợp lệ (tối thiểu 9 chữ số).');
       return;
     }
+    let resolvedMember = found;
     try {
-      localStorage.setItem(WINX_ACTIVE_PHONE_KEY, found.phone);
+      const apiKh = await getCustomerByPhoneApi(found.phone);
+      const apiPts = Number(apiKh?.SoDuDiem ?? apiKh?.DiemTichLuy);
+      if (apiKh && Number.isFinite(apiPts)) {
+        resolvedMember = {
+          ...found,
+          fullName: apiKh.TenKH || found.fullName,
+          points: Math.max(0, Math.round(apiPts)),
+        };
+        const list = loadWinxMembers();
+        saveWinxMembers(
+          list.map((m) =>
+            normalizePhone(m.phone) === normalizePhone(found.phone) ? resolvedMember : m
+          )
+        );
+      }
+    } catch {
+      // Fallback sang dữ liệu WinX nội bộ khi offline
+    }
+    try {
+      localStorage.setItem(WINX_ACTIVE_PHONE_KEY, resolvedMember.phone);
     } catch {}
-    setWinxMember(found);
+    setWinxMember(resolvedMember);
     setWinxRedeemInput('0');
-    setWinxNotice(`Đã áp dụng ${found.memberCode} · ${found.fullName} (${found.points.toLocaleString('vi-VN')} điểm).`);
-    if (!receiverPhone) setReceiverPhone(found.phone);
+    setWinxNotice(`Đã áp dụng ${resolvedMember.memberCode} · ${resolvedMember.fullName} (${resolvedMember.points.toLocaleString('vi-VN')} điểm).`);
+    if (!receiverPhone) setReceiverPhone(resolvedMember.phone);
   };
 
   const loadStoreData = async () => {
@@ -1227,69 +1280,90 @@ export default function CustomerStoreView({
     }));
 
     let createdInv = null;
-    if (isStaff && staffUser?.MaNV) {
-      try {
-        const rawMemberCode = String(snap.winxMember?.memberCode || '').trim();
-        const sqlCompatibleMaKH = rawMemberCode && !/^WINX-/i.test(rawMemberCode) ? rawMemberCode : null;
-        const res = await checkoutApi({
-          MaNV: staffUser.MaNV,
-          MaKH: sqlCompatibleMaKH,
-          HinhThucThanhToan: apiPaymentMethod,
-          TongTien: snap.finalTotal,
-          SoTienGiamGia: totalDiscount,
-          DiemSuDung: sqlCompatibleMaKH ? snap.winxCalc?.validRedeemPoints || 0 : 0,
-          TienGiamTuDiem: sqlCompatibleMaKH ? snap.winxCalc?.redeemDiscount || 0 : 0,
-          KenhBanHang: 'Online',
-          DiaChiGiaoHang: snap.confirmedAddressFull,
-          DonViVanChuyen: snapArea.storeName,
-          ThoiGianGiaoHang: deliveryWindowFull,
-          items: cartSnapshot.map((it) => ({
-            MaSP: it.MaSP,
-            SoLuong: it.SoLuong,
-            DonGia: it.DonGia,
-          })),
-        });
-        createdInv = {
-          ...res,
-          MaHD: orderCode || res?.MaHD,
-          NguoiNhan: snapReceiverName,
-          SDTNhanHang: snapReceiverPhone,
-          GhiChu: snapOrderNote,
-          PhiVanChuyen: snap.shippingFee,
-          GiamVoucher: snap.voucherDiscount,
-          TamTinh: snap.totalCartAmount,
-          SoTienGiamGia: totalDiscount,
-          HinhThucThanhToan: methodLabel,
-          TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán qua VNPAY' : 'Tiền mặt khi nhận hàng (COD)',
-          KenhBanHang: 'Online',
-          DiaChiGiaoHang: snap.confirmedAddressFull,
-          DonViVanChuyen: snapArea.storeName,
-          ThoiGianGiaoHang: deliveryWindowFull,
-          ThongTinHoaDonDo: snapVat.required
-            ? {
-                type: snapVat.type,
-                companyName: snapVat.companyName,
-                email: snapVat.email,
-                taxCode: snapVat.taxCode,
-                companyAddress: snapVat.companyAddress,
-              }
-            : null,
-          items: res?.items || cartSnapshot,
-        };
-      } catch (err) {
-        const msg = String(err?.message || '');
-        const status = Number(err?.status || 0);
-        const isCatalogOnlyMissing =
-          !status ||
-          status >= 500 ||
-          (status === 404 && /sản phẩm .* không tồn tại/i.test(msg)) ||
-          /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(msg);
-        if (!isCatalogOnlyMissing) {
-          setPendingVnpaySession(null);
-          setCheckoutSubmitError('Không lưu được lên máy chủ: ' + msg);
-          setSubmittingOrder(false);
-          return;
-        }
+    const resolvedMemberMaKH =
+      String(
+        snap.winxMember?.phone ||
+          customerUser?.MaKH ||
+          customerUser?.SDT ||
+          snap.winxMember?.memberCode ||
+          ''
+      ).trim() || null;
+    const requestedRedeemPts = resolvedMemberMaKH ? Number(snap.winxCalc?.validRedeemPoints || 0) : 0;
+    const availableMemPts = Number(snap.winxMember?.points ?? customerUser?.DiemTichLuy ?? 0);
+    if (resolvedMemberMaKH && requestedRedeemPts > availableMemPts) {
+      setPendingVnpaySession(null);
+      setCheckoutSubmitError(
+        `Số điểm muốn dùng (${requestedRedeemPts}) vượt quá số dư hiện có (${availableMemPts}).`
+      );
+      setSubmittingOrder(false);
+      return;
+    }
+
+    try {
+      const res = await checkoutApi({
+        MaHD: orderCode || undefined,
+        MaNV: staffUser?.MaNV || snapReferrer || 'ONLINE',
+        MaChongTrung: orderCode ? `ONL-${orderCode}` : undefined,
+        MaKH: resolvedMemberMaKH,
+        TenKH: snap.winxMember?.fullName || customerUser?.HoTen || snapReceiverName,
+        SDT: snap.winxMember?.phone || snapReceiverPhone,
+        HinhThucThanhToan: apiPaymentMethod,
+        TongTien: snap.finalTotal,
+        SoTienGiamGia: totalDiscount,
+        DiemSuDung: requestedRedeemPts,
+        TienGiamTuDiem: resolvedMemberMaKH ? Number(snap.winxCalc?.redeemDiscount || 0) : 0,
+        DiemCong: resolvedMemberMaKH ? Number(snap.winxCalc?.earnedPoints || 0) : 0,
+        KenhBanHang: 'Online',
+        DiaChiGiaoHang: snap.confirmedAddressFull,
+        DonViVanChuyen: snapShippingCarrier,
+        ThoiGianGiaoHang: deliveryWindowFull,
+        TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán' : 'Chờ thanh toán (COD)',
+        items: cartSnapshot.map((it) => ({
+          MaSP: it.MaSP,
+          SoLuong: it.SoLuong,
+          DonGia: it.DonGia,
+        })),
+      });
+      createdInv = {
+        ...res,
+        MaHD: res?.MaHD || orderCode,
+        NguoiNhan: snapReceiverName,
+        SDTNhanHang: snapReceiverPhone,
+        GhiChu: snapOrderNote,
+        PhiVanChuyen: snap.shippingFee,
+        GiamVoucher: snap.voucherDiscount,
+        TamTinh: snap.totalCartAmount,
+        SoTienGiamGia: totalDiscount,
+        HinhThucThanhToan: methodLabel,
+        TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán qua VNPAY' : 'Tiền mặt khi nhận hàng (COD)',
+        KenhBanHang: 'Online',
+        DiaChiGiaoHang: snap.confirmedAddressFull,
+        DonViVanChuyen: snapShippingCarrier,
+        ThoiGianGiaoHang: deliveryWindowFull,
+        ThongTinHoaDonDo: snapVat.required
+          ? {
+              type: snapVat.type,
+              companyName: snapVat.companyName,
+              email: snapVat.email,
+              taxCode: snapVat.taxCode,
+              companyAddress: snapVat.companyAddress,
+            }
+          : null,
+        items: res?.items || cartSnapshot,
+      };
+    } catch (err) {
+      const msg = String(err?.message || '');
+      const status = Number(err?.status || 0);
+      const isCatalogOnlyMissing =
+        !status ||
+        status >= 500 ||
+        (status === 404 && /sản phẩm .* không tồn tại/i.test(msg)) ||
+        /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(msg);
+      if (!isCatalogOnlyMissing) {
+        setPendingVnpaySession(null);
+        setCheckoutSubmitError('Không lưu được lên máy chủ: ' + msg);
+        setSubmittingOrder(false);
+        return;
       }
     }
 
@@ -1375,18 +1449,72 @@ export default function CustomerStoreView({
       // ignore
     }
 
+    const usedPtsApplied = Number(createdInv?.DiemSuDung ?? snap.winxCalc?.validRedeemPoints ?? 0);
+    const earnedPtsApplied = Number(createdInv?.DiemCong ?? snap.winxCalc?.earnedPoints ?? 0);
+    let authoritativeBalance =
+      createdInv?.DiemConLai !== undefined && createdInv?.DiemConLai !== null
+        ? Number(createdInv.DiemConLai)
+        : null;
+
     if (snap.winxMember) {
       const updatedMember = commitWinxOrderTransaction({
         phone: snap.winxMember.phone,
-        usedPoints: snap.winxCalc?.validRedeemPoints || 0,
-        earnedPoints: snap.winxCalc?.earnedPoints || 0,
+        usedPoints: usedPtsApplied,
+        earnedPoints: earnedPtsApplied,
         finalPayable: snap.finalTotal,
         itemCount: cartSnapshot.reduce((s, x) => s + x.SoLuong, 0),
         orderCode: createdInv.MaHD,
       });
       if (updatedMember) {
-        createdInv = { ...createdInv, DiemConLai: updatedMember.points };
+        if (authoritativeBalance !== null && Number.isFinite(authoritativeBalance)) {
+          updatedMember.points = Math.max(0, Math.round(authoritativeBalance));
+          const list = loadWinxMembers();
+          saveWinxMembers(
+            list.map((m) =>
+              normalizePhone(m.phone) === normalizePhone(updatedMember.phone)
+                ? { ...m, points: updatedMember.points }
+                : m
+            )
+          );
+        } else {
+          authoritativeBalance = updatedMember.points;
+        }
+        createdInv = {
+          ...createdInv,
+          DiemSuDung: usedPtsApplied,
+          DiemCong: earnedPtsApplied,
+          DiemConLai: updatedMember.points,
+        };
         setWinxMember(updatedMember);
+      }
+    }
+    if (resolvedMemberMaKH && authoritativeBalance !== null) {
+      if (usedPtsApplied > 0) {
+        recordLocalLoyaltyTx({
+          customer_code: resolvedMemberMaKH,
+          invoice_code: createdInv.MaHD,
+          tx_type: 'REDEEM',
+          points_delta: -usedPtsApplied,
+          vnd_equivalent: -Number(createdInv.TienGiamTuDiem || snap.winxCalc?.redeemDiscount || 0),
+          balance_after: Math.max(0, availableMemPts - usedPtsApplied),
+          idempotency_key: `REDEEM:${createdInv.MaHD}`,
+          note: `Tiêu ${usedPtsApplied} điểm cho đơn Online ${createdInv.MaHD}`,
+        });
+      }
+      if (earnedPtsApplied > 0) {
+        recordLocalLoyaltyTx({
+          customer_code: resolvedMemberMaKH,
+          invoice_code: createdInv.MaHD,
+          tx_type: 'EARN',
+          points_delta: earnedPtsApplied,
+          vnd_equivalent: 0,
+          balance_after: authoritativeBalance,
+          idempotency_key: `EARN:${createdInv.MaHD}`,
+          note: `Tích +${earnedPtsApplied} điểm từ đơn Online ${createdInv.MaHD}`,
+        });
+      }
+      if (onCustomerUserUpdated) {
+        onCustomerUserUpdated({ DiemTichLuy: authoritativeBalance, SoDuDiem: authoritativeBalance });
       }
     }
     setWinxRedeemInput('0');
@@ -3434,7 +3562,22 @@ export default function CustomerStoreView({
                   </label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span>Dùng điểm (1đ = {WINX_POINT_VALUE_VND}đ):</span>
-                    <input type="number" min="0" max={maxPts} value={winxRedeemInput} onChange={(e) => setWinxRedeemInput(e.target.value)} style={{ width: '74px', border: '1px solid #D1D5DB', borderRadius: '5px', padding: '3px 6px', fontSize: '12px' }} />
+                    <input
+                      type="number"
+                      min="0"
+                      max={maxPts}
+                      value={winxRedeemInput}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setWinxRedeemInput('');
+                          return;
+                        }
+                        const num = Math.max(0, Math.floor(Number(raw) || 0));
+                        setWinxRedeemInput(String(Math.min(maxPts, num)));
+                      }}
+                      style={{ width: '74px', border: '1px solid #D1D5DB', borderRadius: '5px', padding: '3px 6px', fontSize: '12px' }}
+                    />
                     <button type="button" onClick={() => setWinxRedeemInput(String(maxPts))} style={{ fontSize: '11px', border: '1px solid #FCA5A5', background: '#fff', color: '#B71C1C', borderRadius: '5px', padding: '2px 7px', cursor: 'pointer', fontWeight: 700 }}>
                       Tối đa ({maxPts} điểm)
                     </button>

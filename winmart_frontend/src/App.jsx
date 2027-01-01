@@ -472,6 +472,16 @@ export default function App() {
           role={storeRole}
           staffUser={isInternalUser ? user : null}
           customerUser={isCustomerSignedIn ? user : null}
+          onCustomerUserUpdated={(patch) => {
+            setUser((prev) => {
+              if (!prev) return prev;
+              const next = { ...prev, ...patch };
+              try {
+                localStorage.setItem('winmart_user', JSON.stringify(next));
+              } catch {}
+              return next;
+            });
+          }}
           onOpenAuthLogin={!user ? () => { setLockMessage(''); setViewMode('LOGIN'); } : undefined}
           onExitCustomerAccount={isCustomerSignedIn ? handleLogout : undefined}
           onExitStaffMode={isInternalUser ? handleLogout : undefined}

@@ -469,11 +469,22 @@ export const deleteProductApi = (maSP) =>
   });
 
 export const getSuppliersApi = () => request('/api/warehouse/suppliers');
+export const createSupplierApi = (payload) =>
+  request('/api/warehouse/suppliers', { method: 'POST', body: JSON.stringify(payload) });
+export const updateSupplierApi = (maNCC, payload) =>
+  request(`/api/warehouse/suppliers/${encodeURIComponent(maNCC)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
 export const getWarehouseHistoryApi = () => request('/api/warehouse/history');
 export const importWarehouseApi = (payload) =>
   request('/api/warehouse/import', { method: 'POST', body: JSON.stringify(payload) });
+export const createImportBatchApi = (payload) =>
+  request('/api/warehouse/imports/batch', { method: 'POST', body: JSON.stringify(payload) });
 export const disposeWarehouseApi = (payload) =>
   request('/api/warehouse/dispose', { method: 'POST', body: JSON.stringify(payload) });
+export const createDisposeBatchApi = (payload) =>
+  request('/api/warehouse/disposals/batch', { method: 'POST', body: JSON.stringify(payload) });
 
 export const getStaffApi = () => request('/api/manager/staff');
 export const createStaffApi = (payload) =>
@@ -490,11 +501,25 @@ export const attachPromotionProductApi = (maKM, payload) =>
     body: JSON.stringify(payload),
   });
 
-export const getReportSummaryApi = () => request('/api/reports/summary');
-export const getReportDrilldownApi = ({ ngay, maNV } = {}) => {
+export const getReportSummaryApi = ({ fromDate = '', toDate = '', month = '' } = {}) => {
+  const qs = new URLSearchParams();
+  if (fromDate) qs.set('from_date', fromDate);
+  if (toDate) qs.set('to_date', toDate);
+  if (month) qs.set('month', month);
+  const query = qs.toString();
+  return request(`/api/reports/summary${query ? `?${query}` : ''}`);
+};
+export const getStaffMonthlyRevenueApi = (month = '') => {
+  const qs = new URLSearchParams();
+  if (month) qs.set('month', month);
+  const query = qs.toString();
+  return request(`/api/reports/staff-monthly${query ? `?${query}` : ''}`);
+};
+export const getReportDrilldownApi = ({ ngay, maNV, month } = {}) => {
   const qs = new URLSearchParams();
   if (ngay) qs.set('ngay', ngay);
   if (maNV) qs.set('ma_nv', maNV);
+  if (month) qs.set('month', month);
   const query = qs.toString();
   return request(`/api/reports/drilldown${query ? `?${query}` : ''}`);
 };

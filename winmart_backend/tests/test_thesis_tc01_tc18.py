@@ -20,25 +20,38 @@ from main_online import (  # noqa: E402
     CategoryConfigUpdateRequest,
     CheckoutRequest,
     CloseShiftRequest,
+    DisposeBatchItemRequest,
+    DisposeBatchRequest,
     DisposeRequest,
+    ImportBatchItemRequest,
+    ImportBatchRequest,
     ImportRequest,
     ProductCreateRequest,
     ProductUpdateRequest,
     PromotionProductAttachRequest,
     StaffCreateRequest,
+    SupplierUpsertRequest,
     attach_promotion_product,
     checkout,
     close_shift,
+    create_dispose_batch,
+    create_import_batch,
     create_product,
     create_staff,
+    create_supplier,
     dispose_goods,
+    get_customer,
     get_shift_expected_cash,
     get_staff,
+    get_staff_monthly_revenue,
     get_summary,
+    get_suppliers,
+    get_warehouse_history,
     get_warehouse_products,
     import_goods,
     update_category_config,
     update_product,
+    update_supplier,
 )
 from retail_core import (  # noqa: E402
     BulkScopedPriceRequest,
@@ -99,7 +112,10 @@ def _init_legacy_tables(engine):
         conn.execute(text("""
             CREATE TABLE NHACUNGCAP (
                 MaNCC VARCHAR(10) PRIMARY KEY,
-                TenNCC VARCHAR(100) NOT NULL
+                TenNCC VARCHAR(100) NOT NULL,
+                DiaChiNCC VARCHAR(255) DEFAULT '',
+                SoDT VARCHAR(20) DEFAULT '',
+                Email VARCHAR(100) DEFAULT ''
             )
         """))
         conn.execute(text("""
@@ -237,7 +253,7 @@ def _init_legacy_tables(engine):
             INSERT INTO CALAMVIEC (MaCa, TenCa, NgayLamViec, TienKetDauCa, DoanhThuTienMatThucTe, MaNV) VALUES
             ('CA01', 'Ca 1 (06:00 - 14:00)', '{today}', 2000000, 0, 'NV02')
         """))
-        conn.execute(text("INSERT INTO NHACUNGCAP VALUES ('NCC01', 'MEATDeli'), ('NCC02', 'WinEco')"))
+        conn.execute(text("INSERT INTO NHACUNGCAP (MaNCC, TenNCC) VALUES ('NCC01', 'MEATDeli'), ('NCC02', 'WinEco')"))
         conn.execute(text("""
             INSERT INTO LOAISANPHAM VALUES
             ('L01', 'Thực phẩm tươi sống', 'Hàng mát', 1, 12, 3),
@@ -355,6 +371,7 @@ def test_tc05_tc06_tc07_tc08_tc09_tc11_pos_warehouse_and_thresholds(full_db):
             MaChongTrung="TEST-POS-001",
             items=[CartItem(MaSP="SP01", SoLuong=2, DonGia=110000)],
         ),
+        authorization=f"Bearer {u_cash['token']}",
         db=full_db,
     )
     assert res_ok["DiemConLai"] == 120 - 10 + 22
@@ -371,6 +388,7 @@ def test_tc05_tc06_tc07_tc08_tc09_tc11_pos_warehouse_and_thresholds(full_db):
                 TongTien=9900000,
                 items=[CartItem(MaSP="SP01", SoLuong=999, DonGia=110000)],
             ),
+            authorization=f"Bearer {u_cash['token']}",
             db=full_db,
         )
     assert full_db.execute(text("SELECT SoLuongTonKho FROM SANPHAM WHERE MaSP='SP01'")).scalar() == 18
@@ -593,12 +611,15 @@ def test_tc10_tc12_tc13_tc14_tc15_tc16_tc17_tc18_retail_core_and_shift(full_db):
         )
 
     # TC17: Close shift & expected cash reconciliation
+    u_cash = login_with_password(full_db, "binh_nv02", DEFAULT_DEMO_PASSWORD)
+    cash_hdr = f"Bearer {u_cash['token']}"
     close_res = close_shift(
         CloseShiftRequest(MaNV="NV02", TenCa="Ca 1", TienKetDauCa=2000000, DoanhThuTienMatThucTe=2000000),
+        authorization=cash_hdr,
         db=full_db,
     )
     assert close_res["MaCa"]
-    expected_cash = get_shift_expected_cash("NV02", db=full_db)
+    expected_cash = get_shift_expected_cash("NV02", authorization=cash_hdr, db=full_db)
     assert expected_cash["TienKetDauCa"] == 2000000.0
 
     # TC18: Charts summary & cancel refund integrity
@@ -606,3 +627,93 @@ def test_tc10_tc12_tc13_tc14_tc15_tc16_tc17_tc18_retail_core_and_shift(full_db):
     charts = get_revenue_charts_summary(full_db)
     assert charts["kpis"]["completed_orders"] >= 1
     assert charts["kpis"]["cancelled_orders"] >= 1
+
+
+def test_lecturer_7_items_suppliers_batches_reports_and_points(full_db):
+    u_mgr = login_with_password(full_db, "an_nv01", DEFAULT_DEMO_PASSWORD)
+    mgr_hdr = f"Bearer {u_mgr['token']}"
+
+    # 1 & 7: Suppliers CRUD + full metadata
+    created_sup = create_supplier(
+        SupplierUpsertRequest(
+            MaNCC="NCC99",
+            TenNCC="Công ty Sữa ĐH Huế",
+            DiaChiNCC="34 Lê Lợi, TP Huế",
+            SoDT="02343822111",
+            Email="hue@winmart.vn",
+        ),
+        authorization=mgr_hdr,
+        db=full_db,
+    )
+    assert created_sup["MaNCC"] == "NCC99"
+    update_supplier(
+        "NCC99",
+        SupplierUpsertRequest(TenNCC="Công ty Sữa Huế Mới", DiaChiNCC="35 Lê Lợi", SoDT="02343822999", Email="new@winmart.vn"),
+        authorization=mgr_hdr,
+        db=full_db,
+    )
+    supps = get_suppliers(db=full_db)
+    assert any(s["MaNCC"] == "NCC99" and s["TenNCC"] == "Công ty Sữa Huế Mới" for s in supps)
+
+    # 6: Batch import & batch export/disposal + history salesExports
+    imp = create_import_batch(
+        ImportBatchRequest(
+            MaNCC="NCC01",
+            TrangThaiKiemTra="Đã đạt",
+            items=[ImportBatchItemRequest(MaSP="SP01", SoLuongNhap=5, DonGiaNhap=80000)],
+        ),
+        authorization=mgr_hdr,
+        db=full_db,
+    )
+    assert imp["TongSoLuong"] == 5
+    disp = create_dispose_batch(
+        DisposeBatchRequest(
+            LyDoHuy="Hư hỏng trưng bày",
+            HinhThucXuLy="Tiêu hủy tại chỗ",
+            items=[DisposeBatchItemRequest(MaSP="SP01", SoLuongHuy=2)],
+        ),
+        authorization=mgr_hdr,
+        db=full_db,
+    )
+    assert disp["TongSoLuong"] == 2
+    hist = get_warehouse_history(authorization=mgr_hdr, db=full_db)
+    assert len(hist["imports"]) >= 1
+    assert len(hist["disposals"]) >= 1
+    assert "salesExports" in hist
+
+    # 1, 2, 3, 4: Date-filtered summary + slow products + monthly staff revenue
+    summary = get_summary(from_date="2020-01-01", to_date="2030-12-31", authorization=mgr_hdr, db=full_db)
+    assert summary["TongMaSKU"] >= 2
+    assert summary["TongSoLuongTonKho"] >= 0
+    assert summary["TongGiaTriTonKho"] >= 0
+    assert isinstance(summary["SanPhamBanCham"], list) and len(summary["SanPhamBanCham"]) >= 1
+
+    monthly_staff = get_staff_monthly_revenue(month=date.today().strftime("%Y-%m"), authorization=mgr_hdr, db=full_db)
+    assert len(monthly_staff["items"]) >= 3
+    assert "ChenhLechKet" in monthly_staff["items"][0]
+    assert "MucThuongDeXuat" in monthly_staff["items"][0]
+
+    # 5: Online checkout with WinX customer auto-create / point earn + redeem
+    cust_before = get_customer("0912345678", db=full_db)
+    pts_before = cust_before["SoDuDiem"]
+    online_res = checkout(
+        CheckoutRequest(
+            MaNV="ONLINE",
+            MaKH="0912345678",
+            HinhThucThanhToan="Thanh toán online (VNPAY QR)",
+            TrangThaiThanhToan="Đã thanh toán qua VNPAY",
+            KenhBanHang="Online",
+            DiaChiGiaoHang="12 Hùng Vương, Huế",
+            TongTien=110000,
+            DiemSuDung=15,
+            TienGiamTuDiem=150,
+            DiemCong=20,
+            items=[CartItem(MaSP="SP01", SoLuong=1, DonGia=110000)],
+        ),
+        db=full_db,
+    )
+    assert online_res["DiemSuDung"] == 15
+    assert online_res["DiemCong"] == 20
+    assert online_res["SoDuDiem"] == pts_before - 15 + 20
+    cust_after = get_customer("0912345678", db=full_db)
+    assert cust_after["SoDuDiem"] == pts_before - 15 + 20

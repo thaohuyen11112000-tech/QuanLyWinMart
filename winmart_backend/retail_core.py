@@ -1,5 +1,6 @@
 import os
 import random
+import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
@@ -788,7 +789,7 @@ def record_inventory_movement_tx(
     actor_role: str = "staff",
 ) -> str:
     """Append an immutable stock movement entry inside the current DB transaction."""
-    mov_code = f"MV{now_utc().strftime('%y%m%d%H%M%S')}{random.randint(100, 999)}"
+    mov_code = f"MV{now_utc().strftime('%y%m%d%H%M%S')}{uuid.uuid4().hex[:8].upper()}"
     db.execute(
         inventory_movements_tbl.insert().values(
             movement_code=mov_code,
@@ -1671,6 +1672,8 @@ def cancel_invoice_atomic_tx(db: Session, invoice_code: str, reason: str = "Hủ
 def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]:
     target = invoice_code.strip()
     now = now_utc()
+    credited_pts = 0
+    latest_balance = None
     try:
         inv = db.execute(select(invoices_tbl).where(invoices_tbl.c.invoice_code == target)).mappings().first()
         if inv:
@@ -1699,7 +1702,28 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
                     acc = db.execute(
                         select(loyalty_accounts_tbl).where(loyalty_accounts_tbl.c.customer_code == cust_code)
                     ).mappings().first()
-                    if acc:
+                    if not acc:
+                        kh_row = db.execute(
+                            text("SELECT TenKH, DiemTichLuy FROM KHACHHANG WHERE MaKH = :kh"),
+                            {"kh": cust_code},
+                        ).mappings().first()
+                        cur_bal = int((dict(kh_row).get("DiemTichLuy") or 0)) if kh_row else 0
+                        ten_kh = str((dict(kh_row).get("TenKH") or cust_code)) if kh_row else cust_code
+                        new_bal = cur_bal + pts_earn
+                        new_life = new_bal
+                        db.execute(
+                            loyalty_accounts_tbl.insert().values(
+                                customer_code=cust_code,
+                                customer_name=ten_kh,
+                                phone=cust_code,
+                                points_balance=new_bal,
+                                lifetime_points=new_life,
+                                tier=_resolve_tier(new_life),
+                                version=1,
+                                updated_at=now,
+                            )
+                        )
+                    else:
                         new_bal = int(acc["points_balance"] or 0) + pts_earn
                         new_life = int(acc["lifetime_points"] or 0) + pts_earn
                         db.execute(
@@ -1713,18 +1737,20 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
                                 updated_at=now,
                             )
                         )
-                        db.execute(
-                            loyalty_transactions_tbl.insert().values(
-                                customer_code=cust_code,
-                                invoice_code=target,
-                                tx_type="EARN",
-                                points_delta=pts_earn,
-                                vnd_equivalent=0,
-                                balance_after=new_bal,
-                                idempotency_key=f"EARN:{target}",
-                                note=f"Cộng +{pts_earn} điểm khi xác nhận thanh toán đơn {target}",
-                            )
+                    db.execute(
+                        loyalty_transactions_tbl.insert().values(
+                            customer_code=cust_code,
+                            invoice_code=target,
+                            tx_type="EARN",
+                            points_delta=pts_earn,
+                            vnd_equivalent=0,
+                            balance_after=new_bal,
+                            idempotency_key=f"EARN:{target}",
+                            note=f"Cộng +{pts_earn} điểm khi xác nhận thanh toán đơn {target}",
                         )
+                    )
+                    credited_pts = pts_earn
+                    latest_balance = new_bal
         legacy_updated = 0
         try:
             with db.begin_nested():
@@ -1745,11 +1771,22 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
                     prev_st = str(hd_prev.get("TrangThaiThanhToan") or hd_prev.get("trangthaithanhtoan") or "").lower()
                     legacy_kh = hd_prev.get("MaKH") or hd_prev.get("makh")
                     legacy_earn = int(hd_prev.get("DiemCong") or hd_prev.get("diemcong") or 0)
-                    if "chờ" in prev_st and legacy_kh and legacy_earn > 0:
+                    if legacy_kh and latest_balance is not None:
+                        db.execute(
+                            text("UPDATE KHACHHANG SET DiemTichLuy = :bal WHERE MaKH = :kh"),
+                            {"bal": latest_balance, "kh": legacy_kh},
+                        )
+                    elif "chờ" in prev_st and legacy_kh and legacy_earn > 0:
                         db.execute(
                             text("UPDATE KHACHHANG SET DiemTichLuy = DiemTichLuy + :pts WHERE MaKH = :kh"),
                             {"pts": legacy_earn, "kh": legacy_kh},
                         )
+                        credited_pts = legacy_earn
+                        bal_row = db.execute(
+                            text("SELECT DiemTichLuy FROM KHACHHANG WHERE MaKH = :kh"),
+                            {"kh": legacy_kh},
+                        ).scalar()
+                        latest_balance = int(bal_row or 0)
         except Exception:
             pass
         if not inv and legacy_updated == 0:
@@ -1759,6 +1796,8 @@ def confirm_invoice_payment_tx(db: Session, invoice_code: str) -> Dict[str, Any]
             "message": f"Đã xác nhận thanh toán cho hóa đơn #{target}.",
             "MaHD": target,
             "TrangThaiThanhToan": "Đã thanh toán",
+            "DiemCong": credited_pts,
+            "DiemConLai": latest_balance,
             "paid_at": now.isoformat(),
         }
     except HTTPException:

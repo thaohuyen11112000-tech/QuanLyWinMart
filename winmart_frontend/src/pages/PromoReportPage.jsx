@@ -5,6 +5,7 @@ import {
   applyPromotionCategoryApi,
   getCategoriesApi,
   getReportSummaryApi,
+  getStaffMonthlyRevenueApi,
   getWarehouseProductsApi,
   getRetailChartsApi,
 } from '../api';
@@ -60,6 +61,7 @@ const toLocalIsoDate = (date = new Date()) => {
 const REPORT_TABS = [
   { id: 'REVENUE_BY_DAY', title: 'Doanh thu theo ngày' },
   { id: 'REVENUE_BY_SHIFT', title: 'Doanh thu theo ca' },
+  { id: 'STAFF_MONTHLY', title: 'Doanh thu nhân viên' },
   { id: 'TOP_PRODUCTS', title: 'Top sản phẩm bán chạy' },
   { id: 'SLOW_PRODUCTS', title: 'Sản phẩm bán chậm' },
   { id: 'INVENTORY_VALUE', title: 'Tổng hợp tồn kho' },
@@ -105,6 +107,10 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const [reportTab, setReportTab] = useState('REVENUE_BY_DAY');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [reportMonth, setReportMonth] = useState('');
+  const [staffMonthlyMonth, setStaffMonthlyMonth] = useState(() => toLocalIsoDate().slice(0, 7));
+  const [staffMonthlyData, setStaffMonthlyData] = useState(null);
+  const [filteringReport, setFilteringReport] = useState(false);
 
   // Quản lý khuyến mãi thông minh (7 loại, voucher, lịch sử áp dụng, AI đề xuất chờ quản lý duyệt)
   const [smartPromos, setSmartPromos] = useState(() => loadSmartPromotions());
@@ -130,12 +136,13 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
     setLoading(true);
     setLoadError('');
     try {
-      const [promos, rep, prods, cats, rCharts] = await Promise.all([
+      const [promos, rep, prods, cats, rCharts, staffMon] = await Promise.all([
         getPromotionsApi(),
-        getReportSummaryApi().catch(() => null),
+        getReportSummaryApi({ fromDate, toDate, month: reportMonth }).catch(() => null),
         getWarehouseProductsApi().catch(() => []),
         getCategoriesApi().catch(() => []),
         getRetailChartsApi().catch(() => null),
+        getStaffMonthlyRevenueApi(staffMonthlyMonth).catch(() => null),
       ]);
       const promoList = Array.isArray(promos) ? promos : [];
       const prodList = Array.isArray(prods) ? prods : [];
@@ -143,6 +150,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
       setPromotions(promoList);
       setReport(rep);
       setRetailCharts(rCharts);
+      setStaffMonthlyData(staffMon);
       setProducts(prodList);
       setCategories(catList);
       setSelectedMaSP((prev) => prev || String(pick(prodList[0], 'MaSP', 'masp') ?? ''));
@@ -158,6 +166,38 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   useEffect(() => {
     loadAll();
   }, []);
+
+  const refreshReportAnalytics = async (nextFrom = fromDate, nextTo = toDate, nextMonth = reportMonth, nextStaffMonth = staffMonthlyMonth) => {
+    setFilteringReport(true);
+    try {
+      const [rep, staffMon] = await Promise.all([
+        getReportSummaryApi({ fromDate: nextFrom, toDate: nextTo, month: nextMonth }).catch(() => null),
+        getStaffMonthlyRevenueApi(nextMonth || nextStaffMonth).catch(() => null),
+      ]);
+      if (rep) setReport(rep);
+      if (staffMon) setStaffMonthlyData(staffMon);
+    } finally {
+      setFilteringReport(false);
+    }
+  };
+
+  const openQuickSalePromo = (sp) => {
+    const code = String(sp?.MaSP || '').trim().toUpperCase();
+    const name = String(sp?.TenSP || code).trim();
+    const suffix = toLocalIsoDate().replace(/-/g, '').slice(4);
+    const shortCode = `SL${code.replace(/[^A-Z0-9]/gi, '').slice(-4)}${suffix}`.slice(0, 10);
+    setMaKM(shortCode);
+    setTenCTKM(`Đẩy sale xả tồn: ${name.slice(0, 60)}`);
+    setHinhThucKM('Giảm theo phần trăm');
+    setMucGiamGia('15');
+    setDoiTuongApDung('Tất cả');
+    setPromoApplyScope('PRODUCT');
+    if (code) setSelectedMaSP(code);
+    setNgayBD(toLocalIsoDate());
+    setNgayKT('2027-01-31');
+    setShowCreatePromoModal(true);
+    showNotice('success', `Đã điền sẵn biểu mẫu khuyến mãi đẩy sale cho "${name}" (${code}).`);
+  };
 
   useEffect(() => {
     if (!intent) return;
@@ -367,10 +407,14 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
     ? report.SanPhamBanChay
     : [];
   const paymentRows = Array.isArray(report?.DoanhThuTheoHTTT) ? report.DoanhThuTheoHTTT : [];
+  const channelRows = Array.isArray(report?.DoanhThuTheoKenh) ? report.DoanhThuTheoKenh : [];
   const categoryReportRows = Array.isArray(report?.DoanhThuTheoLoai) ? report.DoanhThuTheoLoai : [];
   const totalRevenue = Number(report?.TongDoanhThu ?? 0);
   const totalInvoices = Number(report?.TongSoHoaDon ?? 0);
   const totalDiscount = Number(report?.TongGiamGia ?? 0);
+  const totalImportValue = Number(report?.TongTienNhap ?? 0);
+  const totalDisposalValue = Number(report?.TongTienHuy ?? 0);
+  const staffMonthlyRows = Array.isArray(staffMonthlyData?.items) ? staffMonthlyData.items : [];
 
   const normalizedProducts = useMemo(() => {
     const baseSource = products.length >= FULL_CATALOG_PRODUCTS.length ? products : FULL_CATALOG_PRODUCTS;
@@ -626,15 +670,32 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const handleExportReportCsv = () => {
     const lines = [
       ['BAO CAO TONG HOP WINMART'],
+      ['Khoang thoi gian loc', reportMonth ? `Thang ${reportMonth}` : (fromDate || toDate ? `${fromDate || '...'} -> ${toDate || '...'}` : 'Toan thoi gian')],
       ['Tong doanh thu (VND)', totalRevenue],
       ['Tong so hoa don', totalInvoices],
+      ['Gia tri don trung binh AOV (VND)', totalInvoices > 0 ? Math.round(totalRevenue / totalInvoices) : Number(report?.GiaTriDonTrungBinh ?? 0)],
       ['Tong giam gia (VND)', totalDiscount],
-      ['Tong ton kho (SP)', totalInventoryQty],
+      ['Tong gia tri nhap hang (VND)', totalImportValue],
+      ['Tong gia tri xuat huy (VND)', totalDisposalValue],
+      ['Tong ma SKU', normalizedProducts.length],
+      ['Tong so luong ton kho (don vi)', totalInventoryQty],
       ['Tong gia tri ton kho (VND)', totalInventoryValue],
+      [],
+      ['CO CAU THEO KENH BAN'],
+      ['Kenh ban', 'So hoa don', 'Doanh thu'],
+      ...channelRows.map((c) => [c.KenhBan ?? '', Number(c.SoHoaDon ?? 0), Number(c.DoanhThu ?? 0)]),
       [],
       ['BANG TONG HOP TON KHO & GIA TRI TON KHO'],
       ['Ma SP', 'Ten san pham', 'Loai hang', 'Don vi', 'Don gia nhap', 'Ton kho', 'Gia tri ton kho'],
       ...normalizedProducts.map((p) => [p.MaSP, p.TenSP, p.TenLoai, p.DonVi, p.GiaNhap, p.SoLuongTonKho, p.GiaTriTonKho]),
+      [],
+      ['TOP SAN PHAM BAN CHAM / CAN DAY SALE'],
+      ['Ma SP', 'Ten san pham', 'Loai hang', 'So luong ban', 'Ton kho', 'Gia tri ton kho'],
+      ...slowProducts.map((sp) => [sp.MaSP, sp.TenSP, sp.TenLoai || '', Number(sp.SoLuongBan || 0), Number(sp.SoLuongTonKho || 0), Number(sp.GiaTriTonKho || 0)]),
+      [],
+      ['DOANH THU NHAN VIEN THEO THANG', staffMonthlyData?.month || staffMonthlyMonth],
+      ['Ma NV', 'Ho ten', 'Chuc vu', 'So ca lam', 'So hoa don', 'Tong doanh thu', 'Tong chiet khau', 'Chenh lech ket', 'KPI (%)', 'Muc thuong de xuat'],
+      ...staffMonthlyRows.map((st) => [st.MaNV, st.HoTen, st.ChucVu, st.SoCaLam, st.SoHoaDon, st.TongDoanhThu, st.TongChietKhau, st.ChenhLechKet, st.KpiPercent, st.MucThuongDeXuat]),
       [],
       ['DOANH THU THEO NGAY'],
       ['Ngay', 'So hoa don', 'Doanh thu'],
@@ -919,7 +980,62 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
           <div className="card" style={{ order: intent?.focusSection === 'REPORT' ? 1 : 2 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
               <h3 style={{ color: '#D32F2F', margin: 0 }}>Báo cáo thống kê</h3>
-              <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportReportCsv}>Xuất báo cáo (.CSV)</button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <input
+                  type="month"
+                  aria-label="Lọc báo cáo theo tháng"
+                  value={reportMonth}
+                  onChange={(e) => {
+                    const m = e.target.value;
+                    setReportMonth(m);
+                    if (m) setStaffMonthlyMonth(m);
+                    setFromDate('');
+                    setToDate('');
+                    refreshReportAnalytics('', '', m, m || staffMonthlyMonth);
+                  }}
+                  style={{ fontSize: '12.5px', padding: '5px 8px' }}
+                />
+                <input
+                  type="date"
+                  aria-label="Từ ngày"
+                  value={fromDate}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setFromDate(v);
+                    setReportMonth('');
+                    refreshReportAnalytics(v, toDate, '');
+                  }}
+                  style={{ fontSize: '12.5px', padding: '5px 8px' }}
+                />
+                <input
+                  type="date"
+                  aria-label="Đến ngày"
+                  value={toDate}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setToDate(v);
+                    setReportMonth('');
+                    refreshReportAnalytics(fromDate, v, '');
+                  }}
+                  style={{ fontSize: '12.5px', padding: '5px 8px' }}
+                />
+                {(fromDate || toDate || reportMonth) && (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ padding: '6px 10px', fontSize: '12px' }}
+                    onClick={() => {
+                      setFromDate('');
+                      setToDate('');
+                      setReportMonth('');
+                      refreshReportAnalytics('', '', '');
+                    }}
+                  >
+                    {filteringReport ? 'Đang lọc...' : 'Toàn kỳ'}
+                  </button>
+                )}
+                <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportReportCsv}>Xuất báo cáo (.CSV)</button>
+              </div>
             </div>
 
             <div className="report-kpi-grid">
@@ -927,7 +1043,7 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                 <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng doanh thu</div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>{totalRevenue.toLocaleString()}đ</div>
                 <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>
-                  TB/đơn: <b>{(totalInvoices > 0 ? Math.round(totalRevenue / totalInvoices) : Number(retailCharts?.kpis?.avg_order_value || 0)).toLocaleString()}đ</b>
+                  TB/đơn (AOV): <b>{(totalInvoices > 0 ? Math.round(totalRevenue / totalInvoices) : Number(report?.GiaTriDonTrungBinh || retailCharts?.kpis?.avg_order_value || 0)).toLocaleString()}đ</b>
                 </div>
               </button>
 
@@ -935,22 +1051,37 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                 <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Tổng số hóa đơn</div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>{totalInvoices}</div>
                 <div style={{ fontSize: '12px', color: '#991b1b', marginTop: '4px' }}>
-                  Hoàn hủy: <b>{Number(retailCharts?.kpis?.cancelled_orders || 0)} đơn</b> ({Number(retailCharts?.kpis?.return_cancel_rate || 0)}%)
+                  Giảm giá: <b>{totalDiscount.toLocaleString()}đ</b> · Hủy: <b>{Number(retailCharts?.kpis?.cancelled_orders || 0)}</b>
                 </div>
               </button>
 
               <button type="button" className="report-kpi-card" style={{ borderColor: reportTab === 'INVENTORY_VALUE' ? '#D32F2F' : '#e5e7eb' }} onClick={() => setReportTab('INVENTORY_VALUE')}>
                 <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Giá trị tồn kho</div>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: '#D32F2F', marginTop: '4px' }}>{totalInventoryValue.toLocaleString()}đ</div>
-                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>{totalInventoryQty.toLocaleString()} SP · Giảm giá: {totalDiscount.toLocaleString()}đ</div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>
+                  <b>{Number(report?.TongMaSKU ?? normalizedProducts.length).toLocaleString()} mã SKU</b> · <b>{totalInventoryQty.toLocaleString()} đv tồn</b>
+                </div>
               </button>
 
-              <button type="button" className="report-kpi-card" onClick={() => onNavigateInvoices && onNavigateInvoices({})}>
-                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Hàng cận date (0–3 ngày)</div>
-                <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>{nearDateCount}</div>
-                <div style={{ fontSize: '12px', color: '#b91c1c', marginTop: '4px' }}>Quá hạn: <b>{expiredCount} SP</b></div>
+              <button type="button" className="report-kpi-card" onClick={() => setReportTab('SLOW_PRODUCTS')}>
+                <div style={{ fontSize: '12px', color: '#6b7280', fontWeight: 600 }}>Hàng cận date &amp; Nhập/Hủy</div>
+                <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827', marginTop: '4px' }}>{nearDateCount} <span style={{ fontSize: '13px', fontWeight: 600, color: '#b91c1c' }}>({expiredCount} quá hạn)</span></div>
+                <div style={{ fontSize: '12px', color: '#4b5563', marginTop: '4px' }}>Nhập: <b>{totalImportValue.toLocaleString()}đ</b> · Hủy: <b>{totalDisposalValue.toLocaleString()}đ</b></div>
               </button>
             </div>
+
+            {channelRows.length > 0 && (
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                {channelRows.map((ch) => (
+                  <div key={ch.KenhBan} style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '7px 12px', fontSize: '12.5px', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <b style={{ color: '#991B1B' }}>{ch.KenhBan}:</b>
+                    <span>{Number(ch.SoHoaDon || 0)} đơn</span>
+                    <span>·</span>
+                    <b style={{ color: '#D32F2F' }}>{Number(ch.DoanhThu || 0).toLocaleString()}đ</b>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="wm-query-chips" style={{ marginBottom: '12px' }}>
               {REPORT_TABS.map((rt) => (
@@ -994,6 +1125,72 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                             <td><b>{pick(d, 'Ngay', 'ngay')}</b></td>
                             <td>{Number(pick(d, 'SoHoaDon', 'sohoadon') ?? 0)}</td>
                             <td><b style={{ color: '#D32F2F' }}>{Number(pick(d, 'DoanhThu', 'doanhthu', 'DoanhThuNgay', 'doanhthungay') ?? 0).toLocaleString()}đ</b></td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {reportTab === 'STAFF_MONTHLY' && (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                  <div style={{ fontSize: '13px', color: '#4B5563' }}>
+                    Bảng doanh thu &amp; xét thưởng nhân viên tháng <b>{staffMonthlyData?.month || staffMonthlyMonth}</b> (KPI chuẩn: <b>{Number(staffMonthlyData?.kpi_target || 5000000).toLocaleString()}đ</b>)
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                    <label htmlFor="pr-staff-month" style={{ margin: 0, fontSize: '12.5px' }}>Chọn tháng:</label>
+                    <input
+                      id="pr-staff-month"
+                      type="month"
+                      value={staffMonthlyMonth}
+                      onChange={(e) => {
+                        const m = e.target.value;
+                        setStaffMonthlyMonth(m);
+                        getStaffMonthlyRevenueApi(m).then((d) => setStaffMonthlyData(d)).catch(() => null);
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Hạng</th>
+                        <th>Mã NV</th>
+                        <th>Họ tên &amp; Chức vụ</th>
+                        <th>Số ca</th>
+                        <th>Số HĐ</th>
+                        <th>Tổng doanh thu</th>
+                        <th>Chiết khấu</th>
+                        <th>Chênh lệch két</th>
+                        <th>KPI (%)</th>
+                        <th>Đề xuất thưởng</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {staffMonthlyRows.length === 0 ? (
+                        <tr><td colSpan={10} style={{ textAlign: 'center', color: '#6b7280' }}>Chưa có dữ liệu doanh thu nhân viên trong tháng này.</td></tr>
+                      ) : (
+                        staffMonthlyRows.map((st) => (
+                          <tr key={st.MaNV}>
+                            <td><span className="badge-active">#{st.ThuHang}</span></td>
+                            <td><b>{st.MaNV}</b></td>
+                            <td><b>{st.HoTen}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{st.ChucVu}</div></td>
+                            <td>{Number(st.SoCaLam || 0)}</td>
+                            <td>{Number(st.SoHoaDon || 0)}</td>
+                            <td><b style={{ color: '#D32F2F' }}>{Number(st.TongDoanhThu || 0).toLocaleString()}đ</b></td>
+                            <td>{Number(st.TongChietKhau || 0).toLocaleString()}đ</td>
+                            <td style={{ color: Number(st.ChenhLechKet || 0) < 0 ? '#DC2626' : '#166534', fontWeight: 600 }}>
+                              {Number(st.ChenhLechKet || 0) >= 0 ? '+' : ''}{Number(st.ChenhLechKet || 0).toLocaleString()}đ
+                            </td>
+                            <td><b>{Number(st.KpiPercent || 0)}%</b></td>
+                            <td>
+                              <b style={{ color: '#B91C1C' }}>{Number(st.MucThuongDeXuat || 0).toLocaleString()}đ</b>
+                              <div style={{ fontSize: '11px', color: '#4B5563' }}>{st.XepHangKhenThuong}</div>
+                            </td>
                           </tr>
                         ))
                       )}
@@ -1080,7 +1277,16 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
                           <td><b style={{ color: '#B45309' }}>{Number(sp.SoLuongBan || 0)}</b></td>
                           <td><b>{Number(sp.SoLuongTonKho || 0).toLocaleString()}</b></td>
                           <td><b style={{ color: '#D32F2F' }}>{Number(sp.GiaTriTonKho || 0).toLocaleString()}đ</b></td>
-                          <td><span className="badge-warning">Tạo KM xả tồn</span></td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-red"
+                              style={{ padding: '4px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                              onClick={() => openQuickSalePromo(sp)}
+                            >
+                              Tạo khuyến mãi / Đẩy sale
+                            </button>
+                          </td>
                         </tr>
                       ))
                     )}
