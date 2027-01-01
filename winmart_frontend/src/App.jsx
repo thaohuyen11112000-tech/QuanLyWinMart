@@ -30,6 +30,8 @@ import AiAssistantPage from './pages/AiAssistantPage.jsx';
 import AlertsCenterPage from './pages/AlertsCenterPage.jsx';
 import DemandForecastPage from './pages/DemandForecastPage.jsx';
 import ManagerOperationsPage from './pages/ManagerOperationsPage.jsx';
+import SupplyChainSuitePage from './pages/SupplyChainSuitePage.jsx';
+import OpsFinanceSuitePage from './pages/OpsFinanceSuitePage.jsx';
 import { getAllMovements } from './utils/inventoryLedger.js';
 import { loadLowStockConfig } from './utils/lowStockConfig.js';
 import {
@@ -675,12 +677,35 @@ export default function App() {
     },
     {
       id: 'forecast',
-      label: 'Dự báo nhập',
+      label: 'Dự báo & Bổ sung',
       visible: isManager || isWarehouse,
       icon: (
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
           <polyline points="16 7 22 7 22 13" />
+        </svg>
+      ),
+    },
+    {
+      id: 'supply_chain',
+      label: 'Điều chuyển & NCC',
+      visible: isManager || isWarehouse,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="3" width="15" height="13" />
+          <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+          <circle cx="5.5" cy="18.5" r="2.5" />
+          <circle cx="18.5" cy="18.5" r="2.5" />
+        </svg>
+      ),
+    },
+    {
+      id: 'ops_finance',
+      label: 'Đổi trả & Tài chính',
+      visible: isManager || canUsePos,
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
         </svg>
       ),
     },
@@ -1217,6 +1242,20 @@ export default function App() {
                 setWarehouseIntent({ alertMode: '', search: maSP, ts: Date.now() });
                 navigateDashboardTab('warehouse');
               }}
+            />
+          )}
+          {staffTab === 'supply_chain' && (isManager || isWarehouse) && (
+            <SupplyChainSuitePage
+              user={user}
+              isManager={isManager}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
+            />
+          )}
+          {staffTab === 'ops_finance' && (isManager || canUsePos) && (
+            <OpsFinanceSuitePage
+              user={user}
+              isManager={isManager}
+              quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
             />
           )}
         </main>

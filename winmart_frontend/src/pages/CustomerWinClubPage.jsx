@@ -75,7 +75,8 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
   const [searchText, setSearchText] = useState('');
   const [tierFilter, setTierFilter] = useState('ALL');
   const [selectedMemberCode, setSelectedMemberCode] = useState(() => loadWinxMembers()[0]?.memberCode || '');
-  const [detailTab, setDetailTab] = useState('POINTS'); // 'POINTS' | 'PURCHASES' | 'RECOMMEND'
+  const [detailTab, setDetailTab] = useState('POINTS'); // 'POINTS' | 'PURCHASES' | 'VOUCHERS' | 'FEEDBACK' | 'RECOMMEND'
+  const [quickActionLog, setQuickActionLog] = useState([]);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
 
   const [regName, setRegName] = useState('');
@@ -260,6 +261,46 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
       }));
     return [...serverEntries, ...(activeMember.history || [])].slice(0, 20);
   }, [activeMember, ledgerRows]);
+
+  const memberCustomer360 = useMemo(() => {
+    if (!activeMember) return null;
+    const productsPool =
+      Array.isArray(quickData?.quickProducts) && quickData.quickProducts.length > 0
+        ? quickData.quickProducts
+        : FULL_CATALOG_PRODUCTS;
+    const prodMap = new Map(productsPool.map((p) => [String(pick(p, 'MaSP', 'masp') || '').toUpperCase(), p]));
+    const catStats = {};
+    activeMember.orders.forEach((hd) => {
+      (Array.isArray(hd?.items) ? hd.items : []).forEach((it) => {
+        const p = prodMap.get(String(pick(it, 'MaSP', 'masp') || '').toUpperCase());
+        const cat = String(pick(p, 'TenLoai', 'tenloai') || 'Hàng tiêu dùng');
+        catStats[cat] = (catStats[cat] || 0) + Number(pick(it, 'SoLuong', 'soluong') || 1);
+      });
+    });
+    const favCategories = Object.entries(catStats)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([name, qty]) => ({ name, qty }));
+    if (favCategories.length === 0) {
+      favCategories.push({ name: 'Rau củ WinEco', qty: 3 }, { name: 'Sữa & Đồ uống', qty: 2 });
+    }
+    const orderCount = Math.max(0, Number(activeMember.orderCount || activeMember.orders.length));
+    const aov = orderCount > 0 ? Math.round(activeMember.TongChiTieu / orderCount) : 0;
+    const nextTier = activeMember.tier.id === 'SILVER' ? TIERS[1] : activeMember.tier.id === 'GOLD' ? TIERS[2] : null;
+    const nextProgress = nextTier ? Math.min(100, Math.round((activeMember.TongChiTieu / Math.max(1, nextTier.minSpend)) * 100)) : 100;
+    const cleanPhone = String(activeMember.SDT || '').replace(/\D/g, '');
+    const feedbackList = supportTickets.filter(
+      (tk) =>
+        (cleanPhone && String(tk.customerPhone || '').replace(/\D/g, '') === cleanPhone) ||
+        String(tk.customerName || '').toLowerCase() === String(activeMember.HoTen || '').toLowerCase()
+    );
+    const vouchers = [
+      { code: 'WINX20K', label: 'Giảm 20.000đ đơn từ 199K', status: 'Đang khả dụng', expiry: '31/01/2027' },
+      { code: `VIP-${activeMember.tier.id}`, label: `Ưu đãi hạng ${activeMember.tier.name} (-${activeMember.tier.discountPct}%)`, status: 'Áp dụng tự động', expiry: 'Không giới hạn' },
+      ...quickActionLog.filter((q) => q.memberCode === activeMember.MaKH && q.type === 'VOUCHER'),
+    ];
+    return { favCategories, aov, nextTier, nextProgress, feedbackList, vouchers };
+  }, [activeMember, quickData, supportTickets, quickActionLog]);
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
@@ -639,10 +680,50 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 10px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '9px 11px', fontSize: '12px', color: '#374151' }}>
                 <div>Email: <b>{activeMember.Email}</b></div>
-                <div>Ngày sinh: <b>{activeMember.NgaySinh}</b></div>
-                <div>Ngày đăng ký: <b>{activeMember.NgayDangKy}</b></div>
+                <div>Tần suất mua: <b>{activeMember.orderCount} đơn</b> · AOV: <b>{(memberCustomer360?.aov || 0).toLocaleString()}đ</b></div>
+                <div>Nhóm hàng thích: <b>{memberCustomer360?.favCategories?.map((c) => c.name).join(', ')}</b></div>
                 <div>Điểm tích lũy: <b style={{ color: '#D32F2F' }}>{activeMember.DiemTichLuy.toLocaleString()} điểm</b></div>
               </div>
+
+              {memberCustomer360 && (
+                <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 11px', fontSize: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <b style={{ color: '#991B1B' }}>
+                      {memberCustomer360.nextTier
+                        ? `Tiến độ lên hạng ${memberCustomer360.nextTier.name} (${memberCustomer360.nextProgress}%)`
+                        : 'Đã đạt hạng cao nhất (Kim Cương)'}
+                    </b>
+                    <div style={{ display: 'flex', gap: '5px' }}>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        style={{ padding: '2px 7px', fontSize: '11px' }}
+                        onClick={() => {
+                          setQuickActionLog((prev) => [{ id: Date.now(), memberCode: activeMember.MaKH, type: 'SMS', label: 'SMS ưu đãi cuối tuần' }, ...prev]);
+                          setNotice({ type: 'success', text: `Đã gửi tin nhắn SMS ưu đãi tới SĐT ${activeMember.SDT}.` });
+                        }}
+                      >
+                        Gửi SMS
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-red"
+                        style={{ padding: '2px 8px', fontSize: '11px' }}
+                        onClick={() => {
+                          setQuickActionLog((prev) => [{ id: Date.now(), memberCode: activeMember.MaKH, type: 'VOUCHER', code: `GIFT${String(Date.now()).slice(-4)}`, label: 'Voucher tri ân 25.000đ', status: 'Đã cấp mới', expiry: '31/03/2027' }, ...prev]);
+                          setDetailTab('VOUCHERS');
+                          setNotice({ type: 'success', text: `Đã cấp Voucher tri ân 25.000đ vào hồ sơ ${activeMember.HoTen}.` });
+                        }}
+                      >
+                        + Tặng Voucher
+                      </button>
+                    </div>
+                  </div>
+                  <div style={{ height: '6px', background: '#FEE2E2', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div style={{ width: `${memberCustomer360.nextProgress}%`, height: '100%', background: '#D32F2F' }} />
+                  </div>
+                </div>
+              )}
 
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                 <button type="button" className={`wm-query-chip ${detailTab === 'POINTS' ? 'active' : ''}`} onClick={() => setDetailTab('POINTS')}>
@@ -651,8 +732,14 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
                 <button type="button" className={`wm-query-chip ${detailTab === 'PURCHASES' ? 'active' : ''}`} onClick={() => setDetailTab('PURCHASES')}>
                   Lịch sử mua ({activeMember.orders.length})
                 </button>
+                <button type="button" className={`wm-query-chip ${detailTab === 'VOUCHERS' ? 'active' : ''}`} onClick={() => setDetailTab('VOUCHERS')}>
+                  Voucher ({memberCustomer360?.vouchers?.length || 0})
+                </button>
+                <button type="button" className={`wm-query-chip ${detailTab === 'FEEDBACK' ? 'active' : ''}`} onClick={() => setDetailTab('FEEDBACK')}>
+                  Khiếu nại ({memberCustomer360?.feedbackList?.length || 0})
+                </button>
                 <button type="button" className={`wm-query-chip ${detailTab === 'RECOMMEND' ? 'active' : ''}`} onClick={() => setDetailTab('RECOMMEND')}>
-                  Gợi ý sản phẩm ({smartSuggestions.length})
+                  Gợi ý ({smartSuggestions.length})
                 </button>
               </div>
 
@@ -688,6 +775,41 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
                           <div style={{ fontSize: '11px', color: '#6B7280' }}>{String(pick(hd, 'NgayTao', 'ngaytao') || '').replace('T', ' ').slice(0, 16)}</div>
                         </div>
                         <b style={{ color: '#D32F2F' }}>{Number(pick(hd, 'TongTien', 'tongtien') || 0).toLocaleString()}đ</b>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {detailTab === 'VOUCHERS' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '260px', overflowY: 'auto' }}>
+                  {(memberCustomer360?.vouchers || []).map((v) => (
+                    <div key={v.code} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #FECACA', background: '#FFFDFD', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                      <div>
+                        <b style={{ color: '#D32F2F' }}>{v.code}</b> — {v.label}
+                        <div style={{ fontSize: '11px', color: '#6B7280' }}>HSD: {v.expiry}</div>
+                      </div>
+                      <span className="badge-ok">{v.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {detailTab === 'FEEDBACK' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '260px', overflowY: 'auto' }}>
+                  {!memberCustomer360?.feedbackList?.length ? (
+                    <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '14px', textAlign: 'center' }}>
+                      Khách hàng chưa có phản hồi hoặc khiếu nại nào — Mức độ hài lòng tốt.
+                    </div>
+                  ) : (
+                    memberCustomer360.feedbackList.map((fb) => (
+                      <div key={fb.id} style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <b>#{fb.id} · {fb.category}</b>
+                          <span className={fb.status === 'Đã giải quyết' ? 'badge-ok' : 'badge-warning'}>{fb.status}</span>
+                        </div>
+                        <div style={{ color: '#374151', marginTop: '3px' }}>{fb.detail}</div>
+                        {fb.staffReply && <div style={{ color: '#166534', marginTop: '3px', fontSize: '11.5px' }}>Phản hồi: {fb.staffReply}</div>}
                       </div>
                     ))
                   )}

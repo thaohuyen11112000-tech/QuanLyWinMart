@@ -12,6 +12,11 @@ import {
   saveAlertRules,
   saveAlertsState,
 } from '../utils/winmartIntelligenceEngine.js';
+import {
+  buildUnifiedInboxNotifications,
+  loadNotifInboxState,
+  saveNotifInboxState,
+} from '../utils/enterpriseOpsStore.js';
 
 const readLocalInvoicesSafe = () => {
   const seen = new Set();
@@ -44,12 +49,60 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
       : readLocalInvoicesSafe()
   );
   const [alertsState, setAlertsState] = useState(() => loadAlertsState());
+  const [inboxState, setInboxState] = useState(() => loadNotifInboxState());
+  const [inboxTab, setInboxTab] = useState('INBOX'); // 'INBOX' | 'ALERTS_RULES'
+  const [inboxCatFilter, setInboxCatFilter] = useState('ALL');
+  const [inboxReadFilter, setInboxReadFilter] = useState('ALL');
+  const [inboxSelectedIds, setInboxSelectedIds] = useState({});
   const [rules, setRules] = useState(() => loadAlertRules());
   const [rulesDraft, setRulesDraft] = useState(() => loadAlertRules());
   const [filterType, setFilterType] = useState('ALL');
   const [statusView, setStatusView] = useState('ACTIVE'); // 'ACTIVE' | 'RESOLVED' | 'ALL'
   const [searchText, setSearchText] = useState('');
   const [notice, setNotice] = useState('');
+
+  const inboxItems = useMemo(
+    () =>
+      buildUnifiedInboxNotifications({
+        baseAlerts: evaluateStoreAlerts({
+          products,
+          invoices,
+          movements: getAllMovements(),
+          lowStockConfig: loadLowStockConfig(),
+          rules,
+          alertsState,
+        }),
+        invoices,
+        products,
+      }),
+    [products, invoices, rules, alertsState, inboxState]
+  );
+
+  const filteredInboxItems = useMemo(
+    () =>
+      inboxItems.filter((it) => {
+        if (inboxCatFilter !== 'ALL' && it.category !== inboxCatFilter) return false;
+        if (inboxReadFilter === 'UNREAD' && it.isRead) return false;
+        if (inboxReadFilter === 'READ' && !it.isRead) return false;
+        return true;
+      }),
+    [inboxItems, inboxCatFilter, inboxReadFilter]
+  );
+
+  const handleBulkInboxAction = (mode) => {
+    const picked = Object.keys(inboxSelectedIds).filter((k) => inboxSelectedIds[k]);
+    if (picked.length === 0) return;
+    const readSet = new Set(inboxState.readIds || []);
+    const dismissedSet = new Set(inboxState.dismissedIds || []);
+    picked.forEach((id) => {
+      if (mode === 'READ') readSet.add(id);
+      if (mode === 'UNREAD') readSet.delete(id);
+      if (mode === 'DISMISS') dismissedSet.add(id);
+    });
+    const next = saveNotifInboxState({ readIds: [...readSet], dismissedIds: [...dismissedSet] });
+    setInboxState(next);
+    setInboxSelectedIds({});
+  };
 
   useEffect(() => {
     Promise.all([
@@ -242,6 +295,129 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
         </div>
       )}
 
+      {notice.text || notice ? (
+        <div role="status" style={{ padding: '10px 14px', borderRadius: '8px', background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', fontSize: '13px', fontWeight: 600 }}>
+          {typeof notice === 'string' ? notice : notice.text}
+        </div>
+      ) : null}
+
+      <div className="wm-query-chips">
+        <button type="button" className={`wm-query-chip ${inboxTab === 'INBOX' ? 'active' : ''}`} onClick={() => setInboxTab('INBOX')}>
+          Hộp thư Thông báo Thông minh ({inboxItems.filter((x) => !x.isRead).length} chưa đọc)
+        </button>
+        <button type="button" className={`wm-query-chip ${inboxTab === 'ALERTS_RULES' ? 'active' : ''}`} onClick={() => setInboxTab('ALERTS_RULES')}>
+          Cảnh báo Kho &amp; Quy tắc tự động ({unresolvedAlerts.length})
+        </button>
+      </div>
+
+      {inboxTab === 'INBOX' ? (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <h3 style={{ color: '#D32F2F', margin: 0 }}>Trung tâm Thông báo Thông minh (6 nhóm nghiệp vụ)</h3>
+              <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
+                Hợp nhất cảnh báo tồn kho, thông báo đơn hàng, yêu cầu phê duyệt, nhà cung cấp, doanh thu và nhắc lịch kiểm kê vào một hộp thư duy nhất.
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => handleBulkInboxAction('READ')}>Đánh dấu đã đọc</button>
+              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => handleBulkInboxAction('UNREAD')}>Đánh dấu chưa đọc</button>
+              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px', color: '#B91C1C', borderColor: '#FCA5A5' }} onClick={() => handleBulkInboxAction('DISMISS')}>Ẩn đã chọn</button>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {['ALL', 'Cảnh báo tồn kho', 'Thông báo đơn hàng', 'Yêu cầu phê duyệt', 'Thông báo nhà cung cấp', 'Cảnh báo doanh thu', 'Nhắc lịch kiểm kê'].map((cat) => (
+                <button key={cat} type="button" className={`wm-query-chip ${inboxCatFilter === cat ? 'active' : ''}`} onClick={() => setInboxCatFilter(cat)}>
+                  {cat === 'ALL' ? `Tất cả (${inboxItems.length})` : `${cat} (${inboxItems.filter((x) => x.category === cat).length})`}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              {[{ id: 'ALL', label: 'Tất cả' }, { id: 'UNREAD', label: `Chưa đọc (${inboxItems.filter((x) => !x.isRead).length})` }, { id: 'READ', label: 'Đã đọc' }].map((rf) => (
+                <button key={rf.id} type="button" className={`wm-query-chip ${inboxReadFilter === rf.id ? 'active' : ''}`} onClick={() => setInboxReadFilter(rf.id)}>
+                  {rf.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style={{ width: '36px' }}>
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả thông báo"
+                      checked={filteredInboxItems.length > 0 && filteredInboxItems.every((x) => inboxSelectedIds[x.id])}
+                      onChange={(e) => {
+                        if (!e.target.checked) { setInboxSelectedIds({}); return; }
+                        const next = {};
+                        filteredInboxItems.forEach((x) => { next[x.id] = true; });
+                        setInboxSelectedIds(next);
+                      }}
+                    />
+                  </th>
+                  <th>Phân loại</th>
+                  <th>Nội dung thông báo</th>
+                  <th>Trạng thái</th>
+                  <th>Chi tiết</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredInboxItems.length === 0 ? (
+                  <tr><td colSpan={5} style={{ textAlign: 'center', color: '#6B7280', padding: '24px' }}>Hộp thư đang sạch, không có thông báo nào phù hợp.</td></tr>
+                ) : (
+                  filteredInboxItems.slice(0, 60).map((it) => (
+                    <tr key={it.id} style={{ background: it.isRead ? '#FAFAFA' : '#FFFDFD', opacity: it.isRead ? 0.78 : 1 }}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(inboxSelectedIds[it.id])}
+                          onChange={(e) => setInboxSelectedIds((m) => ({ ...m, [it.id]: e.target.checked }))}
+                        />
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <span className={it.severity === 'Khẩn cấp' ? 'badge-danger' : it.severity === 'Cần duyệt' ? 'badge-warning' : 'badge-ok'}>
+                          {it.category}
+                        </span>
+                      </td>
+                      <td>
+                        <b style={{ color: '#111827' }}>{it.title}</b>
+                        <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>{it.detail}</div>
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap', fontSize: '12px', fontWeight: 700, color: it.isRead ? '#6B7280' : '#D32F2F' }}>
+                        {it.isRead ? 'Đã đọc' : 'Chưa đọc'}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          className="btn-red"
+                          style={{ padding: '4px 10px', fontSize: '12px' }}
+                          onClick={() => {
+                            const next = saveNotifInboxState({
+                              ...inboxState,
+                              readIds: [...new Set([...(inboxState.readIds || []), it.id])],
+                            });
+                            setInboxState(next);
+                            if (it.productCode && onInspectProduct) onInspectProduct(it.productCode);
+                            else if (onNavigateTab && it.targetTab) onNavigateTab(it.targetTab);
+                          }}
+                        >
+                          Xem chi tiết
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="al-main-grid">
         {/* Danh sách cảnh báo chi tiết */}
         <div className="card">
@@ -398,6 +574,8 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
           </button>
         </form>
       </div>
+      </>
+      )}
     </div>
   );
 }
