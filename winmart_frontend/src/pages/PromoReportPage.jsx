@@ -86,6 +86,9 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   const [notice, setNotice] = useState({ type: '', text: '' });
 
   const [selectedPromoGroupId, setSelectedPromoGroupId] = useState('');
+  const [promoViewMode, setPromoViewMode] = useState('LIST'); // 'LIST' | 'CALENDAR'
+  const [calendarMonthOffset, setCalendarMonthOffset] = useState(0);
+  const [calendarDetailPromo, setCalendarDetailPromo] = useState(null);
   const [promoSubTab, setPromoSubTab] = useState('ALL');
   const [promoSearch, setPromoSearch] = useState('');
   const [activePromo, setActivePromo] = useState(null);
@@ -804,7 +807,15 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
               <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi &amp; Ưu đãi thông minh</h3>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <input value={promoSearch} onChange={(e) => setPromoSearch(e.target.value)} placeholder="Tìm mã KM, tên CTKM hoặc SP..." style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }} />
+                <div style={{ display: 'inline-flex', border: '1px solid #FECACA', borderRadius: '8px', overflow: 'hidden' }}>
+                  <button type="button" onClick={() => setPromoViewMode('LIST')} style={{ padding: '5px 10px', fontSize: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', background: promoViewMode === 'LIST' ? '#D32F2F' : '#FFFFFF', color: promoViewMode === 'LIST' ? '#FFFFFF' : '#374151' }}>
+                    Danh sách KM
+                  </button>
+                  <button type="button" onClick={() => setPromoViewMode('CALENDAR')} style={{ padding: '5px 10px', fontSize: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', background: promoViewMode === 'CALENDAR' ? '#D32F2F' : '#FFFFFF', color: promoViewMode === 'CALENDAR' ? '#FFFFFF' : '#374151' }}>
+                    Lịch điều hành KM
+                  </button>
+                </div>
+                <input value={promoSearch} onChange={(e) => setPromoSearch(e.target.value)} placeholder="Tìm mã KM, tên CTKM hoặc SP..." style={{ minWidth: '185px', fontSize: '13px', padding: '6px 9px' }} />
                 <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowSmartPromoModal(true)}>+ Tạo KM / Voucher thông minh</button>
                 <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>+ Tạo CTKM (CSDL)</button>
               </div>
@@ -924,6 +935,145 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               <button type="button" className={`wm-query-chip ${promoSubTab === 'ACTIVE' ? 'active' : ''}`} onClick={() => setPromoSubTab((t) => (t === 'ACTIVE' ? 'ALL' : 'ACTIVE'))}>Đang diễn ra</button>
               <button type="button" className={`wm-query-chip ${promoSubTab === 'PERCENT' ? 'active' : ''}`} onClick={() => setPromoSubTab((t) => (t === 'PERCENT' ? 'ALL' : 'PERCENT'))}>Giảm theo %</button>
             </div>
+
+            {promoViewMode === 'CALENDAR' && (() => {
+              const allCamps = [
+                ...normalizedPromos.map((p) => ({
+                  id: p.MaKM,
+                  code: p.MaKM,
+                  title: p.TenCTKM,
+                  typeLabel: p.HinhThucKM,
+                  discountLabel: p.MucGiamGia,
+                  target: p.DoiTuongApDung,
+                  startDate: p.NgayBD || toLocalIsoDate(),
+                  endDate: p.NgayKT || '2027-01-31',
+                  skuCount: p.appliedItems?.length || 12,
+                  branchScope: 'Toàn chuỗi WinMart (4 chi nhánh)',
+                  estSales: (p.appliedItems?.length || 5) * 420000,
+                })),
+                ...smartPromos.map((sp) => ({
+                  id: sp.id,
+                  code: sp.voucherCode || sp.MaKM,
+                  title: sp.TenCTKM,
+                  typeLabel: sp.HinhThucKM,
+                  discountLabel: sp.promoType === 'BUY_X_GET_Y' ? `Mua ${sp.buyX} tặng ${sp.getY}` : `${sp.discountValue}${sp.isPercent ? '%' : 'đ'}`,
+                  target: sp.memberOnly ? 'Hội viên WinClub' : 'Tất cả khách hàng',
+                  startDate: sp.startDate || toLocalIsoDate(),
+                  endDate: sp.endDate || '2027-01-31',
+                  skuCount: sp.productCodes?.length || 18,
+                  branchScope: 'TP. Huế & Đà Nẵng',
+                  estSales: Math.max(1500000, (sp.usedCount || 8) * 185000),
+                })),
+              ];
+              const baseMonthDate = new Date();
+              baseMonthDate.setDate(1);
+              baseMonthDate.setMonth(baseMonthDate.getMonth() + calendarMonthOffset);
+              const year = baseMonthDate.getFullYear();
+              const monthIdx = baseMonthDate.getMonth();
+              const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+              const weekRanges = [
+                { label: 'Tuần 1 (1–7)', startDay: 1, endDay: 7 },
+                { label: 'Tuần 2 (8–14)', startDay: 8, endDay: 14 },
+                { label: 'Tuần 3 (15–21)', startDay: 15, endDay: 21 },
+                { label: `Tuần 4 (22–${daysInMonth})`, startDay: 22, endDay: daysInMonth },
+              ];
+              const todayStr = toLocalIsoDate();
+              const classifyCalStatus = (c) => {
+                if (c.endDate < todayStr) return { text: 'Đã kết thúc', bg: '#F3F4F6', border: '#D1D5DB', color: '#4B5563' };
+                if (c.startDate > todayStr) return { text: 'Sắp diễn ra', bg: '#EFF6FF', border: '#93C5FD', color: '#1D4ED8' };
+                const daysLeft = Math.ceil((new Date(c.endDate) - new Date(todayStr)) / 86400000);
+                if (daysLeft <= 5) return { text: `Sắp kết thúc (${daysLeft}n)`, bg: '#FFFBEB', border: '#FCD34D', color: '#B45309' };
+                return { text: 'Đang áp dụng', bg: '#ECFDF5', border: '#6EE7B7', color: '#065F46' };
+              };
+
+              return (
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', marginBottom: '14px', background: '#FFFFFF' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                    <div>
+                      <b style={{ fontSize: '14px', color: '#D32F2F' }}>Campaign Calendar — Lịch điều hành khuyến mãi (Tháng {monthIdx + 1}/{year})</b>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '11px', marginTop: '4px' }}>
+                        <span style={{ color: '#1D4ED8', fontWeight: 700 }}>● Sắp diễn ra</span>
+                        <span style={{ color: '#065F46', fontWeight: 700 }}>● Đang áp dụng</span>
+                        <span style={{ color: '#B45309', fontWeight: 700 }}>● Sắp kết thúc</span>
+                        <span style={{ color: '#4B5563', fontWeight: 700 }}>● Đã kết thúc</span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => setCalendarMonthOffset((o) => o - 1)}>← Tháng trước</button>
+                      <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => setCalendarMonthOffset(0)}>Tháng này</button>
+                      <button type="button" className="btn-outline" style={{ padding: '4px 10px', fontSize: '12px' }} onClick={() => setCalendarMonthOffset((o) => o + 1)}>Tháng sau →</button>
+                    </div>
+                  </div>
+
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th style={{ minWidth: '185px' }}>Chiến dịch / Hình thức</th>
+                          {weekRanges.map((wk) => <th key={wk.label} style={{ textAlign: 'center', minWidth: '110px' }}>{wk.label}</th>)}
+                          <th>Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {allCamps.slice(0, 12).map((c) => {
+                          const st = classifyCalStatus(c);
+                          return (
+                            <tr key={c.id} onClick={() => setCalendarDetailPromo(c)} style={{ cursor: 'pointer' }}>
+                              <td>
+                                <b style={{ color: '#111827' }}>{c.code}</b> — {c.title}
+                                <div style={{ fontSize: '11px', color: '#6B7280' }}>{c.typeLabel} · Giảm {c.discountLabel} · {c.skuCount} SKU</div>
+                              </td>
+                              {weekRanges.map((wk) => {
+                                const wkStart = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(wk.startDay).padStart(2, '0')}`;
+                                const wkEnd = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(wk.endDay).padStart(2, '0')}`;
+                                const overlaps = c.startDate <= wkEnd && c.endDate >= wkStart;
+                                return (
+                                  <td key={wk.label} style={{ padding: '6px 4px', textAlign: 'center' }}>
+                                    {overlaps ? (
+                                      <div style={{ background: st.bg, border: `1px solid ${st.border}`, color: st.color, borderRadius: '6px', padding: '4px 6px', fontSize: '10.5px', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                        {c.discountLabel}
+                                      </div>
+                                    ) : (
+                                      <span style={{ color: '#D1D5DB', fontSize: '11px' }}>—</span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                              <td style={{ whiteSpace: 'nowrap' }}>
+                                <span style={{ background: st.bg, border: `1px solid ${st.border}`, color: st.color, padding: '3px 8px', borderRadius: '999px', fontSize: '11px', fontWeight: 700 }}>
+                                  {st.text}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        <tr style={{ background: '#FFF5F5' }}>
+                          <td><b>Chiến dịch đang chạy theo tuần</b></td>
+                          {weekRanges.map((wk) => {
+                            const wkStart = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(wk.startDay).padStart(2, '0')}`;
+                            const wkEnd = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(wk.endDay).padStart(2, '0')}`;
+                            const activeCnt = allCamps.filter((c) => c.startDate <= wkEnd && c.endDate >= wkStart).length;
+                            return <td key={wk.label} style={{ textAlign: 'center', fontSize: '11.5px', fontWeight: 700, color: '#D32F2F' }}>{activeCnt} CTKM</td>;
+                          })}
+                          <td><b>{allCamps.length} tổng</b></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {calendarDetailPromo && (
+                    <div style={{ marginTop: '10px', padding: '10px 12px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', fontSize: '12.5px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <b style={{ color: '#B71C1C' }}>{calendarDetailPromo.code} — {calendarDetailPromo.title}</b>
+                        <div>Mức giảm: <b>{calendarDetailPromo.discountLabel}</b> · Đối tượng: <b>{calendarDetailPromo.target}</b> · Chi nhánh: <b>{calendarDetailPromo.branchScope}</b></div>
+                        <div>Thời gian: <b>{calendarDetailPromo.startDate}</b> → <b>{calendarDetailPromo.endDate}</b> · Số SP áp dụng: <b>{calendarDetailPromo.skuCount} SKU</b> · Doanh số KM ước tính: <b>{calendarDetailPromo.estSales.toLocaleString()}đ</b></div>
+                      </div>
+                      <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px', alignSelf: 'center' }} onClick={() => setCalendarDetailPromo(null)}>Đóng chi tiết</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             <BreadcrumbBar items={breadcrumbItems} onBack={() => { if (isSearchMode) setPromoSearch(''); else if (selectedPromoGroupId) setSelectedPromoGroupId(''); }} />
 

@@ -4,6 +4,7 @@ import {
   APPROVAL_TYPES,
   MANAGER_APPROVAL_LIMIT_VND,
   STAFF_OPS_EVENT,
+  claimMarketplaceTask,
   createStoreIncident,
   createStoreTask,
   decideApprovalRequest,
@@ -433,13 +434,13 @@ export default function ManagerOperationsPage({
         </div>
       )}
 
-      {/* TAB 3: PHÂN CÔNG NHIỆM VỤ CỬA HÀNG */}
+      {/* TAB 3: CHỢ NHIỆM VỤ NỘI BỘ — TASK MARKETPLACE */}
       {activeTab === 'TASKS' && (
         <div className="mgr-grid-2">
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <SectionHeader
-              title="Danh sách nhiệm vụ vận hành trong ca"
-              description="Theo dõi tiến độ bổ sung kệ hàng, kiểm kê và vệ sinh quầy được giao cho nhân viên"
+              title="Chợ nhiệm vụ nội bộ — Task Marketplace"
+              description="Hệ thống & Cửa hàng trưởng đăng việc tự điều phối theo kỹ năng/ca; nhân viên tự nhận và xác nhận hoàn thành"
               badge={`${tasks.length} nhiệm vụ`}
             />
             <div className="table-wrap">
@@ -447,42 +448,61 @@ export default function ManagerOperationsPage({
                 <thead>
                   <tr>
                     <th>Nhiệm vụ</th>
-                    <th>Phụ trách</th>
-                    <th>Hạn hoàn thành</th>
+                    <th>Độ ưu tiên</th>
+                    <th>Người nhận</th>
                     <th>Trạng thái</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tasks.map((tk) => (
-                    <tr key={tk.id}>
-                      <td>
-                        <b>#{tk.id} · {tk.title}</b>
-                        <div style={{ fontSize: '11.5px', color: '#6B7280' }}>Khu vực: {tk.area} · Ưu tiên: {tk.priority}</div>
-                      </td>
-                      <td>{tk.assigneeName}{tk.assigneeMaNV ? ` (${tk.assigneeMaNV})` : ''}</td>
-                      <td>{tk.deadline}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        <span className={tk.status === 'Hoàn thành' ? 'badge-ok' : 'badge-warning'}>{tk.status}</span>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>
-                        {tk.status !== 'Hoàn thành' && (
-                          <button
-                            type="button"
-                            className="btn-red"
-                            style={{ padding: '4px 9px', fontSize: '11.5px' }}
-                            onClick={() => {
-                              updateStoreTaskStatus({ taskId: tk.id, status: 'Hoàn thành', actorUser: user });
-                              setOpsTick((t) => t + 1);
-                              showToast('success', `Đã xác nhận hoàn thành nhiệm vụ #${tk.id}.`);
-                            }}
-                          >
-                            Xác nhận xong
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                  {tasks.map((tk) => {
+                    const isOpenMarket = !tk.assigneeName || tk.assigneeName === 'Chưa nhận' || tk.status === 'Chợ nhiệm vụ';
+                    return (
+                      <tr key={tk.id}>
+                        <td>
+                          <b>#{tk.id} · {tk.title}</b>
+                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>Khu vực: {tk.area} · Kỹ năng: {tk.skillTag || 'Chung'} · Hạn: {tk.deadline}</div>
+                        </td>
+                        <td><span className={tk.priority === 'Cao' ? 'badge-danger' : 'badge-warning'}>{tk.priority}</span></td>
+                        <td><b>{tk.assigneeName || 'Chưa nhận'}</b></td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span className={tk.status === 'Hoàn thành' ? 'badge-ok' : isOpenMarket ? 'badge-danger' : 'badge-warning'}>{tk.status}</span>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', gap: '4px' }}>
+                            {isOpenMarket && (
+                              <button
+                                type="button"
+                                className="btn-outline"
+                                style={{ padding: '4px 8px', fontSize: '11.5px' }}
+                                onClick={() => {
+                                  claimMarketplaceTask({ taskId: tk.id, actorUser: user });
+                                  setOpsTick((t) => t + 1);
+                                  showToast('success', `Đã nhận xử lý nhiệm vụ #${tk.id}.`);
+                                }}
+                              >
+                                Nhận việc
+                              </button>
+                            )}
+                            {tk.status !== 'Hoàn thành' && (
+                              <button
+                                type="button"
+                                className="btn-red"
+                                style={{ padding: '4px 9px', fontSize: '11.5px' }}
+                                onClick={() => {
+                                  updateStoreTaskStatus({ taskId: tk.id, status: 'Hoàn thành', actorUser: user });
+                                  setOpsTick((t) => t + 1);
+                                  showToast('success', `Đã xác nhận hoàn thành nhiệm vụ #${tk.id}.`);
+                                }}
+                              >
+                                Xác nhận xong
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -498,18 +518,18 @@ export default function ManagerOperationsPage({
                 title: taskTitle,
                 area: taskArea,
                 assigneeMaNV: taskAssigneeMaNV,
-                assigneeName: matched ? `${matched.HoTen || matched.hoten}` : 'Nhân viên ca hiện tại',
+                assigneeName: matched ? `${matched.HoTen || matched.hoten}` : 'Chưa nhận',
                 deadline: taskDeadline,
                 priority: taskPriority,
                 managerUser: user,
               });
               setTaskTitle('');
               setOpsTick((t) => t + 1);
-              showToast('success', 'Đã giao nhiệm vụ mới và đồng bộ về màn hình Nhân viên.');
+              showToast('success', 'Đã đăng nhiệm vụ lên Chợ nhiệm vụ nội bộ.');
             }}
             style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}
           >
-            <b style={{ color: '#D32F2F', fontSize: '14.5px' }}>+ Giao nhiệm vụ cho nhân viên</b>
+            <b style={{ color: '#D32F2F', fontSize: '14.5px' }}>+ Đăng nhiệm vụ lên Chợ nội bộ</b>
             <input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} required placeholder="Tên nhiệm vụ (VD: Kiểm kê kệ đồ uống, Châm sữa tươi)..." style={{ fontSize: '13px', padding: '7px 9px' }} />
             <select value={taskArea} onChange={(e) => setTaskArea(e.target.value)} style={{ fontSize: '13px', padding: '7px 9px' }}>
               <option value="Quầy thu ngân & POS">Quầy thu ngân &amp; POS</option>
@@ -518,7 +538,7 @@ export default function ManagerOperationsPage({
               <option value="Khu soạn đơn Online">Khu soạn đơn Online</option>
             </select>
             <select value={taskAssigneeMaNV} onChange={(e) => setTaskAssigneeMaNV(e.target.value)} style={{ fontSize: '13px', padding: '7px 9px' }}>
-              <option value="">Tất cả nhân viên trong ca</option>
+              <option value="">Mở tự nhận trên Chợ nhiệm vụ (Chưa nhận)</option>
               {staffList.map((nv) => (
                 <option key={nv.MaNV || nv.manv} value={nv.MaNV || nv.manv}>
                   {nv.HoTen || nv.hoten} ({nv.ChucVu || nv.chucvu})
@@ -533,7 +553,7 @@ export default function ManagerOperationsPage({
                 <option value="Thấp">Thấp</option>
               </select>
             </div>
-            <button type="submit" className="btn-red" style={{ padding: '8px 14px', fontSize: '13px' }}>Giao nhiệm vụ ngay</button>
+            <button type="submit" className="btn-red" style={{ padding: '8px 14px', fontSize: '13px' }}>Đăng nhiệm vụ ngay</button>
           </form>
         </div>
       )}

@@ -48,6 +48,11 @@ import {
   loadInternalNotices,
   loadStaffOnlineOrders,
 } from './utils/staffOperationsStore.js';
+import {
+  WINMART_BRANCHES,
+  ensureBranchStocks,
+  loadSupplierPOs,
+} from './utils/enterpriseOpsStore.js';
 
 export function normalizeUser(raw) {
   const u = raw?.user ?? raw?.data ?? raw ?? {};
@@ -121,6 +126,8 @@ export default function App() {
   const [opsSyncTick, setOpsSyncTick] = useState(0);
   const [lockMessage, setLockMessage] = useState('');
   const [qrLookupInvoice, setQrLookupInvoice] = useState(null);
+  const [showUniversalSearch, setShowUniversalSearch] = useState(false);
+  const [universalQuery, setUniversalQuery] = useState('');
 
   useEffect(() => {
     const syncAlerts = () => setAlertsState(loadAlertsState());
@@ -133,6 +140,19 @@ export default function App() {
       window.removeEventListener(STAFF_OPS_EVENT, syncOps);
       window.removeEventListener('storage', syncOps);
     };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowUniversalSearch((v) => !v);
+      } else if (e.key === 'Escape') {
+        setShowUniversalSearch(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
   const [userPrefs, setUserPrefs] = useState(() =>
     user?.TenTK ? getUserPreferencesLocal(user.TenTK) : { ...DEFAULT_USER_PREFERENCES }
@@ -505,7 +525,129 @@ export default function App() {
           }
         />
         {accountSettingsModalNode}
-        {qrLookupModalNode}
+        {showUniversalSearch && (() => {
+        const q = universalQuery.trim().toLowerCase();
+        const branchStocks = ensureBranchStocks(quickProducts);
+        const matchedProds = quickProducts
+          .filter((p) => {
+            if (!q) return true;
+            return `${p.MaSP || ''} ${p.TenSP || ''} ${p.TenLoai || ''} ${p.TenNCC || ''}`.toLowerCase().includes(q);
+          })
+          .slice(0, 6);
+        const matchedInvs = quickInvoices
+          .filter((hd) => {
+            if (!q) return true;
+            const itemTxt = Array.isArray(hd.items) ? hd.items.map((x) => `${x.MaSP || ''} ${x.TenSP || ''}`).join(' ') : '';
+            return `${hd.MaHD || ''} ${hd.TenKH || ''} ${hd.TenNhanVien || ''} ${itemTxt}`.toLowerCase().includes(q);
+          })
+          .slice(0, 5);
+        const matchedPOs = loadSupplierPOs()
+          .filter((po) => {
+            if (!q) return true;
+            return `${po.id} ${po.tenNCC} ${po.maNCC} ${po.items.map((x) => x.TenSP).join(' ')}`.toLowerCase().includes(q);
+          })
+          .slice(0, 5);
+        const matchedAlerts = storeAlerts
+          .filter((a) => !q || `${a.title} ${a.detail} ${a.productCode || ''}`.toLowerCase().includes(q))
+          .slice(0, 5);
+        const matchedSuppliers = [...new Set(quickProducts.map((p) => p.TenNCC || p.MaNCC).filter(Boolean))]
+          .filter((s) => !q || String(s).toLowerCase().includes(q))
+          .slice(0, 5);
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tìm kiếm toàn hệ thống"
+            style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 16px 16px' }}
+            onClick={() => setShowUniversalSearch(false)}
+          >
+            <div className="card" style={{ maxWidth: '820px', width: '100%', maxHeight: '82vh', overflowY: 'auto', padding: '16px' }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid #E5E7EB', paddingBottom: '10px', marginBottom: '12px' }}>
+                <input
+                  autoFocus
+                  value={universalQuery}
+                  onChange={(e) => setUniversalQuery(e.target.value)}
+                  placeholder="Universal Search (Ctrl+K): Gõ tên sản phẩm (VD: sữa tươi), mã HĐ, PO, NCC hoặc cảnh báo..."
+                  style={{ flex: 1, fontSize: '14px', padding: '8px 12px' }}
+                />
+                <button type="button" className="btn-outline" onClick={() => setShowUniversalSearch(false)}>Đóng (Esc)</button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '12px', fontSize: '12.5px' }}>
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Sản phẩm &amp; Tồn các chi nhánh ({matchedProds.length})</b>
+                  {matchedProds.map((p) => {
+                    const code = String(p.MaSP || '').trim().toUpperCase();
+                    const bMap = branchStocks[code] || {};
+                    return (
+                      <div key={code} style={{ padding: '6px 0', borderBottom: '1px dashed #F3F4F6' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                          <b style={{ cursor: 'pointer', color: '#111827' }} onClick={() => { setShowUniversalSearch(false); setWarehouseIntent({ search: code, ts: Date.now() }); navigateDashboardTab('warehouse'); }}>
+                            {p.TenSP} ({code})
+                          </b>
+                          <b style={{ color: '#D32F2F' }}>{Number(p.GiaBan || 0).toLocaleString()}đ</b>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                          Kho chính: <b>{p.SoLuongTonKho ?? 0}</b> · {WINMART_BRANCHES.slice(0, 3).map((b) => `${b.code}: ${bMap[b.id] ?? p.SoLuongTonKho ?? 0}`).join(' | ')}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Đơn nhập PO ({matchedPOs.length}) &amp; Lịch sử bán ({matchedInvs.length})</b>
+                  {matchedPOs.map((po) => (
+                    <div key={po.id} style={{ padding: '4px 0', borderBottom: '1px dashed #F3F4F6', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('supply_chain'); }}>
+                      <b>PO {po.id}</b> · {po.tenNCC} <span className="badge-ok">{po.status}</span>
+                    </div>
+                  ))}
+                  {matchedInvs.map((hd) => (
+                    <div key={hd.MaHD} style={{ padding: '4px 0', borderBottom: '1px dashed #F3F4F6', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('pos'); }}>
+                      <b>HĐ #{hd.MaHD}</b> · {Number(hd.TongTien || 0).toLocaleString()}đ · {hd.TenNhanVien || 'POS'}
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Nhà cung cấp ({matchedSuppliers.length}) &amp; Cảnh báo ({matchedAlerts.length})</b>
+                  {matchedSuppliers.map((sup) => (
+                    <div key={sup} style={{ padding: '3px 0', fontSize: '12px', color: '#374151', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('warehouse'); }}>
+                      • NCC: <b>{sup}</b>
+                    </div>
+                  ))}
+                  {matchedAlerts.map((al) => (
+                    <div key={al.id} style={{ padding: '4px 0', fontSize: '11.5px', color: '#991B1B', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('alerts'); }}>
+                      ! {al.title}
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#B71C1C', display: 'block', marginBottom: '6px' }}>Đi nhanh theo ngữ cảnh</b>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {[
+                      { label: 'Mở POS Bán hàng', tab: 'pos' },
+                      { label: 'Điều chuyển chi nhánh', tab: 'supply_chain' },
+                      { label: 'Đổi trả 7 bước', tab: 'ops_finance' },
+                      { label: 'Dự báo & Bổ sung PO', tab: 'forecast' },
+                      { label: 'Lịch điều hành KM', tab: 'promo' },
+                      { label: 'Customer 360', tab: 'customers' },
+                    ].map((sc) => (
+                      <button key={sc.label} type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px', background: '#FFFFFF' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab(sc.tab); }}>
+                        {sc.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {qrLookupModalNode}
       </>
     );
   }
@@ -968,6 +1110,27 @@ export default function App() {
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Tìm kiếm đơn hàng, sản phẩm, khách hàng..."
             />
+            <button
+              type="button"
+              onClick={() => {
+                setUniversalQuery(globalSearch);
+                setShowUniversalSearch(true);
+              }}
+              title="Mở Tìm kiếm toàn hệ thống (Ctrl + K)"
+              style={{
+                border: '1px solid #D1D5DB',
+                background: '#FFFFFF',
+                color: '#374151',
+                borderRadius: '6px',
+                padding: '2px 7px',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Ctrl+K
+            </button>
           </form>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', position: 'relative' }}>
@@ -1165,6 +1328,63 @@ export default function App() {
         </header>
 
         <main style={{ maxWidth: '1380px', width: '100%', margin: '0 auto', padding: '18px 20px' }} ref={searchRef}>
+          {/* Contextual Actions Bar: Thay đổi linh hoạt theo phân hệ đang chọn */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+              marginBottom: '12px',
+              background: '#FFFFFF',
+              border: '1px solid #E5E7EB',
+              borderRadius: '10px',
+              padding: '8px 12px',
+            }}
+          >
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>
+              Thao tác ngữ cảnh nhanh:
+            </span>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+              {(staffTab === 'warehouse'
+                ? [
+                    { label: '+ Điều chuyển chi nhánh', action: () => navigateDashboardTab('supply_chain') },
+                    { label: 'AI Kiểm soát HSD & OCR', action: () => navigateDashboardTab('supply_chain') },
+                    { label: 'Trạm bổ sung hàng loạt', action: () => navigateDashboardTab('forecast') },
+                  ]
+                : staffTab === 'pos'
+                ? [
+                    { label: 'Xử lý Đổi trả 7 bước', action: () => navigateDashboardTab('ops_finance') },
+                    { label: 'Tra cứu hội viên WinClub', action: () => navigateDashboardTab('customers') },
+                    { label: 'Nhật ký hoạt động Live', action: () => navigateDashboardTab('ops_finance') },
+                  ]
+                : staffTab === 'promo' || staffTab === 'report' || staffTab === 'promo_report'
+                ? [
+                    { label: 'Phân tích hiệu suất chi nhánh', action: () => navigateDashboardTab('report') },
+                    { label: 'Kiểm soát Ngân sách', action: () => navigateDashboardTab('ops_finance') },
+                    { label: 'Trung tâm Kiểm soát giá', action: () => navigateDashboardTab('supply_chain') },
+                  ]
+                : [
+                    { label: 'Tìm nhanh toàn hệ thống (Ctrl+K)', action: () => setShowUniversalSearch(true) },
+                    ...(canUsePos ? [{ label: '+ Tạo hóa đơn POS', action: () => navigateDashboardTab('pos') }] : []),
+                    { label: 'Hộp thư Thông báo', action: () => navigateDashboardTab('alerts') },
+                    ...(isManager ? [{ label: 'Dự đoán thất thoát', action: () => navigateDashboardTab('ops_finance') }] : []),
+                  ]
+              ).map((act) => (
+                <button
+                  key={act.label}
+                  type="button"
+                  className="btn-outline"
+                  style={{ padding: '4px 10px', fontSize: '12px', minHeight: 'auto', borderColor: '#FCA5A5', color: '#B71C1C', background: '#FFFDFD' }}
+                  onClick={act.action}
+                >
+                  {act.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {staffTab === 'overview' && (
             <DashboardOverviewPage
               quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}
@@ -1284,6 +1504,128 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {showUniversalSearch && (() => {
+        const q = universalQuery.trim().toLowerCase();
+        const branchStocks = ensureBranchStocks(quickProducts);
+        const matchedProds = quickProducts
+          .filter((p) => {
+            if (!q) return true;
+            return `${p.MaSP || ''} ${p.TenSP || ''} ${p.TenLoai || ''} ${p.TenNCC || ''}`.toLowerCase().includes(q);
+          })
+          .slice(0, 6);
+        const matchedInvs = quickInvoices
+          .filter((hd) => {
+            if (!q) return true;
+            const itemTxt = Array.isArray(hd.items) ? hd.items.map((x) => `${x.MaSP || ''} ${x.TenSP || ''}`).join(' ') : '';
+            return `${hd.MaHD || ''} ${hd.TenKH || ''} ${hd.TenNhanVien || ''} ${itemTxt}`.toLowerCase().includes(q);
+          })
+          .slice(0, 5);
+        const matchedPOs = loadSupplierPOs()
+          .filter((po) => {
+            if (!q) return true;
+            return `${po.id} ${po.tenNCC} ${po.maNCC} ${po.items.map((x) => x.TenSP).join(' ')}`.toLowerCase().includes(q);
+          })
+          .slice(0, 5);
+        const matchedAlerts = storeAlerts
+          .filter((a) => !q || `${a.title} ${a.detail} ${a.productCode || ''}`.toLowerCase().includes(q))
+          .slice(0, 5);
+        const matchedSuppliers = [...new Set(quickProducts.map((p) => p.TenNCC || p.MaNCC).filter(Boolean))]
+          .filter((s) => !q || String(s).toLowerCase().includes(q))
+          .slice(0, 5);
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Tìm kiếm toàn hệ thống"
+            style={{ position: 'fixed', inset: 0, zIndex: 1300, background: 'rgba(15, 23, 42, 0.55)', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '48px 16px 16px' }}
+            onClick={() => setShowUniversalSearch(false)}
+          >
+            <div className="card" style={{ maxWidth: '820px', width: '100%', maxHeight: '82vh', overflowY: 'auto', padding: '16px' }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', gap: '10px', alignItems: 'center', borderBottom: '1px solid #E5E7EB', paddingBottom: '10px', marginBottom: '12px' }}>
+                <input
+                  autoFocus
+                  value={universalQuery}
+                  onChange={(e) => setUniversalQuery(e.target.value)}
+                  placeholder="Universal Search (Ctrl+K): Gõ tên sản phẩm (VD: sữa tươi), mã HĐ, PO, NCC hoặc cảnh báo..."
+                  style={{ flex: 1, fontSize: '14px', padding: '8px 12px' }}
+                />
+                <button type="button" className="btn-outline" onClick={() => setShowUniversalSearch(false)}>Đóng (Esc)</button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '12px', fontSize: '12.5px' }}>
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Sản phẩm &amp; Tồn các chi nhánh ({matchedProds.length})</b>
+                  {matchedProds.map((p) => {
+                    const code = String(p.MaSP || '').trim().toUpperCase();
+                    const bMap = branchStocks[code] || {};
+                    return (
+                      <div key={code} style={{ padding: '6px 0', borderBottom: '1px dashed #F3F4F6' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '6px' }}>
+                          <b style={{ cursor: 'pointer', color: '#111827' }} onClick={() => { setShowUniversalSearch(false); setWarehouseIntent({ search: code, ts: Date.now() }); navigateDashboardTab('warehouse'); }}>
+                            {p.TenSP} ({code})
+                          </b>
+                          <b style={{ color: '#D32F2F' }}>{Number(p.GiaBan || 0).toLocaleString()}đ</b>
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                          Kho chính: <b>{p.SoLuongTonKho ?? 0}</b> · {WINMART_BRANCHES.slice(0, 3).map((b) => `${b.code}: ${bMap[b.id] ?? p.SoLuongTonKho ?? 0}`).join(' | ')}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Đơn nhập PO ({matchedPOs.length}) &amp; Lịch sử bán ({matchedInvs.length})</b>
+                  {matchedPOs.map((po) => (
+                    <div key={po.id} style={{ padding: '4px 0', borderBottom: '1px dashed #F3F4F6', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('supply_chain'); }}>
+                      <b>PO {po.id}</b> · {po.tenNCC} <span className="badge-ok">{po.status}</span>
+                    </div>
+                  ))}
+                  {matchedInvs.map((hd) => (
+                    <div key={hd.MaHD} style={{ padding: '4px 0', borderBottom: '1px dashed #F3F4F6', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('pos'); }}>
+                      <b>HĐ #{hd.MaHD}</b> · {Number(hd.TongTien || 0).toLocaleString()}đ · {hd.TenNhanVien || 'POS'}
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#D32F2F', display: 'block', marginBottom: '6px' }}>Nhà cung cấp ({matchedSuppliers.length}) &amp; Cảnh báo ({matchedAlerts.length})</b>
+                  {matchedSuppliers.map((sup) => (
+                    <div key={sup} style={{ padding: '3px 0', fontSize: '12px', color: '#374151', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('warehouse'); }}>
+                      • NCC: <b>{sup}</b>
+                    </div>
+                  ))}
+                  {matchedAlerts.map((al) => (
+                    <div key={al.id} style={{ padding: '4px 0', fontSize: '11.5px', color: '#991B1B', cursor: 'pointer' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab('alerts'); }}>
+                      ! {al.title}
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ border: '1px solid #FECACA', background: '#FFF5F5', borderRadius: '8px', padding: '10px' }}>
+                  <b style={{ color: '#B71C1C', display: 'block', marginBottom: '6px' }}>Đi nhanh theo ngữ cảnh</b>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                    {[
+                      { label: 'Mở POS Bán hàng', tab: 'pos' },
+                      { label: 'Điều chuyển chi nhánh', tab: 'supply_chain' },
+                      { label: 'Đổi trả 7 bước', tab: 'ops_finance' },
+                      { label: 'Dự báo & Bổ sung PO', tab: 'forecast' },
+                      { label: 'Lịch điều hành KM', tab: 'promo' },
+                      { label: 'Customer 360', tab: 'customers' },
+                    ].map((sc) => (
+                      <button key={sc.label} type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '11.5px', background: '#FFFFFF' }} onClick={() => { setShowUniversalSearch(false); navigateDashboardTab(sc.tab); }}>
+                        {sc.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {qrLookupModalNode}
       {accountSettingsModalNode}

@@ -19,6 +19,7 @@ import {
   redeemLoyaltyCatalogItem,
   resolveLoyaltyTier,
   scratchCardById,
+  spinLuckyWheelDaily,
   switchMissionTheme,
   toggleGoldenWatchProduct,
   updateBirthdayAndClaimGift,
@@ -58,6 +59,13 @@ export default function CustomerEngagementSection({
   const [birthDateInput, setBirthDateInput] = useState(() => loadEngagementState().birthdayIso || '1999-12-31');
   const [friendCodeInput, setFriendCodeInput] = useState('');
   const [copiedRef, setCopiedRef] = useState(false);
+
+  // Lucky Wheel & Scan & Go state
+  const [luckySpinning, setLuckySpinning] = useState(false);
+  const [luckyResult, setLuckyResult] = useState(null);
+  const [scanInput, setScanInput] = useState('');
+  const [scanMatchedProduct, setScanMatchedProduct] = useState(null);
+  const [scanSessionItems, setScanSessionItems] = useState([]);
 
   // Orders snapshot for personalized recommendations
   const orders = useMemo(() => loadCustomerOrders(), [products.length, modalTab]);
@@ -241,6 +249,12 @@ export default function CustomerEngagementSection({
           </button>
           <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px', minHeight: 'auto', borderColor: '#FCA5A5', color: '#B71C1C', background: '#FFFFFF' }} onClick={() => setModalTab('BIRTHDAY_REF')}>
             Quà sinh nhật &amp; Giới thiệu
+          </button>
+          <button type="button" className="btn-red" style={{ padding: '5px 12px', fontSize: '12px', minHeight: 'auto' }} onClick={() => setModalTab('LUCKY_WHEEL')}>
+            Vòng quay may mắn
+          </button>
+          <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px', minHeight: 'auto', borderColor: '#D32F2F', color: '#D32F2F', background: '#FFFFFF', fontWeight: 800 }} onClick={() => setModalTab('SCAN_GO')}>
+            Scan &amp; Go (Quét mã)
           </button>
         </div>
       </div>
@@ -466,6 +480,8 @@ export default function CustomerEngagementSection({
                 { id: 'BUDGET', label: 'Giỏ hàng ngân sách' },
                 { id: 'SCRATCH', label: `Thẻ cào may mắn${unscratchedCount > 0 ? ` (${unscratchedCount})` : ''}` },
                 { id: 'BIRTHDAY_REF', label: 'Sinh nhật & Giới thiệu' },
+                { id: 'LUCKY_WHEEL', label: 'WinMart Lucky' },
+                { id: 'SCAN_GO', label: 'Scan & Go' },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -841,6 +857,170 @@ export default function CustomerEngagementSection({
                 </div>
               </div>
             )}
+
+            {/* 6. WINMART LUCKY — VÒNG QUAY MAY MẮN MỖI NGÀY */}
+            {modalTab === 'LUCKY_WHEEL' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 1fr) minmax(0, 1.3fr)', gap: '14px', alignItems: 'center' }}>
+                <div style={{ textAlign: 'center', padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, #FFF5F5 0%, #FFFBEB 100%)', border: '1px solid #FECACA' }}>
+                  <div
+                    style={{
+                      width: '170px',
+                      height: '170px',
+                      margin: '0 auto 12px',
+                      borderRadius: '50%',
+                      border: '6px solid #D32F2F',
+                      background: 'conic-gradient(#DC2626 0 60deg, #F59E0B 60deg 120deg, #16A34A 120deg 180deg, #2563EB 180deg 240deg, #9333EA 240deg 300deg, #EA580C 300deg 360deg)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      transition: 'transform 1.1s ease-out',
+                      transform: luckySpinning ? 'rotate(1080deg)' : 'rotate(0deg)',
+                      boxShadow: '0 8px 20px rgba(211,47,47,0.22)',
+                    }}
+                  >
+                    <div style={{ width: '58px', height: '58px', borderRadius: '50%', background: '#FFFFFF', color: '#D32F2F', fontWeight: 900, fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 2px 6px rgba(0,0,0,0.2)' }}>
+                      WIN+
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-red"
+                    disabled={luckySpinning}
+                    onClick={() => {
+                      setLuckySpinning(true);
+                      setTimeout(() => {
+                        const isWeekend = [0, 6].includes(new Date().getDay());
+                        const res = spinLuckyWheelDaily({ memberPhone: winxMember?.phone || '', isWeekendOrHoliday: isWeekend });
+                        setEngState(res.state);
+                        setLuckyResult(res);
+                        setLuckySpinning(false);
+                        showNotice(res.ok ? 'success' : 'error', res.message);
+                      }, 700);
+                    }}
+                    style={{ width: '100%', padding: '9px 14px', fontSize: '13.5px', fontWeight: 800 }}
+                  >
+                    {luckySpinning ? 'Đang quay thưởng...' : 'Quay miễn phí hôm nay'}
+                  </button>
+                  <div style={{ fontSize: '11px', color: '#6B7280', marginTop: '6px' }}>
+                    Mỗi ngày 1 lượt miễn phí (2 lượt cuối tuần) — Không yêu cầu mua hàng.
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {luckyResult?.prize && (
+                    <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '8px', padding: '10px 12px', fontSize: '13px', color: '#166534' }}>
+                      <b>Kết quả vừa quay:</b> {luckyResult.prize.label}
+                    </div>
+                  )}
+                  <b style={{ fontSize: '13px', color: '#111827' }}>Lịch sử nhận thưởng WinMart Lucky</b>
+                  {(engState.luckyHistory || []).length === 0 ? (
+                    <div style={{ fontSize: '12px', color: '#6B7280' }}>Bạn chưa quay hôm nay — bấm nút Quay để nhận quà ngay!</div>
+                  ) : (
+                    (engState.luckyHistory || []).slice(0, 6).map((h) => (
+                      <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '6px 9px', border: '1px solid #E5E7EB', borderRadius: '6px' }}>
+                        <b style={{ color: '#B71C1C' }}>{h.label}</b>
+                        <span style={{ color: '#6B7280' }}>{String(h.spunAt || '').slice(0, 10)}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* 7. WINMART SCAN & GO — QUÉT MÃ MUA SẮM */}
+            {modalTab === 'SCAN_GO' && (() => {
+              const handleLookupBarcode = (rawCode) => {
+                const q = String(rawCode || scanInput || '').trim().toLowerCase();
+                if (!q) return;
+                const found = (products || []).find(
+                  (p) =>
+                    String(p.MaSP || '').toLowerCase() === q ||
+                    String(p.Barcode || '').toLowerCase() === q ||
+                    String(p.TenSP || '').toLowerCase().includes(q)
+                );
+                if (!found) {
+                  showNotice('error', `Không tìm thấy sản phẩm khớp mã "${rawCode || scanInput}".`);
+                  return;
+                }
+                setScanMatchedProduct(found);
+              };
+              const scanTotal = scanSessionItems.reduce((s, x) => s + Number(x.product.GiaBan || 0) * x.qty, 0);
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    <input
+                      value={scanInput}
+                      onChange={(e) => setScanInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleLookupBarcode(scanInput); } }}
+                      placeholder="Quét hoặc nhập mã vạch / mã SP (VD: WM0001, 893...)"
+                      style={{ flex: 1, minWidth: '220px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #D1D5DB', fontSize: '13px' }}
+                    />
+                    <button type="button" className="btn-red" onClick={() => handleLookupBarcode(scanInput)}>Tra cứu mã</button>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Quét thử nhanh sản phẩm kệ:</span>
+                    {(products || []).slice(0, 4).map((p) => (
+                      <button
+                        key={p.MaSP}
+                        type="button"
+                        className="btn-outline"
+                        style={{ padding: '3px 8px', fontSize: '11.5px' }}
+                        onClick={() => { setScanInput(p.Barcode || p.MaSP); handleLookupBarcode(p.MaSP); }}
+                      >
+                        {p.MaSP} · {p.TenSP.slice(0, 18)}
+                      </button>
+                    ))}
+                  </div>
+
+                  {scanMatchedProduct && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '12px', background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px' }}>
+                      <div>
+                        <b style={{ fontSize: '14.5px', color: '#111827' }}>{scanMatchedProduct.TenSP}</b>
+                        <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
+                          Mã: <b>{scanMatchedProduct.MaSP}</b> · ĐVT: <b>{scanMatchedProduct.DonVi}</b> · Tồn kho: <b>{scanMatchedProduct.MaxQty}</b>
+                        </div>
+                        <div style={{ marginTop: '4px' }}>
+                          <b style={{ fontSize: '16px', color: '#D32F2F' }}>{Number(scanMatchedProduct.GiaBan || 0).toLocaleString('vi-VN')}đ</b>
+                          {scanMatchedProduct.HasPromo && <span className="badge-warning" style={{ marginLeft: '8px' }}>Đang có khuyến mãi</span>}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-red"
+                        onClick={() => {
+                          onAddToCart?.(scanMatchedProduct, 1);
+                          setScanSessionItems((prev) => {
+                            const hit = prev.find((x) => x.product.MaSP === scanMatchedProduct.MaSP);
+                            return hit
+                              ? prev.map((x) => (x.product.MaSP === scanMatchedProduct.MaSP ? { ...x, qty: x.qty + 1 } : x))
+                              : [...prev, { product: scanMatchedProduct, qty: 1 }];
+                          });
+                          showNotice('success', `Đã thêm "${scanMatchedProduct.TenSP}" từ Scan & Go vào giỏ hàng!`);
+                        }}
+                      >
+                        + Thêm vào giỏ mua sắm
+                      </button>
+                    </div>
+                  )}
+
+                  {scanSessionItems.length > 0 && (
+                    <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '10px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                        <b>Danh sách đã quét phiên này ({scanSessionItems.length} món)</b>
+                        <b style={{ color: '#D32F2F' }}>Tạm tính: {scanTotal.toLocaleString('vi-VN')}đ</b>
+                      </div>
+                      {scanSessionItems.map((it) => (
+                        <div key={it.product.MaSP} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', padding: '3px 0' }}>
+                          <span>{it.product.TenSP} × {it.qty}</span>
+                          <b>{(Number(it.product.GiaBan || 0) * it.qty).toLocaleString('vi-VN')}đ</b>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </DetailModal>
       )}

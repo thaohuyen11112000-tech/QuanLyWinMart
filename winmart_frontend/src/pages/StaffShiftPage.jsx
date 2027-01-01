@@ -19,6 +19,7 @@ import {
 } from '../utils/winmartHelpers.js';
 import {
   STAFF_OPS_EVENT,
+  claimMarketplaceTask,
   getTodayShiftAttendance,
   loadAttendanceLogs,
   loadInternalNotices,
@@ -1091,36 +1092,55 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
             </div>
           ) : selfTab === 'TASKS' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 12px', fontSize: '12px', color: '#7F1D1D' }}>
+                <b>Chợ nhiệm vụ nội bộ (Task Marketplace):</b> Hệ thống tự phát hiện công việc cần xử lý trong ca. Nhân viên chủ động bấm <b>Nhận nhiệm vụ</b> phù hợp với vị trí/kỹ năng và xác nhận hoàn thành.
+              </div>
               {storeTasks.length === 0 ? (
-                <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '16px', textAlign: 'center' }}>Chưa có nhiệm vụ nào được Cửa hàng trưởng giao.</div>
+                <div style={{ fontSize: '12.5px', color: '#6B7280', padding: '16px', textAlign: 'center' }}>Chưa có nhiệm vụ nào trên chợ nhiệm vụ.</div>
               ) : (
-                storeTasks.map((tk) => (
-                  <div key={tk.id} style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <div>
-                      <b style={{ color: '#111827', fontSize: '13.5px' }}>#{tk.id} · {tk.title}</b>
-                      <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
-                        Khu vực: <b>{tk.area}</b> · Phụ trách: <b>{tk.assigneeName}</b> · Hạn: <b>{tk.deadline}</b>
+                storeTasks.map((tk) => {
+                  const isUnclaimed = !tk.assigneeName || tk.assigneeName === 'Chưa nhận' || tk.status === 'Chợ nhiệm vụ';
+                  return (
+                    <div key={tk.id} style={{ border: isUnclaimed ? '1.5px solid #FCA5A5' : '1px solid #E5E7EB', background: isUnclaimed ? '#FFFDFD' : '#FFFFFF', borderRadius: '10px', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      <div>
+                        <b style={{ color: '#111827', fontSize: '13.5px' }}>#{tk.id} · {tk.title}</b>
+                        <div style={{ fontSize: '12px', color: '#4B5563', marginTop: '2px' }}>
+                          Khu vực: <b>{tk.area}</b> · Kỹ năng: <b>{tk.skillTag || 'Chung'}</b> · Ưu tiên: <b style={{ color: tk.priority === 'Cao' ? '#DC2626' : '#B45309' }}>{tk.priority}</b> · Người nhận: <b>{tk.assigneeName || 'Chưa nhận'}</b>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <span className={tk.status === 'Hoàn thành' ? 'badge-ok' : isUnclaimed ? 'badge-danger' : 'badge-warning'}>{tk.status}</span>
+                        {isUnclaimed ? (
+                          <button
+                            type="button"
+                            className="btn-red"
+                            style={{ padding: '5px 10px', fontSize: '12px' }}
+                            onClick={() => {
+                              claimMarketplaceTask({ taskId: tk.id, actorUser: user });
+                              setOpsTick((t) => t + 1);
+                              showNotice('success', `Bạn đã tự nhận nhiệm vụ #${tk.id} (${tk.title}).`);
+                            }}
+                          >
+                            Nhận nhiệm vụ
+                          </button>
+                        ) : tk.status !== 'Hoàn thành' ? (
+                          <button
+                            type="button"
+                            className="btn-red"
+                            style={{ padding: '5px 10px', fontSize: '12px' }}
+                            onClick={() => {
+                              updateStoreTaskStatus({ taskId: tk.id, status: 'Hoàn thành', actorUser: user });
+                              setOpsTick((t) => t + 1);
+                              showNotice('success', `Đã báo hoàn thành nhiệm vụ #${tk.id}.`);
+                            }}
+                          >
+                            Báo hoàn thành
+                          </button>
+                        ) : null}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                      <span className={tk.status === 'Hoàn thành' ? 'badge-ok' : 'badge-warning'}>{tk.status}</span>
-                      {tk.status !== 'Hoàn thành' && (
-                        <button
-                          type="button"
-                          className="btn-red"
-                          style={{ padding: '5px 10px', fontSize: '12px' }}
-                          onClick={() => {
-                            updateStoreTaskStatus({ taskId: tk.id, status: 'Hoàn thành', actorUser: user });
-                            setOpsTick((t) => t + 1);
-                            showNotice('success', `Đã báo hoàn thành nhiệm vụ #${tk.id}.`);
-                          }}
-                        >
-                          Báo hoàn thành
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           ) : (

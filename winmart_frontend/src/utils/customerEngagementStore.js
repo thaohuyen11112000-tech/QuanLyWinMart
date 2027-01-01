@@ -103,6 +103,9 @@ const createDefaultState = () => {
     referralCode: 'WIN-8392',
     referredFriendsCount: 0,
     appliedReferralCode: '',
+    luckyLastSpinDate: '',
+    luckySpinsUsedToday: 0,
+    luckyHistory: [],
   };
 };
 
@@ -706,5 +709,97 @@ export function buildBudgetSmartCart(rawQuery, products = [], explicitBudgetVnd 
     items: picked,
     totalCost: running,
     remainingBudget: Math.max(0, parsedBudget - running),
+  };
+}
+
+export const LUCKY_WHEEL_PRIZES = [
+  { id: 'PTS-20', label: '+20 điểm WinMart+', shortLabel: '+20 Điểm', type: 'POINTS', points: 20, weight: 25, color: '#DC2626' },
+  { id: 'VC-15K', label: 'Voucher giảm 15.000đ (đơn từ 100K)', shortLabel: 'Giảm 15K', type: 'VOUCHER', code: 'LUCKY15K', value: 15000, minOrder: 100000, weight: 18, color: '#F59E0B' },
+  { id: 'FREESHIP', label: 'Mã miễn phí giao hàng WinMart', shortLabel: 'FreeShip', type: 'VOUCHER', code: 'LUCKYSHIP', value: 25000, minOrder: 50000, weight: 20, color: '#16A34A' },
+  { id: 'PTS-50', label: '+50 điểm WinMart+ đặc biệt', shortLabel: '+50 Điểm', type: 'POINTS', points: 50, weight: 12, color: '#2563EB' },
+  { id: 'DEAL-MEAT', label: 'Ưu đãi 10% thịt MeatDeli & rau WinEco', shortLabel: 'Ưu đãi 10%', type: 'VOUCHER', code: 'LUCKYFRESH10', value: 10, minOrder: 0, weight: 15, color: '#9333EA' },
+  { id: 'GIFT-MILK', label: 'Quà tặng 1 hộp Sữa tươi 180ml (đơn >= 99K)', shortLabel: 'Quà Sữa', type: 'VOUCHER', code: 'LUCKYGIFT', value: 12000, minOrder: 99000, weight: 10, color: '#EA580C' },
+];
+
+export function spinLuckyWheelDaily({ memberPhone = '', isWeekendOrHoliday = false } = {}) {
+  const cur = loadEngagementState();
+  const today = getTodayIso();
+  const maxSpins = isWeekendOrHoliday ? 2 : 1;
+  const usedToday = cur.luckyLastSpinDate === today ? Number(cur.luckySpinsUsedToday || 0) : 0;
+  if (usedToday >= maxSpins) {
+    return {
+      ok: false,
+      state: cur,
+      prize: null,
+      message: `Hôm nay bạn đã dùng hết ${maxSpins} lượt quay may mắn. Hẹn gặp lại ngày mai!`,
+    };
+  }
+
+  const totalWeight = LUCKY_WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+  let r = Math.random() * totalWeight;
+  let picked = LUCKY_WHEEL_PRIZES[0];
+  for (const item of LUCKY_WHEEL_PRIZES) {
+    r -= item.weight;
+    if (r <= 0) {
+      picked = item;
+      break;
+    }
+  }
+
+  let nextBonus = Number(cur.bonusPoints || 0);
+  let nextVouchers = [...(cur.claimedVouchers || [])];
+  if (picked.type === 'POINTS') {
+    nextBonus += Number(picked.points || 0);
+    if (memberPhone) {
+      commitWinxOrderTransaction({
+        phone: memberPhone,
+        usedPoints: 0,
+        earnedPoints: Number(picked.points || 0),
+        finalPayable: 0,
+        itemCount: 0,
+        orderCode: `LUCKY-${today}`,
+      });
+    }
+  } else if (picked.type === 'VOUCHER') {
+    nextVouchers = [
+      {
+        code: `${picked.code}-${String(Date.now()).slice(-3)}`,
+        title: picked.label,
+        value: picked.value,
+        minOrder: picked.minOrder,
+        claimedAt: new Date().toISOString(),
+        source: 'WinMart Lucky Wheel',
+      },
+      ...nextVouchers,
+    ].slice(0, 30);
+  }
+
+  const historyItem = {
+    id: `LKY-${Date.now()}`,
+    prizeId: picked.id,
+    label: picked.label,
+    spunAt: new Date().toISOString(),
+  };
+
+  const nextState = {
+    ...cur,
+    bonusPoints: nextBonus,
+    claimedVouchers: nextVouchers,
+    luckyLastSpinDate: today,
+    luckySpinsUsedToday: usedToday + 1,
+    luckyHistory: [historyItem, ...(cur.luckyHistory || [])].slice(0, 20),
+  };
+
+  try {
+    localStorage.setItem(ENGAGEMENT_STORAGE_KEY, JSON.stringify(nextState));
+    window.dispatchEvent(new Event(ENGAGEMENT_EVENT));
+  } catch {
+    // ignore
+  }
+  return {
+    ok: true,
+    state: nextState,
+    prize: picked,
+    message: `Chúc mừng! Bạn trúng "${picked.label}" từ WinMart Lucky!`,
   };
 }

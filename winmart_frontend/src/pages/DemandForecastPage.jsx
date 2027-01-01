@@ -11,7 +11,7 @@ import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.j
 import { loadSharedCatalog, saveSharedCatalog } from '../utils/catalogSync.js';
 import { applyStockMovementToLedger, getAllMovements } from '../utils/inventoryLedger.js';
 import { computeDemandForecast } from '../utils/winmartIntelligenceEngine.js';
-import { WINMART_BRANCHES, createSupplierPO, ensureBranchStocks } from '../utils/enterpriseOpsStore.js';
+import { WINMART_BRANCHES, createSupplierPO, ensureBranchStocks, loadSupplierPOs } from '../utils/enterpriseOpsStore.js';
 
 const pick = (obj, ...keys) => {
   for (const k of keys) {
@@ -124,9 +124,32 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
   }, [products, invoices, topProducts, windowDays, leadTimeDays, safetyDays, seasonMultiplier]);
 
   const branchStocksMap = useMemo(() => ensureBranchStocks(products), [products]);
+  const pendingPoQtyMap = useMemo(() => {
+    const map = {};
+    loadSupplierPOs()
+      .filter((po) => po.status !== 'Đã giao')
+      .forEach((po) => {
+        (po.items || []).forEach((it) => {
+          const code = String(it.MaSP || '').trim().toUpperCase();
+          if (code) map[code] = (map[code] || 0) + Number(it.orderedQty || 0);
+        });
+      });
+    return map;
+  }, [products, creatingBatchPO]);
+
   const replenishCandidates = useMemo(
-    () => forecast.items.filter((it) => it.suggestedQtyQ > 0).slice(0, 60),
-    [forecast.items]
+    () =>
+      forecast.items
+        .filter((it) => it.suggestedQtyQ > 0)
+        .slice(0, 60)
+        .map((it) => {
+          const pendingQty = Number(pendingPoQtyMap[it.MaSP] || 0);
+          const packSize = /lốc|hộp|chai|lon/i.test(`${it.DonVi} ${it.TenSP}`) ? 6 : 1;
+          const rawNet = Math.max(0, it.suggestedQtyQ - pendingQty);
+          const netQty = rawNet > 0 ? Math.ceil(rawNet / packSize) * packSize : 0;
+          return { ...it, pendingQty, packSize, netSuggestedQ: netQty };
+        }),
+    [forecast.items, pendingPoQtyMap]
   );
 
   const filteredItems = useMemo(() => {
@@ -431,12 +454,13 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
       </div>
 
       {fcTab === 'REPLENISH' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(290px, 1fr)', gap: '14px', alignItems: 'start' }}>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div>
               <h3 style={{ color: '#D32F2F', margin: 0 }}>Trạm bổ sung hàng hóa thông minh (Smart Replenishment)</h3>
               <div style={{ fontSize: '12.5px', color: '#4B5563', marginTop: '3px' }}>
-                Hệ thống tự lọc mặt hàng dưới điểm đặt lại, cho phép chọn hàng loạt, điều chỉnh số lượng và tạo phiếu nhập + đơn gửi Nhà cung cấp chỉ 1 bấm.
+                Tự động khấu trừ hàng đang về từ PO, làm tròn theo quy cách đóng gói (thùng/lốc) và tạo đơn hàng loạt chỉ 1 bấm.
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -480,8 +504,8 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
                   <th style={{ width: '36px' }}>Chọn</th>
                   <th>Sản phẩm (SKU)</th>
                   <th>Nhà cung cấp</th>
-                  <th>Tồn hiện tại</th>
-                  <th>Điểm đặt lại</th>
+                  <th>Tồn / Đang về</th>
+                  <th>Quy cách</th>
                   <th>SL đề xuất nhập</th>
                   <th>Đơn giá nhập</th>
                   <th>Dự chi</th>
@@ -493,7 +517,7 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
                 ) : (
                   replenishCandidates.map((it) => {
                     const checked = Boolean(replSelectedMap[it.MaSP]);
-                    const qty = Number(replQtyMap[it.MaSP] ?? it.suggestedQtyQ);
+                    const qty = Number(replQtyMap[it.MaSP] ?? (it.netSuggestedQ || it.suggestedQtyQ));
                     const cost = Number(pick(it.raw, 'GiaNhap', 'gianhap') || 15000);
                     const curSup =
                       replSupplierMap[it.MaSP] ||
@@ -510,13 +534,13 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
                         </td>
                         <td>
                           <b>{it.TenSP}</b>
-                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{it.MaSP} · {it.TenLoai}</div>
+                          <div style={{ fontSize: '11.5px', color: '#6B7280' }}>{it.MaSP} · Dự báo bán: {it.avgDailyD}/n</div>
                         </td>
                         <td>
                           <select
                             value={curSup}
                             onChange={(e) => setReplSupplierMap((m) => ({ ...m, [it.MaSP]: e.target.value }))}
-                            style={{ fontSize: '12px', padding: '4px 6px', maxWidth: '170px' }}
+                            style={{ fontSize: '12px', padding: '4px 6px', maxWidth: '155px' }}
                           >
                             {suppliers.length > 0 ? (
                               suppliers.map((s) => {
@@ -528,15 +552,18 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
                             )}
                           </select>
                         </td>
-                        <td><b>{it.currentStockI}</b> {it.DonVi}</td>
-                        <td>{it.reorderPoint} {it.DonVi}</td>
+                        <td>
+                          <b>{it.currentStockI}</b> {it.DonVi}
+                          {it.pendingQty > 0 && <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 700 }}>Đang về: +{it.pendingQty}</div>}
+                        </td>
+                        <td><span className="badge-ok">Bội {it.packSize}</span></td>
                         <td>
                           <input
                             type="number"
                             min="1"
                             value={qty}
                             onChange={(e) => setReplQtyMap((m) => ({ ...m, [it.MaSP]: Math.max(1, Number(e.target.value) || 1) }))}
-                            style={{ width: '76px', padding: '4px 6px', fontSize: '12.5px', fontWeight: 700, color: '#D32F2F' }}
+                            style={{ width: '72px', padding: '4px 6px', fontSize: '12.5px', fontWeight: 700, color: '#D32F2F' }}
                           />
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>{cost.toLocaleString()}đ</td>
@@ -548,6 +575,41 @@ export default function DemandForecastPage({ user, quickData = {}, onOpenWarehou
               </tbody>
             </table>
           </div>
+        </div>
+
+        {/* Trợ lý AI Đề xuất nhập hàng thông minh */}
+        <aside className="card" style={{ background: 'linear-gradient(180deg, #FFF5F5 0%, #FFFFFF 45%)', borderColor: '#FECACA', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <b style={{ color: '#D32F2F', fontSize: '14.5px' }}>Trợ lý AI Smart Replenishment</b>
+            <span className="badge-danger">Khẩn cấp: {replenishCandidates.filter((x) => x.status === 'KHẨN CẤP').length}</span>
+          </div>
+          <div style={{ fontSize: '12px', color: '#4B5563', lineHeight: 1.5 }}>
+            Dựa trên tồn kho thực tế, hàng đang đặt tại PO, mức tồn an toàn và bội số đóng gói, AI đề xuất ưu tiên nhập ngay các mặt hàng sau:
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+            {replenishCandidates.slice(0, 4).map((it) => (
+              <div key={it.MaSP} style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 10px', fontSize: '12px' }}>
+                <b style={{ color: '#111827' }}>{it.TenSP}</b>
+                <div style={{ color: '#6B7280', marginTop: '2px' }}>
+                  Tồn: <b>{it.currentStockI}</b> · Đang về PO: <b>{it.pendingQty}</b> · Cần nhập: <b style={{ color: '#D32F2F' }}>+{it.netSuggestedQ || it.suggestedQtyQ} {it.DonVi}</b>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn-red"
+            style={{ width: '100%', fontSize: '12.5px', padding: '8px 10px' }}
+            onClick={() => {
+              const nextSel = {};
+              replenishCandidates.slice(0, 5).forEach((it) => { nextSel[it.MaSP] = true; });
+              setReplSelectedMap(nextSel);
+              setNotice({ type: 'success', text: 'AI đã chọn sẵn 5 mặt hàng ưu tiên nhập cao nhất bên trái. Bấm "Tạo phiếu nhập hàng loạt" để phát hành PO.' });
+            }}
+          >
+            AI Tự động chọn Top 5 cần nhập gấp
+          </button>
+        </aside>
         </div>
       ) : (
       <>

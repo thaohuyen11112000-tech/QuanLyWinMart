@@ -661,15 +661,55 @@ export function saveStoreTarget({ monthlyTarget, dailyTarget, managerUser }) {
 const DEFAULT_STORE_TASKS = [
   {
     id: 'NV-201',
-    title: 'Kiểm tra & dồn lô FEFO quầy Rau WinEco & Thịt MeatDeli',
+    title: 'Kiểm tra 5 sản phẩm sắp hết hạn quầy Rau WinEco & Thịt MeatDeli',
     area: 'Quầy hàng tươi sống',
-    assigneeMaNV: 'NV02',
-    assigneeName: 'Nhân viên bán hàng / Kho',
+    skillTag: 'Kho / Tươi sống',
+    assigneeMaNV: '',
+    assigneeName: 'Chưa nhận',
     deadline: todayIso(),
     priority: 'Cao',
-    status: 'Đang thực hiện',
-    createdBy: 'Cửa hàng trưởng',
+    status: 'Chợ nhiệm vụ',
+    createdBy: 'Hệ thống Smart Operations',
     createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+  },
+  {
+    id: 'NV-202',
+    title: 'Xác nhận hàng nhập & đối chiếu lô PO mới về kho',
+    area: 'Kho bảo quản & HSD FEFO',
+    skillTag: 'Nhân viên kho',
+    assigneeMaNV: '',
+    assigneeName: 'Chưa nhận',
+    deadline: todayIso(),
+    priority: 'Cao',
+    status: 'Chợ nhiệm vụ',
+    createdBy: 'Hệ thống Smart Operations',
+    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+  },
+  {
+    id: 'NV-203',
+    title: 'Kiểm tra hàng tồn & châm thêm lên kệ nước giải khát / sữa',
+    area: 'Kệ đồ uống & Sữa',
+    skillTag: 'Bán hàng / Chung',
+    assigneeMaNV: '',
+    assigneeName: 'Chưa nhận',
+    deadline: todayIso(),
+    priority: 'Trung bình',
+    status: 'Chợ nhiệm vụ',
+    createdBy: 'Hệ thống Smart Operations',
+    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+  },
+  {
+    id: 'NV-204',
+    title: 'Vệ sinh khu vực quầy thu ngân & sắp xếp túi gói hàng',
+    area: 'Quầy thu ngân & POS',
+    skillTag: 'Thu ngân',
+    assigneeMaNV: '',
+    assigneeName: 'Chưa nhận',
+    deadline: todayIso(),
+    priority: 'Thấp',
+    status: 'Chợ nhiệm vụ',
+    createdBy: 'Hệ thống Smart Operations',
+    createdAt: new Date(Date.now() - 3600000 * 1).toISOString(),
   },
 ];
 
@@ -721,6 +761,30 @@ export function updateStoreTaskStatus({ taskId, status, actorUser }) {
           status,
           completedBy: status === 'Hoàn thành' ? actor : tk.completedBy,
           updatedAt: new Date().toISOString(),
+        }
+      : tk
+  );
+  try {
+    localStorage.setItem(STORE_TASKS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  emitStaffOpsChange();
+  return next;
+}
+
+export function claimMarketplaceTask({ taskId, actorUser }) {
+  const actorName = actorUser?.HoTen || actorUser?.TenNhanVien || actorUser?.TenTK || 'Nhân viên WinMart';
+  const actorMaNV = actorUser?.MaNV || '';
+  const list = loadStoreTasks();
+  const next = list.map((tk) =>
+    tk.id === taskId
+      ? {
+          ...tk,
+          assigneeMaNV: actorMaNV,
+          assigneeName: actorName,
+          status: 'Đang thực hiện',
+          claimedAt: new Date().toISOString(),
         }
       : tk
   );
