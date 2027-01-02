@@ -9,7 +9,7 @@ import {
   getRecentInvoicesApi,
   getWarehouseHistoryApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+import { ActionOverflowMenu, BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   STAFF_DEPARTMENTS,
   classifyStaffDepartment,
@@ -207,6 +207,7 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeContent, setNoticeContent] = useState('');
   const [selfTab, setSelfTab] = useState('MY_SHIFTS'); // 'MY_SHIFTS' | 'NOTICES'
+  const [showStaffFilters, setShowStaffFilters] = useState(false);
 
   useEffect(() => {
     const onOps = () => setOpsTick((t) => t + 1);
@@ -945,25 +946,25 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .st-sidebar-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
-        .st-side-item { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px 11px; font-size: 13px; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; }
-        .st-side-item:hover { background: #FFF5F5; color: #B71C1C; }
-        .st-side-item.active { background: #FFF5F5; border-color: #FECACA; color: #D32F2F; font-weight: 700; }
+        .st-sidebar-layout { display: flex; flex-direction: column; gap: 14px; }
+        .st-filter-drawer { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: 14px 16px; background: #FAFAFA; border: 1px solid #E5E7EB; border-radius: 12px; margin-bottom: 14px; }
+        .st-side-item { width: 100%; text-align: left; background: #FFFFFF; border: 1px solid #F3F4F6; border-radius: 8px; padding: 7px 11px; font-size: 12.5px; color: #1F2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; transition: all 0.16s ease; }
+        .st-side-item:hover { background: #FFF5F5; color: #B71C1C; border-color: #FECACA; transform: translateX(3px); }
+        .st-side-item.active { background: #FFF5F5; border-color: #D32F2F; color: #D32F2F; font-weight: 700; }
         .staff-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-        .staff-tier-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 16px 18px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-        .staff-tier-card:hover { border-color: #D32F2F; background: #FFF5F5; }
-        .st-quick-chips .wm-query-chip.active { background: #FFF5F5; border-color: #FECACA; color: #D32F2F; font-weight: 700; }
-        .st-quick-chips .wm-query-chip:hover { background: #FFF5F5; border-color: #FECACA; color: #B71C1C; }
-        .st-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E5E7EB; border-radius: 10px; background: #FFFFFF; }
+        .staff-tier-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 16px 18px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease; }
+        .staff-tier-card:hover { border-color: #FCA5A5; background: #FFFBFB; transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 24px -10px rgba(211, 47, 47, 0.16); }
+        .st-dept-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid #F3F4F6; padding-top: 10px; }
+        .st-dept-stat { display: flex; flex-direction: column; gap: 1px; }
+        .st-dept-stat b { font-size: 16px; color: #111827; font-weight: 800; }
+        .st-dept-stat span { font-size: 11px; color: #6B7280; }
+        .st-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #F3F4F6; border-radius: 12px; background: #FFFFFF; }
         .st-table-wrap table { width: 100%; border-collapse: collapse; margin-top: 0; }
-        .st-table-wrap th { background: #FFF5F5; color: #991B1B; border-bottom: 1px solid #FECACA; padding: 12px 15px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-        .st-table-wrap td { padding: 13px 15px; border-bottom: 1px solid #F3F4F6; font-size: 13px; line-height: 1.5; vertical-align: middle; }
-        .st-table-wrap tbody tr:hover { background: #FFF5F5; }
+        .st-table-wrap th { background: #FAFAFA; color: #6B7280; border-bottom: 1px solid #E5E7EB; padding: 12px 16px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .st-table-wrap td { padding: 12px 16px; border-bottom: 1px solid #F3F4F6; font-size: 13px; line-height: 1.5; vertical-align: middle; }
+        .st-table-wrap tbody tr { transition: background 0.16s ease, box-shadow 0.16s ease; }
+        .st-table-wrap tbody tr:hover { background: #FFF8F8; box-shadow: inset 3px 0 0 #D32F2F; }
         .st-table-wrap .badge-ok, .st-table-wrap .badge-warning, .st-table-wrap .badge-danger { white-space: nowrap; }
-        .st-hr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #E5E7EB; }
-        .st-hr-tab { background: #F4F6F8; color: #1F2937; border: 1px solid #E5E7EB; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-        .st-hr-tab:hover:not(.active) { background: #FFF5F5; border-color: #FECACA; color: #B71C1C; }
-        .st-hr-tab.active { background: #D32F2F; border-color: #B71C1C; color: #FFFFFF; }
         .st-perm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
         .st-perm-item { display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 8px; padding: 9px 12px; font-size: 13px; color: #1F2937; cursor: pointer; }
         .st-perm-item input[type="checkbox"] { width: 15px; height: 15px; accent-color: #D32F2F; }
@@ -971,7 +972,6 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
         .st-timeline-item { position: relative; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; }
         .st-timeline-dot { position: absolute; left: -26px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: #D32F2F; border: 2px solid #FFFFFF; }
         .staff-form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        @media (max-width: 960px) { .st-sidebar-layout { grid-template-columns: 1fr; } }
         @media (max-width: 768px) { .staff-form-2col { grid-template-columns: 1fr; } }
       `}</style>
 
@@ -1167,69 +1167,99 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
         </div>
       ) : (
       <div className="st-sidebar-layout">
-        <aside className="card" style={{ padding: '12px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F', textTransform: 'uppercase', padding: '4px 8px 8px 8px', borderBottom: '1px solid #e5e7eb', marginBottom: '8px' }}>
-            Khối bộ phận
-          </div>
-
-          <button type="button" className={`st-side-item ${!selectedDeptId && !selectedSubGroupId && !isSearchMode ? 'active' : ''}`} onClick={() => { setSelectedDeptId(''); setSelectedSubGroupId(''); setStaffSearch(''); }}>
-            <span>Tất cả nhân sự</span>
-            <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalizedStaff.length}</span>
-          </button>
-
-          {deptGroups.map((d) => (
-            <button key={d.id} type="button" className={`st-side-item ${selectedDeptId === d.id && !selectedSubGroupId ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId(selectedDeptId === d.id ? '' : d.id); setSelectedSubGroupId(''); }}>
-              <span>{d.title}</span>
-              <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{d.members.length}</span>
-            </button>
-          ))}
-
-          <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>Trạng thái &amp; Ca làm</div>
-            {SUB_GROUPS.map((grp) => (
-              <button
-                key={grp.id}
-                type="button"
-                className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`}
-                style={{ padding: '5px 8px', fontSize: '12px' }}
-                onClick={() => {
-                  setStaffSearch('');
-                  setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id);
-                }}
-              >
-                <span>{grp.title}</span>
-                <span style={{ fontSize: '11px', color: '#6b7280' }}>
-                  {normalizedStaff.filter((nv) => (!activeDept || nv.DeptId === activeDept.id) && matchesSubGroup(nv, grp.id)).length}
-                </span>
-              </button>
-            ))}
-          </div>
-        </aside>
-
         <section className="card" style={{ padding: '18px 20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
-            <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý nhân sự &amp; phân ca</h3>
+            <div className="wm-pill-tabs" role="tablist" aria-label="Phân mục quản lý nhân sự">
+              {[
+                { id: 'DIRECTORY', label: 'Hồ sơ', count: normalizedStaff.length },
+                { id: 'SCHEDULE', label: 'Lịch ca' },
+                { id: 'ATTENDANCE_NOTICES', label: 'Chấm công', count: pendingShiftReqsCount },
+                { id: 'PERMISSIONS', label: 'Phân quyền' },
+                { id: 'SALES_TOP', label: 'Doanh số' },
+                { id: 'ACTIVITY', label: 'Nhật ký', count: activityLogs.length },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={hrSection === item.id}
+                  className={`wm-pill-tab ${hrSection === item.id ? 'active' : ''}`}
+                  onClick={() => setHrSection(item.id)}
+                >
+                  {item.label}
+                  {typeof item.count === 'number' && <span className="wm-tab-count">{item.count}</span>}
+                </button>
+              ))}
+            </div>
+
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input value={staffSearch} onChange={(e) => { setStaffSearch(e.target.value); setHrSection('DIRECTORY'); }} placeholder="Tìm mã NV, tên, SĐT, tài khoản..." style={{ minWidth: '195px', fontSize: '13px', padding: '6px 9px' }} />
-              <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportStaffReportCsv}>Xuất báo cáo (.CSV)</button>
-              <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreateModal(true)}>+ Thêm nhân viên</button>
+              <input value={staffSearch} onChange={(e) => { setStaffSearch(e.target.value); setHrSection('DIRECTORY'); }} placeholder="Tìm mã NV, tên, SĐT..." style={{ minWidth: '185px', fontSize: '13px', padding: '7px 10px' }} />
+              <button
+                type="button"
+                className="btn-outline"
+                style={{
+                  padding: '7px 12px',
+                  fontSize: '12.5px',
+                  whiteSpace: 'nowrap',
+                  borderColor: showStaffFilters || selectedDeptId || selectedSubGroupId ? '#D32F2F' : '#D1D5DB',
+                  color: showStaffFilters || selectedDeptId || selectedSubGroupId ? '#D32F2F' : '#374151',
+                  background: showStaffFilters || selectedDeptId || selectedSubGroupId ? '#FFF5F5' : '#FFFFFF',
+                }}
+                onClick={() => setShowStaffFilters((v) => !v)}
+              >
+                Bộ lọc{(selectedDeptId ? 1 : 0) + (selectedSubGroupId ? 1 : 0) > 0 ? ` (${(selectedDeptId ? 1 : 0) + (selectedSubGroupId ? 1 : 0)})` : ''}
+              </button>
+              <ActionOverflowMenu
+                label="⋯"
+                compact
+                items={[
+                  { label: 'Xuất báo cáo (.CSV)', onClick: handleExportStaffReportCsv },
+                  ...(selectedDeptId || selectedSubGroupId
+                    ? [{ label: 'Đặt lại bộ lọc', onClick: () => { setSelectedDeptId(''); setSelectedSubGroupId(''); } }]
+                    : []),
+                ]}
+              />
+              <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreateModal(true)}>+ Thêm nhân viên</button>
             </div>
           </div>
 
-          <div className="st-hr-tabs" role="tablist" aria-label="Phân mục quản lý nhân sự">
-            {[
-              { id: 'DIRECTORY', label: 'Hồ sơ & Tài khoản' },
-              { id: 'SCHEDULE', label: 'Lịch phân ca tuần' },
-              { id: 'ATTENDANCE_NOTICES', label: `Chấm công & Nội bộ (${pendingShiftReqsCount})` },
-              { id: 'PERMISSIONS', label: 'Phân quyền vai trò' },
-              { id: 'SALES_TOP', label: 'Doanh số & Top nhân viên' },
-              { id: 'ACTIVITY', label: `Nhật ký hoạt động (${activityLogs.length})` },
-            ].map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={hrSection === item.id} className={`st-hr-tab ${hrSection === item.id ? 'active' : ''}`} onClick={() => setHrSection(item.id)}>
-                {item.label}
-              </button>
-            ))}
-          </div>
+          {showStaffFilters && (
+            <div className="st-filter-drawer" aria-label="Bộ lọc bộ phận và ca làm">
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', marginBottom: '6px' }}>Khối bộ phận</div>
+                <button type="button" className={`st-side-item ${!selectedDeptId && !selectedSubGroupId && !isSearchMode ? 'active' : ''}`} onClick={() => { setSelectedDeptId(''); setSelectedSubGroupId(''); setStaffSearch(''); setHrSection('DIRECTORY'); }}>
+                  <span>Tất cả nhân sự</span>
+                  <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalizedStaff.length}</span>
+                </button>
+                {deptGroups.map((d) => (
+                  <button key={d.id} type="button" className={`st-side-item ${selectedDeptId === d.id && !selectedSubGroupId ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setHrSection('DIRECTORY'); setSelectedDeptId(selectedDeptId === d.id ? '' : d.id); setSelectedSubGroupId(''); }}>
+                    <span>{d.title}</span>
+                    <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{d.members.length}</span>
+                  </button>
+                ))}
+              </div>
+              <div>
+                <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280', textTransform: 'uppercase', marginBottom: '6px' }}>Trạng thái &amp; Ca làm</div>
+                {SUB_GROUPS.map((grp) => (
+                  <button
+                    key={grp.id}
+                    type="button"
+                    className={`st-side-item ${selectedSubGroupId === grp.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setStaffSearch('');
+                      setHrSection('DIRECTORY');
+                      setSelectedSubGroupId(selectedSubGroupId === grp.id ? '' : grp.id);
+                    }}
+                  >
+                    <span>{grp.title}</span>
+                    <span style={{ fontSize: '11px', color: '#6b7280' }}>
+                      {normalizedStaff.filter((nv) => (!activeDept || nv.DeptId === activeDept.id) && matchesSubGroup(nv, grp.id)).length}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {hrSection === 'ATTENDANCE_NOTICES' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1722,15 +1752,6 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
             </div>
           ) : (
             <>
-              <div className="wm-query-chips st-quick-chips" style={{ marginBottom: '12px', alignItems: 'center' }}>
-                <span style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', marginRight: '2px' }}>Lọc nhanh:</span>
-                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'SHIFT_1' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'SHIFT_1' ? '' : 'SHIFT_1')); }}>Nhân viên Ca 1</button>
-                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'SHIFT_2' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'SHIFT_2' ? '' : 'SHIFT_2')); }}>Nhân viên Ca 2</button>
-                <button type="button" className={`wm-query-chip ${selectedSubGroupId === 'NO_ACCOUNT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedSubGroupId((prev) => (prev === 'NO_ACCOUNT' ? '' : 'NO_ACCOUNT')); }}>Chưa cấp tài khoản</button>
-                <button type="button" className={`wm-query-chip ${selectedDeptId === 'MANAGEMENT' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId((prev) => (prev === 'MANAGEMENT' ? '' : 'MANAGEMENT')); setSelectedSubGroupId(''); }}>Ban quản lý</button>
-                <button type="button" className={`wm-query-chip ${selectedDeptId === 'WAREHOUSE_LOGISTICS' ? 'active' : ''}`} onClick={() => { setStaffSearch(''); setSelectedDeptId((prev) => (prev === 'WAREHOUSE_LOGISTICS' ? '' : 'WAREHOUSE_LOGISTICS')); setSelectedSubGroupId(''); }}>Kho vận</button>
-              </div>
-
               <BreadcrumbBar
                 items={breadcrumbItems}
                 onBack={() => {
@@ -1744,21 +1765,30 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                 <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>Đang tải danh sách nhân sự...</div>
               ) : !activeDept && !activeSubGroup && !isSearchMode ? (
                 <div>
-                  <SectionHeader title="Cơ cấu tổ chức cửa hàng" description="Chọn khối bộ phận để xem trạng thái tài khoản và lịch phân ca" badge={`${normalizedStaff.length} nhân sự`} />
+                  <SectionHeader title="Cơ cấu bộ phận" badge={`${normalizedStaff.length} nhân sự`} />
                   <div className="staff-tier-grid">
                     {deptGroups.map((d) => (
                       <button key={d.id} type="button" className="staff-tier-card" onClick={() => { setSelectedDeptId(d.id); setSelectedSubGroupId(''); }}>
                         <div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
-                            <div style={{ fontWeight: 700, fontSize: '14.5px', color: '#111827' }}>{d.title}</div>
-                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#D32F2F', whiteSpace: 'nowrap' }}>Xem chi tiết</span>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                            <div style={{ fontWeight: 800, fontSize: '15px', color: '#111827' }}>{d.title}</div>
+                            <span style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F' }}>→</span>
                           </div>
-                          <div style={{ fontSize: '12px', color: '#6b7280', lineHeight: 1.4 }}>{d.subtitle}</div>
+                          <div style={{ fontSize: '12px', color: '#6B7280', lineHeight: 1.4 }}>{d.subtitle}</div>
                         </div>
-                        <div style={{ fontSize: '12.5px', color: '#374151', borderTop: '1px solid #f3f4f6', paddingTop: '8px', lineHeight: 1.65 }}>
-                          <div>Tổng nhân sự: <b>{d.members.length}</b> người</div>
-                          <div>Đã cấp tài khoản: <b>{d.withAccount}</b> / {d.members.length}</div>
-                          <div>Số ca đang phụ trách: <b>{d.totalShifts}</b> ca</div>
+                        <div className="st-dept-stats">
+                          <div className="st-dept-stat">
+                            <b>{d.members.length}</b>
+                            <span>Nhân sự</span>
+                          </div>
+                          <div className="st-dept-stat">
+                            <b>{d.withAccount}</b>
+                            <span>Tài khoản</span>
+                          </div>
+                          <div className="st-dept-stat">
+                            <b>{d.totalShifts}</b>
+                            <span>Ca làm</span>
+                          </div>
                         </div>
                       </button>
                     ))}

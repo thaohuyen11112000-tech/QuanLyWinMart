@@ -1328,63 +1328,6 @@ export default function App() {
         </header>
 
         <main style={{ maxWidth: '1380px', width: '100%', margin: '0 auto', padding: '18px 20px' }} ref={searchRef}>
-          {/* Contextual Actions Bar: Thay đổi linh hoạt theo phân hệ đang chọn */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '8px',
-              marginBottom: '12px',
-              background: '#FFFFFF',
-              border: '1px solid #E5E7EB',
-              borderRadius: '10px',
-              padding: '8px 12px',
-            }}
-          >
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>
-              Thao tác ngữ cảnh nhanh:
-            </span>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {(staffTab === 'warehouse'
-                ? [
-                    { label: '+ Điều chuyển chi nhánh', action: () => navigateDashboardTab('supply_chain') },
-                    { label: 'AI Kiểm soát HSD & OCR', action: () => navigateDashboardTab('supply_chain') },
-                    { label: 'Trạm bổ sung hàng loạt', action: () => navigateDashboardTab('forecast') },
-                  ]
-                : staffTab === 'pos'
-                ? [
-                    { label: 'Xử lý Đổi trả 7 bước', action: () => navigateDashboardTab('ops_finance') },
-                    { label: 'Tra cứu hội viên WinClub', action: () => navigateDashboardTab('customers') },
-                    { label: 'Nhật ký hoạt động Live', action: () => navigateDashboardTab('ops_finance') },
-                  ]
-                : staffTab === 'promo' || staffTab === 'report' || staffTab === 'promo_report'
-                ? [
-                    { label: 'Phân tích hiệu suất chi nhánh', action: () => navigateDashboardTab('report') },
-                    { label: 'Kiểm soát Ngân sách', action: () => navigateDashboardTab('ops_finance') },
-                    { label: 'Trung tâm Kiểm soát giá', action: () => navigateDashboardTab('supply_chain') },
-                  ]
-                : [
-                    { label: 'Tìm nhanh toàn hệ thống (Ctrl+K)', action: () => setShowUniversalSearch(true) },
-                    ...(canUsePos ? [{ label: '+ Tạo hóa đơn POS', action: () => navigateDashboardTab('pos') }] : []),
-                    { label: 'Hộp thư Thông báo', action: () => navigateDashboardTab('alerts') },
-                    ...(isManager ? [{ label: 'Dự đoán thất thoát', action: () => navigateDashboardTab('ops_finance') }] : []),
-                  ]
-              ).map((act) => (
-                <button
-                  key={act.label}
-                  type="button"
-                  className="btn-outline"
-                  style={{ padding: '4px 10px', fontSize: '12px', minHeight: 'auto', borderColor: '#FCA5A5', color: '#B71C1C', background: '#FFFDFD' }}
-                  onClick={act.action}
-                >
-                  {act.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {staffTab === 'overview' && (
             <DashboardOverviewPage
               quickData={{ quickProducts, quickPromos, quickInvoices, quickStaff }}

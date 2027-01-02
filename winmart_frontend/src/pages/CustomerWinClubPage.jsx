@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionOverflowMenu } from '../components/HierarchyUi.jsx';
 import {
   getLoyaltyLedgerApi,
   getRecentInvoicesApi,
@@ -346,12 +347,10 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .wc-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-        .wc-kpi-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px; }
         .wc-main-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
-        .wc-tier-ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-        @media (max-width: 1040px) { .wc-main-grid { grid-template-columns: 1fr; } .wc-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 640px) { .wc-kpi-grid, .wc-tier-ladder { grid-template-columns: 1fr; } }
+        .wc-attr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; background: #FAFAFA; border: 1px solid #F3F4F6; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #374151; }
+        .wc-attr-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        @media (max-width: 1040px) { .wc-main-grid { grid-template-columns: 1fr; } }
       `}</style>
 
       {notice.text && (
@@ -375,23 +374,25 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
         </div>
       )}
 
-      {/* Thanh chuyển đổi Hội viên WinClub vs Hỗ trợ & Khiếu nại KH */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* 1 hàng Pill Tab gọn */}
+      <div className="wm-pill-tabs" role="tablist" aria-label="Phân mục WinClub">
         <button
           type="button"
-          className={viewTab === 'MEMBERS' ? 'btn-red' : 'btn-outline'}
-          style={{ padding: '7px 14px', fontSize: '13px', minHeight: 'auto', borderRadius: '999px' }}
+          role="tab"
+          aria-selected={viewTab === 'MEMBERS'}
+          className={`wm-pill-tab ${viewTab === 'MEMBERS' ? 'active' : ''}`}
           onClick={() => setViewTab('MEMBERS')}
         >
-          Hội viên WinClub ({enrichedMembers.length})
+          Hội viên WinClub <span className="wm-tab-count">{enrichedMembers.length}</span>
         </button>
         <button
           type="button"
-          className={viewTab === 'SUPPORT' ? 'btn-red' : 'btn-outline'}
-          style={{ padding: '7px 14px', fontSize: '13px', minHeight: 'auto', borderRadius: '999px' }}
+          role="tab"
+          aria-selected={viewTab === 'SUPPORT'}
+          className={`wm-pill-tab ${viewTab === 'SUPPORT' ? 'active' : ''}`}
           onClick={() => setViewTab('SUPPORT')}
         >
-          Hỗ trợ &amp; Khiếu nại KH ({openTicketsCount} mở / {supportTickets.length})
+          Hỗ trợ &amp; Khiếu nại <span className="wm-tab-count">{openTicketsCount}</span>
         </button>
       </div>
 
@@ -533,84 +534,64 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
         </div>
       ) : (
         <>
-          {/* KPI tổng quan WinClub */}
-      <div className="wc-kpi-grid">
-        <div className="wc-kpi-card">
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Tổng hội viên WinClub</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#D32F2F', marginTop: '4px' }}>{enrichedMembers.length}</div>
-          <div style={{ fontSize: '11.5px', color: '#16A34A', fontWeight: 600, marginTop: '2px' }}>Đang kích hoạt thẻ thành viên</div>
+          {/* 1 hàng tối đa 4 thẻ KPI gọn */}
+      <div className="wm-kpi-row-4">
+        <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+          <div className="wm-kpi-label">Tổng hội viên</div>
+          <div className="wm-kpi-value" style={{ color: '#D32F2F' }}>{enrichedMembers.length}</div>
+          <div className="wm-kpi-sub" style={{ color: '#16A34A' }}>Đang hoạt động</div>
         </div>
-        <div className="wc-kpi-card">
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Tổng điểm lưu hành</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#111827', marginTop: '4px' }}>{totalPointsPool.toLocaleString()} điểm</div>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>Giá trị quy đổi ~{(totalPointsPool * 100).toLocaleString()}đ</div>
+        <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+          <div className="wm-kpi-label">Tổng điểm lưu hành</div>
+          <div className="wm-kpi-value">{totalPointsPool.toLocaleString()}</div>
+          <div className="wm-kpi-sub">~{(totalPointsPool * 100).toLocaleString()}đ quy đổi</div>
         </div>
-        <div className="wc-kpi-card">
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Quy tắc tích điểm</div>
-          <div style={{ fontSize: '16px', fontWeight: 800, color: '#B91C1C', marginTop: '6px' }}>10.000đ = 1 điểm</div>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '3px' }}>x2 với rau WinEco &amp; thịt MeatDeli</div>
+        <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+          <div className="wm-kpi-label">Tỷ lệ tích điểm</div>
+          <div className="wm-kpi-value" style={{ fontSize: '17px', color: '#B91C1C' }}>10.000đ = 1đ</div>
+          <div className="wm-kpi-sub">x2 WinEco &amp; MeatDeli</div>
         </div>
-        <div className="wc-kpi-card">
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Quy tắc đổi điểm</div>
-          <div style={{ fontSize: '16px', fontWeight: 800, color: '#15803D', marginTop: '6px' }}>100 điểm = 10.000đ</div>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '3px' }}>Trừ trực tiếp trên hóa đơn POS &amp; Online</div>
-        </div>
-      </div>
-
-      {/* Bậc thang xếp hạng thành viên */}
-      <div className="card" style={{ padding: '14px 16px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
-          <b style={{ fontSize: '14px', color: '#111827' }}>Xếp hạng thành viên WinClub (Bạc · Vàng · Kim Cương)</b>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            <button type="button" className={`wm-query-chip ${tierFilter === 'ALL' ? 'active' : ''}`} onClick={() => setTierFilter('ALL')}>Tất cả ({enrichedMembers.length})</button>
-            {TIERS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`wm-query-chip ${tierFilter === t.id ? 'active' : ''}`}
-                onClick={() => setTierFilter(tierFilter === t.id ? 'ALL' : t.id)}
-              >
-                Hạng {t.name} ({enrichedMembers.filter((m) => m.tier.id === t.id).length})
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="wc-tier-ladder">
-          {TIERS.map((t) => (
-            <div key={t.id} style={{ background: t.bg, border: '1px solid #E5E7EB', borderRadius: '10px', padding: '10px 12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <b style={{ color: t.color, fontSize: '14px' }}>Hạng {t.name}</b>
-                <span style={{ fontSize: '11.5px', fontWeight: 700, color: t.color }}>Giảm {t.discountPct}%</span>
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '4px' }}>
-                Ngưỡng chi tiêu: <b>{t.minSpend === 0 ? 'Từ 0đ' : `${t.minSpend.toLocaleString()}đ+`}</b> · Tích: {t.earnRate}
-              </div>
-            </div>
-          ))}
+        <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+          <div className="wm-kpi-label">Tỷ lệ đổi điểm</div>
+          <div className="wm-kpi-value" style={{ fontSize: '17px', color: '#15803D' }}>100đ = 10.000đ</div>
+          <div className="wm-kpi-sub">Trừ trực tiếp POS &amp; Web</div>
         </div>
       </div>
 
       <div className="wc-main-grid">
         {/* Danh sách hội viên */}
         <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-            <h3 style={{ color: '#D32F2F', margin: 0 }}>Danh sách Khách hàng &amp; WinClub</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <button type="button" className={`wm-query-chip ${tierFilter === 'ALL' ? 'active' : ''}`} onClick={() => setTierFilter('ALL')}>Tất cả ({enrichedMembers.length})</button>
+              {TIERS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`wm-query-chip ${tierFilter === t.id ? 'active' : ''}`}
+                  onClick={() => setTierFilter(tierFilter === t.id ? 'ALL' : t.id)}
+                >
+                  {t.name} (-{t.discountPct}%) · {enrichedMembers.filter((m) => m.tier.id === t.id).length}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <input
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Tìm mã KH, tên, SĐT, email..."
-                style={{ minWidth: '185px', fontSize: '13px', padding: '6px 9px' }}
+                placeholder="Tìm mã KH, tên, SĐT..."
+                style={{ minWidth: '175px', fontSize: '13px', padding: '7px 10px' }}
               />
-              <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowRegisterModal(true)}>
+              {canUsePos && (
+                <ActionOverflowMenu
+                  label="⋯"
+                  compact
+                  items={[{ label: 'Mở POS bán hàng', onClick: () => onOpenPos && onOpenPos() }]}
+                />
+              )}
+              <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowRegisterModal(true)}>
                 + Đăng ký hội viên
               </button>
-              {canUsePos && (
-                <button type="button" className="btn-outline" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => onOpenPos && onOpenPos()}>
-                  Mở POS quầy
-                </button>
-              )}
             </div>
           </div>
 
@@ -678,37 +659,26 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 10px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '9px 11px', fontSize: '12px', color: '#374151' }}>
-                <div>Email: <b>{activeMember.Email}</b></div>
-                <div>Tần suất mua: <b>{activeMember.orderCount} đơn</b> · AOV: <b>{(memberCustomer360?.aov || 0).toLocaleString()}đ</b></div>
-                <div>Nhóm hàng thích: <b>{memberCustomer360?.favCategories?.map((c) => c.name).join(', ')}</b></div>
-                <div>Điểm tích lũy: <b style={{ color: '#D32F2F' }}>{activeMember.DiemTichLuy.toLocaleString()} điểm</b></div>
+              <div className="wc-attr-grid">
+                <div className="wc-attr-item"><span>✉</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}><b>{activeMember.Email}</b></span></div>
+                <div className="wc-attr-item"><span>★</span><span><b style={{ color: '#D32F2F' }}>{activeMember.DiemTichLuy.toLocaleString()} điểm</b></span></div>
+                <div className="wc-attr-item"><span>🛒</span><span><b>{activeMember.orderCount}</b> đơn · AOV <b>{(memberCustomer360?.aov || 0).toLocaleString()}đ</b></span></div>
+                <div className="wc-attr-item"><span>🏷️</span><span><b>{memberCustomer360?.favCategories?.map((c) => c.name).join(', ') || 'Đang cập nhật'}</b></span></div>
               </div>
 
               {memberCustomer360 && (
-                <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '8px 11px', fontSize: '12px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <div style={{ background: '#FFF8F8', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', fontSize: '12px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px' }}>
                     <b style={{ color: '#991B1B' }}>
                       {memberCustomer360.nextTier
-                        ? `Tiến độ lên hạng ${memberCustomer360.nextTier.name} (${memberCustomer360.nextProgress}%)`
-                        : 'Đã đạt hạng cao nhất (Kim Cương)'}
+                        ? `Lên hạng ${memberCustomer360.nextTier.name} (${memberCustomer360.nextProgress}%)`
+                        : 'Hạng cao nhất (Kim Cương)'}
                     </b>
-                    <div style={{ display: 'flex', gap: '5px' }}>
-                      <button
-                        type="button"
-                        className="btn-outline"
-                        style={{ padding: '2px 7px', fontSize: '11px' }}
-                        onClick={() => {
-                          setQuickActionLog((prev) => [{ id: Date.now(), memberCode: activeMember.MaKH, type: 'SMS', label: 'SMS ưu đãi cuối tuần' }, ...prev]);
-                          setNotice({ type: 'success', text: `Đã gửi tin nhắn SMS ưu đãi tới SĐT ${activeMember.SDT}.` });
-                        }}
-                      >
-                        Gửi SMS
-                      </button>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                       <button
                         type="button"
                         className="btn-red"
-                        style={{ padding: '2px 8px', fontSize: '11px' }}
+                        style={{ padding: '4px 10px', fontSize: '11.5px' }}
                         onClick={() => {
                           setQuickActionLog((prev) => [{ id: Date.now(), memberCode: activeMember.MaKH, type: 'VOUCHER', code: `GIFT${String(Date.now()).slice(-4)}`, label: 'Voucher tri ân 25.000đ', status: 'Đã cấp mới', expiry: '31/03/2027' }, ...prev]);
                           setDetailTab('VOUCHERS');
@@ -717,6 +687,19 @@ export default function CustomerWinClubPage({ quickData = {}, user = null, isMan
                       >
                         + Tặng Voucher
                       </button>
+                      <ActionOverflowMenu
+                        compact
+                        label="⋯"
+                        items={[
+                          {
+                            label: 'Gửi SMS ưu đãi',
+                            onClick: () => {
+                              setQuickActionLog((prev) => [{ id: Date.now(), memberCode: activeMember.MaKH, type: 'SMS', label: 'SMS ưu đãi cuối tuần' }, ...prev]);
+                              setNotice({ type: 'success', text: `Đã gửi tin nhắn SMS ưu đãi tới SĐT ${activeMember.SDT}.` });
+                            },
+                          },
+                        ]}
+                      />
                     </div>
                   </div>
                   <div style={{ height: '6px', background: '#FEE2E2', borderRadius: '999px', overflow: 'hidden' }}>

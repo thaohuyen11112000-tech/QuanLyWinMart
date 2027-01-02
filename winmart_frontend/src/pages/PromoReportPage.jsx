@@ -9,7 +9,7 @@ import {
   getWarehouseProductsApi,
   getRetailChartsApi,
 } from '../api';
-import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+import { ActionOverflowMenu, BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import RevenueCharts from '../components/RevenueCharts.jsx';
 import { FULL_CATALOG_PRODUCTS } from '../data/fullCatalog.js';
 import { getProductImageSrc, handleProductImageError } from '../data/catalogImages.js';
@@ -731,16 +731,16 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .pr-sidebar-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
-        .pr-side-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 6px; padding: 7px 10px; font-size: 13px; color: #1f2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-        .pr-side-item:hover { background: #FFF5F5; color: #B71C1C; }
-        .pr-side-item.active { background: #FFF5F5; border: 1px solid #FECACA; color: #D32F2F; font-weight: 700; }
+        .pr-sidebar-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+        .pr-side-item { width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #1f2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; transition: all 0.16s ease; }
+        .pr-side-item:hover { background: #FFF5F5; color: #B71C1C; transform: translateX(3px); }
+        .pr-side-item.active { background: #FFF5F5; border-color: #FECACA; color: #D32F2F; font-weight: 700; }
         .promo-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-        .promo-tier-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-        .promo-tier-card:hover { border-color: #D32F2F; }
+        .promo-tier-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease; }
+        .promo-tier-card:hover { border-color: #FCA5A5; transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 24px -10px rgba(211, 47, 47, 0.16); }
         .report-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
-        .report-kpi-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 14px; text-align: left; cursor: pointer; }
-        .report-kpi-card:hover { border-color: #D32F2F; }
+        .report-kpi-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 13px 15px; text-align: left; cursor: pointer; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease; }
+        .report-kpi-card:hover { border-color: #FCA5A5; transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 24px -10px rgba(211, 47, 47, 0.16); }
         @media (max-width: 960px) { .pr-sidebar-layout { grid-template-columns: 1fr; } .report-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 520px) { .report-kpi-grid { grid-template-columns: 1fr; } }
       `}</style>
@@ -804,57 +804,63 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="card" style={{ order: intent?.focusSection === 'REPORT' ? 2 : 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-              <h3 style={{ color: '#D32F2F', margin: 0 }}>Chương trình khuyến mãi &amp; Ưu đãi thông minh</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '14px' }}>
+              <div className="wm-pill-tabs" role="tablist" aria-label="Chế độ xem khuyến mãi">
+                <button type="button" role="tab" aria-selected={promoViewMode === 'LIST'} className={`wm-pill-tab ${promoViewMode === 'LIST' ? 'active' : ''}`} onClick={() => setPromoViewMode('LIST')}>
+                  Danh sách KM <span className="wm-tab-count">{normalizedPromos.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={promoViewMode === 'CALENDAR'} className={`wm-pill-tab ${promoViewMode === 'CALENDAR' ? 'active' : ''}`} onClick={() => setPromoViewMode('CALENDAR')}>
+                  Lịch điều hành KM
+                </button>
+              </div>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <div style={{ display: 'inline-flex', border: '1px solid #FECACA', borderRadius: '8px', overflow: 'hidden' }}>
-                  <button type="button" onClick={() => setPromoViewMode('LIST')} style={{ padding: '5px 10px', fontSize: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', background: promoViewMode === 'LIST' ? '#D32F2F' : '#FFFFFF', color: promoViewMode === 'LIST' ? '#FFFFFF' : '#374151' }}>
-                    Danh sách KM
-                  </button>
-                  <button type="button" onClick={() => setPromoViewMode('CALENDAR')} style={{ padding: '5px 10px', fontSize: '12px', fontWeight: 700, border: 'none', cursor: 'pointer', background: promoViewMode === 'CALENDAR' ? '#D32F2F' : '#FFFFFF', color: promoViewMode === 'CALENDAR' ? '#FFFFFF' : '#374151' }}>
-                    Lịch điều hành KM
-                  </button>
-                </div>
-                <input value={promoSearch} onChange={(e) => setPromoSearch(e.target.value)} placeholder="Tìm mã KM, tên CTKM hoặc SP..." style={{ minWidth: '185px', fontSize: '13px', padding: '6px 9px' }} />
-                <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowSmartPromoModal(true)}>+ Tạo KM / Voucher thông minh</button>
-                <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>+ Tạo CTKM (CSDL)</button>
+                <input value={promoSearch} onChange={(e) => setPromoSearch(e.target.value)} placeholder="Tìm mã KM, tên CTKM..." style={{ minWidth: '185px', fontSize: '13px', padding: '7px 10px' }} />
+                <ActionOverflowMenu
+                  label="⋯ Thao tác"
+                  items={[{ label: '+ Tạo KM / Voucher thông minh', onClick: () => setShowSmartPromoModal(true) }]}
+                />
+                <button type="button" className="btn-red" style={{ padding: '7px 13px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => setShowCreatePromoModal(true)}>+ Tạo CTKM</button>
               </div>
             </div>
 
-            {/* Mục 9.2: Phân loại 4 nhóm + Thống kê lịch sử áp dụng khuyến mãi */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8px', marginBottom: '12px' }}>
-              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '8px', padding: '9px 11px' }}>
-                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng số lần áp dụng</div>
-                <div style={{ fontSize: '19px', fontWeight: 800, color: '#D32F2F' }}>{promoUsageStats.totalApplies.toLocaleString()} lần</div>
+            {/* 1 hàng tối đa 4 KPI gọn */}
+            <div className="wm-kpi-row-4" style={{ marginBottom: '14px' }}>
+              <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+                <div className="wm-kpi-label">Lượt áp dụng</div>
+                <div className="wm-kpi-value" style={{ color: '#D32F2F' }}>{promoUsageStats.totalApplies.toLocaleString()}</div>
+                <div className="wm-kpi-sub">POS &amp; Online</div>
               </div>
-              <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '8px', padding: '9px 11px' }}>
-                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng giá trị giảm</div>
-                <div style={{ fontSize: '19px', fontWeight: 800, color: '#166534' }}>{promoUsageStats.totalDiscount.toLocaleString()}đ</div>
+              <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+                <div className="wm-kpi-label">Tổng giảm giá</div>
+                <div className="wm-kpi-value" style={{ color: '#166534' }}>{promoUsageStats.totalDiscount.toLocaleString()}đ</div>
+                <div className="wm-kpi-sub">Chiết khấu thực tế</div>
               </div>
-              <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '8px', padding: '9px 11px' }}>
-                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>Tổng quà tặng (X→Y)</div>
-                <div style={{ fontSize: '19px', fontWeight: 800, color: '#1D4ED8' }}>{promoUsageStats.totalGifts.toLocaleString()} món</div>
+              <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+                <div className="wm-kpi-label">Quà tặng (X→Y)</div>
+                <div className="wm-kpi-value" style={{ color: '#1D4ED8' }}>{promoUsageStats.totalGifts.toLocaleString()}</div>
+                <div className="wm-kpi-sub">Sản phẩm tặng kèm</div>
               </div>
-              <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', padding: '9px 11px' }}>
-                <div style={{ fontSize: '11.5px', color: '#6B7280', fontWeight: 700 }}>AI đề xuất chờ duyệt</div>
-                <div style={{ fontSize: '19px', fontWeight: 800, color: '#B45309' }}>{aiPromoRecs.length} chương trình</div>
+              <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+                <div className="wm-kpi-label">AI đề xuất</div>
+                <div className="wm-kpi-value" style={{ color: '#B45309' }}>{aiPromoRecs.length}</div>
+                <div className="wm-kpi-sub">Chờ quản lý duyệt</div>
               </div>
             </div>
 
             {aiPromoRecs.length > 0 && (
-              <div style={{ background: '#FFF5F5', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', marginBottom: '12px' }}>
-                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#B91C1C', marginBottom: '6px' }}>
-                  Đề xuất khuyến mãi thông minh (Quản lý phải duyệt trước khi kích hoạt):
+              <div style={{ background: '#FFF8F8', border: '1px solid #FECACA', borderRadius: '10px', padding: '10px 12px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#B91C1C', marginBottom: '8px' }}>
+                  AI đề xuất khuyến mãi chờ duyệt
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '8px' }}>
                   {aiPromoRecs.map((rec) => (
-                    <div key={rec.id} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '8px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '6px' }}>
+                    <div key={rec.id} style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '8px', padding: '9px 11px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '6px' }}>
                       <div>
                         <b style={{ fontSize: '12.5px', color: '#111827' }}>{rec.title}</b>
-                        <div style={{ fontSize: '11.5px', color: '#4B5563', marginTop: '2px' }}>{rec.reason}</div>
+                        <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>{rec.reason}</div>
                       </div>
                       <button type="button" className="btn-red" style={{ alignSelf: 'flex-start', padding: '4px 10px', fontSize: '11.5px' }} onClick={() => handleApproveAiPromo(rec)}>
-                        Duyệt &amp; Kích hoạt ({rec.suggestedCode})
+                        Duyệt ({rec.suggestedCode})
                       </button>
                     </div>
                   ))}
@@ -862,48 +868,68 @@ export default function PromoReportPage({ intent, onNavigateInvoices }) {
               </div>
             )}
 
-            <div style={{ border: '1px solid #E5E7EB', borderRadius: '10px', padding: '10px 12px', marginBottom: '14px', background: '#FFFFFF' }}>
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#111827', marginBottom: '8px' }}>
-                Khuyến mãi thông minh &amp; Voucher POS (7 loại hình theo chuẩn WinMart)
-              </div>
-              <div className="table-wrap">
+            <div style={{ border: '1px solid #F3F4F6', borderRadius: '12px', padding: '12px 14px', marginBottom: '14px', background: '#FFFFFF' }}>
+              <SectionHeader title="Khuyến mãi & Voucher POS" badge={`${smartPromos.length} chương trình`} />
+              <div className="table-wrap" style={{ marginTop: '10px' }}>
                 <table>
                   <thead>
-                    <tr><th>Mã / Voucher</th><th>Tên chương trình</th><th>Loại KM</th><th>Điều kiện áp dụng</th><th>Lượt dùng</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                    <tr><th>Mã</th><th>Tên chương trình</th><th>Loại</th><th>Mức giảm</th><th>Lượt dùng</th><th>Trạng thái</th><th>Thao tác</th></tr>
                   </thead>
                   <tbody>
-                    {smartPromos.map((p) => (
-                      <tr key={p.id}>
-                        <td><b>{p.voucherCode || p.MaKM}</b></td>
-                        <td>{p.TenCTKM}</td>
-                        <td><span className="badge-warning">{p.HinhThucKM}</span></td>
-                        <td style={{ fontSize: '11.5px', color: '#4B5563' }}>
-                          {p.promoType === 'BUY_X_GET_Y' ? `Mua ${p.buyX} tặng ${p.getY}` : p.isPercent ? `Giảm ${p.discountValue}%` : `Giảm ${Number(p.discountValue).toLocaleString()}đ`}
-                          {p.minQty > 1 ? ` · Từ ${p.minQty} SP` : ''}
-                          {p.minOrderVnd > 0 ? ` · Đơn ≥ ${Number(p.minOrderVnd).toLocaleString()}đ` : ''}
-                          {p.memberOnly ? ' · Hội viên WinClub' : ''}
-                          {p.weekendOnly ? ' · Cuối tuần' : ''}
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}><b>{p.usedCount || 0}</b> / {p.maxUses || '∞'}</td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <span className={p.status === 'ACTIVE' ? 'badge-ok' : p.status === 'PAUSED' ? 'badge-warning' : 'badge-danger'}>
-                            {p.status === 'ACTIVE' ? 'Đang diễn ra' : p.status === 'PAUSED' ? 'Tạm dừng' : 'Đã kết thúc'}
-                          </span>
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', gap: '4px' }}>
-                            {p.status === 'ACTIVE' ? (
-                              <button type="button" className="btn-outline" style={{ padding: '3px 7px', fontSize: '11px' }} onClick={() => handleToggleSmartPromo(p.id, 'PAUSED')}>Tạm dừng</button>
-                            ) : p.status === 'PAUSED' ? (
-                              <button type="button" className="btn-red" style={{ padding: '3px 7px', fontSize: '11px' }} onClick={() => handleToggleSmartPromo(p.id, 'ACTIVE')}>Tiếp tục</button>
-                            ) : null}
-                            {p.status !== 'ENDED' && (
-                              <button type="button" className="btn-outline" style={{ padding: '3px 7px', fontSize: '11px', color: '#B91C1C' }} onClick={() => handleToggleSmartPromo(p.id, 'ENDED')}>Kết thúc</button>
+                    {smartPromos.map((p) => {
+                      const used = Number(p.usedCount || 0);
+                      const maxU = Number(p.maxUses || 0);
+                      const pct = maxU > 0 ? Math.min(100, Math.round((used / maxU) * 100)) : 0;
+                      const discountLabel = p.promoType === 'BUY_X_GET_Y'
+                        ? `Mua ${p.buyX} tặng ${p.getY}`
+                        : p.isPercent
+                          ? `-${p.discountValue}%`
+                          : `-${Number(p.discountValue).toLocaleString()}đ`;
+                      return (
+                        <tr key={p.id}>
+                          <td><b>{p.voucherCode || p.MaKM}</b></td>
+                          <td>
+                            <div style={{ fontWeight: 700, color: '#111827' }}>{p.TenCTKM}</div>
+                            {(p.memberOnly || p.weekendOnly) && (
+                              <div style={{ fontSize: '11px', color: '#6B7280' }}>
+                                {p.memberOnly ? 'WinClub' : ''}{p.memberOnly && p.weekendOnly ? ' · ' : ''}{p.weekendOnly ? 'Cuối tuần' : ''}
+                              </div>
                             )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          </td>
+                          <td><span className="badge-warning">{p.HinhThucKM}</span></td>
+                          <td><b style={{ color: '#D32F2F' }}>{discountLabel}</b></td>
+                          <td style={{ minWidth: '110px' }}>
+                            <div style={{ fontSize: '12px', fontWeight: 700 }}>{used} / {maxU || '∞'}</div>
+                            {maxU > 0 && (
+                              <div style={{ height: '5px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden', marginTop: '4px' }}>
+                                <div style={{ width: `${pct}%`, height: '100%', background: '#D32F2F', borderRadius: '999px' }} />
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            <span className={p.status === 'ACTIVE' ? 'badge-ok' : p.status === 'PAUSED' ? 'badge-warning' : 'badge-danger'}>
+                              {p.status === 'ACTIVE' ? 'Đang chạy' : p.status === 'PAUSED' ? 'Tạm dừng' : 'Kết thúc'}
+                            </span>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {p.status !== 'ENDED' ? (
+                              <ActionOverflowMenu
+                                compact
+                                label="⋯"
+                                items={[
+                                  p.status === 'ACTIVE'
+                                    ? { label: 'Tạm dừng', onClick: () => handleToggleSmartPromo(p.id, 'PAUSED') }
+                                    : { label: 'Tiếp tục chạy', onClick: () => handleToggleSmartPromo(p.id, 'ACTIVE') },
+                                  { label: 'Kết thúc', danger: true, onClick: () => handleToggleSmartPromo(p.id, 'ENDED') },
+                                ]}
+                              />
+                            ) : (
+                              <span style={{ fontSize: '11.5px', color: '#9CA3AF' }}>Đã đóng</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -1,3 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
+
+export function ActionOverflowMenu({ label = '⋯ Thao tác khác', items = [], compact = false }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const visibleItems = (items || []).filter((it) => it && !it.hidden);
+  if (visibleItems.length === 0) return null;
+
+  return (
+    <div className="wm-overflow-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className="wm-overflow-trigger"
+        style={compact ? { padding: '4px 8px', fontSize: '12px' } : undefined}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen((v) => !v);
+        }}
+      >
+        {label}
+      </button>
+      {open && (
+        <div className="wm-overflow-menu" role="menu">
+          {visibleItems.map((it) => (
+            <button
+              key={it.label}
+              type="button"
+              role="menuitem"
+              className={`wm-overflow-item ${it.danger ? 'danger' : ''}`}
+              disabled={Boolean(it.disabled)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(false);
+                it.onClick?.();
+              }}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BreadcrumbBar({ items = [], onBack }) {
   return (
     <nav
@@ -129,7 +187,7 @@ export function SectionHeader({ title, description, badge }) {
   return (
     <div
       style={{
-        marginBottom: '12px',
+        marginBottom: '10px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -137,9 +195,9 @@ export function SectionHeader({ title, description, badge }) {
         flexWrap: 'wrap',
       }}
     >
-      <div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
         <div style={{ fontWeight: 700, fontSize: '15px', color: '#1F2937' }}>{title}</div>
-        {description && <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>{description}</div>}
+        {description && <span style={{ fontSize: '12px', color: '#64748B' }}>— {description}</span>}
       </div>
       {badge && (
         <span
@@ -147,9 +205,9 @@ export function SectionHeader({ title, description, badge }) {
             background: '#FEF2F2',
             color: '#D32F2F',
             border: '1px solid #FECACA',
-            fontSize: '12px',
+            fontSize: '11.5px',
             fontWeight: 700,
-            padding: '3px 10px',
+            padding: '2px 10px',
             borderRadius: '999px',
           }}
         >

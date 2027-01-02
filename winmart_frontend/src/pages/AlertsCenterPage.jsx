@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionOverflowMenu, SectionHeader } from '../components/HierarchyUi.jsx';
 import { getRecentInvoicesApi, getWarehouseProductsApi } from '../api';
 import { FULL_CATALOG_PRODUCTS, syncUnifiedCatalog } from '../data/fullCatalog.js';
 import { loadSharedCatalog } from '../utils/catalogSync.js';
@@ -211,83 +212,73 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .al-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-        .al-kpi-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 13px 15px; text-align: left; cursor: pointer; }
         .al-main-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.72fr); gap: 14px; align-items: start; }
         .al-featured-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-        @media (max-width: 1080px) { .al-main-grid { grid-template-columns: 1fr; } .al-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 560px) { .al-kpi-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 1080px) { .al-main-grid { grid-template-columns: 1fr; } }
       `}</style>
 
       {notice && (
         <div role="status" style={{ background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', borderRadius: '8px', padding: '9px 14px', fontSize: '13px', fontWeight: 600 }}>
-          {notice}
+          {typeof notice === 'string' ? notice : notice.text}
         </div>
       )}
 
-      {/* 4 KPI Cards (giống ảnh 6) */}
-      <div className="al-kpi-grid">
-        <button type="button" className="al-kpi-card" onClick={() => { setStatusView('ACTIVE'); setFilterType('LOW_STOCK'); }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Dưới ngưỡng tối thiểu</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#D32F2F', marginTop: '4px' }}>{belowMinCount}</div>
-          <div style={{ fontSize: '11.5px', color: '#991B1B', fontWeight: 600, marginTop: '2px' }}>Cần đề xuất nhập thêm</div>
+      {/* 1 hàng tối đa 4 KPI gọn */}
+      <div className="wm-kpi-row-4">
+        <button type="button" className={`wm-kpi-card ${filterType === 'LOW_STOCK' && inboxTab === 'ALERTS_RULES' ? 'is-active' : ''}`} onClick={() => { setInboxTab('ALERTS_RULES'); setStatusView('ACTIVE'); setFilterType('LOW_STOCK'); }}>
+          <div className="wm-kpi-label">Dưới ngưỡng tồn</div>
+          <div className="wm-kpi-value" style={{ color: '#D32F2F' }}>{belowMinCount}</div>
+          <div className="wm-kpi-sub" style={{ color: '#991B1B' }}>Cần nhập bổ sung</div>
         </button>
 
-        <button type="button" className="al-kpi-card" onClick={() => { setStatusView('ACTIVE'); setFilterType('OUT_OF_STOCK'); }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Hết hàng (Tồn = 0)</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#B91C1C', marginTop: '4px' }}>{outStockCount}</div>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>Tạm ngưng bán trên POS</div>
+        <button type="button" className={`wm-kpi-card ${filterType === 'OUT_OF_STOCK' && inboxTab === 'ALERTS_RULES' ? 'is-active' : ''}`} onClick={() => { setInboxTab('ALERTS_RULES'); setStatusView('ACTIVE'); setFilterType('OUT_OF_STOCK'); }}>
+          <div className="wm-kpi-label">Hết hàng (0)</div>
+          <div className="wm-kpi-value" style={{ color: '#B91C1C' }}>{outStockCount}</div>
+          <div className="wm-kpi-sub">Tạm ngưng bán POS</div>
         </button>
 
-        <button type="button" className="al-kpi-card" onClick={() => { setStatusView('ACTIVE'); setFilterType('NEAR_DATE'); }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Cận hạn &amp; Giao dịch</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#D97706', marginTop: '4px' }}>{expiryAndTxCount}</div>
-          <div style={{ fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>HSD &le; {rules.nearDateDays}n / Chờ đối soát</div>
+        <button type="button" className={`wm-kpi-card ${filterType === 'NEAR_DATE' && inboxTab === 'ALERTS_RULES' ? 'is-active' : ''}`} onClick={() => { setInboxTab('ALERTS_RULES'); setStatusView('ACTIVE'); setFilterType('NEAR_DATE'); }}>
+          <div className="wm-kpi-label">Cận hạn &amp; GD</div>
+          <div className="wm-kpi-value" style={{ color: '#D97706' }}>{expiryAndTxCount}</div>
+          <div className="wm-kpi-sub">HSD &le; {rules.nearDateDays} ngày</div>
         </button>
 
-        <button type="button" className="al-kpi-card" onClick={() => { setStatusView('RESOLVED'); setFilterType('ALL'); }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280' }}>Đã xử lý</div>
-          <div style={{ fontSize: '22px', fontWeight: 800, color: '#16A34A', marginTop: '4px' }}>{resolvedCount}</div>
-          <div style={{ fontSize: '11.5px', color: '#166534', fontWeight: 600, marginTop: '2px' }}>Lưu lịch sử vận hành</div>
+        <button type="button" className={`wm-kpi-card ${statusView === 'RESOLVED' && inboxTab === 'ALERTS_RULES' ? 'is-active' : ''}`} onClick={() => { setInboxTab('ALERTS_RULES'); setStatusView('RESOLVED'); setFilterType('ALL'); }}>
+          <div className="wm-kpi-label">Đã xử lý</div>
+          <div className="wm-kpi-value" style={{ color: '#16A34A' }}>{resolvedCount}</div>
+          <div className="wm-kpi-sub" style={{ color: '#166534' }}>Lưu lịch sử vận hành</div>
         </button>
       </div>
 
-      {/* Thẻ cảnh báo tồn kho thấp nổi bật (giống ảnh 8: thanh đỏ Tồn hiện tại / Tối thiểu) */}
+      {/* Thẻ cảnh báo khẩn gọn: Tiêu đề + thanh tiến độ + 1 nút chính */}
       {featuredLowCards.length > 0 && (
         <div className="al-featured-grid">
           {featuredLowCards.map((fc) => {
             const pct = Math.min(100, Math.round((fc.stock / Math.max(1, fc.minStock)) * 100));
-            const missing = Math.max(1, fc.minStock - fc.stock);
             return (
-              <div key={fc.id} className="card" style={{ borderColor: '#FCA5A5', padding: '14px 16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <b style={{ fontSize: '12.5px', color: '#991B1B' }}>Cảnh báo tồn kho thấp</b>
-                  <span className="badge-danger">{fc.stock <= 0 ? 'Hết hàng' : 'Khẩn cấp'}</span>
+              <div key={fc.id} className="card" style={{ borderColor: '#FECACA', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                  <b style={{ fontSize: '14px', color: '#111827', lineHeight: 1.35 }}>{fc.productName}</b>
+                  <span className="badge-danger" style={{ whiteSpace: 'nowrap' }}>{fc.stock <= 0 ? 'Hết hàng' : 'Khẩn'}</span>
                 </div>
-                <div style={{ fontWeight: 800, fontSize: '14.5px', color: '#111827', marginBottom: '8px' }}>
-                  {fc.productName}
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#4B5563', marginBottom: '5px' }}>
+                    <span>Tồn <b>{fc.stock}</b> / {fc.minStock} {fc.unit}</span>
+                    <b style={{ color: '#B91C1C' }}>{pct}%</b>
+                  </div>
+                  <div style={{ height: '7px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${Math.max(4, pct)}%`, background: '#D32F2F', borderRadius: '999px' }} />
+                  </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#4B5563', marginBottom: '3px' }}>
-                  <span>Tồn kho hiện tại</span>
-                  <b style={{ color: '#111827' }}>{fc.stock} {fc.unit}</b>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#4B5563', marginBottom: '7px' }}>
-                  <span>Mức tồn kho tối thiểu</span>
-                  <b style={{ color: '#111827' }}>{fc.minStock} {fc.unit}</b>
-                </div>
-                <div style={{ height: '7px', background: '#F3F4F6', borderRadius: '999px', overflow: 'hidden', marginBottom: '7px' }}>
-                  <div style={{ height: '100%', width: `${Math.max(4, pct)}%`, background: '#D32F2F', borderRadius: '999px' }} />
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#B91C1C', fontWeight: 600, marginBottom: '10px' }}>
-                  Cần xem xét nhập thêm {missing} {fc.unit} hoặc nhiều hơn.
-                </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button type="button" className="btn-outline" style={{ flex: 1, padding: '6px 10px', fontSize: '12px', borderColor: '#D32F2F', color: '#D32F2F' }} onClick={() => handleQuickInspect(fc)}>
-                    Xem sản phẩm
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <button type="button" className="btn-red" style={{ flex: 1, padding: '6px 12px', fontSize: '12.5px' }} onClick={() => handleQuickInspect(fc)}>
+                    Xử lý ngay
                   </button>
-                  <button type="button" className="btn-red" style={{ padding: '6px 10px', fontSize: '12px' }} onClick={() => toggleResolved(fc.id)}>
-                    Đã xử lý
-                  </button>
+                  <ActionOverflowMenu
+                    compact
+                    label="⋯"
+                    items={[{ label: 'Đánh dấu đã xử lý', onClick: () => toggleResolved(fc.id) }]}
+                  />
                 </div>
               </div>
             );
@@ -295,35 +286,28 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
         </div>
       )}
 
-      {notice.text || notice ? (
-        <div role="status" style={{ padding: '10px 14px', borderRadius: '8px', background: '#F0FDF4', border: '1px solid #86EFAC', color: '#166534', fontSize: '13px', fontWeight: 600 }}>
-          {typeof notice === 'string' ? notice : notice.text}
-        </div>
-      ) : null}
-
-      <div className="wm-query-chips">
-        <button type="button" className={`wm-query-chip ${inboxTab === 'INBOX' ? 'active' : ''}`} onClick={() => setInboxTab('INBOX')}>
-          Hộp thư Thông báo Thông minh ({inboxItems.filter((x) => !x.isRead).length} chưa đọc)
+      {/* Tách gọn 2 tab pill */}
+      <div className="wm-pill-tabs" role="tablist" aria-label="Phân mục cảnh báo và hộp thư">
+        <button type="button" role="tab" aria-selected={inboxTab === 'ALERTS_RULES'} className={`wm-pill-tab ${inboxTab === 'ALERTS_RULES' ? 'active' : ''}`} onClick={() => setInboxTab('ALERTS_RULES')}>
+          Tồn kho &amp; HSD <span className="wm-tab-count">{unresolvedAlerts.length}</span>
         </button>
-        <button type="button" className={`wm-query-chip ${inboxTab === 'ALERTS_RULES' ? 'active' : ''}`} onClick={() => setInboxTab('ALERTS_RULES')}>
-          Cảnh báo Kho &amp; Quy tắc tự động ({unresolvedAlerts.length})
+        <button type="button" role="tab" aria-selected={inboxTab === 'INBOX'} className={`wm-pill-tab ${inboxTab === 'INBOX' ? 'active' : ''}`} onClick={() => setInboxTab('INBOX')}>
+          Hộp thư <span className="wm-tab-count">{inboxItems.filter((x) => !x.isRead).length}</span>
         </button>
       </div>
 
       {inboxTab === 'INBOX' ? (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <h3 style={{ color: '#D32F2F', margin: 0 }}>Trung tâm Thông báo Thông minh (6 nhóm nghiệp vụ)</h3>
-              <div style={{ fontSize: '12.5px', color: '#6B7280', marginTop: '2px' }}>
-                Hợp nhất cảnh báo tồn kho, thông báo đơn hàng, yêu cầu phê duyệt, nhà cung cấp, doanh thu và nhắc lịch kiểm kê vào một hộp thư duy nhất.
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => handleBulkInboxAction('READ')}>Đánh dấu đã đọc</button>
-              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => handleBulkInboxAction('UNREAD')}>Đánh dấu chưa đọc</button>
-              <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px', color: '#B91C1C', borderColor: '#FCA5A5' }} onClick={() => handleBulkInboxAction('DISMISS')}>Ẩn đã chọn</button>
-            </div>
+            <SectionHeader title="Hộp thư thông báo" badge={`${inboxItems.filter((x) => !x.isRead).length} chưa đọc`} />
+            <ActionOverflowMenu
+              label="⋯ Thao tác hộp thư"
+              items={[
+                { label: 'Đánh dấu đã đọc', onClick: () => handleBulkInboxAction('READ') },
+                { label: 'Đánh dấu chưa đọc', onClick: () => handleBulkInboxAction('UNREAD') },
+                { label: 'Ẩn đã chọn', danger: true, onClick: () => handleBulkInboxAction('DISMISS') },
+              ]}
+            />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
@@ -491,23 +475,23 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
                           )}
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            style={{ padding: '3px 8px', fontSize: '11.5px' }}
-                            onClick={() => toggleMuted(a.id)}
-                          >
-                            {a.isMuted ? 'Đang tắt' : 'Đang bật'}
-                          </button>
+                          <span className={a.isMuted ? 'badge-warning' : 'badge-ok'} style={{ fontSize: '11.5px' }}>
+                            {a.isMuted ? 'Đã tắt' : 'Đang bật'}
+                          </span>
                         </td>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', gap: '5px' }}>
-                            <button type="button" className="btn-outline" style={{ padding: '4px 8px', fontSize: '11.5px' }} onClick={() => handleQuickInspect(a)}>
-                              Kiểm tra
+                          <div style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>
+                            <button type="button" className="btn-red" style={{ padding: '4px 10px', fontSize: '11.5px' }} onClick={() => handleQuickInspect(a)}>
+                              Xử lý
                             </button>
-                            <button type="button" className={a.isResolved ? 'btn-outline' : 'btn-red'} style={{ padding: '4px 8px', fontSize: '11.5px' }} onClick={() => toggleResolved(a.id)}>
-                              {a.isResolved ? 'Mở lại' : 'Đã xử lý'}
-                            </button>
+                            <ActionOverflowMenu
+                              compact
+                              label="⋯"
+                              items={[
+                                { label: a.isResolved ? 'Mở lại cảnh báo' : 'Đánh dấu đã xử lý', onClick: () => toggleResolved(a.id) },
+                                { label: a.isMuted ? 'Bật lại thông báo' : 'Tắt thông báo', onClick: () => toggleMuted(a.id) },
+                              ]}
+                            />
                           </div>
                         </td>
                       </tr>

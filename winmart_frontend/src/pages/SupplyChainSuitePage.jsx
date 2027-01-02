@@ -169,21 +169,24 @@ export default function SupplyChainSuitePage({ user = null, quickData = {}, isMa
         </div>
       )}
 
-      <div className="wm-query-chips">
+      <div className="wm-pill-tabs" role="tablist" aria-label="Phân mục điều chuyển và nhà cung cấp">
         {[
-          { id: 'TRANSFERS', label: `Điều chuyển chi nhánh (${transfers.length})` },
-          { id: 'SUPPLIER_PORTAL', label: `Cổng Nhà cung cấp (${supplierPOs.length} PO)` },
-          { id: 'RECALL', label: `Thu hồi lô hàng (${recalls.filter((r) => r.status !== 'Hoàn tất').length} cần xử lý)` },
-          { id: 'PRICE_INTEL', label: 'Trung tâm Kiểm soát giá' },
-          { id: 'EXPIRY_AI', label: 'AI Kiểm soát HSD & Quét OCR' },
+          { id: 'TRANSFERS', label: 'Điều chuyển CN', count: transfers.length },
+          { id: 'SUPPLIER_PORTAL', label: 'Nhà cung cấp', count: supplierPOs.length },
+          { id: 'RECALL', label: 'Thu hồi lô', count: recalls.filter((r) => r.status !== 'Hoàn tất').length },
+          { id: 'PRICE_INTEL', label: 'Kiểm soát giá' },
+          { id: 'EXPIRY_AI', label: 'Kiểm soát HSD & OCR' },
         ].map((tb) => (
           <button
             key={tb.id}
             type="button"
-            className={`wm-query-chip ${activeTab === tb.id ? 'active' : ''}`}
+            role="tab"
+            aria-selected={activeTab === tb.id}
+            className={`wm-pill-tab ${activeTab === tb.id ? 'active' : ''}`}
             onClick={() => setActiveTab(tb.id)}
           >
             {tb.label}
+            {typeof tb.count === 'number' && <span className="wm-tab-count">{tb.count}</span>}
           </button>
         ))}
       </div>
@@ -192,10 +195,9 @@ export default function SupplyChainSuitePage({ user = null, quickData = {}, isMa
       {activeTab === 'TRANSFERS' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
               <SectionHeader
-                title="Đề xuất điều chuyển tự động giữa các chi nhánh"
-                description="Hệ thống tự phát hiện chi nhánh thừa tồn và chi nhánh thiếu hụt để cân bằng hàng hóa"
+                title="Đề xuất điều chuyển chi nhánh"
                 badge={`${imbalances.length} chênh lệch`}
               />
               <button
@@ -216,9 +218,8 @@ export default function SupplyChainSuitePage({ user = null, quickData = {}, isMa
                 <thead>
                   <tr>
                     <th>Sản phẩm</th>
-                    <th>Chi nhánh xuất (Dư)</th>
-                    <th>Chi nhánh nhận (Thiếu)</th>
-                    <th>Đề xuất chuyển</th>
+                    <th>Luồng điều chuyển</th>
+                    <th>Cần chuyển</th>
                     <th>Thao tác</th>
                   </tr>
                 </thead>
@@ -226,12 +227,17 @@ export default function SupplyChainSuitePage({ user = null, quickData = {}, isMa
                   {imbalances.slice(0, 6).map((sug) => (
                     <tr key={`${sug.MaSP}-${sug.toBranchId}`}>
                       <td><b>{sug.TenSP}</b><div style={{ fontSize: '11.5px', color: '#6B7280' }}>{sug.MaSP}</div></td>
-                      <td>{sug.fromBranchName} (<b style={{ color: '#16A34A' }}>dư {sug.fromQty}</b>)</td>
-                      <td>{sug.toBranchName} (<b style={{ color: '#DC2626' }}>còn {sug.toQty}</b>)</td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12.5px' }}>
+                          <span><b>{sug.fromBranchName}</b> <span className="badge-ok">dư {sug.fromQty}</span></span>
+                          <span style={{ color: '#9CA3AF', fontWeight: 700 }}>→</span>
+                          <span><b>{sug.toBranchName}</b> <span className="badge-danger">còn {sug.toQty}</span></span>
+                        </div>
+                      </td>
                       <td><b style={{ color: '#D32F2F' }}>{sug.suggestedQty} {sug.DonVi}</b></td>
                       <td>
-                        <button type="button" className="btn-outline" style={{ padding: '4px 9px', fontSize: '12px' }} onClick={() => handleQuickCreateTransfer(sug)}>
-                          Tạo lệnh chuyển
+                        <button type="button" className="btn-red" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => handleQuickCreateTransfer(sug)}>
+                          Tạo lệnh
                         </button>
                       </td>
                     </tr>
@@ -243,8 +249,7 @@ export default function SupplyChainSuitePage({ user = null, quickData = {}, isMa
 
           <div className="card">
             <SectionHeader
-              title="Danh sách Lệnh điều chuyển kho (Transfer Orders)"
-              description="Quy trình chuẩn: Chờ xuất kho → Đang vận chuyển → Xác nhận nhận hàng (toàn bộ / một phần)"
+              title="Danh sách lệnh điều chuyển"
               badge={`${transfers.length} lệnh`}
             />
             <div className="table-wrap" style={{ marginTop: '10px' }}>

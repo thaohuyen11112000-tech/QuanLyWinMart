@@ -54,7 +54,7 @@ import {
   readSavedPricingMap,
   writeSavedPricingMap,
 } from '../data/catalogPricingStore.js';
-import { BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
+import { ActionOverflowMenu, BreadcrumbBar, DetailModal, SectionHeader } from '../components/HierarchyUi.jsx';
 import {
   STORAGE_GROUPS,
   classifyStorageGroup,
@@ -159,6 +159,7 @@ export default function WarehousePage({ user, intent }) {
   const [selectedLocation, setSelectedLocation] = useState('');
   const [quickSection, setQuickSection] = useState('INVENTORY');
   const [alertFilterMode, setAlertFilterMode] = useState('');
+  const [showWhFilters, setShowWhFilters] = useState(false);
 
   const [showQuickStocktakeModal, setShowQuickStocktakeModal] = useState(false);
   const [quickStocktakeQuery, setQuickStocktakeQuery] = useState('');
@@ -1969,33 +1970,28 @@ export default function WarehousePage({ user, intent }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <style>{`
-        .wh-sidebar-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
-        .wh-side-item { width: 100%; text-align: left; background: transparent; border: none; border-radius: 6px; padding: 7px 10px; font-size: 13px; color: #1f2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-        .wh-side-item:hover { background: #f9fafb; }
-        .wh-side-item.active { background: #FFF5F5; border: 1px solid #FECACA; color: #D32F2F; font-weight: 700; }
-        .wh-entry-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-        .wh-entry-btn { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 11px 14px; text-align: left; cursor: pointer; }
-        .wh-entry-btn:hover { background: #FFF5F5; border-color: #FECACA; }
-        .wh-entry-btn.active { background: #FFF5F5; border-color: #D32F2F; box-shadow: inset 3px 0 0 #D32F2F; }
-        .wh-entry-title { font-size: 13.5px; font-weight: 800; color: #1F2937; }
-        .wh-entry-btn.active .wh-entry-title { color: #B71C1C; }
-        .wh-entry-sub { font-size: 11.5px; color: #6B7280; margin-top: 2px; }
+        .wh-sidebar-layout { display: flex; flex-direction: column; gap: 14px; }
+        .wh-filter-drawer { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; padding: 14px 16px; background: #FAFAFA; border: 1px solid #E5E7EB; border-radius: 12px; margin-bottom: 12px; }
+        .wh-filter-col { display: flex; flex-direction: column; gap: 6px; }
+        .wh-filter-title { font-size: 11.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 2px; }
+        .wh-side-item { width: 100%; text-align: left; background: #FFFFFF; border: 1px solid #F3F4F6; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: #1f2937; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 6px; transition: all 0.16s ease; }
+        .wh-side-item:hover { background: #FFF5F5; border-color: #FECACA; transform: translateX(3px); }
+        .wh-side-item.active { background: #FFF5F5; border-color: #D32F2F; color: #D32F2F; font-weight: 700; }
         .wh-active-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
         .wh-filter-tag { display: inline-flex; align-items: center; gap: 6px; background: #FFF5F5; color: #B71C1C; border: 1px solid #FECACA; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
         .wh-filter-tag button { background: transparent; border: none; color: #B71C1C; font-weight: 800; cursor: pointer; padding: 0 2px; line-height: 1; }
-        .wh-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #E5E7EB; border-radius: 10px; background: #FFFFFF; }
+        .wh-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #F3F4F6; border-radius: 12px; background: #FFFFFF; }
         .wh-table-wrap table { width: 100%; border-collapse: collapse; margin-top: 0; }
-        .wh-table-wrap th { background: #FFF5F5; color: #991B1B; border-bottom: 1px solid #FECACA; padding: 11px 14px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-        .wh-table-wrap td { padding: 12px 14px; border-bottom: 1px solid #F3F4F6; font-size: 13px; vertical-align: middle; }
-        .wh-table-wrap tbody tr:hover { background: #FFF5F5; }
-        .wh-action-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: nowrap; white-space: nowrap; }
-        .wh-action-btn { background: #FFFFFF; color: #374151; border: 1px solid #D1D5DB; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .wh-table-wrap th { background: #FAFAFA; color: #6B7280; border-bottom: 1px solid #E5E7EB; padding: 12px 16px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .wh-table-wrap td { padding: 12px 16px; border-bottom: 1px solid #F3F4F6; font-size: 13px; vertical-align: middle; }
+        .wh-table-wrap tbody tr { transition: background 0.16s ease, box-shadow 0.16s ease; }
+        .wh-table-wrap tbody tr:hover { background: #FFF8F8; box-shadow: inset 3px 0 0 #D32F2F; }
+        .wh-action-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+        .wh-action-btn { background: #FFFFFF; color: #374151; border: 1px solid #E5E7EB; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .wh-action-btn:hover:not(:disabled) { border-color: #D32F2F; color: #D32F2F; background: #FFF5F5; }
         .wh-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-        .wh-tier-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-        .wh-tier-card:hover { border-color: #D32F2F; background: #FFF5F5; }
-        @media (max-width: 960px) { .wh-sidebar-layout { grid-template-columns: 1fr; } .wh-entry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 520px) { .wh-entry-strip { grid-template-columns: 1fr; } }
+        .wh-tier-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease; }
+        .wh-tier-card:hover { border-color: #FCA5A5; background: #FFFBFB; transform: translateY(-4px) scale(1.01); box-shadow: 0 12px 24px -10px rgba(211, 47, 47, 0.16); }
       `}</style>
 
       {notice.text && (
@@ -2032,182 +2028,7 @@ export default function WarehousePage({ user, intent }) {
       )}
 
       <div className="wh-sidebar-layout">
-        <aside className="card" style={{ padding: '12px' }}>
-          <div style={{ fontSize: '12px', fontWeight: 700, color: '#D32F2F', textTransform: 'uppercase', padding: '4px 8px 8px 8px', borderBottom: '1px solid #e5e7eb', marginBottom: '8px' }}>
-            Nhóm kho &amp; Cảnh báo
-          </div>
-
-          <button
-            type="button"
-            className={`wh-side-item ${!selectedStorageId && !selectedCategoryKey && !alertFilterMode && !isSearchMode ? 'active' : ''}`}
-            onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(''); setSearchText(''); }}
-          >
-            <span>Tất cả nhóm bảo quản</span>
-            <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalized.length}</span>
-          </button>
-
-          {storageCards.map((g) => {
-            const storageLimit = lowStockConfig?.byStorage?.[g.id] ?? 15;
-            return (
-              <button
-                key={g.id}
-                type="button"
-                className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
-                onClick={() => {
-                  setAlertFilterMode('');
-                  const nextId = selectedStorageId === g.id ? '' : g.id;
-                  setSelectedStorageId(nextId);
-                  setSelectedCategoryKey('');
-                }}
-              >
-                <span>{g.shortTitle} <span style={{ fontSize: '11px', color: '#9CA3AF' }}>(&le;{storageLimit})</span></span>
-                <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
-              </button>
-            );
-          })}
-
-          <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 8px 6px 8px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280' }}>Cảnh báo tồn &amp; HSD</span>
-              <button
-                type="button"
-                onClick={openThresholdConfigModal}
-                style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}
-              >
-                Sửa ngưỡng
-              </button>
-            </div>
-            <button
-              type="button"
-              className={`wh-side-item ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`}
-              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED'); }}
-            >
-              <span>Đã quá hạn (&lt; 0n)</span>
-              <span style={{ fontSize: '11.5px', color: '#b91c1c', fontWeight: 700 }}>{expiredList.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`wh-side-item ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`}
-              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE'); }}
-            >
-              <span>Cận date (0–3n)</span>
-              <span style={{ fontSize: '11.5px', color: '#b45309', fontWeight: 700 }}>{nearDateList.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`wh-side-item ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`}
-              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
-            >
-              <span>Tồn thấp (theo loại)</span>
-              <span style={{ fontSize: '11.5px', color: '#B71C1C', fontWeight: 700 }}>{lowStockList.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`wh-side-item ${alertFilterMode === 'SLOW_90D' ? 'active' : ''}`}
-              onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(alertFilterMode === 'SLOW_90D' ? '' : 'SLOW_90D'); }}
-            >
-              <span>Chậm xuất (90 ngày)</span>
-              <span style={{ fontSize: '11.5px', color: '#4B5563', fontWeight: 700 }}>{slowMovingCodes.count}</span>
-            </button>
-            <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 4px 8px' }}>
-                Vị trí lưu trữ
-              </div>
-              {locationSummaryList.map((loc) => (
-                <button
-                  key={loc.location}
-                  type="button"
-                  className={`wh-side-item ${selectedLocation === loc.location ? 'active' : ''}`}
-                  style={{ padding: '5px 8px', fontSize: '12px' }}
-                  onClick={() => {
-                    setSelectedLocation(selectedLocation === loc.location ? '' : loc.location);
-                    setQuickSection('INVENTORY');
-                  }}
-                >
-                  <span>{loc.location.replace(' (Kho sau)', '').replace(' (Kệ bán)', '')}</span>
-                  <span style={{ fontSize: '11px', color: '#6b7280' }}>{loc.itemCount}</span>
-                </button>
-              ))}
-            </div>
-            <div style={{ marginTop: '6px', padding: '7px 8px', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '6px', fontSize: '11px', color: '#4B5563', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Đông lạnh:</span>
-                <input
-                  aria-label="Ngưỡng tồn Đông lạnh"
-                  type="number"
-                  min="0"
-                  value={lowStockConfig?.byStorage?.FROZEN ?? 8}
-                  onChange={(e) => {
-                    const next = saveLowStockConfig({
-                      ...lowStockConfig,
-                      byStorage: { ...lowStockConfig.byStorage, FROZEN: Math.max(0, Number(e.target.value) || 0) },
-                    });
-                    setLowStockConfig(next);
-                  }}
-                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Hàng mát:</span>
-                <input
-                  aria-label="Ngưỡng tồn Hàng mát"
-                  type="number"
-                  min="0"
-                  value={lowStockConfig?.byStorage?.COOL ?? 12}
-                  onChange={(e) => {
-                    const next = saveLowStockConfig({
-                      ...lowStockConfig,
-                      byStorage: { ...lowStockConfig.byStorage, COOL: Math.max(0, Number(e.target.value) || 0) },
-                    });
-                    setLowStockConfig(next);
-                  }}
-                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Nhiệt độ thường:</span>
-                <input
-                  aria-label="Ngưỡng tồn Nhiệt độ thường"
-                  type="number"
-                  min="0"
-                  value={lowStockConfig?.byStorage?.DRY ?? 15}
-                  onChange={(e) => {
-                    const next = saveLowStockConfig({
-                      ...lowStockConfig,
-                      byStorage: { ...lowStockConfig.byStorage, DRY: Math.max(0, Number(e.target.value) || 0) },
-                    });
-                    setLowStockConfig(next);
-                  }}
-                  style={{ width: '48px', padding: '2px 4px', fontSize: '11px' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {categoryCards.length > 0 && (
-            <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6b7280', padding: '0 8px 6px 8px' }}>
-                Loại sản phẩm
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxHeight: '220px', overflowY: 'auto' }}>
-                {categoryCards.map((cat) => (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    className={`wh-side-item ${selectedCategoryKey === cat.key ? 'active' : ''}`}
-                    style={{ padding: '5px 8px', fontSize: '12px' }}
-                    onClick={() => { setAlertFilterMode(''); setSelectedCategoryKey(selectedCategoryKey === cat.key ? '' : cat.key); }}
-                  >
-                    <span>{cat.tenLoai}</span>
-                    <span style={{ fontSize: '11px', color: '#6b7280' }}>{cat.items.length}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </aside>
-
-        <section className="card">
+        <section className="card" style={{ padding: '18px 20px' }}>
           {lowStockList.length > 0 && (
             <div
               role="alert"
@@ -2217,178 +2038,332 @@ export default function WarehousePage({ user, intent }) {
                 alignItems: 'center',
                 gap: '10px',
                 flexWrap: 'wrap',
-                padding: '9px 12px',
-                marginBottom: '12px',
-                borderRadius: '8px',
+                padding: '9px 14px',
+                marginBottom: '14px',
+                borderRadius: '10px',
                 background: '#FEF2F2',
-                border: '1px solid #FCA5A5',
+                border: '1px solid #FECACA',
                 color: '#991B1B',
                 fontSize: '12.5px',
               }}
             >
               <span>
-                <b>Cảnh báo đặt hàng lại:</b> Có <b>{lowStockList.length}</b> mặt hàng dưới ngưỡng an toàn (thuộc <b>{lowStockBySupplier.length}</b> nhà cung cấp).
+                <b>Cảnh báo tồn thấp:</b> {lowStockList.length} mặt hàng dưới ngưỡng an toàn ({lowStockBySupplier.length} NCC).
               </span>
               <button
                 type="button"
                 className="btn-red"
-                style={{ padding: '4px 10px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                style={{ padding: '5px 11px', fontSize: '12px', whiteSpace: 'nowrap' }}
                 onClick={() => {
                   clearAllFilters();
                   setQuickSection('REORDER');
                 }}
               >
-                Xem sắp hết theo NCC
+                Xem đề xuất nhập
               </button>
             </div>
           )}
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '10px', marginBottom: '12px' }} aria-label="Thống kê kho nhanh">
-                <button
-                  type="button"
-                  onClick={() => { clearAllFilters(); setQuickSection('INVENTORY'); }}
-                  style={{ textAlign: 'left', background: '#FFFFFF', border: !alertFilterMode ? '1.5px solid #D32F2F' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng số mã sản phẩm (SKU)</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#111827', marginTop: '3px' }}>{normalized.length.toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#16A34A', fontWeight: 700, marginTop: '2px' }}>{categoryCards.length} loại · {supplierSummaryList.length} NCC</div>
-                </button>
-                <div
-                  style={{ textAlign: 'left', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px' }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tổng SL đơn vị tồn kho</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#D32F2F', marginTop: '3px' }}>{totalUnitsInStock.toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#4B5563', fontWeight: 600, marginTop: '2px' }}>
-                    {canViewCost ? `Giá trị: ${totalWarehouseValue.toLocaleString()}đ` : 'Tổng tồn khả dụng & dự trữ'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}
-                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'LOW_STOCK' ? '1.5px solid #D97706' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Tồn kho thấp</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#D97706', marginTop: '3px' }}>{lowStockList.length.toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#92400E', fontWeight: 600, marginTop: '2px' }}>Đề xuất nhập {lowStockBySupplier.length} NCC</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'OUT_OF_STOCK' ? '' : 'OUT_OF_STOCK'); }}
-                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'OUT_OF_STOCK' ? '1.5px solid #DC2626' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Hết hàng (Tồn = 0)</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#DC2626', marginTop: '3px' }}>{outOfStockList.length.toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#B91C1C', fontWeight: 600, marginTop: '2px' }}>Cần nhập bổ sung ngay</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? 'EXPIRED' : 'NEAR_DATE'); }}
-                  style={{ textAlign: 'left', background: '#FFFFFF', border: alertFilterMode === 'NEAR_DATE' || alertFilterMode === 'EXPIRED' ? '1.5px solid #B91C1C' : '1px solid #E5E7EB', borderRadius: '10px', padding: '11px 14px', cursor: 'pointer' }}
-                >
-                  <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#6B7280' }}>Cận date / Quá hạn</div>
-                  <div style={{ fontSize: '20px', fontWeight: 800, color: '#B91C1C', marginTop: '3px' }}>{(nearDateList.length + expiredList.length).toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#6B7280', fontWeight: 600, marginTop: '2px' }}>Cận: {nearDateList.length} · Quá hạn: {expiredList.length}</div>
-                </button>
-              </div>
-
-          <div className="wh-entry-strip" role="tablist" aria-label="Lối vào nhanh quản lý kho">
-            <button type="button" role="tab" aria-selected={quickSection === 'PRODUCTS'} className={`wh-entry-btn ${quickSection === 'PRODUCTS' ? 'active' : ''}`} onClick={() => setQuickSection('PRODUCTS')}>
-              <div className="wh-entry-title">Danh sách sản phẩm</div>
-              <div className="wh-entry-sub">{normalized.length} mã SKU</div>
+          {/* 1 hàng tối đa 4 thẻ KPI gọn */}
+          <div className="wm-kpi-row-4" style={{ marginBottom: '14px' }} aria-label="Thống kê kho nhanh">
+            <button
+              type="button"
+              className={`wm-kpi-card ${!alertFilterMode && quickSection === 'INVENTORY' ? 'is-active' : ''}`}
+              onClick={() => { clearAllFilters(); setQuickSection('INVENTORY'); }}
+            >
+              <div className="wm-kpi-label">Tổng SKU</div>
+              <div className="wm-kpi-value">{normalized.length.toLocaleString()}</div>
+              <div className="wm-kpi-sub" style={{ color: '#16A34A' }}>{categoryCards.length} loại · {supplierSummaryList.length} NCC</div>
             </button>
-            <button type="button" role="tab" aria-selected={quickSection === 'INVENTORY'} className={`wh-entry-btn ${quickSection === 'INVENTORY' ? 'active' : ''}`} onClick={() => setQuickSection('INVENTORY')}>
-              <div className="wh-entry-title">Tồn kho</div>
-              <div className="wh-entry-sub">Cận date: {nearDateList.length} · Quá hạn: {expiredList.length}</div>
+            <div className="wm-kpi-card" style={{ cursor: 'default' }}>
+              <div className="wm-kpi-label">Tổng SL tồn</div>
+              <div className="wm-kpi-value" style={{ color: '#D32F2F' }}>{totalUnitsInStock.toLocaleString()}</div>
+              <div className="wm-kpi-sub">{canViewCost ? `Giá trị: ${totalWarehouseValue.toLocaleString()}đ` : 'Đơn vị tồn khả dụng'}</div>
+            </div>
+            <button
+              type="button"
+              className={`wm-kpi-card ${alertFilterMode === 'LOW_STOCK' || alertFilterMode === 'OUT_OF_STOCK' ? 'is-active' : ''}`}
+              onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? 'OUT_OF_STOCK' : 'LOW_STOCK'); }}
+            >
+              <div className="wm-kpi-label">Sắp hết / Hết hàng</div>
+              <div className="wm-kpi-value" style={{ color: '#D97706' }}>{(lowStockList.length + outOfStockList.length).toLocaleString()}</div>
+              <div className="wm-kpi-sub" style={{ color: '#92400E' }}>Thấp: {lowStockList.length} · Hết: {outOfStockList.length}</div>
             </button>
-            <button type="button" role="tab" aria-selected={quickSection === 'REORDER'} className={`wh-entry-btn ${quickSection === 'REORDER' ? 'active' : ''}`} onClick={() => { clearAllFilters(); setQuickSection('REORDER'); }}>
-              <div className="wh-entry-title">Đặt lại theo NCC</div>
-              <div className="wh-entry-sub" style={{ color: lowStockList.length > 0 ? '#B91C1C' : '#6B7280', fontWeight: lowStockList.length > 0 ? 700 : 400 }}>{lowStockList.length} SP · {lowStockBySupplier.length} NCC</div>
-            </button>
-            <button type="button" role="tab" aria-selected={quickSection === 'IMPORT'} className={`wh-entry-btn ${quickSection === 'IMPORT' ? 'active' : ''}`} onClick={() => setQuickSection('IMPORT')}>
-              <div className="wh-entry-title">Phiếu Nhập &amp; Xuất kho</div>
-              <div className="wh-entry-sub">{groupedImportSlips.length} nhập · {groupedDisposalSlips.length + groupedSalesExportSlips.length} xuất</div>
-            </button>
-            <button type="button" role="tab" aria-selected={quickSection === 'SUPPLIERS'} className={`wh-entry-btn ${quickSection === 'SUPPLIERS' ? 'active' : ''}`} onClick={() => { setSelectedSupplierId(''); setQuickSection('SUPPLIERS'); }}>
-              <div className="wh-entry-title">Nhà cung cấp</div>
-              <div className="wh-entry-sub">{supplierSummaryList.length} đối tác cung ứng</div>
+            <button
+              type="button"
+              className={`wm-kpi-card ${alertFilterMode === 'NEAR_DATE' || alertFilterMode === 'EXPIRED' ? 'is-active' : ''}`}
+              onClick={() => { setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? 'EXPIRED' : 'NEAR_DATE'); }}
+            >
+              <div className="wm-kpi-label">Cận date / Quá hạn</div>
+              <div className="wm-kpi-value" style={{ color: '#B91C1C' }}>{(nearDateList.length + expiredList.length).toLocaleString()}</div>
+              <div className="wm-kpi-sub">Cận: {nearDateList.length} · Quá hạn: {expiredList.length}</div>
             </button>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <h3 style={{ color: '#D32F2F', margin: 0 }}>Quản lý kho &amp; hạn sử dụng</h3>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Tìm mã, tên SP, loại, NCC..." style={{ minWidth: '190px', fontSize: '13px', padding: '6px 9px' }} />
-              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={handleExportInventoryCsv}>
-                Xuất CSV kho
-              </button>
-              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openThresholdConfigModal}>
-                Ngưỡng tồn theo loại
+          {/* 1 hàng Tab ngang dạng pill gọn */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+            <div className="wm-pill-tabs" role="tablist" aria-label="Phân mục quản lý kho">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickSection === 'INVENTORY' || quickSection === 'PRODUCTS'}
+                className={`wm-pill-tab ${quickSection === 'INVENTORY' || quickSection === 'PRODUCTS' ? 'active' : ''}`}
+                onClick={() => setQuickSection('INVENTORY')}
+              >
+                Tồn kho <span className="wm-tab-count">{normalized.length}</span>
               </button>
               <button
                 type="button"
-                className="btn-outline"
-                style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap', borderColor: '#B71C1C', color: '#B71C1C' }}
-                onClick={() => {
-                  setHistoryTab('movements');
-                  setShowHistoryModal(true);
-                }}
+                role="tab"
+                aria-selected={quickSection === 'REORDER'}
+                className={`wm-pill-tab ${quickSection === 'REORDER' ? 'active' : ''}`}
+                onClick={() => { clearAllFilters(); setQuickSection('REORDER'); }}
               >
-                Sổ biến động kho ({movements.length})
+                Đặt lại NCC <span className="wm-tab-count">{lowStockList.length}</span>
               </button>
-              <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => openLotsAndPriceHistoryModal('lots')}>
-                Lô FEFO &amp; Lịch sử giá
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickSection === 'IMPORT'}
+                className={`wm-pill-tab ${quickSection === 'IMPORT' ? 'active' : ''}`}
+                onClick={() => setQuickSection('IMPORT')}
+              >
+                Phiếu Nhập/Xuất <span className="wm-tab-count">{groupedImportSlips.length + groupedDisposalSlips.length}</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={quickSection === 'SUPPLIERS'}
+                className={`wm-pill-tab ${quickSection === 'SUPPLIERS' ? 'active' : ''}`}
+                onClick={() => { setSelectedSupplierId(''); setQuickSection('SUPPLIERS'); }}
+              >
+                Nhà cung cấp <span className="wm-tab-count">{supplierSummaryList.length}</span>
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="Tìm mã, tên SP, loại, NCC..." style={{ minWidth: '200px', fontSize: '13px', padding: '7px 11px' }} />
+              <button
+                type="button"
+                className={`btn-outline ${showWhFilters ? 'wm-filter-active' : ''}`}
+                style={{
+                  padding: '7px 12px',
+                  fontSize: '12.5px',
+                  whiteSpace: 'nowrap',
+                  borderColor: showWhFilters || activeFilterTags.length > 0 ? '#D32F2F' : '#D1D5DB',
+                  color: showWhFilters || activeFilterTags.length > 0 ? '#D32F2F' : '#374151',
+                  background: showWhFilters || activeFilterTags.length > 0 ? '#FFF5F5' : '#FFFFFF',
+                }}
+                onClick={() => setShowWhFilters((v) => !v)}
+              >
+                Bộ lọc{activeFilterTags.length > 0 ? ` (${activeFilterTags.length})` : ''}
+              </button>
+              <ActionOverflowMenu
+                label="⋯ Thao tác"
+                items={[
+                  { label: 'Xuất CSV kho', onClick: handleExportInventoryCsv },
+                  ...(canManageWarehouse
+                    ? [
+                        {
+                          label: 'Nhập CSV',
+                          onClick: () => {
+                            const sampleCode = normalized[0]?.MaSP || 'GRB0001';
+                            setCsvInputText(`MaSP,TenSP,SoLuongTonKho,GiaBan,HSD,MaLo,ViTri\n${sampleCode},,35,,2027-06-30,LOT-CSV-01,Kho lưu trữ (Kho sau)`);
+                            setShowCsvModal(true);
+                          },
+                        },
+                        { label: 'Kiểm đếm nhanh', onClick: () => { setQuickStocktakeCounts({}); setShowQuickStocktakeModal(true); } },
+                        {
+                          label: `${canEditPrice ? 'Cập nhật hàng loạt' : 'Cập nhật tồn / HSD hàng loạt'}${selectedMaSPs.length > 0 ? ` (${selectedMaSPs.length})` : ''}`,
+                          onClick: () => openBulkUpdateModal(),
+                        },
+                      ]
+                    : []),
+                  { label: 'Ngưỡng tồn theo loại', onClick: openThresholdConfigModal },
+                  { label: `Sổ biến động kho (${movements.length})`, onClick: () => { setHistoryTab('movements'); setShowHistoryModal(true); } },
+                  { label: 'Lô FEFO & Lịch sử giá', onClick: () => openLotsAndPriceHistoryModal('lots') },
+                ]}
+              />
               {canManageWarehouse && (
-                <>
-                  <button type="button" className="btn-outline" style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={() => { setQuickStocktakeCounts({}); setShowQuickStocktakeModal(true); }}>
-                    Kiểm đếm nhanh
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ padding: '6px 11px', fontSize: '12.5px', whiteSpace: 'nowrap' }}
-                    onClick={() => {
-                      const sampleCode = normalized[0]?.MaSP || 'GRB0001';
-                      setCsvInputText(`MaSP,TenSP,SoLuongTonKho,GiaBan,HSD,MaLo,ViTri\n${sampleCode},,35,,2027-06-30,LOT-CSV-01,Kho lưu trữ (Kho sau)`);
-                      setShowCsvModal(true);
-                    }}
-                  >
-                    Nhập CSV
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-outline"
-                    style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap', borderColor: '#D32F2F', color: '#D32F2F' }}
-                    onClick={() => openBulkUpdateModal()}
-                  >
-                    {canEditPrice ? 'Cập nhật hàng loạt (Giá / Tồn / HSD)' : 'Cập nhật tồn / HSD hàng loạt'}{selectedMaSPs.length > 0 ? ` · ${selectedMaSPs.length}` : ''}
-                  </button>
-                  <button type="button" className="btn-red" style={{ padding: '6px 12px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openCreateModal}>
-                    + Thêm sản phẩm
-                  </button>
-                </>
+                <button type="button" className="btn-red" style={{ padding: '7px 14px', fontSize: '12.5px', whiteSpace: 'nowrap' }} onClick={openCreateModal}>
+                  + Thêm sản phẩm
+                </button>
               )}
             </div>
           </div>
 
-          <div className="wm-query-chips" style={{ marginBottom: '10px', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#6B7280', marginRight: '2px' }}>Lọc nhanh:</span>
-            <button type="button" className={`wm-query-chip ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED'); }}>
-              Quá hạn ({expiredList.length})
-            </button>
-            <button type="button" className={`wm-query-chip ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE'); }}>
-              Cận date 0–3 ngày ({nearDateList.length})
-            </button>
-            <button type="button" className={`wm-query-chip ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}>
-              Sắp hết tồn ({lowStockList.length})
-            </button>
-            <button type="button" className={`wm-query-chip ${alertFilterMode === 'SLOW_90D' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'SLOW_90D' ? '' : 'SLOW_90D'); }}>
-              Chậm xuất 90 ngày ({slowMovingCodes.count})
-            </button>
-            <button type="button" className={`wm-query-chip ${selectedStorageId === 'COOL' && !selectedCategoryKey ? 'active' : ''}`} onClick={() => { setAlertFilterMode(''); setQuickSection('INVENTORY'); setSelectedStorageId(selectedStorageId === 'COOL' ? '' : 'COOL'); setSelectedCategoryKey(''); }}>
-              Hàng mát
-            </button>
-          </div>
+          {showWhFilters && (
+            <div className="wh-filter-drawer" aria-label="Bộ lọc kho nâng cao">
+              <div className="wh-filter-col">
+                <div className="wh-filter-title">Nhóm bảo quản</div>
+                <button
+                  type="button"
+                  className={`wh-side-item ${!selectedStorageId && !selectedCategoryKey && !alertFilterMode && !isSearchMode ? 'active' : ''}`}
+                  onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setAlertFilterMode(''); setSearchText(''); }}
+                >
+                  <span>Tất cả nhóm bảo quản</span>
+                  <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{normalized.length}</span>
+                </button>
+                {storageCards.map((g) => {
+                  const storageLimit = lowStockConfig?.byStorage?.[g.id] ?? 15;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      className={`wh-side-item ${selectedStorageId === g.id && !selectedCategoryKey ? 'active' : ''}`}
+                      onClick={() => {
+                        setAlertFilterMode('');
+                        setSelectedStorageId(selectedStorageId === g.id ? '' : g.id);
+                        setSelectedCategoryKey('');
+                        setQuickSection('INVENTORY');
+                      }}
+                    >
+                      <span>{g.shortTitle} <span style={{ fontSize: '11px', color: '#9CA3AF' }}>(&le;{storageLimit})</span></span>
+                      <span style={{ fontSize: '11.5px', color: '#6b7280' }}>{g.items.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="wh-filter-col">
+                <div className="wh-filter-title">Cảnh báo tồn &amp; HSD</div>
+                <button type="button" className={`wh-side-item ${alertFilterMode === 'EXPIRED' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'EXPIRED' ? '' : 'EXPIRED'); }}>
+                  <span>Đã quá hạn (&lt; 0n)</span>
+                  <span style={{ fontSize: '11.5px', color: '#b91c1c', fontWeight: 700 }}>{expiredList.length}</span>
+                </button>
+                <button type="button" className={`wh-side-item ${alertFilterMode === 'NEAR_DATE' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'NEAR_DATE' ? '' : 'NEAR_DATE'); }}>
+                  <span>Cận date (0–3n)</span>
+                  <span style={{ fontSize: '11.5px', color: '#b45309', fontWeight: 700 }}>{nearDateList.length}</span>
+                </button>
+                <button type="button" className={`wh-side-item ${alertFilterMode === 'LOW_STOCK' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'LOW_STOCK' ? '' : 'LOW_STOCK'); }}>
+                  <span>Tồn thấp (theo loại)</span>
+                  <span style={{ fontSize: '11.5px', color: '#B71C1C', fontWeight: 700 }}>{lowStockList.length}</span>
+                </button>
+                <button type="button" className={`wh-side-item ${alertFilterMode === 'SLOW_90D' ? 'active' : ''}`} onClick={() => { setSelectedStorageId(''); setSelectedCategoryKey(''); setQuickSection('INVENTORY'); setAlertFilterMode(alertFilterMode === 'SLOW_90D' ? '' : 'SLOW_90D'); }}>
+                  <span>Chậm xuất (90 ngày)</span>
+                  <span style={{ fontSize: '11.5px', color: '#4B5563', fontWeight: 700 }}>{slowMovingCodes.count}</span>
+                </button>
+              </div>
+
+              <div className="wh-filter-col">
+                <div className="wh-filter-title">Vị trí &amp; Ngưỡng nhanh</div>
+                {locationSummaryList.map((loc) => (
+                  <button
+                    key={loc.location}
+                    type="button"
+                    className={`wh-side-item ${selectedLocation === loc.location ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedLocation(selectedLocation === loc.location ? '' : loc.location);
+                      setQuickSection('INVENTORY');
+                    }}
+                  >
+                    <span>{loc.location.replace(' (Kho sau)', '').replace(' (Kệ bán)', '')}</span>
+                    <span style={{ fontSize: '11px', color: '#6b7280' }}>{loc.itemCount}</span>
+                  </button>
+                ))}
+                <div style={{ marginTop: '4px', padding: '8px', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '8px', fontSize: '11.5px', color: '#4B5563', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Ngưỡng Đông lạnh:</span>
+                    <input
+                      aria-label="Ngưỡng tồn Đông lạnh"
+                      type="number"
+                      min="0"
+                      value={lowStockConfig?.byStorage?.FROZEN ?? 8}
+                      onChange={(e) => {
+                        const next = saveLowStockConfig({
+                          ...lowStockConfig,
+                          byStorage: { ...lowStockConfig.byStorage, FROZEN: Math.max(0, Number(e.target.value) || 0) },
+                        });
+                        setLowStockConfig(next);
+                      }}
+                      style={{ width: '52px', padding: '2px 5px', fontSize: '11.5px' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Ngưỡng Hàng mát:</span>
+                    <input
+                      aria-label="Ngưỡng tồn Hàng mát"
+                      type="number"
+                      min="0"
+                      value={lowStockConfig?.byStorage?.COOL ?? 12}
+                      onChange={(e) => {
+                        const next = saveLowStockConfig({
+                          ...lowStockConfig,
+                          byStorage: { ...lowStockConfig.byStorage, COOL: Math.max(0, Number(e.target.value) || 0) },
+                        });
+                        setLowStockConfig(next);
+                      }}
+                      style={{ width: '52px', padding: '2px 5px', fontSize: '11.5px' }}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Ngưỡng Thường:</span>
+                    <input
+                      aria-label="Ngưỡng tồn Nhiệt độ thường"
+                      type="number"
+                      min="0"
+                      value={lowStockConfig?.byStorage?.DRY ?? 15}
+                      onChange={(e) => {
+                        const next = saveLowStockConfig({
+                          ...lowStockConfig,
+                          byStorage: { ...lowStockConfig.byStorage, DRY: Math.max(0, Number(e.target.value) || 0) },
+                        });
+                        setLowStockConfig(next);
+                      }}
+                      style={{ width: '52px', padding: '2px 5px', fontSize: '11.5px' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {categoryCards.length > 0 && (
+                <div className="wh-filter-col">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="wh-filter-title">Loại sản phẩm</span>
+                    <button type="button" onClick={openThresholdConfigModal} style={{ background: 'transparent', border: 'none', color: '#D32F2F', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
+                      Sửa ngưỡng
+                    </button>
+                  </div>
+                  <select
+                    aria-label="Lọc theo loại sản phẩm"
+                    value={selectedCategoryKey}
+                    onChange={(e) => {
+                      setAlertFilterMode('');
+                      setSelectedCategoryKey(e.target.value);
+                      setQuickSection('INVENTORY');
+                    }}
+                    style={{ width: '100%', padding: '7px 9px', fontSize: '12.5px', borderRadius: '8px', border: '1px solid #D1D5DB' }}
+                  >
+                    <option value="">Tất cả loại ({categoryCards.length})</option>
+                    {categoryCards.map((cat) => (
+                      <option key={cat.key} value={cat.key}>
+                        {cat.tenLoai} ({cat.items.length})
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Lọc theo nhà cung cấp"
+                    value={selectedSupplierId}
+                    onChange={(e) => {
+                      setSelectedSupplierId(e.target.value);
+                      setQuickSection('INVENTORY');
+                    }}
+                    style={{ width: '100%', padding: '7px 9px', fontSize: '12.5px', borderRadius: '8px', border: '1px solid #D1D5DB', marginTop: '4px' }}
+                  >
+                    <option value="">Tất cả nhà cung cấp ({supplierSummaryList.length})</option>
+                    {supplierSummaryList.map((s) => (
+                      <option key={s.MaNCC} value={s.MaNCC}>
+                        {s.TenNCC} ({s.count})
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="btn-outline" style={{ padding: '6px 10px', fontSize: '12px', marginTop: 'auto' }} onClick={clearAllFilters}>
+                    Đặt lại bộ lọc
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {activeFilterTags.length > 0 && (
             <div className="wh-active-tags" aria-label="Bộ lọc đang áp dụng">
@@ -2844,11 +2819,15 @@ export default function WarehousePage({ user, intent }) {
                               <div className="wh-action-group">
                                 <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'PROFILE')}>Chi tiết</button>
                                 {canManageWarehouse && (
-                                  <>
-                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'STOCKTAKE')}>Kiểm đếm</button>
-                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'IMPORT')}>Nhập</button>
-                                    <button type="button" className="wh-action-btn" onClick={() => openProductPanel(sp, 'DISPOSE')}>Hủy</button>
-                                  </>
+                                  <ActionOverflowMenu
+                                    compact
+                                    label="⋯"
+                                    items={[
+                                      { label: 'Kiểm đếm kho', onClick: () => openProductPanel(sp, 'STOCKTAKE') },
+                                      { label: 'Nhập hàng / Lô mới', onClick: () => openProductPanel(sp, 'IMPORT') },
+                                      { label: 'Xuất hủy hàng', danger: true, onClick: () => openProductPanel(sp, 'DISPOSE') },
+                                    ]}
+                                  />
                                 )}
                               </div>
                             </td>
