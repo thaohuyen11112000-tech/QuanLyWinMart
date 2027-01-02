@@ -717,3 +717,21 @@ def test_lecturer_7_items_suppliers_batches_reports_and_points(full_db):
     assert online_res["SoDuDiem"] == pts_before - 15 + 20
     cust_after = get_customer("0912345678", db=full_db)
     assert cust_after["SoDuDiem"] == pts_before - 15 + 20
+
+    # 6: Catalog-only SKU (e.g. GRB0108) auto-seeds cleanly in Online COD / VNPAY checkout
+    grb_res = checkout(
+        CheckoutRequest(
+            MaNV="ONLINE",
+            MaKH="0912345678",
+            HinhThucThanhToan="Tiền mặt",
+            TrangThaiThanhToan="Chờ thanh toán (COD)",
+            KenhBanHang="Online",
+            DiaChiGiaoHang="57 Lý Nam Đế, Huế",
+            TongTien=44000,
+            items=[CartItem(MaSP="GRB0108", TenSP="Kem đánh răng P/S muối hồng 230g", DonVi="Hộp", SoLuong=1, DonGia=44000)],
+        ),
+        db=full_db,
+    )
+    assert grb_res["MaHD"]
+    assert len(grb_res["items"]) == 1
+    assert grb_res["items"][0]["MaSP"] == "GRB0108"

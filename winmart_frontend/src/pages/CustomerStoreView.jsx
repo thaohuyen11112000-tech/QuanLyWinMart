@@ -1320,6 +1320,8 @@ export default function CustomerStoreView({
         TrangThaiThanhToan: isOnlinePay ? 'Đã thanh toán' : 'Chờ thanh toán (COD)',
         items: cartSnapshot.map((it) => ({
           MaSP: it.MaSP,
+          TenSP: it.TenSP,
+          DonVi: it.DonVi,
           SoLuong: it.SoLuong,
           DonGia: it.DonGia,
         })),
@@ -1357,7 +1359,7 @@ export default function CustomerStoreView({
       const isCatalogOnlyMissing =
         !status ||
         status >= 500 ||
-        (status === 404 && /sản phẩm .* không tồn tại/i.test(msg)) ||
+        ((status === 400 || status === 404) && /sản phẩm .* không tồn tại/i.test(msg)) ||
         /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(msg);
       if (!isCatalogOnlyMissing) {
         setPendingVnpaySession(null);

@@ -1586,6 +1586,8 @@ export default function PosPage({
           TransferContent: transferContent || `WINMART ${finalOrderCode}`,
           items: cartSnapshot.map((item) => ({
             MaSP: item.MaSP,
+            TenSP: item.TenSP,
+            DonVi: item.DonVi,
             SoLuong: item.SoLuong,
             DonGia: item.DonGia,
           })),
@@ -1596,7 +1598,7 @@ export default function PosPage({
         const isCatalogFallback =
           !errStatus ||
           errStatus >= 500 ||
-          (errStatus === 404 && /sản phẩm .* không tồn tại/i.test(errText)) ||
+          ((errStatus === 400 || errStatus === 404) && /sản phẩm .* không tồn tại/i.test(errText)) ||
           /kết nối|failed to fetch|network|phản hồi quá lâu|timeout|lỗi máy chủ|502|503|504/i.test(errText);
         if (!isCatalogFallback) throw apiErr;
         isLocalOnly = true;

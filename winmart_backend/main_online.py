@@ -323,6 +323,8 @@ class CartItem(BaseModel):
     MaSP: str
     SoLuong: int
     DonGia: float
+    TenSP: Optional[str] = None
+    DonVi: Optional[str] = None
 
 
 class CheckoutRequest(BaseModel):
@@ -968,6 +970,37 @@ def checkout(
                 text(sp_sql),
                 {"ma_sp": item.MaSP, "has_member": 1 if ma_kh else 0},
             ).mappings().first()
+            if not sp_row and (item.TenSP or re.match(r"^(GRB|WM|OFF)\d+", str(item.MaSP or "").strip(), re.IGNORECASE)):
+                try:
+                    with db.begin_nested():
+                        def_loai = db.execute(text("SELECT MaLoai FROM LOAISANPHAM LIMIT 1")).scalar() or "L01"
+                        def_ncc = db.execute(text("SELECT MaNCC FROM NHACUNGCAP LIMIT 1")).scalar() or "NCC01"
+                        unit_p = max(1000.0, float(item.DonGia or 10000))
+                        cost_p = max(500.0, round(unit_p * 0.72, 0))
+                        seed_qty = max(int(item.SoLuong or 1) + 50, 80)
+                        db.execute(
+                            text("""
+                                INSERT INTO SANPHAM (MaSP, TenSP, HSD, GiaNhap, GiaBan, DonVi, SoLuongTonKho, MaNCC, MaLoai, TrangThai)
+                                VALUES (:ma_sp, :ten_sp, :hsd, :gia_nhap, :gia_ban, :don_vi, :ton_kho, :ma_ncc, :ma_loai, 'Đang bán')
+                            """),
+                            {
+                                "ma_sp": str(item.MaSP).strip()[:30],
+                                "ten_sp": str(item.TenSP or item.MaSP).strip()[:180],
+                                "hsd": "2028-12-31",
+                                "gia_nhap": cost_p,
+                                "gia_ban": unit_p,
+                                "don_vi": str(item.DonVi or "SP").strip()[:30],
+                                "ton_kho": seed_qty,
+                                "ma_ncc": def_ncc,
+                                "ma_loai": def_loai,
+                            },
+                        )
+                    sp_row = db.execute(
+                        text(sp_sql),
+                        {"ma_sp": item.MaSP, "has_member": 1 if ma_kh else 0},
+                    ).mappings().first()
+                except Exception:
+                    pass
             if not sp_row:
                 raise HTTPException(status_code=400, detail=f"Sản phẩm {item.MaSP} không tồn tại!")
             sp_dict = dict(sp_row)
