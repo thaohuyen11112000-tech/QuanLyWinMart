@@ -300,6 +300,14 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
   const [schedMaNV, setSchedMaNV] = useState('');
   const [schedDayId, setSchedDayId] = useState('T2');
   const [schedSlotId, setSchedSlotId] = useState('S1');
+  const [scheduleViewMode, setScheduleViewMode] = useState('MONTH'); // 'MONTH' | 'WEEK'
+  const [schedMonthDate, setSchedMonthDate] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    return d;
+  });
+  const [selectedCalDate, setSelectedCalDate] = useState(() => toLocalIsoDate());
+  const [schedDeptFilter, setSchedDeptFilter] = useState('ALL');
   const [selectedShiftCell, setSelectedShiftCell] = useState(null);
   const [swapTargetMaNV, setSwapTargetMaNV] = useState('');
   const [selectedMonth, setSelectedMonth] = useState(() => toLocalIsoDate().slice(0, 7));
@@ -971,7 +979,20 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
         .st-timeline { position: relative; padding-left: 20px; border-left: 2px dotted #FCA5A5; display: flex; flex-direction: column; gap: 12px; }
         .st-timeline-item { position: relative; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 10px 14px; }
         .st-timeline-dot { position: absolute; left: -26px; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: #D32F2F; border: 2px solid #FFFFFF; }
+        .st-sched-form { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; background: #FAFAFA; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 14px; }
+        .st-sched-field { display: flex; flex-direction: column; gap: 4px; min-width: 155px; }
+        .st-sched-field label { margin-bottom: 0; font-size: 12px; font-weight: 700; color: #4B5563; display: block; }
+        .st-month-dow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+        .st-month-dow div { text-align: center; font-size: 11.5px; font-weight: 700; color: #6B7280; text-transform: uppercase; padding: 4px 0; }
+        .st-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        .st-month-cell { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px; min-height: 92px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+        .st-month-cell:hover { border-color: #FCA5A5; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(183, 28, 28, 0.08); }
+        .st-month-cell.is-other { background: #F9FAFB; opacity: 0.55; }
+        .st-month-cell.is-today { border-color: #FCA5A5; background: #FFFDFD; }
+        .st-month-cell.is-selected { border: 1.5px solid #D32F2F; background: #FFF5F5; box-shadow: 0 4px 12px rgba(211, 47, 47, 0.12); }
+        .st-cal-pill { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; line-height: 1.3; white-space: nowrap; }
         .staff-form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 900px) { .st-month-grid, .st-month-dow { min-width: 680px; } }
         @media (max-width: 768px) { .staff-form-2col { grid-template-columns: 1fr; } }
       `}</style>
 
@@ -1387,13 +1408,81 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                 </table>
               </div>
             </div>
-          ) : hrSection === 'SCHEDULE' ? (
+          ) : hrSection === 'SCHEDULE' ? (() => {
+            const schedStaffList = schedDeptFilter === 'ALL'
+              ? normalizedStaff
+              : normalizedStaff.filter((nv) => nv.DeptId === schedDeptFilter);
+            const schedMaSet = new Set(schedStaffList.map((nv) => nv.MaNV));
+            const filteredWeekly = weeklySchedule.filter((x) => schedMaSet.has(x.MaNV));
+
+            const calYear = schedMonthDate.getFullYear();
+            const calMonth = schedMonthDate.getMonth();
+            const firstOfMonth = new Date(calYear, calMonth, 1);
+            const startDow = (firstOfMonth.getDay() + 6) % 7; // Mon=0 .. Sun=6
+            const gridStart = new Date(calYear, calMonth, 1 - startDow);
+            const calCells = Array.from({ length: 42 }, (_, idx) => {
+              const d = new Date(gridStart);
+              d.setDate(gridStart.getDate() + idx);
+              const iso = toLocalIsoDate(d);
+              const dowIdx = (d.getDay() + 6) % 7;
+              const dayId = WEEK_DAYS[dowIdx]?.id || 'T2';
+              const dayEntries = filteredWeekly.filter((x) => x.dayId === dayId);
+              return {
+                iso,
+                dayNum: d.getDate(),
+                inMonth: d.getMonth() === calMonth,
+                isToday: iso === toLocalIsoDate(),
+                dayId,
+                dayLabel: WEEK_DAYS[dowIdx]?.label || 'Thứ 2',
+                s1: dayEntries.filter((x) => x.slotId === 'S1'),
+                s2: dayEntries.filter((x) => x.slotId === 'S2'),
+                s3: dayEntries.filter((x) => x.slotId === 'S3'),
+                off: dayEntries.filter((x) => x.slotId === 'OFF'),
+              };
+            });
+            const selectedCellInfo = calCells.find((c) => c.iso === selectedCalDate) || calCells.find((c) => c.isToday) || calCells[startDow];
+
+            return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <SectionHeader
-                title="Lịch phân ca tuần & Chấm công WinMart"
-                description="Ca sáng (06:00–14:00) · Ca chiều (14:00–22:00) · Ca đêm (22:00–06:00) · Tự động kiểm tra trùng ca, thiếu nhân sự và vượt 48h/tuần"
-                badge={`${weeklySchedule.filter((x) => x.slotId !== 'OFF').length} ca đã xếp`}
-              />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <SectionHeader
+                  title="Lịch làm việc & Phân ca tổng quát"
+                  badge={`${filteredWeekly.filter((x) => x.slotId !== 'OFF').length} ca / tuần · ${schedStaffList.length} NV`}
+                />
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div className="wm-pill-tabs" role="tablist" aria-label="Chế độ lịch làm việc">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={scheduleViewMode === 'MONTH'}
+                      className={`wm-pill-tab ${scheduleViewMode === 'MONTH' ? 'active' : ''}`}
+                      onClick={() => setScheduleViewMode('MONTH')}
+                    >
+                      Lịch tổng quát tháng
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={scheduleViewMode === 'WEEK'}
+                      className={`wm-pill-tab ${scheduleViewMode === 'WEEK' ? 'active' : ''}`}
+                      onClick={() => setScheduleViewMode('WEEK')}
+                    >
+                      Bảng phân ca tuần
+                    </button>
+                  </div>
+                  <select
+                    aria-label="Lọc lịch theo bộ phận"
+                    value={schedDeptFilter}
+                    onChange={(e) => setSchedDeptFilter(e.target.value)}
+                    style={{ fontSize: '12.5px', padding: '7px 10px', borderRadius: '8px' }}
+                  >
+                    <option value="ALL">Toàn cửa hàng ({normalizedStaff.length} NV)</option>
+                    {deptGroups.map((d) => (
+                      <option key={d.id} value={d.id}>{d.title} ({d.members.length})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               {(scheduleAlerts.understaffed.length > 0 || scheduleAlerts.overLimit.length > 0) && (
                 <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '10px 14px', fontSize: '12.5px', color: '#92400E', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -1411,35 +1500,172 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                 </div>
               )}
 
-              <form onSubmit={handleAssignWeeklyShift} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end', background: '#F9FAFB', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '12px' }}>
-                <div style={{ flex: '1 1 180px' }}>
-                  <label htmlFor="sched-staff" style={{ fontSize: '12px' }}>Nhân viên</label>
+              <form onSubmit={handleAssignWeeklyShift} className="st-sched-form">
+                <div className="st-sched-field" style={{ flex: '1 1 220px' }}>
+                  <label htmlFor="sched-staff">Nhân viên</label>
                   <select id="sched-staff" value={schedMaNV} onChange={(e) => setSchedMaNV(e.target.value)} style={{ width: '100%', fontSize: '13px' }}>
                     {normalizedStaff.map((nv) => (
                       <option key={nv.MaNV} value={nv.MaNV}>{nv.HoTen} ({nv.RoleGroup})</option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label htmlFor="sched-day" style={{ fontSize: '12px' }}>Ngày trong tuần</label>
-                  <select id="sched-day" value={schedDayId} onChange={(e) => setSchedDayId(e.target.value)} style={{ fontSize: '13px' }}>
+                <div className="st-sched-field" style={{ flex: '0 1 150px' }}>
+                  <label htmlFor="sched-day">Ngày trong tuần</label>
+                  <select id="sched-day" value={schedDayId} onChange={(e) => setSchedDayId(e.target.value)} style={{ width: '100%', fontSize: '13px' }}>
                     {WEEK_DAYS.map((d) => (
                       <option key={d.id} value={d.id}>{d.label}</option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label htmlFor="sched-slot" style={{ fontSize: '12px' }}>Khung ca</label>
-                  <select id="sched-slot" value={schedSlotId} onChange={(e) => setSchedSlotId(e.target.value)} style={{ fontSize: '13px' }}>
+                <div className="st-sched-field" style={{ flex: '0 1 210px' }}>
+                  <label htmlFor="sched-slot">Khung ca</label>
+                  <select id="sched-slot" value={schedSlotId} onChange={(e) => setSchedSlotId(e.target.value)} style={{ width: '100%', fontSize: '13px' }}>
                     {SHIFT_SLOTS.map((s) => (
                       <option key={s.id} value={s.id}>{s.name} ({s.time})</option>
                     ))}
                   </select>
                 </div>
-                <button type="submit" className="btn-red" style={{ padding: '7px 14px', fontSize: '12.5px', whiteSpace: 'nowrap' }}>
+                <button type="submit" className="btn-red" style={{ padding: '8px 16px', fontSize: '13px', whiteSpace: 'nowrap' }}>
                   + Đăng ký / Gán ca
                 </button>
               </form>
+
+              {scheduleViewMode === 'MONTH' ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', padding: '12px 14px' }}>
+                    <div>
+                      <b style={{ fontSize: '15px', color: '#111827' }}>Lịch phân ca tháng {calMonth + 1}/{calYear}</b>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '11.5px', color: '#6B7280', marginTop: '2px' }}>
+                        <span style={{ color: '#B91C1C', fontWeight: 700 }}>● Sáng (06–14h)</span>
+                        <span style={{ color: '#C2410C', fontWeight: 700 }}>● Chiều (14–22h)</span>
+                        <span style={{ color: '#1D4ED8', fontWeight: 700 }}>● Đêm (22–06h)</span>
+                        <span>· Bấm vào từng ngày để xem &amp; điều phối nhân sự</span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => setSchedMonthDate(new Date(calYear, calMonth - 1, 1))}>← Tháng trước</button>
+                      <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => { const t = new Date(); t.setDate(1); setSchedMonthDate(t); setSelectedCalDate(toLocalIsoDate()); }}>Hôm nay</button>
+                      <button type="button" className="btn-outline" style={{ padding: '5px 10px', fontSize: '12px' }} onClick={() => setSchedMonthDate(new Date(calYear, calMonth + 1, 1))}>Tháng sau →</button>
+                    </div>
+                  </div>
+
+                  <div style={{ overflowX: 'auto', paddingBottom: '4px' }}>
+                    <div className="st-month-dow">
+                      {WEEK_DAYS.map((d) => <div key={d.id}>{d.label}</div>)}
+                    </div>
+                    <div className="st-month-grid">
+                      {calCells.map((c) => {
+                        const isSel = selectedCellInfo?.iso === c.iso;
+                        return (
+                          <button
+                            key={c.iso}
+                            type="button"
+                            onClick={() => {
+                              setSelectedCalDate(c.iso);
+                              setSchedDayId(c.dayId);
+                            }}
+                            className={`st-month-cell ${!c.inMonth ? 'is-other' : ''} ${c.isToday ? 'is-today' : ''} ${isSel ? 'is-selected' : ''}`}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                              <b style={{ fontSize: '13px', color: c.isToday ? '#D32F2F' : '#111827' }}>{c.dayNum}</b>
+                              {c.isToday && (
+                                <span style={{ fontSize: '10px', fontWeight: 800, background: '#FEE2E2', color: '#B91C1C', padding: '1px 6px', borderRadius: '999px' }}>Hôm nay</span>
+                              )}
+                            </div>
+                            <div className="st-cal-pill" style={{ background: c.s1.length < 2 ? '#FEE2E2' : '#FEF2F2', color: '#B91C1C' }}>
+                              <span>Sáng</span>
+                              <span>{c.s1.length} NV</span>
+                            </div>
+                            <div className="st-cal-pill" style={{ background: c.s2.length < 2 ? '#FFEDD5' : '#FFF7ED', color: '#C2410C' }}>
+                              <span>Chiều</span>
+                              <span>{c.s2.length} NV</span>
+                            </div>
+                            <div className="st-cal-pill" style={{ background: '#EFF6FF', color: '#1D4ED8' }}>
+                              <span>Đêm</span>
+                              <span>{c.s3.length} NV</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {selectedCellInfo && (
+                    <div style={{ background: '#FFFFFF', border: '1px solid #FECACA', borderRadius: '12px', padding: '14px 16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                        <div>
+                          <b style={{ fontSize: '14.5px', color: '#D32F2F' }}>
+                            Chi tiết trực ca {selectedCellInfo.dayLabel} ({selectedCellInfo.iso.split('-').reverse().join('/')})
+                          </b>
+                          <div style={{ fontSize: '12px', color: '#6B7280' }}>
+                            Tổng nhân sự trực: <b>{selectedCellInfo.s1.length + selectedCellInfo.s2.length + selectedCellInfo.s3.length}</b> lượt ca · Nghỉ phép: <b>{selectedCellInfo.off.length}</b>
+                          </div>
+                        </div>
+                        <button type="button" className="btn-outline" style={{ padding: '5px 11px', fontSize: '12px' }} onClick={() => setScheduleViewMode('WEEK')}>
+                          Mở bảng tuần chi tiết →
+                        </button>
+                      </div>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                        {SHIFT_SLOTS.map((sl) => {
+                          const list = sl.id === 'S1' ? selectedCellInfo.s1 : sl.id === 'S2' ? selectedCellInfo.s2 : sl.id === 'S3' ? selectedCellInfo.s3 : selectedCellInfo.off;
+                          return (
+                            <div key={sl.id} style={{ border: `1px solid ${sl.border}`, background: sl.bg, borderRadius: '10px', padding: '10px 12px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                <b style={{ fontSize: '13px', color: sl.color }}>{sl.name} ({sl.time})</b>
+                                <span style={{ fontSize: '11.5px', fontWeight: 800, color: sl.color }}>{list.length} NV</span>
+                              </div>
+                              {list.length === 0 ? (
+                                <div style={{ fontSize: '12px', color: '#6B7280' }}>Chưa phân công nhân viên</div>
+                              ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                  {list.map((cell) => {
+                                    const emp = normalizedStaff.find((nv) => nv.MaNV === cell.MaNV);
+                                    return (
+                                      <div key={cell.id} style={{ background: '#FFFFFF', borderRadius: '6px', padding: '5px 8px', fontSize: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                                        <span><b>{emp?.HoTen || cell.MaNV}</b> <span style={{ color: '#6B7280' }}>· {emp?.RoleGroup || ''}</span></span>
+                                        <span style={{ fontSize: '11px', fontWeight: 700, color: cell.attendance === 'Đúng giờ' ? '#16A34A' : '#6B7280' }}>{cell.attendance}</span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+              <>
+              {/* Tổng hợp định biên theo ca x ngày trong tuần */}
+              <div className="st-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Định biên ca</th>
+                      {WEEK_DAYS.map((d) => <th key={d.id} style={{ textAlign: 'center' }}>{d.label}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SHIFT_SLOTS.filter((s) => s.id !== 'OFF').map((sl) => (
+                      <tr key={sl.id}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <b style={{ color: sl.color }}>{sl.name}</b> <span style={{ fontSize: '11.5px', color: '#6B7280' }}>({sl.time})</span>
+                        </td>
+                        {WEEK_DAYS.map((d) => {
+                          const cnt = filteredWeekly.filter((x) => x.dayId === d.id && x.slotId === sl.id).length;
+                          return (
+                            <td key={d.id} style={{ textAlign: 'center' }}>
+                              <span className={cnt < 2 ? 'badge-danger' : 'badge-ok'}>{cnt} NV</span>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
               <div className="st-table-wrap">
                 <table>
@@ -1453,8 +1679,8 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                     </tr>
                   </thead>
                   <tbody>
-                    {(displayedStaff.length > 0 ? displayedStaff : []).map((nv) => {
-                      const empEntries = weeklySchedule.filter((x) => x.MaNV === nv.MaNV);
+                    {schedStaffList.map((nv) => {
+                      const empEntries = filteredWeekly.filter((x) => x.MaNV === nv.MaNV);
                       const weekHours = empEntries.reduce((s, x) => s + (SHIFT_SLOTS.find((sl) => sl.id === x.slotId)?.hours || 0), 0);
                       const isOver = weekHours > 48;
                       return (
@@ -1559,8 +1785,11 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
                   ))}
                 </div>
               )}
+              </>
+              )}
             </div>
-          ) : hrSection === 'PERMISSIONS' ? (
+            );
+          })() : hrSection === 'PERMISSIONS' ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <SectionHeader title="Phân quyền nhân viên theo vai trò" description="Cấu hình checklist quyền thao tác phù hợp cho từng vai trò trong cửa hàng" badge={selectedRoleKey} />
 
@@ -1752,14 +1981,16 @@ export default function StaffShiftPage({ intent, user = null, storeRole = 'manag
             </div>
           ) : (
             <>
-              <BreadcrumbBar
-                items={breadcrumbItems}
-                onBack={() => {
-                  if (isSearchMode) setStaffSearch('');
-                  else if (selectedSubGroupId) setSelectedSubGroupId('');
-                  else if (selectedDeptId) setSelectedDeptId('');
-                }}
-              />
+              {(activeDept || activeSubGroup || isSearchMode) && (
+                <BreadcrumbBar
+                  items={breadcrumbItems}
+                  onBack={() => {
+                    if (isSearchMode) setStaffSearch('');
+                    else if (selectedSubGroupId) setSelectedSubGroupId('');
+                    else if (selectedDeptId) setSelectedDeptId('');
+                  }}
+                />
+              )}
 
               {loading && normalizedStaff.length === 0 ? (
                 <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6b7280' }}>Đang tải danh sách nhân sự...</div>

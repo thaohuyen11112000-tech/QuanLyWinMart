@@ -2381,16 +2381,19 @@ export default function WarehousePage({ user, intent }) {
             </div>
           )}
 
-          <BreadcrumbBar
-            items={breadcrumbItems}
-            onBack={() => {
-              if (isSearchMode) setSearchText('');
-              else if (alertFilterMode) setAlertFilterMode('');
-              else if (selectedSupplierId) setSelectedSupplierId('');
-              else if (selectedCategoryKey) setSelectedCategoryKey('');
-              else if (selectedStorageId) setSelectedStorageId('');
-            }}
-          />
+          {(isSearchMode || alertFilterMode || selectedSupplierId || selectedCategoryKey || selectedStorageId || selectedLocation) && (
+            <BreadcrumbBar
+              items={breadcrumbItems}
+              onBack={() => {
+                if (isSearchMode) setSearchText('');
+                else if (alertFilterMode) setAlertFilterMode('');
+                else if (selectedLocation) setSelectedLocation('');
+                else if (selectedSupplierId) setSelectedSupplierId('');
+                else if (selectedCategoryKey) setSelectedCategoryKey('');
+                else if (selectedStorageId) setSelectedStorageId('');
+              }}
+            />
+          )}
 
           {loading && normalized.length === 0 ? (
             <div style={{ padding: '24px 12px', textAlign: 'center', color: '#6B7280' }}>Đang tải dữ liệu kho hàng...</div>
@@ -2667,8 +2670,7 @@ export default function WarehousePage({ user, intent }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
                 <SectionHeader
                   title={quickSection === 'PRODUCTS' ? 'Danh sách sản phẩm' : activeSupplierObj ? `Nhà cung cấp: ${activeSupplierObj.TenNCC}` : activeCategoryObj ? activeCategoryObj.tenLoai : 'Bảng tồn kho'}
-                  description={`Tổng trong kho: ${normalized.length.toLocaleString()} mã SP · ${totalUnitsInStock.toLocaleString()} đơn vị · Khớp bộ lọc: ${filteredProducts.length.toLocaleString()} SP`}
-                  badge={`Hiển thị ${Math.min(displayLimit, filteredProducts.length).toLocaleString()} / ${filteredProducts.length.toLocaleString()} (Kho ${normalized.length.toLocaleString()})`}
+                  badge={`${Math.min(displayLimit, filteredProducts.length).toLocaleString()} / ${filteredProducts.length.toLocaleString()} SP`}
                 />
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                   <select

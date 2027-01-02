@@ -256,12 +256,12 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
           {featuredLowCards.map((fc) => {
             const pct = Math.min(100, Math.round((fc.stock / Math.max(1, fc.minStock)) * 100));
             return (
-              <div key={fc.id} className="card" style={{ borderColor: '#FECACA', padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div key={fc.id} className="card" style={{ borderColor: '#FECACA', padding: '14px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px', height: '100%' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                   <b style={{ fontSize: '14px', color: '#111827', lineHeight: 1.35 }}>{fc.productName}</b>
                   <span className="badge-danger" style={{ whiteSpace: 'nowrap' }}>{fc.stock <= 0 ? 'Hết hàng' : 'Khẩn'}</span>
                 </div>
-                <div>
+                <div style={{ marginTop: 'auto' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#4B5563', marginBottom: '5px' }}>
                     <span>Tồn <b>{fc.stock}</b> / {fc.minStock} {fc.unit}</span>
                     <b style={{ color: '#B91C1C' }}>{pct}%</b>
@@ -310,13 +310,21 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-              {['ALL', 'Cảnh báo tồn kho', 'Thông báo đơn hàng', 'Yêu cầu phê duyệt', 'Thông báo nhà cung cấp', 'Cảnh báo doanh thu', 'Nhắc lịch kiểm kê'].map((cat) => (
-                <button key={cat} type="button" className={`wm-query-chip ${inboxCatFilter === cat ? 'active' : ''}`} onClick={() => setInboxCatFilter(cat)}>
-                  {cat === 'ALL' ? `Tất cả (${inboxItems.length})` : `${cat} (${inboxItems.filter((x) => x.category === cat).length})`}
-                </button>
-              ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <select
+                aria-label="Lọc theo phân loại thông báo"
+                value={inboxCatFilter}
+                onChange={(e) => setInboxCatFilter(e.target.value)}
+                style={{ fontSize: '12.5px', padding: '6px 10px', borderRadius: '8px', minWidth: '210px' }}
+              >
+                <option value="ALL">Tất cả phân loại ({inboxItems.length})</option>
+                {['Cảnh báo tồn kho', 'Thông báo đơn hàng', 'Yêu cầu phê duyệt', 'Thông báo nhà cung cấp', 'Cảnh báo doanh thu', 'Nhắc lịch kiểm kê'].map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat} ({inboxItems.filter((x) => x.category === cat).length})
+                  </option>
+                ))}
+              </select>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               {[{ id: 'ALL', label: 'Tất cả' }, { id: 'UNREAD', label: `Chưa đọc (${inboxItems.filter((x) => !x.isRead).length})` }, { id: 'READ', label: 'Đã đọc' }].map((rf) => (
@@ -364,7 +372,7 @@ export default function AlertsCenterPage({ quickData = {}, onNavigateTab, onInsp
                         />
                       </td>
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <span className={it.severity === 'Khẩn cấp' ? 'badge-danger' : it.severity === 'Cần duyệt' ? 'badge-warning' : 'badge-ok'}>
+                        <span className={it.severity === 'Khẩn cấp' || it.category.includes('doanh thu') || it.category.includes('tồn kho') ? 'badge-danger' : it.severity === 'Cần duyệt' ? 'badge-warning' : 'badge-ok'}>
                           {it.category}
                         </span>
                       </td>
